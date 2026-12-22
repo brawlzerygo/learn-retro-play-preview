@@ -79,9 +79,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const pic = `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
     const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? e(me.name || 'You') : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
       <a data-tnm="profile">${ic('user')}<span>${me.s ? 'Profile' : 'Sign in'}</span>${ic('chev')}</a>${self.lrRep ? `<a data-bell>${ic('bell')}<span>My reports</span>${rep ? `<span class="tnmd">${rep}</span>` : ''}${ic('chev')}</a>` : ''}<a data-tnm="settings">${ic('cog')}<span>Settings</span>${ic('chev')}</a><a data-mode>${ic('moon')}<span>Dark mode</span><span class="tnsw${DK() ? ' on' : ''}"><i></i></span></a></div>`;
-    return `<div class="mhd tnc"><div class="tnrow"><span class="tnlogo" data-c="#s-title .ttl-logo"><img src="assets/logo-t4.png"></span><div class="tnhi"><div class="s">${me.s ? 'Welcome back' : 'Welcome'}</div><div class="n">${me.s ? e(me.name || 'Duelist') : 'Guest'}</div></div>
-      <button type="button" class="tnchip ic2" data-frk aria-label="Friends">${ic('users')}${fr?.r ? `<span class="tndot">${fr.r}</span>` : fr?.n ? `<span class="tndot gr">${fr.n}</span>` : ''}</button>
-      <span class="tnchip pf${TN.open ? ' on' : ''}" data-lvm role="button" aria-label="Your profile, level and menu">${ring}<b>Lv ${me.level}</b>${rep ? `<span class="tndot">${rep}</span>` : ''}</span></div><div class="tnxp"><i style="width:${pct}%"></i></div>${menu}</div>`;
+    return `<div class="mhd tnc">${self.lrBarRow(TN.open)}${menu}</div>`;
   }
   // the game's Continue card (last match-up, one tap to play it again) as its own key beside PLAY NOW (Zack, 2026-12-07: it was lying over the TV)
   const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
@@ -135,8 +133,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
-    else d.innerHTML = `<div class="sign" data-c="#s-title .ttl-logo" style="position:absolute;left:40px;top:26px"><img src="assets/logo-t4.png"><b>LEARN<i>RETRO</i></b><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7;align-self:flex-end;margin-bottom:6px">PLAY</span></div>
-      <div class="gx" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${N() ? webKeys(q, acct) : `${shown(q('#instTop')) ? `<div class="k inst" data-c="#instTop">${ic('mdown')}Download</div>` : ''}${shown(q('#fsTop')) ? `<div class="k" data-c="#fsTop">${ic('full')}Full screen<kbd>F</kbd></div>` : ''}${shown(q('.hk[data-go=ranks]')) ? `<div class="k" data-c="#s-title .hk[data-go=ranks]">${ic('star')}Ranks</div>` : ''}<div class="k" data-c="#s-title .hk[data-go=stats]">${ic('chart')}Stats</div><div class="k" data-mode>${ic(DK() ? 'sun' : 'moon')}${DK() ? 'Light' : 'Dark'}</div><div class="k" data-c="#s-title .hk[data-go=settings]">${ic('cog')}Settings</div>${skFr()}<div class="${skAk(acct).c}" data-c="#s-title .hk.acctk">${skAk(acct).h}</div>`}</div>
+    else d.innerHTML = `${self.lrBarHome()}
       ${tvHero(40, 128, 1190, 760, 1)}
       ${caseEl(1270, 128, 296, 362, T.decks, '#7a4ea3', 'cards', 'Decks', 'Build, browse, favorite', '#s-title .wtile[data-go=build]', '', 'gx')}
       ${N() ? caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'trophy', 'Ranks', 'XP, badges, leaderboards', '#s-title .hk[data-go=ranks]', self.__lr1931 ? '' : '<div class="rnew"><b>NEW</b></div>', 'gx') : caseEl(1584, 128, 296, 362, T.site, '#3f8f88', 'book', 'learnretro.com', 'Lessons and deck guides', '#s-title .wtile[data-href]', '', 'gx')}
@@ -237,9 +234,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - ih - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620) - ih, fz = m ? 20 : n > 3 ? 28 : 40;
     const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
       <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div class="col">${intro}${cases}</div>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>
+    d.innerHTML = m ? `${self.lrBar({ title })}<div class="col">${intro}${cases}</div>`
+      : `${self.lrBar({ title })}
         <div class="body" style="top:170px">${intro}<div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
   // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
@@ -281,11 +277,10 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28 - 16) / 2))) : 680;
       body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
         : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, tw, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
-      right = chip;
+      right = !m && chipEl ? `<span class="tbChip">${sv(q ? 'zap' : 'swords', 18)}<span>${esc(txt(chipEl, '.nc-t b'))}</span><button type="button" data-c="#modeChip [data-chg]">Change</button></span>` : '';
     }
-    d.innerHTML = m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${right}${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
+    d.innerHTML = m ? `${self.lrBar({ title, key: id === 's-mode' ? 'cap' : 'moon' })}${body}`
+      : `${self.lrBar({ title, mid: id === 's-mode' ? self.lrBarTut() : right })}${body}`;
     self.styleDuelMenu?.(d,id.slice(2));
   }
   /* The Duel step (Zack, 2026-12-11, option A of mockups/duel-split/): Duel and Play now open two big tiles, Computer (today's Pick a mode)
@@ -314,9 +309,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trophy"/></svg>';
     const gxt = gx ? over(m, w, h, 'url(assets/art/67284908.webp)', '#c98a1b', `${head('#c98a1b', TR, 'Gauntlet')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ffc04d;margin-top:${m ? 4 : 10}px">10 DUELS · 3 BOSSES</div>${short ? '' : line('Start with a starter deck, beat 10 duelists across Retro City and win cards, boards and sleeves on the way.')}${short || m ? '' : chips(['Win cards', 'Boss boards', 'Own leaderboard'])}`, { c: '#pkGx', gh: 66, isNew: true, pill: last === 'gauntlet' ? 'LAST USED' : '' }) : '';
     const body = m ? `<div class="col" style="gap:14px">${cpu}${on}${gxt}</div>` : `<div class="body" style="top:160px"><div class="srow" style="justify-content:center;gap:${gx ? 30 : 36}px">${cpu}${on}${gxt}</div></div>`;
-    d.innerHTML = m ? `<div class="mh">Duel</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>${body}`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f"><span class="skhome" data-home title="Back to the home screen">HOME</span> · DUEL</div><div class="ttl">Duel</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>${body}`;
+    d.innerHTML = m ? `${self.lrBar({ title: 'Duel', key: 'cap' })}${body}`
+      : `${self.lrBar({ title: 'Duel' })}${body}`;
     self.styleDuelMenu?.(d,"pick");
     if (m && !H0) requestAnimationFrame(() => { if (s.classList.contains('on') && d.clientHeight) drawPick(); });   // phones: the tiles split the overlay's own height, measured once it's on screen
   }
@@ -339,9 +333,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
-    d.innerHTML = m ? `<div class="mh">Practice</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">HOME · PRACTICE</div><div class="ttl">Practice</div></div>
-        <div style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? skFr() + `<div class="${skAk(acct.replace(/[&<>]/g, '')).c}" data-c=".acctk.cnr">${skAk(acct.replace(/[&<>]/g, '')).h}</div>` : ''}</div>`;
+    d.innerHTML = m ? `${self.lrBar({ title: 'Practice' })}`
+      : `${self.lrBar({ title: 'Practice' })}`;
   }
   const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

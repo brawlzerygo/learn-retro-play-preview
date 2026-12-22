@@ -151,21 +151,6 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 198, date: 'Dec 21, 2026', popTitle: 'Trade cards and watch friends duel!', icymi: [], pop: [
-    ['Trade with friends.', 'Go to Collection, then Trade. Show each other your binders, agree on the cards, and you both confirm.'],
-    ['Watch a friend\u2019s duel.', 'When a friend is in a duel room, tap Watch on the Friends screen to see it live from their side.'],
-    ['A new Collection.', 'Packs, Market, Binders and All cards are redesigned on phone and web, with bigger cards.'],
-    ['Fill binders faster.', 'Pick several cards and add them all at once, in the order you tapped them.'],
-  ], items: [
-    { t: 'Trade cards with friends in Collection > Trade. Browse each other\u2019s binders, ask for a card, and change the offer until you both agree. Cards move only after both of you confirm.', shot: '198/trade' },
-    { t: 'Trading opens 24 hours after you create your account, with up to 5 trades a day. Your starter packs and tickets, and the cards from them, stay with you.', noshot: 'a rule; pictured by the Trade line' },
-    { t: 'Watch a friend\u2019s duel: tap Watch beside a friend who is in a duel room. You see their side of the board and their hand. Players see who is watching, and can turn it off in Settings.', shot: '198/watch' },
-    { t: 'Collection has a new look, with All cards up front and Binders, Packs, Market and Trade beside it.', shot: '198/collection' },
-    { t: 'Packs: open one pack after another, or all of them at once. The last card stays up with your other four until you move on.', shot: '198/packs' },
-    { t: 'Add several cards to a binder at once, and your sort and filters stay put.', shot: '198/add-cards' },
-    { t: 'Rewards after a duel get their own screen, and it stays up until you close it. Random packs spin on a reel before they land.', shot: '198/rewards' },
-    { t: 'Card rarities now shine in the Graveyard and banished cards.', noshot: 'the same foil already seen on the field, now in the piles' },
-  ] },
   { v: 197.1, date: 'Dec 20, 2026', popTitle: 'Cards and alternate arts are here!', icymi: [], pop: [
     ['Open packs.', 'Collect your cards in every rarity, from Common up to Mythic.'],
     ['Earn tickets as you duel.', 'Harder levels and online duels pay more, and your first win of the day adds a free pack.'],
@@ -173,6 +158,13 @@ export const NOTES = [
     ['Alternate Archives.', 'Redeem 200 tickets for a pack with a guaranteed Rare, Epic or Legendary alternate.'],
     ['Open up to 10 packs.', 'Pick several free packs at once, and trade in spare cards by rarity.'],
   ], items: [
+    { t: 'Collection has a new look, with All cards up front and Binders, Packs and Market beside it.', shot: '198/collection' },
+    { t: 'Packs: open one pack after another, or all of them at once. The last card stays up with your other four until you move on.', shot: '198/packs' },
+    { t: 'A new top bar on every menu: your packs, tickets, friends and level are always in view, and Packs opens your card packs from any screen.', shot: '198/top-bar' },
+    { t: 'Add several cards to a binder at once, and your sort and filters stay put.', shot: '198/add-cards' },
+    { t: 'Rewards after a duel get their own screen, and it stays up until you close it. Random packs spin on a reel before they land.', shot: '198/rewards' },
+    { t: 'New quick chat lines in online duels: Good luck!, Good game, Nice play, Thanks!, Sorry!, Oops, One sec and Your move.', noshot: 'same wheel, new words' },
+    { t: 'Card rarities now shine in the Graveyard and banished cards.', noshot: 'the same foil already seen on the field, now in the piles' },
     { t: 'Build & Buy: in Deck Builder and My decks, send a Goat or Edison deck to learnretro.com to check prices for the physical cards. Pick the Main, Extra and Side Deck you want.', noshot: 'opens the deck list on learnretro.com' },
     { t: 'Mystery opponent: the computer can now bring any version of the deck it lands on, up to 5 per deck, so you see more variety.', noshot: 'the picker looks the same; only the deck list the computer plays changes' },
     { t: 'Binders: tap + Page under a binder to add an empty page after any page, so you can make room in the middle. Undo puts it back.', shot: '858/binder-insert' },

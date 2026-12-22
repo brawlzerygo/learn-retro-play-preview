@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=868&b=1797909548';
-import { BADGES, RANKS, xpRank } from './xp.js?v=868&b=1797909548';
+import { GI } from './xpicons.js?v=869';
+import { BADGES, RANKS, xpRank } from './xp.js?v=869';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -175,26 +175,27 @@ function edBody(d, cols, bcols) {
 const autoLine = `<div class="auto">${lu('sparkles', '')}<span>Level, stats and decks fill in by themselves.</span></div>`;
 
 /* ---------- the screen (s-player): page, card, mine, edit ---------- */
+const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pfx() (js/topbar.js)
 const topB = (t, left, right, fs) => `<div class="tb">${left}<div class="ttl"${fs ? ` style="font-size:${fs}px"` : ''}>${t}</div>${right}</div>`;
 const hk = (a, ic, lab) => `<button type="button" class="hk" data-p="${a}" aria-label="${lab}">${lu(ic, '')}</button>`;
 const sp = '<span style="width:46px"></span>';
 function phoneHTML(d) {
   const V = PP.view;
-  if (!d) return `${topB('Player', hk('back', 'back', 'Back'), sp)}<div class="body">${PP.err ? `<div class="pn"><div class="pb"><div style="font-weight:700;font-size:18px;margin-bottom:4px">Couldn't open this player</div><div class="mute">${esc(PP.err)}</div></div></div>` : '<div class="pn"><div class="pb"><div class="mute">Loading…</div></div></div>'}</div>`;
+  if (!d) return `${BAR({ title: 'Player', back: 'data-p="back"' })}<div class="body">${PP.err ? `<div class="pn"><div class="pb"><div style="font-weight:700;font-size:18px;margin-bottom:4px">Couldn't open this player</div><div class="mute">${esc(PP.err)}</div></div></div>` : '<div class="pn"><div class="pb"><div class="mute">Loading…</div></div></div>'}</div>`;
   if (V === 'edit') return `${topB('Edit card', `<button type="button" class="k sm" data-p="cancel">Cancel</button>`, `<button type="button" class="k o sm" data-p="save">${lu('check')}Save</button>`, 22)}
     <div class="edtop">${pcard(112, d, { badges: PP.ed.badges, title: PP.ed.title, art: PP.ed.art, slots: 1 })}<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:4px"><span class="cap" style="color:#ffb27a">Live preview</span><div style="color:#f3ead9;font-size:14px;line-height:1.4">Your card changes as you pick. Pick its art, a title and up to 4 badges.</div>${autoLine}</div></div>
     <div class="sheet ed edsh"><div class="grab"></div><div class="scroll edin" style="padding:4px 14px 14px">${edBody(d, 2, 5)}</div></div>`;
   if (V === 'card') { const self = d.rel === 'self', w = Math.max(220, Math.min(318, (G.stage.clientWidth || 390) - 72, Math.floor(((G.stage.clientHeight || 844) - 250) / 1.47)));   // short phones: the card and its keys fit above the tab bar
-    return `${topB(self ? 'Your card' : 'Player card', self ? hk('back', 'back', 'Back') : sp, self ? sp : hk('back', 'x', 'Close'))}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self })}
+    return `${BAR({ title: self ? 'Your card' : 'Player card', back: 'data-p="back"' })}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self })}
       ${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:52px;font-size:17px">${lu('pencil')}Edit card</button><div class="mono" style="font-size:11px;color:#b9a688;text-align:center;line-height:1.5">This is what players see when they tap your name.</div>`
         : `${acts(d)}${signedIn() ? '<div class="mono" style="font-size:11px;color:#b9a688;text-align:center">Report and Block are under ···</div>' : ''}`}</div></div>`; }
   const T = PP.tab === 'online' && !mine(d) ? 'overview' : PP.tab, tabs = `<div class="ptabs5">${[['overview', 'Overview'], ['badges', 'Badges'], ...(mine(d) ? [['online', 'Online']] : [])].map(([k, n]) => `<button type="button" class="tk ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
   const panels = T === 'badges' ? badgesPanel(d, 0, 1) : T === 'online' ? onlinePanel(d) + decksPanel(d) : statsPanel(d) + vsPanel(d) + badgesPanel(d) + (mine(d) ? '' : privPanel(d));
-  return `${topB(d.rel === 'self' ? 'Your profile' : 'Player', hk('back', 'back', 'Back'), hk('dark', 'moon', 'Dark mode'))}<div class="body scroll" style="gap:12px">${head(d)}${pActs(d)}${tabs}${panels}</div>`;
+  return `${BAR({ title: d.rel === 'self' ? 'Your profile' : 'Player', back: 'data-p="back"' })}<div class="body scroll" style="gap:12px">${head(d)}${pActs(d)}${tabs}${panels}</div>`;
 }
 function webHTML(d) {
   const V = PP.view, crumb = esc(PP.crumb || 'Player');
-  const top = (t, right = '') => `<div class="wtop" style="right:28px"><button type="button" class="k" data-p="back" style="height:44px">${lu('back')}Back</button><div style="flex:1;min-width:0"><div class="cap" style="color:#ff8a3d">${crumb}</div><div class="ttl">${t}</div></div>${right}</div>`;
+  const top = (t, right = '') => BAR({ title: t, back: 'data-p="back"' });
   if (!d) return `<div class="wstripe"></div><div class="wz">${top('Player')}<div style="position:absolute;left:28px;top:104px;width:520px"><div class="pn"><div class="pb"><div style="font-weight:700;font-size:20px;margin-bottom:4px">${PP.err ? "Couldn't open this player" : 'Loading…'}</div><div class="mute">${esc(PP.err || '')}</div></div></div></div></div>`;
   if (V === 'edit') return `<div class="wstripe"></div><div class="wz"><div class="wtop" style="right:28px"><div style="flex:1"><div class="cap" style="color:#ff8a3d">Profile · Your card</div><div class="ttl">Edit player card</div></div><button type="button" class="k" data-p="cancel">Cancel</button><button type="button" class="k o" data-p="save">${lu('check')}Save</button></div>
     <div style="position:absolute;left:28px;top:104px;width:380px;display:flex;flex-direction:column;align-items:center;gap:12px"><span class="cap" style="color:#ffb27a;align-self:flex-start">Live preview</span>${pcard(330, d, { badges: PP.ed.badges, title: PP.ed.title, art: PP.ed.art, slots: 1 })}<div style="align-self:stretch">${autoLine}</div></div>
@@ -224,7 +225,7 @@ function paint() {
   h.className = 'frx ppx' + (M ? ' frm' : '') + (PP.view === 'edit' ? ' pped' : '');
   document.querySelector('#s-player').classList.add('fron');
   document.querySelector('#s-player').classList.toggle('frover', !!(M && (PP.menu || PP.view === 'edit')));
-  h.innerHTML = pfx((M ? phoneHTML(d) : webHTML(d)) + (M && PP.menu && d && d.rel !== 'self' ? phoneMenu() : ''));
+  h.innerHTML = self.lrBarIn(pfx((M ? phoneHTML(d) : webHTML(d)) + (M && PP.menu && d && d.rel !== 'self' ? phoneMenu() : '')), !M);
   const s2 = h.querySelector('.f-scroll'); if (s2 && top && !PP.fresh) s2.scrollTop = top; const e2 = h.querySelector('.f-edin, .f-wed'); if (e2 && etop) e2.scrollTop = etop; PP.fresh = 0;
   if (M) { const sh = h.querySelector('#ppSheet'); if (sh && G.sheetSwipe) G.sheetSwipe(sh, () => { PP.menu = false; paint(); }); }
   else placePop(h, '#ppPop');

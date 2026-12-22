@@ -1420,6 +1420,9 @@ E.why = function (g, p, u, opts = {}) {
     acts: [{ act: 'atk', ok: false, why: [{code:'servant_cost', by:source(redirect)}] }] };
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
+  /* your own card, already activated and waiting on a choice of yours (a discard, a target): say so. The check read the board as if the card were
+     still unused and called the reason unclear (a player's report R-2211, 2026-12-21: Judgment of Anubis waiting for its discard) */
+  if (pr && pr.p === p && pr.type === 'pick' && pr.text && g.chain.some(L => L.p === p && L.c && L.c.u === u)) return { u, n: E.name(c), zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'already_active', n: { ask: pr.text } }] }] };
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
   if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /cannot be normal summoned|can only be special summoned|must (?:first )?be special summoned/i.test(txt) || /special summon(?:ed)? (?:this card|it)/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08); a hand-only summon with a GY effect too (Dark Necrofear) keeps it (a player's report R-1503, 2026-12-10)
   /* a Union in the hand: its "Special Summon it" is the unequip from the Spell & Trap Zone, and it equips only from the field. The rules check
@@ -1876,6 +1879,22 @@ const loopPass = k => k[0] === 'pass' || k[0] === 'n';
   };
   const clone0 = E.clone; E.clone = function (g) { const h = clone0(g); h.noLoop = true; h.loopLog = null; return h; };
 }
+/* The board can look the same while the plays are used up: Stealth Bird flipped up and back face-down can't be Flip Summoned again that turn, yet
+ the repeat was offered and did nothing (a player's report R-2210, Dec 21). So the loop is played through once on a copy, the opponent passing,
+ and offered only if it comes back around or wins. Kept per spot in the duel, so asking again at the same free action costs nothing. */
+function loopPlays(g, L) {
+  const at = g.history.length; if (g.loopTry && g.loopTry.at === at && g.loopTry.len === L.len) return g.loopTry.ok;
+  let ok = false;
+  try { const h = E.clone(g), run = { k: 0 };
+    for (let i = 0; i < 300; i++) {
+      if (h.winner != null) { ok = h.winner === L.me; break; }
+      const x = E.loopNext(h, L, run); if (!x) break;
+      if (x === 'wait') { const o = (h.prompt.opts || []).find(o => loopPass([o.key])); if (!o) break; E.act(h, [o.key]); continue; }
+      if (run.done) { ok = true; break; }
+      E.act(h, x.keys, x.pz); }
+  } catch (e) { ok = false; }
+  g.loopTry = { at, len: L.len, ok }; return ok;
+}
 E.loopFind = function (g, me = 0) {
   const pr = g.prompt; if (!pr || pr.type !== 'idle' || pr.p !== me || g.winner != null || !g.loopLog) return null;
   const n = g.history.length, log = g.loopLog.filter(e => e.i < n); g.loopLog = log;   // an Undo or Rewind cut the history: forget what came after
@@ -1891,7 +1910,8 @@ E.loopFind = function (g, me = 0) {
     if (seg.some(x => x.p === me && x.keys.some(k => /^atk:/.test(k)))) continue;
     const opp = 1 - me, dmg = e.lp[opp] - g.p[opp].lp, heal = g.p[me].lp - e.lp[me];
     if (dmg <= 0 && heal <= 0) continue;                                                    // a loop that changes nothing isn't offered
-    return { fp, me, steps: seg.filter(x => x.p === me).map(x => ({ t: x.t, keys: x.keys, want: x.want, pz: x.pz })), dmg, heal, len: seg.length };
+    const L = { fp, me, steps: seg.filter(x => x.p === me).map(x => ({ t: x.t, keys: x.keys, want: x.want, pz: x.pz })), dmg, heal, len: seg.length };
+    return loopPlays(g, L) ? L : null;
   }
   return null;
 };

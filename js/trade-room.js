@@ -1,13 +1,13 @@
-import {marketFilter} from './card-controls.js?v=868&b=1797909548';
-import {finishGrid,hand} from './prints/finish.js?v=868&b=1797909548';
+import {marketFilter} from './card-controls.js?v=869';
+import {finishGrid,hand} from './prints/finish.js?v=869';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=868&b=1797909548';
-import {palette} from './prints/shelf.js?v=868&b=1797909548';
-import {tradeLimit} from './card-rewards.js?v=868&b=1797909548';
-import {catalog,ranks,canonical} from './prints/pool.js?v=868&b=1797909548';
+import {album} from './prints/album.js?v=869';
+import {palette} from './prints/shelf.js?v=869';
+import {tradeLimit} from './card-rewards.js?v=869';
+import {catalog,ranks,canonical} from './prints/pool.js?v=869';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=868&b=1797909548';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=869';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -271,7 +271,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     const live=room?.phase&&room.phase!=='invite',sheet=detail?view():leaving&&trading()?'<div class="tradeInspect"><h2>Leave this trade?</h2><p>Both offers will be cleared. You keep your cards.</p><div class="row">'+btn('stay','Stay')+btn('exit','Leave trade',true)+'</div></div>':'';
     dlg.dataset.phase=screen;
     const icon=(op,id,label)=>'<button class="lc-back" data-op="'+op+'" aria-label="'+label+'">'+ico(id)+'</button>';
-    const head='<header>'+icon('return','back',live?'Leave trade':'Back')+(live||room?.end?'':icon('title','home','Home'))+
+    const head=!live&&!room?'<header>'+self.lrBar({title:history?'Trade history':'Trade cards',back:'data-op="return"',home:'data-op="title"',key:'tickets'})+'</header>':'<header>'+icon('return','back',live?'Leave trade':'Back')+(live||room?.end?'':icon('title','home','Home'))+
       '<h1>'+(history?'Trade history':room?ico('swap')+'<span>Trade room</span>':'Trade cards')+'</h1>'+
       (room&&screen!=='invite'?person(room.other.uid,room.other.name,room.phase==='paused'||offline?'Reconnecting':room.end?'Online':room.other.confirmed===room.revision&&room.phase==='review'?'Confirmed':room.other.ready?'Ready':'Online')+(live?btn('return','Leave'):''):'')+'</header>';
     const inTable=screen==='edit'&&state;

@@ -84,7 +84,7 @@ export function makeNet(G) {
   }
   /* friends can watch (1.98): with Settings > Friends can watch my duels on, a friend room gives this seat a watch pass, which goes out only to
      friends with the online status (js/friends.js). wt on 'joined' says the room knows watching; a Quick match room never gives a pass. */
-  const watchOk = () => { try { return JSON.parse(localStorage.getItem('lrplay:set') || '{}').watch !== false; } catch (e) { return true; } };
+  const watchOk = () => { try { return !!self.LR_198 && JSON.parse(localStorage.getItem('lrplay:set') || '{}').watch !== false; } catch (e) { return true; } };
   const watchAllow = again => { const on = watchOk(); if (!N.wt || N.mm || (!again && on === N.won)) return; N.won = on; send({ t: 'watchSet', on }); };
   function onMsg(m) {
     const s = N.seat;

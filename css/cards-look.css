@@ -113,6 +113,7 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage #lrCards#lrCards .lcMeta small,#stage.m #lrCards#lrCards .ownedGrid .lc-tile .lcMeta small{display:block;margin:0;font-size:14px;line-height:1.28;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage.m #lrCards#lrCards .lcMeta,#stage.m #lrCards#lrCards .lcMeta small,#stage.m #lrCards#lrCards .ownedGrid .lc-tile .lcMeta small{font-size:12px;margin-top:1px}
 #stage.m #lrCards#lrCards .lcMeta .lcPrice{gap:3px}
+#stage #lrCards#lrCards .lcMeta .rk{all:unset}#stage.m #lrCards#lrCards .lcMeta small{font-size:11.5px;letter-spacing:-.02em}#stage.m #lrCards#lrCards .lcMeta .rk{display:none}
 @media(hover:hover){#stage #lrCards#lrCards .lc-tile:hover{box-shadow:0 0 0 2px #ffab70}}
 #stage #lrCards#lrCards .lc-wide{grid-column:1/-1;justify-self:center;min-width:300px}
 #stage #lrCards#lrCards p.lc-wide,#stage #lrCards#lrCards .lc-grid>p{grid-column:1/-1;text-align:center;color:#dfcdbb;font-size:18px;margin:40px 0}

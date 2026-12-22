@@ -8,8 +8,6 @@ html:where(.skdark).sk #s-build .wk:not(.pri) svg,html:where(.skdark).sk #s-buil
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage #gBack,html:where(.skdark).sk #s-practice .gb:not(.pri){color:#f3ead9!important;border-color:#4a3c31!important;background-color:#3d2c20!important;box-shadow:0 5px 0 #0c0806!important}
 html:where(.skdark).sk #s-practice .gb:not(.pri)::before{background-color:#2b2019!important;border-color:#4a3c31!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage #gBack svg,html:where(.skdark).sk #s-practice .gb:not(.pri) svg{color:#f3ead9!important}
-html:where(.skdark).sk #s-build #bView>button:not(.on){background-color:#3d2c20!important;color:#f3ead9!important;box-shadow:0 3px 0 #0c0806!important}
-html:where(.skdark).sk #s-build #bView>button:not(.on) svg{color:#f3ead9!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) .hk:not(.acctk),html:where(.skdark).sk #stage .cf-k{background-color:#3d2c20!important;border-color:#4a3c31!important;color:#f3ead9!important;box-shadow:0 4px 0 #0c0806!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) .hk:not(.acctk) svg,html:where(.skdark).sk body:not(:has(#s-duel.on)) .hk kbd,html:where(.skdark).sk #stage .cf-k svg{color:#f3ead9!important}
 html:where(.skdark).sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:not(.pri){color:#f3ead9!important;border-color:#4a3c31!important;background-color:#3d2c20!important;box-shadow:0 5px 0 #0c0806!important}

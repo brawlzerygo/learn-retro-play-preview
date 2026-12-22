@@ -3,9 +3,9 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=868&b=1797909548';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=868&b=1797909548';
-const openArt = () => import('./art-picker.js?v=868&b=1797909548').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl } from './owned.js?v=869';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=869';
+const openArt = () => import('./art-picker.js?v=869').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -229,7 +229,7 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
   const sample=['lv100','lv400','lv150'].map(id=>`<span>${pin({id,r:D.I.rar(id),ic:D.I.icon(id)},100,true)}</span>`).join('');
   const title=plaque(esc(D.I.name('lv400')||'Duel King'),'m',{lit:1});
   const hub=`<div class="cxHome colx">
-    <header><button data-k="back" aria-label="Back">${cIc('back')}</button><h1>Collection</h1>${wallet}</header>
+    <header class="tbHold"></header>${self.lrBar({title:'Collection',back:'data-k="back"',key:'tickets'})}
     <div class="cxTop"><button data-k="owned" class="cxHero">
       <span class="cxFan" aria-hidden="true">${cards.map(({scan})=>`<span><img src="img/${scan}.webp" alt=""></span>`).join('')}</span>
       <span class="cxCopy"><span class="cxCount">${cIc('rewind')} ${count.toLocaleString('en-US')} ${count===1?'CARD':'CARDS'}</span>

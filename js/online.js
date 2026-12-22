@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=868&b=1797909548';
-import { xpRank } from './xp.js?v=868&b=1797909548';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=868&b=1797909548';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=869';
+import { xpRank } from './xp.js?v=869';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=869';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -149,7 +149,7 @@ const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards
 const mmSetupN = (c, bo, nb) => !c ? 0 : c.by && typeof c.by === 'object' ? +c.by[(+bo === 3 ? 3 : 1) + ':' + (nb ? 1 : 0)] || 0 : c.searching || 0;
 const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(mmSetupN(c, mmBo(), mmNb()))} SEARCHING` : '0'}</span>`; };
 // the Quick match block that replaces the "Coming later" Casual tile
-const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm, d0 = MM.decks[f]; if (d0 && d0.src && API.deckCheck) d0.problem = API.deckCheck(f, d0, mmNb()); return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
+const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm, d0 = MM.decks[f] = busy ? MM.decks[f] : freshDeck(f, MM.decks[f], mmNb()); if (d0 && d0.src && API.deckCheck) d0.problem = API.deckCheck(f, d0, mmNb()); return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Online matchmaking</div></div></div>
   <div class="mute" style="color:#e9dccb;margin-bottom:12px;${big ? 'font-size:16px' : ''}">Duel a random player in your format. No rank on the line. You still earn XP.</div>
   <div style="display:flex;flex-direction:column;gap:10px">${FMT(f, big)}${BOSEG(mmBo())}${NBSEG(mmNb())}${deckChip(big, 0, MM.decks[f])}
@@ -157,6 +157,7 @@ const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm, d0 = MM.decks[f]; if
   <div style="margin-top:12px">${countsH(f)}</div></div></div>`; };
 const rankedSoon = h => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(72989439)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu('ranks')}<div><div style="font-weight:700;font-size:17px">Ranked</div><div class="mono" style="font-size:11px;color:#7a6250">Climb the ladder</div></div></div></div>`;
 const friendSmall = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><div style="flex:1;min-width:0"><div class="cap" style="white-space:nowrap">Private room</div><div style="font-weight:700;font-size:17px;white-space:nowrap">Duel a friend</div></div><button type="button" data-a="create" class="k d${ON.busy ? ' off' : ''}" style="height:42px;font-size:14px;padding:0 12px">${lu('plus')}Create</button><button type="button" data-a="join" class="k" style="height:42px;font-size:14px;padding:0 12px">Join</button></div></div>`;
+const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pfx() (js/topbar.js)
 const topB = (t, r = 'moon') => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${esc(t)}</div><button type="button" class="hk" data-a="dark" aria-label="Dark mode">${lu(r === 'moon' && dark() ? 'sun' : r, '')}</button></div>`;
 // the trail's Home is a link back to the home screen, like every other screen's (a player's Discord report, 2026-12-12: Home didn't go home from the matchmaking screens)
 const crumbHome = c => c.replace(/^Home\b/, '<span data-home role="button" title="Back to the home screen" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">Home</span>');
@@ -170,9 +171,8 @@ const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelect
 // Signed out: the sign-in panel, as before (Quick match needs an account, like rooms).
 function homeH(M) {
   const g = !signedIn(), fr = k => DEMO && DEMO.nofr ? '' : frPiece(k);
-  if (M) return `<div class="bg"></div>${topB('Online')}<div class="body mscr">${self.__lrColl ? `<button type="button" class="k" data-a="friends" style="height:46px;justify-content:center;flex:none">${lu('users')}Friends</button>` : ''}${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
-  const frK = self.__lrColl ? `<button type="button" class="k" data-a="friends" style="position:absolute;right:28px;top:22px;height:44px">${lu('users')}Friends</button>` : '';
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online', 'Online')}${frK}
+  if (M) return `<div class="bg"></div>${BAR({ title: 'Online', back: 'data-a="back"' })}<div class="body mscr">${self.__lrColl ? `<button type="button" class="k" data-a="friends" style="height:46px;justify-content:center;flex:none">${lu('users')}Friends</button>` : ''}${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${BAR({ title: 'Online', back: 'data-a="back"' })}
   <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? signIn(1) : qmBlock(1)}</div>
   <div style="position:absolute;left:704px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64) + friendBlock(1)}${rankedSoon(150)}${g ? '' : fr('card')}</div></div>`;
 }
@@ -254,6 +254,18 @@ function mmTick() {
   for (const e of document.querySelectorAll('#mmBar [data-mmt], #mmPhoneClock [data-mmt], #mmOv [data-mmt]')) e.textContent = mmss(mmElapsed());
   for (const e of document.querySelectorAll('#mmOv [data-mmn]')) e.textContent = mmLeft();
 }
+/* The deck as it is saved now. The online screens kept the copy they first loaded, so a deck edited in the Deck Builder was played as it was
+   before the edit until you picked it again or reloaded (a player's report R-2208, Dec 21). A drafted or sealed deck, and a saved deck that is gone,
+   stay as they are. Not used in the middle of a match: that deck is locked in. */
+const freshDeck = (f, d, nb) => { if (!d || !d.src || d.lim || !API.freshDeck) return d; try { return API.freshDeck(f, d, nb) || d; } catch (e) { return d; } };
+const roomFresh = () => { if (ON.deck && !midMatch() && !meReady()) ON.deck = freshDeck(rulesOf().fmt, ON.deck, roomNb()); };
+/* Back on the room screen after an edit elsewhere: the new list shows, and a seat that was Ready with the old one has to press Ready again (as Edit deck does) */
+function roomBack() {
+  if (!ON.room || midMatch()) return; if (!meReady()) { roomFresh(); return deckRecheck(); }
+  if (ON.scr !== 'room' || !ON.deck || !ON.deck.src) return; const d = freshDeck(rulesOf().fmt, ON.deck, roomNb()), k = x => JSON.stringify([x.main, x.extra, x.side]);
+  if (d === ON.deck || k(d.src) === k(ON.deck.src)) return; ON.deck = d; const N = net(); if (N) N.ready(null); setSeat(false);
+  toast(d.problem ? 'Deck edited. ' + d.problem : 'Deck edited. Press Ready again when you are set.');
+}
 async function mmDeckLoad() {
   const f = mmFmt(); if (MM.decks[f] || MM.deckBusy[f] || !API.defaultDeck) return; MM.deckBusy[f] = true;
   try { const d = await API.defaultDeck(f); if (d && !MM.decks[f]) { MM.decks[f] = d; if (onScreen() && ON.scr === 'home') paint(); } } catch (e) {} MM.deckBusy[f] = false;
@@ -269,7 +281,7 @@ function mmHome() {   // the Online home is up
   if (!MM.poll) MM.poll = setInterval(() => { if (!(onScreen() && ON.scr === 'home')) { clearInterval(MM.poll); MM.poll = null; return; } mmCounts(); }, 20000);
 }
 async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
-  const N = net(), f = f0 || mmFmt(), d = d0 || MM.decks[f]; if (ON.mm) return;
+  const N = net(), f = f0 || mmFmt(); if (ON.mm) return; const d = freshDeck(f, d0 || MM.decks[f], mmNb());
   if (!N || !N.mmFind) return toast("Online matchmaking isn't open yet.");
   // Review/replay can leave Results without using the Quick Match exit buttons.
   // Retire only a completed matchmaking room. Never abandon a private room or a live match.
@@ -324,10 +336,10 @@ const joinPanel = big => { const v = ON.code, cur = v.length < 6 ? v.length : -1
   <div class="mute" style="margin:14px 0 18px;text-align:center${ON.joinErr ? ';color:#b83a06;font-weight:700' : ''}">${ON.joinErr ? esc(ON.joinErr) : 'Ask your friend for their room code or link'}</div>
   <button type="button" data-a="dojoin" class="k o ${v.length < 6 || ON.busy ? 'off' : ''}" style="width:100%;height:52px;font-size:17px">${lu('login')}Join</button></div></div>`; };
 function joinH(M) {
-  if (M) return `<div class="bg"></div>${topB('Join a room')}<div class="body" style="gap:14px">${joinPanel()}
+  if (M) return `<div class="bg"></div>${BAR({ title: 'Join a room', back: 'data-a="back"' })}<div class="body" style="gap:14px">${joinPanel()}
   <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="gi">${lu('link', '')}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">Got a link?</div><div class="mute" style="font-size:13px">Open it and you join the room right away.</div></div></div></div>
   <div class="cap" style="color:#d9c8b0;text-align:center">Letters fill in as capitals</div></div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop('Home · Online · Join', 'Join a room')}<div style="position:absolute;left:380px;top:150px;width:520px;display:flex;flex-direction:column;gap:20px">${joinPanel(1)}
+  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${BAR({ title: 'Join a room', back: 'data-a="back"' })}<div style="position:absolute;left:380px;top:150px;width:520px;display:flex;flex-direction:column;gap:20px">${joinPanel(1)}
   <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:14px;padding:14px 22px"><span class="gi">${lu('link', '')}</span><div><div style="font-weight:700;font-size:17px">Got a link?</div><div class="mute">Open it and you join the room right away.</div></div></div></div></div></div>`;
 }
 
@@ -506,7 +518,7 @@ function paint() {
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
   const scroll = Array.from(h.querySelectorAll('.o-roomScroll'), el => el.scrollTop);
-  h.innerHTML = pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)); frFill(h);
+  h.innerHTML = self.lrBarIn(pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)), !M); frFill(h);
   h.querySelectorAll('.o-roomScroll').forEach((el, i) => { el.scrollTop = scroll[i] || 0; });
   if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
@@ -599,7 +611,7 @@ async function act(a, el) {
   if (a === 'dstyle') return setRule('style', el.dataset.v === 'shared' ? 'shared' : 'side');
   if (a === 'ready') { if (!N) return; if (meReady()) { N.ready(null); setSeat(false); return paint(); }
     if (waiting()) return toast('You can ready up once your friend is in.'); if (limMode() && !limRun()) { N.ready(null, { lim: true }); setSeat(true); return paint(); }   // Sealed or Draft: Ready opens the packs, no deck yet
-    if (!ON.deck) return toast('Pick a deck first.'); if (ON.deck.problem) return toast(ON.deck.problem + ' Fix it with Edit deck or Change deck.'); N.ready(ON.deck); setSeat(true); return paint(); }
+    roomFresh(); deckRecheck(); if (!ON.deck) return toast('Pick a deck first.'); if (ON.deck.problem) return toast(ON.deck.problem + ' Fix it with Edit deck or Change deck.'); N.ready(ON.deck); setSeat(true); return paint(); }
   // leaving always asks; the host's leave closes the room for both players (Zack, 2026-12-10: "if you go to create a room and then you go to back out of that room or leave, it should ask you, are you sure? And then if they say yes, then it closes down the room")
   if (a === 'leave') { const ok = !G.ask || await (isHost() ? G.ask('Close this room? ' + (waiting() ? 'The room code will stop working.' : 'Your friend will be sent back too.'), 'Close room') : G.ask('Leave this room?', 'Leave')); if (!ok) return false; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.invited.clear(); ON.scr = 'home'; paint(); return true; }
   if (a === 'rematch') { if (!N || ON.rematchSent) return; N.rematch(); ON.rematchSent = true; return paint(); }
@@ -629,7 +641,7 @@ function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rul
 /* a Sealed or Draft deck (d.lim) is checked like the server does (room.js: roomNb || limOf), against its own pulls, never the format's card pool:
    a Battle City sealed deck was refused because its cards "aren't part of the Goat card pool" (R-1891, 2026-12-16) */
 function deckRecheck() { const d = ON.deck; if (d && d.src && API.deckCheck && !midMatch()) d.problem = API.deckCheck(rulesOf().fmt, d, roomNb() || !!d.lim) || null; }
-async function defaultDeck() { if (ON.deck) return; const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } deckRecheck(); }
+async function defaultDeck() { if (ON.deck) { roomFresh(); return deckRecheck(); } const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } deckRecheck(); }
 async function loadRecent() { const N = net(); if (!N || !N.recent) return; try { const L = await N.recent(); ON.recent = Array.isArray(L) ? L : []; if (ON.scr === 'room') paint(); } catch (e) {} }
 
 /* ---------- 4-6. In a duel: bars and clocks, quick phrases, dropped, rewind ---------- */
@@ -739,8 +751,8 @@ function hudAct(a, b) {
    1 to 8 send while the wheel is open, Esc closes) and in the bottom row on phones. A sent line shows as a bubble by the sender's bar for
    2.5 s on both screens. 3 per 10 s, then a countdown ring on the key (the room holds the same limit). Mute their emotes, in the wheel and
    the duel menu, is remembered (lrplay:emmute). */
-const EMO_L = ['Good luck, have fun', 'Good game', 'Nice!', 'Oops!', 'Misclick, undo?', 'Thinking…', 'Your turn takes a while', 'Well played'];
-const EMO_L2 = ['Good luck,<br>have fun', 'Good<br>game', 'Nice!', 'Oops!', 'Misclick,<br>undo?', 'Thinking…', 'Your turn<br>takes a while', 'Well<br>played'];
+const EMO_L = ['Good luck!', 'Good game', 'Nice play', 'Thanks!', 'Sorry!', 'Oops', 'One sec', 'Your move'];   // set A (Zack, 2026-12-21)
+const EMO_L2 = ['Good luck!', 'Good<br>game', 'Nice play', 'Thanks!', 'Sorry!', 'Oops', 'One sec', 'Your<br>move'];
 const EMO_MAX = 3, EMO_WIN = 10000, EMO_SHOW = 2500;
 const EM = { el: null, key: null, open: false, hot: -1, sent: [], bub: [null, null], bubT: [0, 0], tip: 0, tipT: 0, coolT: 0, wait: 0,
   mute: (() => { try { return localStorage.getItem('lrplay:emmute') === '1'; } catch (e) { return false; } })() };
@@ -996,7 +1008,7 @@ export const API = { show: onlineShow, back: () => back(), askCount: () => mmCou
   // Quick match (1.94): mmLocks(fmt, name) -> is this the deck you are searching with; mmGate(fmt, name) -> Promise<ok to edit it> (asks to cancel the search);
   // mmClear() drops the Quick match state (when the matched duel ends); buildDeck() -> the Deck Builder's open deck (wired by game.js)
   mmFind: (f, d, bo) => mmFind(f, d, bo), mmLocks: (f, name) => mmLocks(f, name), mmGate: (f, name) => mmGate(f, name), mmClear: () => mmStop(), mmPaint: () => mmPaint(), buildDeck: null,
-  me: null, pickDeck: null, defaultDeck: null, plays: null, deckCheck: null, duelLog: null, review: null, onStart: null, onOver: null, onForfeit: null };
+  me: null, pickDeck: null, defaultDeck: null, freshDeck: null, plays: null, deckCheck: null, duelLog: null, review: null, onStart: null, onOver: null, onForfeit: null };
 
 export function initOnline(g) {
   G = g; G.online = API; section();
@@ -1008,7 +1020,7 @@ export function initOnline(g) {
     if (onScreen() && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => { if (!ON.mm && !document.getElementById('mmBar') && !document.getElementById('mmOv')) return; setTimeout(mmPaint, 0);
     if (e.detail === 'build' && ON.mm) setTimeout(async () => { const d = API.buildDeck && API.buildDeck(); if (d && curScr() === 'build' && mmLocks(d.fmt, d.name) && !(await mmGate(d.fmt, d.name)) && curScr() === 'build' && G.show) G.show('title'); }, 0); });
-  addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
+  addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); roomBack(); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
   /* a reload (or a tap on the room's link) while you hold a seat puts you back in it: net.js kept the seat token in this tab, but nothing used it,
      so a reload lost the seat and the link then said "That room is full" (Zack, 2026-12-10). Otherwise a shared link joins right away, as the Join screen
      promises; signed out it opens Join with the code filled in. */

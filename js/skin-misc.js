@@ -16,9 +16,9 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const title = (s.querySelector(':scope > .htitle')?.textContent || '').trim().replace(/\bStats\b/, 'stats');
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    return { key: [title, acct, fs].join('|'), html: m ? `<div class="mh">${esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>`
-      : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
-        <div class="mz-hr" style="position:absolute;right:40px;top:34px;display:flex;gap:14px">${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}</div>` };
+    /* Ranks' two tabs sit beside its name; they press the screen's own */
+    const tabs = !m && s.id === 's-ranks' ? [...s.querySelectorAll('.mr-sw [data-rksw]')].map(b => `<button type="button" class="${b.classList.contains('mr-on') ? 'on' : ''}" data-c="#s-ranks .mr-sw [data-rksw=${b.dataset.rksw}]">${esc(b.textContent)}</button>`).join('') : '';
+    return { key: [title, acct, fs, tabs].join('|'), html: self.lrBar({ title, mid: tabs && `<span class="tbSeg">${tabs}</span>` }) };
   }
   // one overlay per screen, redrawn only when what it shows changes
   function layer(s, state, html) {
@@ -80,7 +80,8 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   }
 
   /* ---------- Ranks and Profile: only the header is drawn; css/skin-misc.css restyles the real card, boxes and rows ---------- */
-  const plain = id => () => { const s = document.getElementById(id); if (!s || !s.classList.contains('on')) return; const m = M(), h = head(s, m); if(s.id==="s-settings" && document.documentElement.classList.contains("hybrid")){layer(s,"flat"+h.key,()=>h.html);return;} layer(s, [m, h.key].join('~'), () => h.html); };
+  const plain = id => () => { const s = document.getElementById(id); if (!s || !s.matches('.on,.pfu')) return; const m = M(), h = head(s, m);   // .pfu: Profile showing behind its Stats tab (its header went missing when that switch was quick)
+    if(s.id==="s-settings" && document.documentElement.classList.contains("hybrid")){layer(s,"flat"+h.key,()=>h.html);return;} layer(s, [m, h.key].join('~'), () => h.html); };
 
   /* ---------- Duel menu: the mock-up's small line under the keys (turn and phase, read from the board) ---------- */
   function pause() {

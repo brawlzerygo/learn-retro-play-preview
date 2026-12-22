@@ -1,0 +1,78 @@
+// The top bar on every menu screen (2026-12-21; drawing: mockups/top-bar). One piece of markup, used by each screen's own template, so Back keeps
+// doing what that screen's Back does and pop-ups still open above it. Loaded before the skin files; js/game.js fills in the doing (self.lrTop).
+// 1.98 (trading and watching friends' duels) is held for its own release (2026-12-21): on for local work only, and ?live shows what players get.
+self.LR_198 = ['localhost', '127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('live');
+(function () {
+  const phone = () => !!document.getElementById('stage')?.classList.contains('m'), $ = q => document.querySelector(q);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const u = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const ticket = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></svg>';
+  const big = n => n < 100000 ? n.toLocaleString('en-US') : Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  // phones: 123,456 / 234,567 XP has no room beside the packs and tickets
+  const xp = d => { const f = n => phone() && d.need >= 10000 ? Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : n.toLocaleString('en-US'); return `${f(d.into)} / ${f(d.need)} XP`; };
+  const get = (f, or) => { try { return f() ?? or; } catch (e) { return or; } };
+  const off = e => !e || e.hidden;
+  // everything the bar shows, read fresh each time
+  function now() {
+    const me = get(() => self.lrMe(), {}), w = get(() => self.lrCards.wallet(), null), f = get(() => self.lrFriends.counts(), { n: 0, r: 0 });
+    const fs = $('#fsCorner'), k = fs?.querySelector('kbd')?.textContent || 'F';
+    return { s: !!me.s, name: me.s ? me.name || 'You' : 'Guest', level: me.level || 1, into: me.into || 0, need: me.need || 1, pic: me.pic || '', packs: w ? w.packs : 0, tickets: w ? big(w.tickets) : '…',
+      on: f.n, req: f.r, mail: get(() => self.lrRep.n(), 0), fs: !!fs && !document.fullscreenElement, fk: k, inst: !off($('#instTop')), dark: document.documentElement.classList.contains('skdark'), tu: !!$('#s-mode #tuChip'), set: !!$('#s-settings.on') };
+  }
+  const key = (id, icon, name, more = '') => `<button type="button" class="tbk ic" data-tb="${id}" title="${name}" aria-label="${name}"${more}>${u(icon)}</button>`;
+  const hid = x => x ? '' : ' hidden';
+  const packs = (d, word) => `<button type="button" class="tbk" data-tb="packs" title="Packs" aria-label="${packLab(d)}"><span class="tbPack"></span>${word ? 'Packs' : ''}<b class="tbn" data-n="packs"${hid(d.packs)}>${d.packs > 99 ? '99+' : d.packs}</b></button>`;
+  const packLab = d => d.packs ? `Packs, ${d.packs} to open` : 'Packs';
+  const tix = d => `<button type="button" class="tbk tbTix" data-wallet title="Cards tickets" aria-haspopup="dialog" aria-label="${d.tickets} Cards tickets. How to earn tickets">${ticket}<b data-n="tickets">${d.tickets}</b></button>`;
+  const friends = (d, word) => `<button type="button" class="tbk${word ? '' : ' ic'} tbFr" data-frk title="Friends" aria-label="${frLab(d)}">${u('users')}${word ? 'Friends' : ''}<b class="tbn on" data-n="on"${hid(d.on)}>${d.on}</b><b class="tbn rq" data-n="req"${hid(d.req)}>${d.req}</b></button>`;
+  const frLab = d => 'Friends' + (d.on ? `, ${d.on} online` : '') + (d.req ? `, ${d.req} request${d.req > 1 ? 's' : ''}` : '');
+  const face = d => `<span class="tbAv"${d.pic ? ` style="${d.pic}"` : ''}></span>`;
+  const info = d => `<span class="tbInfo"><span class="tbName"><span data-n="name">${esc(d.name)}</span><b data-n="level">LV ${d.level}</b></span><i class="tbXp"><i style="width:${Math.min(100, 100 * d.into / d.need)}%"></i></i><small data-n="xp">${xp(d)}</small></span>`;
+  const mail = d => `<b class="tbMail" data-n="mail"${hid(d.mail)}>${d.mail}</b>`;
+  const tools = d => `<span class="tbg">${key('inst', 'mdown', 'Download', hid(d.inst))}${key('fs', 'full', `Full screen (${esc(d.fk)})`, hid(d.fs))}${key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode')}${key('set', 'cog', 'Settings', d.set ? ' aria-current="page"' : '')}</span>`;
+  /* o.title; o.mid: tabs or keys beside the title; o.back / o.home: that screen's own attributes for those keys; o.key (phones): moon, cap, tickets or
+     ready-made markup; o.sub (phones): a small line under the title */
+  self.lrBar = (o = {}) => {
+    const d = now(), back = `<button type="button" class="tbk ic" title="Back" aria-label="Back" ${o.back || 'data-tb="back"'}>${u('back')}</button>`, home = `<button type="button" class="tbk ic" title="Home" aria-label="Home" ${o.home || 'data-tb="home"'}>${u('home')}</button>`;
+    const ttl = `<span class="tbTtl" role="heading" aria-level="1">${esc(o.title || '')}</span>`;
+    if (phone()) { const k = o.key === undefined ? 'moon' : o.key;
+      return `<div class="tbar tbph${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}</span><span class="tbMid">${ttl}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><span class="tbR">${k === 'moon' ? key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode') : k === 'cap' ? key('cap', 'cap', 'Tutorial duel') : k === 'tickets' ? `<span class="tbg">${tix(d)}</span>` : k || ''}</span></div>`; }
+    return `<div class="tbar${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}<button type="button" class="tbLv" data-tb="me" title="${esc(d.name)}" aria-label="${esc(d.name)}, level ${d.level}">${face(d)}<b data-n="lv">${d.level}</b>${mail(d)}</button><button type="button" class="tbk or" data-tb="me" data-n="sign"${hid(!d.s)}>Sign in</button><span class="tbg">${packs(d)}${tix(d)}</span></span>
+      <span class="tbMid">${ttl}${o.mid || ''}</span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
+  // screens that prefix their class names (Friends, Online, player pages): a marker in their markup becomes the bar, outside their zoomed frame on the web
+  self.lrBarIn = (h, web) => { let bar = ''; h = h.replace(/<!--bar(.*?)-->/, (m, o) => { bar = self.lrBar(JSON.parse(decodeURIComponent(o))); return web ? '' : bar; }); return web && bar ? h.replace(/<div class="[fo]-wz"/, m => bar + m) : h; };
+  // Pick a mode's tutorial keys (js/game.js tutChip): shown while that chip is, hidden for good by its ×
+  self.lrBarTut = () => `<span class="tbg tbTu"${hid(now().tu)}><button type="button" class="tbk" data-tb="cap">${u('cap')}Try the tutorial</button>${key('tux', 'x', 'Hide this')}</span>`;
+  self.lrBarHome = () => { const d = now();
+    return `<div class="tbar tbhm"><span class="tbL"><button type="button" class="tbMe" data-tb="me" aria-label="${esc(d.name)}, level ${d.level}">${face(d)}${info(d)}${u('chev')}${mail(d)}</button><button type="button" class="tbk or" data-tb="me" data-n="sign"${hid(!d.s)}>Sign in</button><span class="tbg">${packs(d, 1)}${tix(d)}</span></span>
+      <span class="tbMid"><button type="button" class="tbLogo" data-tb="logo" title="Back to learnretro.com" aria-label="Learn Retro"><img src="assets/logo-t4.png" alt=""><span>LEARN<em>RETRO</em></span></button></span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
+  // phones: Home's row, which Profile shows too (js/skin.js tnBar)
+  self.lrBarRow = open => { const d = now(); return `<div class="tbar tbph tbhm"><button type="button" class="tbMe" data-lvm aria-label="Open profile menu" aria-expanded="${!!open}">${face(d)}${info(d)}${mail(d)}</button><span class="tbg">${packs(d)}${tix(d)}${friends(d)}</span></div>`; };
+  // numbers and names change without a redraw
+  const text = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }, hide = (e, h) => { if (e && e.hidden !== h) e.hidden = h; }, attr = (e, a, v) => { if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); };
+  let queued = 0;
+  function sync() {
+    queued = 0; const bars = [...document.querySelectorAll('.tbar')].filter(e => e.offsetWidth); if (!bars.length) return; const d = now();
+    for (const b of bars) { rowIn(b); const q = x => b.querySelector(x), n = x => q(`[data-n="${x}"]`);
+      text(n('packs'), d.packs > 99 ? '99+' : String(d.packs)); hide(n('packs'), !d.packs); attr(q('[data-tb="packs"]'), 'aria-label', packLab(d));
+      text(n('tickets'), d.tickets); attr(q('[data-wallet]'), 'aria-label', d.tickets + ' Cards tickets. How to earn tickets');
+      text(n('on'), String(d.on)); hide(n('on'), !d.on); text(n('req'), String(d.req)); hide(n('req'), !d.req); attr(q('[data-frk]'), 'aria-label', frLab(d));
+      text(n('name'), d.name); text(n('level'), 'LV ' + d.level); text(n('lv'), String(d.level)); text(n('xp'), xp(d));
+      const x = q('.tbXp>i'), w = Math.min(100, 100 * d.into / d.need) + '%'; if (x && x.style.width !== w) x.style.width = w;
+      const a = q('.tbAv'); if (a && (a.dataset.p ?? a.getAttribute('style') ?? '') !== d.pic) { a.style.cssText = d.pic; a.dataset.p = d.pic; }
+      const l = q('.tbLv'); if (l) { attr(l, 'title', d.name); attr(l, 'aria-label', d.name + ', level ' + d.level); }
+      hide(n('sign'), d.s); text(n('mail'), String(d.mail)); hide(n('mail'), !d.mail);
+      hide(q('[data-tb="inst"]'), !d.inst); hide(q('[data-tb="fs"]'), !d.fs); hide(q('.tbTu'), !d.tu);
+      const m = q('[data-tb="dark"]'); if (m) { const t = d.dark ? 'Light mode' : 'Dark mode'; attr(m, 'title', t); attr(m, 'aria-label', t); attr(m.querySelector('use'), 'href', d.dark ? '#i-sun' : '#i-moon'); } } }
+  // Draft, Sealed, Random: the Life Points and level keys are the screen's own, set beside its name
+  function rowIn(b) { const rows = [...b.closest('.screen').querySelectorAll('.r2row:not(.r2ban):not(.r2lv)')].filter(e => e.offsetWidth), row = rows[0], mid = b.querySelector('.tbMid'); if (!mid || phone()) return; let g = mid.querySelector('.tbGap');
+    if (!row) return g && g.remove(); if (!g) { g = document.createElement('span'); g.className = 'tbGap'; b.querySelector('.tbTtl').after(g); }
+    const w = row.offsetWidth + 'px'; if (g.style.width !== w) g.style.width = w; let x = 0; for (let e = g; e && !e.classList.contains('screen'); e = e.offsetParent) x += e.offsetLeft;
+    for (const r of rows) for (const [k, v] of [['left', x + 'px'], ['right', 'auto'], ['top', '23px']]) if (r.style.getPropertyValue(k) !== v) r.style.setProperty(k, v, 'important'); }
+  self.lrBarSync = () => { if (!queued) queued = requestAnimationFrame(sync); };
+  addEventListener('lr:show', () => { self.lrBarSync(); setTimeout(self.lrBarSync, 400); });
+  addEventListener('load', () => { for (const e of [$('#fsCorner'), $('#instTop')]) if (e) new MutationObserver(self.lrBarSync).observe(e, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(self.lrBarSync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); self.lrBarSync(); });
+  document.addEventListener('fullscreenchange', () => self.lrBarSync());
+  document.addEventListener('click', e => { const k = e.target.closest?.('[data-tb]'); if (k && k.dataset.tb !== 'home') self.lrTop?.(k.dataset.tb, k); });
+})();

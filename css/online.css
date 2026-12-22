@@ -290,6 +290,9 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .em-key.em-loose{left:117px;bottom:calc(var(--sab,10px) + 120px);width:44px;height:44px;z-index:41}
 #stage.m .tools>#tEmote{position:relative;width:44px;height:44px;flex:none}
 #stage.m .tools>#tEmote.on{transform:translateY(2px)}
+/* online on phones the row has the chat key, so the next-phase key had 44 px and its word ran over it (2026-12-21). It's a second way to do what BP, M2 and EP on the
+   board and the Phase key beside it already do, so it isn't shown there; duels against the computer keep it */
+#stage.m.onl:not(.ml) #phNext{display:none!important}
 #stage.rpl #tEmote,#stage.rpl #tEmoteLab{visibility:hidden}
 /* bubbles: by the sender's bar, 2.5 s, a bar shows the time left */
 #stage .emx .em-bub{position:absolute;display:flex;align-items:center;gap:12px;background:#f3ecdf;color:#2a1c12;border:2px solid #1d130c;border-radius:16px;padding:11px 20px;box-shadow:0 8px 20px rgba(0,0,0,.45);animation:embIn .18s ease-out both}

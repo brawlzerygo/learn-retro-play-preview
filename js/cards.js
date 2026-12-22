@@ -1,14 +1,14 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=868&b=1797909548'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=868&b=1797909548';
-import {cardSync} from './card-sync.js?v=868&b=1797909548';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=868&b=1797909548';
-import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=868&b=1797909548';
-import {library,reconcile,palette} from './prints/shelf.js?v=868&b=1797909548';
-import {album} from './prints/album.js?v=868&b=1797909548';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=868&b=1797909548';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=868&b=1797909548';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=868&b=1797909548';
+import {artDialog} from './art-dialog.js?v=869'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=869';
+import {cardSync} from './card-sync.js?v=869';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=869';
+import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=869';
+import {library,reconcile,palette} from './prints/shelf.js?v=869';
+import {album} from './prints/album.js?v=869';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=869';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=869';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=869';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -131,7 +131,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=868&b=1797909548';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=869';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -657,7 +657,7 @@ function open(G,screen,entry){
       const {id,scan,i,owned}=row;
       const state=owned?'×'+s.owned[scan+'.'+r]:price(artCost(r));
       const preview=r;
-      return btn('artCard:'+id+'.'+preview+'.'+scan,thumb(id,preview,scan)+'<b>'+esc(pool.get(id).name)+'</b>'+meta(preview,ranks[preview]+' · Alt '+i,state),'lc-tile altTile',false,pool.get(id).name+', '+ranks[preview]+' alternate art '+i+', '+(owned?s.owned[scan+'.'+r]+' owned':artCost(r)+' tickets'));
+      return btn('artCard:'+id+'.'+preview+'.'+scan,thumb(id,preview,scan)+'<b>'+esc(pool.get(id).name)+'</b>'+meta(preview,'<span class="rk">'+ranks[preview]+' · </span>Alt '+i,state),'lc-tile altTile',false,pool.get(id).name+', '+ranks[preview]+' alternate art '+i+', '+(owned?s.owned[scan+'.'+r]+' owned':artCost(r)+' tickets'));
     }).join('')||(rank===4&&artwork!=='all'?'<p class="lc-wide">Mythic is exclusive to original artwork. Choose All artwork to see Mythics.</p>':'<p class="lc-wide">No matching cards. Try fewer filters or a shorter name.</p>');
     if(rows.length>limit)el.insertAdjacentHTML('beforeend',btn('more','Show more','lcKey lc-wide'));
     releaseGrid=finishGrid(el,retained);
@@ -742,19 +742,6 @@ function open(G,screen,entry){
     const p=1+Math.floor(target/9),n=1+target%9;
     return '<b>'+esc(shelf.active().name)+'</b> '+duo('· Page '+p+' · Pocket '+n,'Pg '+p+' · Pocket '+n);
   }
-  // The game's own header: Back, Home and the title on the left, your tickets and the usual keys on the right.
-  function navKeys(){
-    if(G.MOBILE)return '';
-    const fc=document.querySelector('#fsCorner'),account=document.querySelector('.acctk.cnr')?.textContent.trim();
-    const ak=account&&self.skAk?.(esc(account));
-    return (self.skNav?.(!!fc&&!fc.hidden)||'')+(ak?(self.skFr?.()||'')+'<div class="'+ak.c+'" data-c=".acctk.cnr">'+ak.h+'</div>':'');
-  }
-  function drawNav(){
-    const el=page.querySelector('.lcNav>span'),html=navKeys();
-    if(el&&el.dataset.html!==html){el.innerHTML=html;el.dataset.html=html}
-  }
-  const watchNav=new MutationObserver(drawNav);
-  for(const el of document.querySelectorAll('#fsCorner,#instTop,.acctk.cnr'))watchNav.observe(el,{attributes:true,attributeFilter:['hidden','class'],childList:true,subtree:true});
   function showOdds(){
     const box=document.createElement('dialog');
     box.className='packOdds';
@@ -862,9 +849,8 @@ function open(G,screen,entry){
     else if(picks&&tab==='owned')foot='<p class="moves" role="status"></p><div class="tradeBar pickBar" aria-live="polite">'+pickBar()+'</div>';
     const title=review||batch?'Trade in':contents?boosters[pack].name:reading?esc(shelf.active().name):
       {owned:target===null?'All cards':picks?'Add cards':'Replace card',directory:'Binders',packs:'Packs',shop:'Market'}[tab];
-    page.innerHTML='<div class="lc-inner"><header>'+btn('back','<svg viewBox="0 0 24 24"><use href="#i-back"/></svg>','lc-back')+btn('home','<svg viewBox="0 0 24 24"><use href="#i-home"/></svg>','lc-back lc-home')+'<h1>'+title+'</h1><div class="lcNav skh skp hdMenu">'+ticketChip(s.tickets,false,true)+'<span></span></div></header>'+
+    page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({title:review||batch?'Trade in':contents?boosters[pack].name:reading?shelf.active().name:title,back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
       (bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main>'+foot+'<output role="status"></output></div>';
-    drawNav();
     // Review and submit share a position. A second tap must not spend the selection.
     if(review){
       const submit=page.querySelector('[data-do=submitTrade]');
@@ -891,8 +877,6 @@ function open(G,screen,entry){
       ];
       closeFilter=()=>closes.some(close=>close());
       grid();page.querySelector('main').scrollTop=scroll}
-    page.querySelector('.lc-back').setAttribute('aria-label','Back');
-    page.querySelector('.lc-home').setAttribute('aria-label','Home');
     const main=page.querySelector('main');
     if(browsing)main.scrollTop=directory.top;
     if(tab==='packs')main.scrollTop=(look==='packs'||look==='choices')?packScroll:look==='contents'?scroll:0;
@@ -968,12 +952,10 @@ function open(G,screen,entry){
   page.onclick=async e=>{
     if(saving||closing)return;
     if(e.target===inspector)return dismiss();
-    const key=e.target.closest('.lcNav [data-c]');
-    if(key){document.querySelector(key.dataset.c)?.click();setTimeout(drawNav,60);return}
     const lib=e.target.closest('[data-lib]');
     if(lib&&active()){shelf.handle(lib,detail);return}
-    const b=e.target.closest('[data-do]');if(!b||!active())return;
-    const [a,v]=b.dataset.do.split(':');
+    const b=e.target.closest('[data-do],[data-tb=packs]');if(!b||!active())return;   // the bar's Packs key opens this screen's own Packs
+    const [a,v]=(b.dataset.do||'packs').split(':');
     G.S.play('click');
     if(a==='all'){
       if(!playback&&s.pending){playback={};queueNext()}
@@ -1183,7 +1165,7 @@ function open(G,screen,entry){
     removeEventListener('lr:acct',account);
     removeEventListener('lr:show',leave);
     removeEventListener('keydown',escape,true);
-    stopPlayback();watchNav.disconnect();
+    stopPlayback();
     document.removeEventListener('visibilitychange',onHidden);
     delete window.lrCards.back;
     releaseGrid?.();retained.clear();closeFilter?.();book.dispose();page.remove();

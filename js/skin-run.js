@@ -57,16 +57,15 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skr'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c === '>rs' ? s.querySelector(':scope > .restart') : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
-    d.innerHTML = m ? `<div class="mh${so ? ' rs' : ''}">${so ? `<span>${esc(title)}</span>` : esc(title)}</div><div class="k sm ic" data-c="#gBack" style="position:absolute;left:14px;top:10px">${ic('back')}</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button>${so ? `<div class="k sm" data-c=">rs" style="position:absolute;right:14px;top:10px">${so}</div>` : ''}`
+    const rsk = so ? `<button type="button" class="tbk" data-c=">rs">${so}</button>` : '';
+    d.innerHTML = m ? self.lrBar({ title, key: rsk || 'moon', cls: so ? 'rs' : '' }) : !lh ? self.lrBar({ title, mid: rsk })
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:${lh ? 22 : 34}px;display:flex;align-items:center;gap:14px">${lh ? `${lh}<div class="k d" data-c=">rs"><svg viewBox="0 0 24 24"><use href="#i-logout"></use></svg>Leave room</div>` : `${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}`}</div>`;
-    // phones: with the Start over key showing, the title sits between Back and that key and shrinks to fit, so it is never cut off
-    // (a tester's report, Dec 13: "Draft · Perfect Circle" ran under the key). Below 14px it ends in "…".
-    if (m && so) { const mh = d.querySelector('.mh.rs'), sp = mh && mh.firstElementChild, k = d.querySelector('[data-c=">rs"]'), kw = k ? k.offsetWidth : 0;
-      if (sp && kw) { mh.style.left = '66px'; mh.style.right = kw + 14 + 8 + 'px';   // centred in the space between the two keys
-        for (let f = 21; f >= 14 && (sp.style.fontSize = f + 'px', sp.scrollWidth > sp.clientWidth); f--); } }
+    // phones: with the Start over key showing, the title shrinks to fit between the keys, so it is never cut off (a tester's report, Dec 13).
+    // Below 14px it ends in "…".
+    if (m && so) { const t = d.querySelector('.tbTtl'); if (t && t.clientWidth) for (let f = 22; f >= 14 && (t.style.fontSize = f + 'px', t.scrollWidth > t.clientWidth); f--); }
   }
-  const go = () => { for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };
+  const go = () => { self.lrBarSync?.(); for (const id of IDS) try { draw(id); } catch (e) { console.warn('skin run', id, e); } };
   // clean screen changes (Zack, 2026-12-07): Draft and Sealed wear the look from the first frame, and a click or a screen change redraws at once instead of 60 ms later
   const pre = () => { for (const id of ['s-draft', 's-sealed']) { const e = document.getElementById(id); if (e && !e.classList.contains('skrun')) e.classList.add('skrun'); } go(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pre); else pre();

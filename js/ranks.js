@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=868&b=1797909548';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=869';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=868&b=1797909548';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=869';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=868&b=1797909548';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=868&b=1797909548';
-import { PC_ON } from './formats.js?v=868&b=1797909548';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=869';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=869';
+import { PC_ON } from './formats.js?v=869';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -514,7 +514,7 @@ function draw(host) {
     const dir = RK.view === 'ranks' ? 'xv-inl' : 'xv-inr'; host.querySelectorAll(':scope > .xv-phd, :scope > .xv-body').forEach(e => { e.classList.remove('xv-inl', 'xv-inr'); void e.offsetWidth; e.classList.add(dir); }); }
   if (keep && host) host.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
 }
-const phdR = (t, back) => { const DKon = document.documentElement.classList.contains('skdark'); return `<div class="xv-phd"><button class="xv-back" data-xv="${back}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">${t}</div><button class="xv-back xv-dkk" data-xv="dark" aria-label="${DKon ? 'Light mode' : 'Dark mode'}"><svg viewBox="0 0 24 24">${DKon ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'}</svg></button></div>`; };
+const phdR = (t, back) => `<div class="xv-phd tbHold">${self.lrBar({ title: t, back: `data-xv="${back}"` })}</div>`;
 function draw0(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), sec = document.querySelector('#s-ranks');
   const total = RK.me ? RK.me.total : signed ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total);
@@ -545,7 +545,7 @@ function draw0(host) {
   /* phones (Zack, 2026-12-08: picked Ranks A + Leaderboard 1, play/mockups/ranks3/): Ranks and the full-page Leaderboard both have Back and the
      dark mode key in the top bar; Ranks shows a Leaderboard row that opens the page */
   const DKon = document.documentElement.classList.contains('skdark');
-  const phd = (t, back) => `<div class="xv-phd"><button class="xv-back" data-xv="${back}" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="xv-ttl">${t}</div><button class="xv-back xv-dkk" data-xv="dark" aria-label="${DKon ? 'Light mode' : 'Dark mode'}"><svg viewBox="0 0 24 24">${DKon ? '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>' : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'}</svg></button></div>`;
+  const phd = (t, back) => `<div class="xv-phd tbHold">${self.lrBar({ title: t, back: `data-xv="${back}"` })}</div>`;
   if (M && RK.view === 'badges') {
     host.innerHTML = `${phd('Badges', 'back')}<div class="xv-body">${streakSection()}
       <div class="xv-pn" style="overflow:auto"><div class="xv-pb"><div class="xv-cap" style="margin-bottom:14px">Badges · ${nb} of ${BIDS.length}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">${BORD(owned).map(id => badgeK(id, 0, 0, `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">${badge(id, 56, !owned.has(id))}<span style="font-size:12px;font-weight:700;${owned.has(id) ? '' : 'color:#a8957a'}">${esc(BNAME[id])}</span><span style="font-size:11px;color:#7a6250;line-height:1.3">${BADGEV[id][2]}</span></span>`)).join('')}</div></div></div></div>`;

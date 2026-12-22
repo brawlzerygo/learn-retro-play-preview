@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=868&b=1797909548';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=868&b=1797909548';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=869';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=869';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -511,6 +511,7 @@ function paint() {
   const s = st(), name = profile ? profile.username : s.name, on = !!(s.uid && name);
   const html = on ? `${avatar('abadge', name)}<span class="anm">${esc(name)}</span>` : `<span class="abadge anon">${ic('user')}</span><span class="anm">Sign in</span>`;
   for (const b of document.querySelectorAll('.acctk')) { b.innerHTML = html; b.classList.toggle('in', on); b.title = on ? 'Your profile (' + name + ')' : 'Sign in or create an account'; b.setAttribute('aria-label', b.title); }
+  self.lrBarSync?.();
   document.documentElement.classList.toggle('lrin', !!s.uid);   // signed in: the "Create a profile to save your decks" lines (.savecta) hide
   dispatchEvent(new Event('lr:acct'));   // ranks.js puts the rank frame and level on the key
   if (G && G.cur && G.cur() === 'profile') renderProfile();
@@ -684,7 +685,7 @@ function pfFrame(tab) { pfTab = tab; renderProfile(); if (!G.MOBILE) return;
    replays, deck stats, account, and sign out"); phones keep the Profile tab */
 let amenu = null;
 function closeAcctMenu() { if (!amenu) return; amenu.remove(); amenu = null; document.removeEventListener('pointerdown', amOut, true); document.removeEventListener('keydown', amKey, true); }
-const amOut = e => { if (amenu && !amenu.contains(e.target) && !e.target.closest('.acctk')) closeAcctMenu(); };
+const amOut = e => { if (amenu && !amenu.contains(e.target) && !e.target.closest('.acctk,[data-tb="me"]')) closeAcctMenu(); };
 const amKey = e => { if (e.key === 'Escape' && amenu) { e.preventDefault(); e.stopPropagation(); closeAcctMenu(); } };
 function acctMenu(k) {
   if (amenu) return closeAcctMenu(); G.S.play('click');
@@ -695,7 +696,7 @@ function acctMenu(k) {
     <button type="button" role="menuitem" data-a="pfp">${ic('image')}<span>Change picture</span></button>
     <hr><button type="button" role="menuitem" data-a="signout">${ic('out')}<span>Sign out</span></button>`;
   const sr = G.stage.getBoundingClientRect(), sc = sr.width / (G.stage.offsetWidth || sr.width), r = k.getBoundingClientRect();
-  m.style.top = ((r.bottom - sr.top) / sc + 8) + 'px'; m.style.right = ((sr.right - r.right) / sc) + 'px';
+  m.style.top = ((r.bottom - sr.top) / sc + 8) + 'px'; if (r.left - sr.left < sr.width / 2) { m.style.right = 'auto'; m.style.left = ((r.left - sr.left) / sc) + 'px'; } else m.style.right = ((sr.right - r.right) / sc) + 'px';
   G.stage.appendChild(m); amenu = m;
   document.addEventListener('pointerdown', amOut, true); document.addEventListener('keydown', amKey, true);
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; G.S.play('click'); closeAcctMenu();
@@ -907,6 +908,7 @@ export async function initAccount(g) {
     if (st().uid && !G.MOBILE && k.classList.contains('acctk')) return acctMenu(k);   // web: a short menu under the key (Zack, 2026-12-03)
     if (k.dataset.a === 'profile' || (k.classList.contains('acctk') && st().uid)) return G.show('profile');
     signInDlg('in'); });
+  self.lrAcct = k => { G.S.unlock && G.S.unlock(); return st().uid ? (G.MOBILE ? G.show('profile') : acctMenu(k)) : signInDlg('in'); };   // the top bar's profile picture and Sign in key
   addEventListener('lr:show', e => { if (e.detail === 'profile') renderProfile(); if (e.detail === 'settings') paint();
     /* the corner profile key on every screen but home (it has its own in the header) and the duel (Zack, 2026-12-03) */
     const c = document.querySelector('.acctk.cnr'); if (c) { c.hidden = ['title', 'duel', 'load'].includes(e.detail); c.classList.toggle('here', e.detail === 'profile'); if (!c.hidden) requestAnimationFrame(() => c.offsetWidth && G.stage.style.setProperty('--acw', c.offsetWidth + 'px')); } });
