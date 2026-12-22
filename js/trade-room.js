@@ -1,13 +1,14 @@
-import {marketFilter} from './card-controls.js?v=885&b=1797957074';
-import {finishGrid,hand} from './prints/finish.js?v=885&b=1797957074';
+import {marketFilter} from './card-controls.js?v=886';
+import {finishGrid,hand} from './prints/finish.js?v=886';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=885&b=1797957074';
-import {palette} from './prints/shelf.js?v=885&b=1797957074';
-import {tradeLimit} from './card-rewards.js?v=885&b=1797957074';
-import {catalog,ranks,canonical} from './prints/pool.js?v=885&b=1797957074';
+import {album} from './prints/album.js?v=886';
+import {palette} from './prints/shelf.js?v=886';
+import {tradeLimit} from './card-rewards.js?v=886';
+import {catalog,ranks,canonical} from './prints/pool.js?v=886';
+import {CUTS} from './cut-list.js?v=886';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=885&b=1797957074';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=886';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -17,19 +18,34 @@ const info=k=>{
   const [scan,r]=k.split('.').map(Number),id=artBase(scan);
   return {scan,r,name:pool.get(id)?.name||String(id),tag:ranks[r]+(scan===id?'':' · Alt '+choices(id)?.indexOf(scan))};
 };
-const scanFace=(scan,r,full=false)=>'<span class="lc-face" data-finish="'+r+'"><img loading="'+(full?'eager':'lazy')+'" decoding="async" src="img/'+(full?'':'t/')+scan+'.webp" alt=""></span>';
-function tile(k,n,action){
+const scanFace=(scan,r,full=false)=>'<span class="lc-face" data-finish="'+r+'"><img decoding="async" src="img/'+(full?'':'t/')+scan+'.webp" alt=""></span>';
+function tile(k,n,action,w){
   const {scan,r,name,tag}=info(k);
   return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+'<span><b>'+esc(name)+'</b><small>'+tag+(n>1?' ×'+n:'')+'</small></span></button>';
 }
-// A card on the table: the picture alone, in one of the offer's spots.
-function slot(k,n,action){
+// An offered card: the picture alone, laid down a little crooked.
+function slot(k,n,action,i=0,style=''){
   const {scan,r,name,tag}=info(k);
-  return '<button data-op="'+action+':'+k+'" class="slot full r'+r+'" aria-label="'+esc(name)+' · '+tag+' ×'+n+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+(n>1?'<i>×'+n+'</i>':'')+'</button>';
+  return '<button data-op="'+action+':'+k+'" class="slot full r'+r+'" style="--i:'+i+';--tilt:'+((i*37+scan)%7-3)*.7+'deg;'+style+'" aria-label="'+esc(name)+' · '+tag+' ×'+n+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+(n>1?'<i>×'+n+'</i>':'')+'</button>';
 }
-export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',practiceMode=false}){
+// Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
+const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
+const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp);background-size:cover'}:matOf('rewind');
+const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
+const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic=()=>null,practiceMode=false}){
   const phone=()=>G.stage.classList.contains('m');
   const avatar=(id,big='')=>'<i class="tradeFace '+big+'" style="'+face(id)+'"></i>';
+  const myPic=()=>{try{return G.userPfp?.()||JSON.parse(localStorage.getItem('lrplay:pfp'))}catch{return null}};
+  const myFace=()=>'<i class="tradeFace" style="'+(self.lrMe?.().pic||'')+'"></i>';
+  // The profile monster standing on its mat. One without a cut-out shows its art, faded at the edges.
+  const monster=id=>!id?'':CUTS.has(+id)?'<img class="mon" src="assets/cut/'+ +id+'.webp" alt="">':'<i class="mon soft" style="'+(G.pfp?.style(id)||'')+'"></i>';
+  const mat=mine=>{
+    const m=matOf(mine?G.myBoard?.():room.other.board);
+    return {style:'--e:'+m.e+';'+m.bg,mon:monster(mine?myPic():pic(room.other.uid))};
+  };
   const dlg=document.createElement('div'),route=document.createElement('section');
   dlg.id=practiceMode?'practiceTrade':'tradeRoom';
   dlg.className='lrTrade';
@@ -84,11 +100,12 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
         for(const receipt of dlg.querySelectorAll('details'))receipt.ontoggle=null;
         for(const stop of cleanup.values())stop();
       };
-    }else dispose=finishGrid(dlg.querySelector('main'),retained);
+    }else dispose=finishGrid(dlg.querySelector('.lc-inner'),retained);
   }
   const trading=()=>!offline&&['edit','review','paused'].includes(room?.phase);
   function goBack(){
     if(detail||leaving)return back();
+    if(swap)return endSwap();
     if(trading()){leaving=true;return draw()}
     if(history)return practiceMode?close():open();
     leave();
@@ -98,6 +115,15 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       e.preventDefault();e.stopImmediatePropagation();if(!closeFilter?.())goBack();
     }
   }
+  // Home, a bottom tab, Packs and Settings ask first during a trade, the same as Leave.
+  function guard(e){
+    if(passing||G.cur()!=='trade'||!trading())return;
+    const b=e.target.closest?.('#mTabs [data-tab],.lrTrade .tbar :is([data-tb=packs],[data-tb=set])');
+    if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    going=b.dataset.tab?'#mTabs [data-tab="'+b.dataset.tab+'"]':'.lrTrade .tbar [data-tb="'+b.dataset.tb+'"]';
+    detail='';leaving=true;draw();
+  }
   function departed(e){
     if(e.detail==='trade')return;
     if(room?.phase&&room.phase!=='settling'&&!offline)send({t:'trade',op:'leave',id:room.id,revision:room.revision});
@@ -106,6 +132,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     route.remove();dlg.replaceChildren();
     removeEventListener('lr:show',departed);
     removeEventListener('keydown',escape,true);
+    removeEventListener('click',guard,true);
     delete G.friends.tradeBack;
   }
   function enter(){
@@ -114,13 +141,15 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     G.stage.append(route);G.friends.tradeBack=goBack;
     addEventListener('lr:show',departed);
     addEventListener('keydown',escape,true);
+    addEventListener('click',guard,true);
     G.show('trade');
   }
   let closeFilter,room,state,keys=[],amounts={},query='',book=null,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
 
-  let offline=false, generation=0, origin='', leaving=false, shown='', change='', expanded=[], compact=false,eligible=null,reviewed=false,received=false;
+  let offline=false, generation=0, origin='', leaving=false, shown='', change='', expanded=[], compact=true,eligible=null,reviewed=false;
+  let going='',passing=false,spread='',finding=false,swap=0;   // spread: the phone fan opened to show every card; swap: the timer while the cards cross over
   function back(){
-    detail='';leaving=false;draw();
+    detail=going='';leaving=false;draw();
   }
   function inspect(action){
     expanded=Array.from(dlg.querySelectorAll('details[open]'),d=>d.dataset.receipt);
@@ -154,7 +183,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(book===null)book=(s.volumes||[]).findIndex(v=>v.cards.some(k=>amounts[k]));
   }
   function reset(){
-    generation++;loading=offline=compact=leaving=received=false;expanded=[];origin=shown=change='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;keys=[];amounts={};state=null;pockets.clear();pages.find('');   // last: it redraws the open binder, now empty
+    generation++;loading=offline=leaving=finding=false;compact=true;clearTimeout(swap);swap=0;expanded=[];origin=shown=change=going=spread='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;keys=[];amounts={};state=null;pockets.clear();pages.find('');   // last: it redraws the open binder, now empty
   }
   function close(){
     dismissInvite();
@@ -169,21 +198,36 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(room?.phase==='settling')return;
     close();
   }
-  const person=(id,name,state)=>'<div class="person">'+avatar(id)+'<div><b>'+esc(name)+'</b><small class="'+(state==='Reconnecting'?'away':'')+'">'+state+'</small></div></div>';
   function lobby(){
-    if(history)return '<h2>Recent trades</h2><p>Last 30 trades. Open a receipt to check cards or report a problem.</p>'+history.map(r=>'<details data-receipt="'+esc(r.id)+'" '+(expanded.includes(r.id)?'open':'')+'><summary>'+esc(r.name)+' · '+esc(r.date)+' UTC</summary>'+review('You gave',r.gave)+review('You received',r.got)+'<small>'+esc(r.id)+'</small>'+btn('report:'+r.id,'Report trade')+'</details>').join('')+(history.length?'':'<p>No trades yet.</p>')+btn('home','Back');
-    const people=friends();
-    return '<div class="friendBox"><h2>Trade with a friend</h2><p>Invite a friend to a private trade. You choose which cards they see.</p>'+
-      (signed()?'<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>'+people.map(p=>'<div class="row">'+person(p.id,p.name,'Online')+btn('invite:'+p.id,'Invite to trade',true,loading||eligible===false)+'</div>').join('')+(!people.length?'<p>No friends online right now.</p>':'')+btn('history','Trade history'):'<p>Sign in to trade with friends.</p>')+'</div>';
+    if(history)return '<div class="past"><h2>Recent trades</h2><p>Your last 30 trades. Open one to check the cards or report a problem.</p>'+history.map(r=>'<details data-receipt="'+esc(r.id)+'" '+(expanded.includes(r.id)?'open':'')+'><summary>'+esc(r.name)+' · '+esc(r.date)+' UTC</summary><div class="gone">'+review('You gave',r.gave)+review('You got',r.got)+'</div><small>'+esc(r.id)+'</small>'+btn('report:'+r.id,'Report trade')+'</details>').join('')+(history.length?'':'<p>No trades yet.</p>')+btn('home','Back')+'</div>';
+    const order={on:0,duel:1,off:2},people=friends().map(p=>({...p,s:p.s||'on'})).sort((a,b)=>order[a.s]-order[b.s]),on=people.filter(p=>p.s==='on').length;
+    const state={on:'Online',duel:'In a duel',off:'Offline'};
+    return '<div class="friendBox">'+(signed()?'<div class="friendTop"><b>Friends <em>'+on+' online</em></b>'+btn('history',ico('history')+'Trade history')+'</div>'+
+      '<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>'+
+      people.map(p=>'<div class="row seat '+p.s+'" style="--e:'+(p.e||'#d9cbb4')+'">'+(p.pfp?'<i class="art" style="'+rowArt(p.pfp)+'"></i>':'')+'<span class="who">'+avatar(p.id)+'<b class="lvl">'+(p.level||1)+'</b></span><div><b>'+esc(p.name)+'</b><small class="stt">'+state[p.s]+'</small></div>'+
+        (p.s==='on'?btn('invite:'+p.id,phone()?'Invite':'Invite to trade',true,loading||eligible===false):'')+'</div>').join('')+
+      (!people.length?'<p>Add friends to trade with them.</p>':!on?'<p>No friends online right now.</p>':''):'<p class="alone">Sign in to trade with friends.</p>')+'</div>';
+  }
+  // A friend's picture across their whole row: the art itself, or the art box of the card scan.
+  const rowArt=id=>G.pfp?.crop?.(id)?'background-image:url(assets/art/'+ +id+'.webp);background-size:cover;background-position:50% 32%':(G.pfp?.style(id)||'')+';background-size:131% auto;background-position:50% 35%';
+  function hero(){
+    const m=matOf(G.myBoard?.());
+    let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0])))).slice(0,3)}catch{}
+    if(mine.length===3)mine=[mine[1],mine[0],mine[2]];
+    return '<div class="hero" style="--e:'+m.e+'"><div class="mat" style="'+m.bg+'"></div>'+monster(myPic())+'<div class="fan">'+mine.map((k,i)=>'<span style="--k:'+(i-(mine.length-1)/2)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('')+'</div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
   }
   function review(title,lines,check=false){
-    return '<section><h3>'+title+'</h3>'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small>Last copy</small>':check==='new'&&state&&!state.owned[k]?'<small>New to your collection</small>':'')+'</div>').join('')+'</section>';
+    const m=check?mat(check===true):null;
+    return '<section'+(m?' class="mat '+(check===true?'mine':'theirs')+(lines.length>5?' lots':'')+'" style="'+m.style+'"':'')+'>'+(m?m.mon:'')+'<div class="nm">'+(m?check===true?myFace():avatar(room.other.uid):'')+'<h3>'+title+' <span class="n">'+lines.reduce((n,x)=>n+x[1],0)+'</span></h3>'+
+      (check==='new'&&room.other.confirmed===room.revision?'<small class="ready">'+ico('check')+'Confirmed</small>':'')+(check===true?btn('layout',compact?'List view':'Card view'):'')+'</div>'+
+      '<div class="lines">'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small class="last">Last copy</small>':check==='new'&&state&&!state.owned[k]?'<small class="new">New</small>':'')+'</div>').join('')+'</div></section>';
   }
   function offer(side,mine){
-    const n=side.offer.length,few=!phone()&&n<=3,spots=Math.max(0,(few?3:5)-n);
-    return '<section class="box"><div class="row"><b>'+(mine?'Your offer':esc(room.other.name)+'’s offer')+' · '+total(side)+'/9</b>'+(side.ready?'<small class="ready">'+ico('check')+'Ready</small>':'')+'</div><div class="rail'+(few?' few':'')+'">'+
-      side.offer.map(([k,n])=>slot(k,n,mine?'mine':'inspect')).join('')+
-      (mine&&!side.ready?'<button class="slot" data-op="own" aria-label="Choose a card to offer">'+ico('plus')+'</button>':'<span class="slot"></span>').repeat(spots)+'</div></section>';
+    const n=side.offer.length,m=mat(mine),who=mine?'me':'other',all=spread===who,hidden=n-(phone()&&!all?4:9),name=mine?'You':esc(room.other.name);
+    return '<section class="box mat '+(mine?'mine':'theirs')+(side.ready?' rdy':'')+(all?' all':'')+' n'+n+'" style="'+m.style+';--count:'+n+'">'+m.mon+'<div class="nm">'+(mine?myFace():avatar(room.other.uid))+'<b>'+name+'</b><span class="n">'+total(side)+'/9</span>'+(side.ready?'<small class="ready">'+ico('check')+'<span>Ready</span></small>':'')+'</div><div class="rail">'+
+      side.offer.map(([k,q],i)=>slot(k,q,mine?'mine':'inspect',i)).join('')+
+      (mine&&!side.ready&&total(side)<9?'<button class="slot add" data-op="own" aria-label="Choose a card to offer">'+ico('plus')+'</button>':'')+(n?'':'<p>'+(mine?'Tap a card to offer it.':'No cards offered yet.')+'</p>')+'</div>'+
+      (hidden>0||all&&n>4?'<button class="more" data-op="spread:'+who+'">'+(all?'Less':'+'+hidden)+'</button>':'')+'</section>';
   }
   // The same binder as in Cards: its color, its pockets, its page turn.
   const pockets=new Map(),flags=side=>new Set(side.offer.map(x=>x[0]));
@@ -206,23 +250,56 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       if(prior?.querySelector('.studyPrint')){el.replaceWith(prior);pockets.delete(k);return}
       const c=info(k);if(c.r)hand(el,c);
     })});
+  function says(){
+    const {me,other}=room,name=other.name;
+    if(notice)return notice;
+    // Phones have little room: only news from the other side.
+    if(phone()&&!practiceMode)return change.startsWith('You ')&&!change.includes('reset')?'':change;
+    if(phone()&&total(me))return change.startsWith('You ')?'':change;
+    if(me.ready)return change||'Waiting for '+name+' to press Ready.';
+    if(other.ready)return name+' is ready. Check both offers, then press Ready.';
+    if(change)return change+'.';
+    if(!total(me))return practiceMode?'Tap a card to offer it. No real cards move.':'Tap a card to offer it. Only the cards you offer or share can be seen.';
+    return total(other)?'Check both offers, then press Ready.':'Waiting for '+name+' to offer a card.';
+  }
   function actions(){
     const {me,other}=room,both=total(me)&&total(other);
-    return '<div class="tradeActions"><p>'+esc(notice||change||(practiceMode?'Tap a card to offer it. No real cards move.':'Only shared cards and offers are visible.'))+'</p>'+
-      (me.ready?'<button data-op="edit" class="go">Ready · Undo</button>':btn('ready',both?'Ready':'Waiting for both offers',true,!both))+
-      (practiceMode?btn('sample',total(me)===9?'Clear my offer':'Try nine for nine'):'')+'</div>';
+    return '<div class="tradeActions"><p>'+esc(says())+'</p>'+(practiceMode?btn('sample',total(me)===9?'Clear my offer':'Try nine for nine'):'')+
+      (phone()&&dlgBook()?'<button data-op="page:-1" class="turn" aria-label="Previous page">'+ico('back')+'</button><button data-op="page:1" class="turn" aria-label="Next page">'+ico('next')+'</button>':'')+
+      (me.ready?'<button data-op="edit" class="go">Ready · Undo</button>':btn('ready',both?'Ready':'Waiting for both offers',true,!both))+'</div>';
   }
+  const dlgBook=()=>!theirs||room.other.shared.length;
   function table(){
     const {me,other}=room,k=other.requests[0],more=other.requests.length-1,name=esc(other.name);
-    return '<div class="table"><div class="desk">'+offer(other,false)+offer(me,true)+
-      (k?'<div class="ask"><button data-op="mine:'+k+'" aria-label="View '+esc(info(k).name)+'"><img src="img/t/'+k.split('.')[0]+'.webp" alt=""></button><b>'+name+' wants '+esc(info(k).name)+(more>0?' <small>+'+more+' more</small>':'')+'</b>'+
-        btn('give:'+k,'Offer',true,me.ready||total(me)>=9||!amounts[k]||(me.offer.find(x=>x[0]===k)?.[1]||0)>=amounts[k])+'<button class="flat" data-op="dismiss:'+k+'" aria-label="Dismiss request">'+ico('x')+'</button></div>':'')+
+    const ask=k?'<div class="ask"><button data-op="mine:'+k+'" aria-label="View '+esc(info(k).name)+'"><img src="img/t/'+k.split('.')[0]+'.webp" alt=""></button><b>'+name+' wants '+esc(info(k).name)+(more>0?' <small>+'+more+' more</small>':'')+'</b>'+
+        btn('give:'+k,'Offer',true,me.ready||total(me)>=9||!amounts[k]||(me.offer.find(x=>x[0]===k)?.[1]||0)>=amounts[k])+'<button class="flat" data-op="dismiss:'+k+'" aria-label="Dismiss request">'+ico('x')+'</button></div>':'';
+    return '<div class="table"><div class="desk">'+offer(other,false)+medal+offer(me,true)+ask+
       (phone()?'':actions())+'</div>'+
       '<div class="library"><nav>'+btn('own','My cards',!theirs)+btn('their','<span>'+name+'’s binder</span>',theirs)+'</nav>'+
-      (theirs&&!other.shared.length?'<div class="folio closed"><h3>Binder closed</h3><p>'+name+' can share a binder or offer cards directly.</p></div>':
-      '<div class="folio"><div class="row">'+(theirs?'<b>'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>'+
-      (me.book?btn('hide','Stop sharing'):btn('share','Share binder',false,book<0)))+'</div>'+
-      '<input type="search" placeholder="Search name, rarity or art" aria-label="Search cards" value="'+esc(query)+'">'+pages.html()+'</div>')+'</div></div>';
+      (!dlgBook()?'<div class="folio closed"><h3>No binder shared</h3><p>'+name+' can share a binder or offer cards.</p></div>':
+      '<div class="folio'+(finding||query?' finding':'')+'"><div class="row">'+(theirs?'<b class="bookName">'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>')+
+      '<button class="findKey'+(finding||query?' on':'')+'" data-op="find" aria-label="Search cards">'+ico('search')+'</button>'+
+      (theirs?'':me.book?btn('hide',ico('book')+(phone()?'Stop':'Stop sharing')):btn('share',ico('book')+(phone()?'Share':'Share binder'),false,book<0))+'</div>'+
+      '<label class="find">'+ico('search')+'<input type="search" placeholder="Search name, rarity or art" aria-label="Search cards" value="'+esc(query)+'"></label>'+pages.html()+'</div>')+'</div></div>';
+  }
+  // Both confirmed: the cards cross over in the light, then the reveal. A tap skips it.
+  function swapping(){
+    const {me,other}=room,fly=(side,way)=>side.offer.map(([k],i)=>'<span class="fly '+way+'" style="--i:'+i+';--at:'+(side.offer.length>1?i/(side.offer.length-1)-.5:0)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('');
+    return '<div class="swap" data-op="skip" aria-label="Trading"><i class="beams"></i><div class="side give">'+monster(myPic())+'</div><div class="side get">'+monster(pic(other.uid))+'</div><i class="sun"></i>'+fly(me,'give')+fly(other,'get')+'</div>';
+  }
+  function endSwap(){
+    if(!swap)return;
+    clearTimeout(swap);swap=0;origin='swap';draw();
+  }
+  function reveal(){
+    const {other}=room,got=total(other),n=new Map(other.offer),[top,...rest]=best(n.keys()),t=info(top),fresh=k=>!practiceMode&&state&&state.owned[k]===n.get(k),half=Math.ceil(rest.length/2);
+    const stars=Array.from({length:phone()?26:46},(_,i)=>'<i style="left:'+(i*197%1000)/10+'%;top:'+(i*131%800)/10+'%;--z:'+(2+i%4)+'px;opacity:'+(.3+i%5*.14)+'"></i>').join('');
+    return '<div class="reveal'+(rest.length>4?' lots':'')+'"><i class="beams"></i><i class="glow"></i><div class="stars">'+stars+'</div><h2>You got '+got+' card'+(got>1?'s':'')+'</h2><div class="got">'+
+      slot(top,n.get(top),'inspect',0,'--tilt:0deg').replace('slot full','slot full top').replace('img/t/','img/')+
+      rest.map((k,i)=>slot(k,n.get(k),'inspect',i+1,'--s:'+(i%2?1:-1)+';--p:'+(i>>1)+';--half:'+half)).join('')+'</div>'+
+      '<div class="topName r'+t.r+'"><b>'+esc(t.name)+'</b><small>'+t.tag+(fresh(top)?' <em>· New to your collection</em>':'')+'</small></div>'+
+      '<p>'+(phone()?(practiceMode?'Practice only, your cards are unchanged. <button class="link" data-op="history">Trade history</button>':'It’s all in All cards and <button class="link" data-op="history">Trade history</button>.')+'</p>':(practiceMode?'Practice only. Your collection is unchanged. See it in ':'Traded with '+esc(other.name)+'. They’re in All cards, and the receipt is in ')+'<button class="link" data-op="history">Trade history</button>.</p>')+
+      '<div class="keys">'+btn('again','Trade again')+(practiceMode?'':btn('mycards','View in my cards',true))+btn('close','Done',practiceMode)+'</div></div>';
   }
   function view(){
     const [action,k]=detail.split(':'),{scan,r,name,tag}=info(k),mine=action==='mine',ask=action==='request'&&!!room;
@@ -232,7 +309,6 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       (room?.phase==='edit'&&!room.me.ready&&(mine||ask)?'<div class="row">'+(mine?(n?btn('minus:'+k,'Remove one'):'')+btn('plus:'+k,total(room.me)>=9?'Offer full':n>=amounts[k]?'All offered':n?'Add another':'Add to offer',true,n>=amounts[k]||total(room.me)>=9):btn('ask:'+k,room.me.requests.includes(k)?'Withdraw request':'Request card',true))+'</div>':'')+'</div>';
   }
   function draw(){
-    const rails=Array.from(dlg.querySelectorAll('.rail'),el=>el.scrollLeft);
     closeFilter?.();closeFilter=null;
     dispose?.();dispose=null;
     for(const el of dlg.querySelectorAll('.album .lc-scan[data-card]'))pockets.set(el.dataset.card,el);
@@ -240,61 +316,61 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     const old=dlg.querySelector('main')?.scrollTop||0;
     const focus=dlg.querySelector('input:focus')?.selectionStart;
     let body='',footer='';
-    const title=room?esc(room.other.name):'';
+    const title=room?esc(room.other.name):'',wait=(h,p='',keys='')=>'<div class="center">'+avatar(room.other.uid,'big')+'<h2>'+h+'</h2>'+(p?'<p>'+p+'</p>':'')+(keys?'<div class="keys">'+keys+'</div>':'')+'</div>';
     if(offline&&room?.phase){
-      body='<h2>Connection lost</h2><p>Waiting to reconnect. Check both offers again when you return. If the trade finished, check Trade history.</p>';
+      body=wait('Connection lost','Waiting to reconnect. Check both offers again when you return. If the trade finished, it’s in Trade history.');
     }else if(!room)body=lobby();
     else{
       const {phase,me,other,end,invited}=room;
-      if(end==='complete'){
-        const got=total(other);
-        body=received?'<div class="receipt">'+btn('received','Back to receipt')+review('You received · '+got,other.offer)+'</div>':
-          '<div class="center"><b class="pill">'+ico('check')+'<span>'+(practiceMode?'Practice complete':'Trade complete')+'</span></b><h2>You received '+got+' card'+(got>1?'s':'')+'</h2><div class="received'+(other.offer.length>2?' many':'')+'">'+
-          other.offer.map(([k,n],i)=>'<button data-op="inspect:'+k+'" class="slot full r'+info(k).r+'" style="--i:'+i+'" aria-label="'+esc(info(k).name)+' · '+info(k).tag+' ×'+n+'">'+scanFace(info(k).scan,info(k).r)+(n>1?'<i>×'+n+'</i>':'')+'</button>').join('')+'</div><p>'+(practiceMode?'Practice only. Your collection is unchanged.':'Added to All cards. Your receipt is in Trade history.')+'</p>'+
-          btn('received','View received cards',true)+'<div class="row">'+btn('again','Trade again')+btn('history','Trade history')+btn('close','Done')+'</div></div>';
-      }else if(end)body='<div class="center">'+avatar(other.uid,'big')+'<h2>'+esc(end)+'</h2>'+(/^Trade (canceled|closed|expired)/.test(end)?'<p>No cards moved.</p>':'')+'<div class="row">'+btn('history','Trade history')+btn('close','Done',true)+'</div></div>';
-      else if(phase==='invite'){
-        body='<div class="center">'+avatar(other.uid,'big')+'<small class="whose">Trade invite</small><h2>'+(invited?title+' wants to trade cards':'Waiting for '+title+'…')+'</h2><p>'+(invited?'You choose which cards to share. Both players confirm before any cards move.':'Your friend has a minute to join.')+'</p><div class="row">'+
-          btn('close',invited?'Decline':'Cancel invite')+(invited?btn('accept','Join trade',true,loading):'')+'</div></div>';
-      }else if(phase==='settling')body='<div class="center">'+avatar(other.uid,'big')+'<h2>Checking trade…</h2><p>Waiting for both collections to save.</p></div>';
-      else if(phase==='paused'||!state)body='<div class="center">'+avatar(room.other.uid,'big')+(phase==='paused'?'<h2>Reconnecting…</h2><p>Waiting for both collections to reconnect. Offers are kept.</p>':'<h2>Loading your cards…</h2>')+'</div>';
+      if(end==='complete')body=swap?swapping():reveal();
+      else if(end)body=wait(esc(end),/^Trade (canceled|closed|expired)/.test(end)?'No cards moved.':'',btn('history','Trade history')+btn('close','Done',true));
+      else if(phase==='invite')body=wait(invited?title+' wants to trade':'Waiting for '+title+'…',invited?'You choose which cards they can see. Nothing is traded until you both confirm.':'They have a minute to join.',
+          btn('close',invited?'Decline':'Cancel invite')+(invited?btn('accept','Join trade',true,loading):''));
+      else if(phase==='settling')body=wait('Trading…','Saving both collections.');
+      else if(phase==='paused')body=wait('Reconnecting…','Waiting for both players. Your offers are kept.');
+      else if(!state)body=wait('Loading your cards…');
       else if(phase==='review'){
-        body='<div class="row reviewHead"><h2>Review trade</h2>'+btn('layout',compact?'List view':'Card grid')+'</div><p>Check the artwork, rarity and number of copies.</p><div class="compare '+(compact?'compact':'')+'">'+review('You give · '+total(me),me.offer,true)+review('You receive · '+total(other),other.offer,'new')+'</div>';
-        footer='<div class="tradeActions"><button data-op="confirm" class="go" '+(me.confirmed===room.revision?'disabled':'')+'>'+(me.confirmed===room.revision?'Waiting for '+title+'…':'Confirm trade')+'</button>'+btn('edit','Change offer')+'</div>';
+        body='<div class="compare '+(compact?'compact':'')+'">'+review('You give',me.offer,true)+medal+review('You get from '+title,other.offer,'new')+'</div>';
+        footer='<div class="tradeActions"><p>Nothing is traded until you both confirm.</p>'+btn('edit','Change offer')+'<button data-op="confirm" class="go" '+(me.confirmed===room.revision?'disabled':'')+'>'+(me.confirmed===room.revision?'Waiting for '+title+'…':'Confirm trade')+'</button></div>';
       }else{
         body=table();
         if(phone())footer=actions();
       }
     }
-    dlg.classList.toggle('wide',!!room&&['edit','review'].includes(room.phase));
-    const screen=offline?'offline':room?.end||room?.phase||(history?'history':'lobby');
+    const screen=offline?'offline':swap?'swap':room?.end==='complete'?'complete':room?.end?'ended':room?.phase||(history?'history':'lobby');
     const live=room?.phase&&room.phase!=='invite',sheet=detail?view():leaving&&trading()?'<div class="tradeInspect"><h2>Leave this trade?</h2><p>Both offers will be cleared. You keep your cards.</p><div class="row">'+btn('stay','Stay')+btn('exit','Leave trade',true)+'</div></div>':'';
     dlg.dataset.phase=screen;
-    const icon=(op,id,label)=>'<button class="lc-back" data-op="'+op+'" aria-label="'+label+'">'+ico(id)+'</button>';
-    const head=!live&&!room?'<header>'+self.lrBar({title:history?'Trade history':'Trade cards',back:'data-op="return"',home:'data-op="title"',key:'tickets'})+'</header>':'<header>'+icon('return','back',live?'Leave trade':'Back')+(live||room?.end?'':icon('title','home','Home'))+
-      '<h1>'+(history?'Trade history':room?ico('swap')+'<span>Trade room</span>':'Trade cards')+'</h1>'+
-      (room&&screen!=='invite'?person(room.other.uid,room.other.name,room.phase==='paused'||offline?'Reconnecting':room.end?'Online':room.other.confirmed===room.revision&&room.phase==='review'?'Confirmed':room.other.ready?'Ready':'Online')+(live?btn('return','Leave'):''):'')+'</header>';
+    const leaveKey=live&&room.phase!=='settling'?'<button type="button" class="tbk lv" data-op="return">Leave</button>':'';
+    const heading={history:'Trade history',edit:'Trade',paused:'Trade',offline:'Trade',ended:'Trade',review:'Review trade',settling:'Trading',swap:'Trading',complete:practiceMode?'Practice complete':'Trade complete'}[screen]||'Trade cards';
+    const head='<header>'+self.lrBar({title:heading,back:'data-op="return"',home:'data-op="title"',mid:leaveKey,key:leaveKey||'tickets'})+'</header>';
     const inTable=screen==='edit'&&state;
-    dlg.innerHTML=(sheet?'<div class="shade'+(shown===(detail||'leave')?'':' in')+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(detail?'Card':'Leave this trade?')+'"><i class="grab"></i>'+sheet+'</div></div>':'')+
-      '<div class="lc-inner"'+(sheet?' inert':'')+'>'+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice&&!inTable?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
+    dlg.innerHTML='<div class="wood"></div>'+(sheet?'<div class="shade'+(shown===(detail||'leave')?'':' in')+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(detail?'Card':'Leave this trade?')+'"><i class="grab"></i>'+sheet+'</div></div>':'')+
+      '<div class="lc-inner"'+(sheet?' inert':'')+'>'+(screen==='lobby'?hero():'')+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice&&!inTable?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
     shown=sheet?detail||'leave':'';
     enter();
     const panel=dlg.querySelector('.sheet');
     if(panel&&phone())G.sheetSwipe?.(panel,back);
     const filter=dlg.querySelector('.finishFilter');
     if(filter){
-      const options=[[-1,'All tradable cards'],...(state.volumes||[]).map((b,i)=>[i,b.name])];
+      const options=[[-1,'All cards you can trade'],...(state.volumes||[]).map((b,i)=>[i,b.name])];
       closeFilter=marketFilter(filter,'trade-book','Select binder',options,book,v=>{
         book=v;pages.find(query='');draw();
         dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
       });
     }
     const open=dlg.querySelector('.album');
-    if(open)pages.mount(open);
+    if(open){
+      pages.mount(open);
+      // The phone's page keys sit beside Ready and follow the binder's own.
+      const keys=dlg.querySelectorAll('.turn');
+      if(keys.length){
+        const same=()=>open.querySelectorAll('[data-turn]').forEach((b,i)=>keys[i].disabled=b.disabled);
+        new MutationObserver(same).observe(open.querySelector('.pagebar'),{subtree:true,attributes:true,attributeFilter:['disabled']});same();
+      }
+    }
     pockets.clear();
     bindFaces();
-    if(screen===origin)dlg.querySelectorAll('.rail').forEach((el,i)=>el.scrollLeft=rails[i]||0);
-    if(origin&&origin!==screen&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if(origin&&origin!==screen&&!still())
       dlg.querySelector('main').animate([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
     const field=dlg.querySelector('input');
     if(field&&focus!=null){field.focus({preventScroll:true});field.setSelectionRange(focus,focus)}
@@ -302,14 +378,16 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     origin=screen;
     const main=dlg.querySelector('main'),confirm=dlg.querySelector('[data-op=confirm]');
     if(confirm&&!confirm.disabled&&!reviewed){
-      const last=main.querySelector('.compare section:last-child .line:last-child');
+      // Phones scroll the page; on the web each side scrolls its own list.
+      const lists=[...main.querySelectorAll('.compare .lines')].map(el=>[phone()?main:el,el.lastElementChild]);
       const check=()=>{
-        if(last.getBoundingClientRect().bottom<=main.getBoundingClientRect().bottom+2){
+        if(lists.every(([box,el])=>el.getBoundingClientRect().bottom<=box.getBoundingClientRect().bottom+2)){
           reviewed=true;confirm.dataset.op='confirm';confirm.textContent='Confirm trade';
-          main.onscroll=null;
-        }else{confirm.dataset.op='see';confirm.textContent='Review cards'}
+          for(const [box] of lists)box.onscroll=null;
+        }else{confirm.dataset.op='see';confirm.textContent='See all cards'}
       };
-      main.onscroll=check;check();
+      for(const [box] of lists)box.onscroll=check;
+      check();
     }
   }
   // One plain line for the last thing that happened at the table.
@@ -346,8 +424,9 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       return;
     }
     if(room?.id!==m.id)reset();
-    if(m.phase==='review'&&(room?.phase!=='review'||room.revision!==m.revision)){reviewed=false;reviewAt=performance.now();compact=Math.max(m.me.offer.length,m.other.offer.length)>3}
-    if(m.phase!==room?.phase||m.end){detail='';leaving=received=false}
+    const wasLive=route.isConnected&&['review','settling'].includes(room?.phase);
+    if(m.phase==='review'&&(room?.phase!=='review'||room.revision!==m.revision)){reviewed=false;reviewAt=performance.now();compact=true}
+    if(m.phase!==room?.phase||m.end){detail=going='';leaving=false}
     if(room?.phase==='edit'&&m.phase==='edit')change=whatChanged(room,m)||change;else change='';
     if(m.phase==='paused')state=null;
     if(m.phase==='review'&&detail&&m.revision!==room?.revision)detail='';
@@ -356,7 +435,9 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(m.end==='complete'||m.end?.startsWith('Could not verify')||m.phase==='edit'&&!state){
       try{await inventory()}catch{notice='Could not sync. Reopen Cards to refresh.'}
     }
-    if(room===m)draw();
+    if(room!==m)return;
+    if(m.end==='complete'&&wasLive&&!still()&&!document.hidden){clearTimeout(swap);swap=setTimeout(endSwap,2150)}
+    draw();
   }
   async function open(to){
     if(room?.phase)return draw();
@@ -381,14 +462,25 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     const b=e.target.closest('[data-op]');if(!b||b.disabled)return;
     const [op,k]=b.dataset.op.split(':');notice='';
     if(op==='return')return goBack();
-    if(op==='title')return G.show('title');
+    if(op==='title'){if(trading()){going='title';leaving=true;return draw()}return G.show('title')}
+    if(op==='skip')return endSwap();
+    if(op==='find'){finding=!(finding||query);if(!finding)pages.find(query='');draw();if(finding)dlg.querySelector('.find input')?.focus({preventScroll:true});return}
+    if(op==='page')return dlg.querySelector('.album [data-turn="'+k+'"]')?.click();
+    if(op==='spread'){spread=spread===k?'':k;return draw()}
+    if(op==='mycards'){G.show('coll');setTimeout(()=>window.lrCards?.open('owned'),150);return}
     if(op==='stay')return back();
-    if(op==='exit'){leaving=false;return leave()}
-    if(op==='received'){received=!received;origin='';return draw()}
+    if(op==='exit'){
+      const to=going;going='';leaving=false;
+      if(!to)return leave();
+      if(to==='title')return G.show('title');
+      draw();passing=true;
+      try{document.querySelector(to)?.click()}finally{passing=false}
+      return;
+    }
     if(op==='sample'&&practiceMode)return transmit('sample');
     if(op==='see'){
       const main=dlg.querySelector('main');
-      main.scrollBy({top:main.clientHeight*.85,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      for(const box of phone()?[main]:main.querySelectorAll('.lines'))box.scrollBy({top:box.clientHeight*.85,behavior:still()?'instant':'smooth'});
       return;
     }
     if(op==='layout'){compact=!compact;origin='';draw();return}

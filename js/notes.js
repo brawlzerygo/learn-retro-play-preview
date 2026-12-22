@@ -157,7 +157,7 @@ export const NOTES = [
     ['108 new sleeves.', 'Go to Collection, then Sleeves. Get Common, Rare and Epic with tickets. Legendary and Mythic are rare drops after duels.'],
     ['A new duel entrance and five new boards.', 'Both decks face off, then the coin decides who goes first. Get the boards with tickets in Collection.'],
   ], items: [
-    { t: 'Trade cards with friends in Collection > Trade. Browse each other\u2019s binders, ask for a card, and change the offer until you both agree. Cards move only after both of you confirm.', shot: '198/trade' },
+    { t: 'Trade cards with friends in Collection > Trade. Browse each other\u2019s binders, ask for a card, and change the offer until you both agree. Cards move only after both of you confirm.', shot: '198/trade-cards' },
     { t: 'Trading opens 24 hours after you create your account, with up to 5 trades a day. Your starter packs and tickets, and the cards from them, stay with you.', noshot: 'a rule; pictured by the Trade line' },
     { t: 'Watch a friend\u2019s duel: tap Watch beside a friend who is in a duel room. You see their side of the board and their hand. Players see who is watching, and can turn it off in Settings.', shot: '198/watch' },
     { t: '108 new sleeves in Collection > Sleeves, from Common to Mythic. Common sleeves cost 100 tickets, Rare 250 and Epic 500. Legendary and Mythic sleeves are rare random drops after duels, except against Beginner.', shot: '198/sleeves' },

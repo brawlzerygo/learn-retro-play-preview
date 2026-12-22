@@ -7,7 +7,7 @@ export function launch(createRoom){
   const mine=[...own,...more.slice(0,4),null,...more.slice(4)],theirs=[...shared,...more.slice(5),null,...more.slice(0,5)];
   const inventory={owned:Object.fromEntries(mine.filter(Boolean).map(k=>[k,1])),wear:{},volumes:[{name:'Showcase',color:1,cards:mine}]};
   const history=[];
-  const room=createRoom({practiceMode:true,signed:()=>true,face:()=>'background-image:url(assets/art/89631139.webp)',friends:()=>[{name:'Sam',id:'demo'}],
+  const room=createRoom({practiceMode:true,signed:()=>true,face:()=>'background-image:url(assets/art/89631139.webp)',pic:()=>89631139,friends:()=>[{name:'Sam',id:'demo',level:24,pfp:89631139}],
     refresh:async()=>({s:inventory,decks:[]}),send});
   let round;
   function send(m){
@@ -20,7 +20,7 @@ export function launch(createRoom){
     if(m.op==='invite'){
       round={id:'demo-'+(history.length+1),revision:0,phase:'edit',
         me:{offer:[],requests:[],shared:[]},
-        other:{uid:'demo',name:'Sam',book:'Sam’s picks',color:2,shared:theirs,offer:shared.map(k=>[k,1]),requests:[]}};
+        other:{uid:'demo',name:'Sam',board:'water',book:'Sam’s picks',color:2,shared:theirs,offer:shared.map(k=>[k,1]),requests:[]}};
     }
     const {me,other}=round;
     switch(m.op){

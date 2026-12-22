@@ -2,18 +2,19 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=885&b=1797957074';
-import { xpRank } from './xp.js?v=885&b=1797957074';
+import { GI } from './xpicons.js?v=886';
+import { xpRank } from './xp.js?v=886';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=885&b=1797957074'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=886'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
-    friends:()=>{needFriends();return FR.data?.friends.filter(p=>stOf(p)==='on')||[]}
+    pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
+    friends:()=>{needFriends();return (FR.data?.friends||[]).map(p=>({id:p.id,name:p.name,level:p.level,pfp:p.pfp,s:stOf(p),e:{r1:'#d9cbb4',r2:'#5fc4b8',r3:'#b28ae8',r4:'#ffcf3f'}[(RANKV[xpRank(p.level||1)]||['r1'])[0]]}))}
   }));
 }
 const needFriends=async()=>{if(!TEST&&signedIn()&&!FR.data&&!FR.loading)await load()};
@@ -447,7 +448,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=885&b=1797957074'),import('../mockups/trade-rooms/practice.js?v=885&b=1797957074')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=886'),import('../mockups/trade-rooms/practice.js?v=886')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, people: async () => { await needFriends(); return FR.data; }, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
