@@ -1561,6 +1561,19 @@ function costlyGigantes(g, me, t) {
     !g.p.some(p=>p.st.some(c=>c && c.pos!=='set' && !c.negated &&
       ['Macro Cosmos','Dimensional Fissure'].includes(E().name(c)))) && !paperLethal(g,me);
 }
+/* Cyber Valley (a player's report R-2228, 2026-12-22, Edison Tournament: the computer had 3 big attackers against a lone Cyber Valley for turns
+ and never attacked, then lost). It answers an attack by leaving, drawing 1 and ending the Battle Phase, so the scoring called the attack a
+ loss. Left alone it stalls every turn, or draws 2, so a player attacks it: last, once nothing else is worth attacking, with the biggest
+ attacker in case the effect isn't used. Only their Set cards can punish that, so a face-up card (Call of the Haunted there) doesn't hold it
+ back; into Set cards it follows R2b: unless behind. Set monsters are left to the scoring. Guard AI102. */
+function valleyAttack(g, me) { // [attacker, Cyber Valley] or null
+  const op = 1 - me, a = c => E().atk(g, c) || 0; if (g.tp !== me || !canBattle(g) || !g.p[op].m.some(t => t && t.pos !== 'set' && !t.negated && E().name(t) === 'Cyber Valley')) return null;
+  if (g.p[op].st.some(c => c && c.pos === 'set') && behind(g, me)) return null;
+  const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], mine = g.p[me].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u) && a(c) > 0).sort((x, y) => a(y) - a(x));
+  const theirs = g.p[op].m.filter(Boolean), valley = t => t.pos !== 'set' && E().name(t) === 'Cyber Valley';
+  if (!mine.length || theirs.some(t => !valley(t) && (t.pos === 'set' || a(mine[0]) > (t.pos === 'atk' ? a(t) : E().def(g, t) || 0)))) return null;
+  return [mine[0], theirs.find(valley)];
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1627,6 +1640,7 @@ function habits(g, me, L, best, scored) {
   return best;
 }
 function freeOnBoard(g, me) {
+  if (g.tp === me && valleyAttack(g, me)) return true; // AI102
   const op = 1 - me; if (g.tp !== me || !canBattle(g) || stCount(g, op) > 0) return false;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
   if (g.yv >= 11 && g.p[me].m.some(a => a && a.pos === 'atk' && g.p[op].m.some(t => clearsDefense(a,t)))) return true;
@@ -1911,8 +1925,18 @@ function freeReviveDoomed(g, me, k) {
   if (!/^a:/.test(k[0])) return false; const c = findCard(g, +k[0].split(':')[1]);
   return !!(c && g.p[me].gy.includes(c) && FREEREVIVE_NAMES.includes(E().name(c)) && reviveDoomed(g, me));
 }
+/* the same card's effect, over and over in one turn: two Manticore of Darkness bring each other back without end, and with Card of Safe
+ Return the computer drew 21 cards, stopped drawing and still kept going, so its turn never finished (a player's report, 2026-12-21, Goat).
+ From the 7th time in a turn it says no. Only for effects it may decline that ask again by themselves. Guard AI120. */
+const LOOP_MAX = 6;
+function loopedOut(g, me, name) {
+  const log = g.log || [], who = (g.names && g.names[me]) || (g.cfg && g.cfg.names && g.cfg.names[me]) || ''; let n = 0;
+  for (let i = log.length - 1; i >= 0 && !/^— Turn /.test(log[i]); i--) if (log[i] === `${who} activated ${name}'s effect.`) n++;
+  return n >= LOOP_MAX;
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
+  if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
   if (g.tp === me && g.phase === 'standby' && (pr.type === 'yesno' || pr.type === 'respond') && cands.some(k => freeReviveDoomed(g, me, k))) { MUSTWHY = 'free'; return pr.type === 'yesno' ? ['n'] : ['pass']; }
   /* a free revive from the GY in my Standby Phase (Treeborn Frog: no cost, nothing lost) is always taken while a Monster Zone is open
    (Zack's queue, 2026-12-08: "Sim isnt consistently reborning treeborn frog on standby"; Advanced and Tournament passed it 6 of 6 times
@@ -1966,6 +1990,9 @@ function mustDo(g, me, cands, L) {
     for (const c of pa) { const o = attackChoice(g, pr.opts.filter(o => o.kind === 'atk' && o.u === c.u && cands.some(k => k[0] === o.key))); if (o) { MUSTWHY = 'press'; return [o.key]; } } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = battleLethal(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI66: lethal attacks in the winning order
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = freeAttack(g, me, cands); if (k) { MUSTWHY = 'press'; return k; } } // AI67: free attacks
+  if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && valleyAttack(g, me)) { // AI102: attack a Cyber Valley that's in the way
+    const at = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key) && E().name(findCard(g, o.t)) === 'Cyber Valley').sort((a, b) => (E().atk(g, findCard(g, b.u)) || 0) - (E().atk(g, findCard(g, a.u)) || 0));
+    if (at.length) { MUSTWHY = 'press'; return [at[0].key]; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && intoBackrow(g, me) && !behind(g, me)) { // R2b: usually attack
     const o = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u)])
       .filter(([, c]) => c && (E().atk(g, c) || 0) >= GOOD_ATK).sort((a, b) => (E().atk(g, b[1]) || 0) - (E().atk(g, a[1]) || 0))[0];
@@ -2164,7 +2191,9 @@ function prepare(g, me, L) {
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
 }
-function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best); best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
+function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best);
+  if (best && best[0] === 'end' && g.phase === 'main1' && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp') && valleyAttack(g, me)) best = ['bp']; // AI102: never end the turn past it
+  best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
 /* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
  first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,
  it would have won). A hand trap (Gorz, Battle Fader, Swift Scarecrow) then meets the smallest hit and the strong attackers are still to

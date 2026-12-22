@@ -46,14 +46,15 @@ function nameInk(img,rank=2){
  let count=0,rows=0
  for(let y=0;y<h;y++){
   const gleam=Math.max(0,1-Math.abs(y-12)/12)
-  let row=0,run=0
+  let row=0,run=0,line=false
   for(let x=0;x<w;x++){
    const i=4*(y*w+x)
    const hi=Math.max(a[i],a[i+1],a[i+2]),lo=Math.min(a[i],a[i+1],a[i+2])
    const alpha=clamp01(white?(lo-146)/75:(124-hi)/70)
    if(alpha>.3){
-    if(++run>65||++row>w*.58)return null
-    count++
+    // A dark row under the letters is the name bar's own edge, not the name: leave that row out (15 cards had no foil name, a player's
+    // report, 2026-12-22). The same higher up means these pixels aren't a name.
+    if(++run>65||++row>w*.6){if(y<25)return null;line=true;break}
    }else run=0
    if(foil){
     // The gleam lifts the middle of each letter toward white; the slant follows the art's sweep.
@@ -66,7 +67,9 @@ function nameInk(img,rank=2){
    }
    a[i+3]=alpha>.3?255*alpha:0
   }
-  if(row>2)rows++
+  if(line){for(let x=0;x<w;x++)a[4*(y*w+x)+3]=0;continue}
+  count+=row
+  if(row>1)rows++
  }
  if(count<60||count>w*h*.38||rows<8)return null
  try{ctx.putImageData(ink,0,0)}catch{return null}

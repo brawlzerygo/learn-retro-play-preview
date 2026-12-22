@@ -13,10 +13,6 @@
 .drPack:after{content:'';position:absolute;bottom:7%;left:35%;width:30%;height:calc(var(--pw)*.3);background:#180f0bd9 url(../assets/logo-t4.png) center/84% no-repeat;border-radius:50%;box-shadow:0 0 0 1px var(--e)}
 /* a dropped sleeve (1.98): the card back itself, no wrapper */
 .drPack.drSleeve{height:calc(var(--pw)*614/421);align-self:center}.drSleeve:before,.drSleeve:after{display:none}
-/* a dropped board (1.98.1): its table picture, wider than a sleeve. The reel shows it as a mystery card like the rest */
-.drPack.drBoard{width:calc(var(--pw)*2.1);height:calc(var(--pw)*2.1*9/16);align-self:center}
-.drStrip .drBoard{width:var(--pw);height:calc(var(--pw)*614/421)}
-.dr-m .drHero .drBoard{width:min(calc(var(--pw)*2.1),88vw);height:calc(min(calc(var(--pw)*2.1),88vw)*9/16)}
 /* the entrance of a Legendary or Mythic sleeve (1.98): face-down, a build-up, the turn, then the light */
 .drSleeve.secret,.drBack{background:#120b10;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tone) 46%,#120b10),#120b10 72%)}
 .drQ{position:absolute;inset:0;overflow:hidden;border-radius:inherit;text-align:center;color:var(--tone)}

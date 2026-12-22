@@ -25,10 +25,15 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   }
   const layer = (s, cls) => { let d = s.querySelector(':scope > .' + cls); if (!d) { d = document.createElement('div'); d.className = 'skh skv ' + cls; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); } return d; };
 
-  // the faded monsters behind a screen: hide the one that is already the picture on the panel, so it never shows twice (Zack, 2026-12-21)
+  // the faded monsters behind a screen: the one that is already the picture on the panel gives its spot to another monster, so it never shows twice
+  // (Zack, 2026-12-21) and its side is never left empty (a player's report, 2026-12-22)
+  const pic = f => (f.style.backgroundImage.match(/(\d+)\.webp/) || [])[1];
   function noTwin(s, bg) {
-    const id = (String(bg || '').match(/(\d+)\.webp/) || [])[1];
-    for (const f of s.querySelectorAll(':scope > .menubg .fm')) { const v = id && f.style.backgroundImage.includes('/' + id + '.webp') ? 'hidden' : ''; if (f.style.visibility !== v) f.style.visibility = v; }
+    const id = (String(bg || '').match(/(\d+)\.webp/) || [])[1], all = [...s.querySelectorAll(':scope > .menubg .fm')];
+    for (const f of all) { const own = f.dataset.own || (f.dataset.own = pic(f) || ''); let want = own;
+      if (id && own === id) { const crops = CROPS(), up = new Set(all.map(x => x.dataset.own || pic(x)));
+        want = Object.values(self.LR_MON_POOLS || {}).flat().map(String).find(x => !up.has(x) && crops.has(+x)) || ''; }
+      if (pic(f) !== want) f.style.backgroundImage = want ? `url(assets/art/${want}.webp)` : 'none'; }
   }
 
   /* ---------- LOADING (mock-up: load). The game's own words and its coin toss sit on the TV screen. ---------- */

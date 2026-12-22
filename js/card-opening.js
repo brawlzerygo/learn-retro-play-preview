@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=895&b=1797965381'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=895&b=1797965381'
-import {ranks} from './prints/pool.js?v=895&b=1797965381'
+import {hand} from './prints/finish.js?v=896'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=896'
+import {ranks} from './prints/pool.js?v=896'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -65,7 +65,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    const chances='<section class="pkOdds"><h2>What’s in a pack</h2><p>3 Commons, 1 Rare and a fifth card that can be:</p><div>'+Object.values(foilOdds).map((pct,i)=>'<span style="--tone:'+tones[i+1]+'">'+ranks[i+1]+'<b>'+pct+'%</b></span>').join('')+'</div></section>'
    return '<div class="packStore">'+hero+meter+chances+'<div class="pkMore"><div class="lcLab">Get more packs</div>'+btn('odds','Pack odds','onPhone')+'</div>'+line+
      '<div class="pkNotes"><p class="bonusOdds">Standard packs have a 10% chance of an extra Rare alternate while new artwork remains. Alternate Archives guarantees one alternate instead. Select it for odds.</p>'+
-     '<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a random drop: a pack'+(self.LR_198?'. Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150), a sleeve (Rare about 1 in 50, Epic 1 in 75, Legendary 1 in 100, Mythic 1 in 1,000) or a board that costs tickets (about 1 in 150)':'')+'. All '+boosters.length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>'
+     '<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a random drop: a pack'+(self.LR_198?'. Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150) or a sleeve (Legendary about 1 in 100, Mythic about 1 in 1,000)':'')+'. All '+boosters.length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>'
  }
  if(!s.pending){
    const price=choice.price

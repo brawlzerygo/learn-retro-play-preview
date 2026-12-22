@@ -1,9 +1,9 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=895&b=1797965381'
+import {dropSleeve} from './sleeve-set.js?v=896'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=895&b=1797965381';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=896';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=895&b=1797965381';
+import {canonical,maxRank,price} from './prints/pool.js?v=896';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -127,16 +127,16 @@ export function syncPackXP(s,total){
   return earned;
 }
 export const bonusRate=.15;
-/* What a random drop can be instead of a pack, as its share of ALL rewarded duels outside Beginner (1.98; Rare and Epic sleeves and boards since
-   1.98.1, Zack, 2026-12-22). One roll picks the kind, so no kind changes another's odds, and a kind the player has finished stays a pack. */
-export const dropOdds={m:1/1000,l:1/100,e:1/75,r:1/50,board:1/150,card3:1/150,card2:1/40};
-/* Boss monsters and alternate arts, Epic or Legendary (Zack, 2026-12-22: "mix some boss monsters and alt arts (epic and legendary) into the random
-   drop pool"). A copy you don't have comes first, and nobody gets a fourth. */
+/* Boss monsters and alternate arts, Epic or Legendary, straight from a duel (1.98; Zack, 2026-12-22: "mix some boss monsters and alt arts (epic and
+   legendary) into the random drop pool"). Like a sleeve, the card takes the place of that drop's pack and never comes from a Beginner duel.
+   Over all duels: an Epic about once in 40, a Legendary about once in 150. A copy you don't have comes first, and nobody gets a fourth. */
 export const dropBosses=[89631139,46986414,38033121,74677422,77585513,72989439,63519819,70095154,65192027,27346636,57774843,69031175,9748752,
   44508094,73580471,50321796,78193831,23995346,40737112,82301904,9596126,5405694,64631466,81480461,1546123,83104731,79856792,70902743,7391448,
   88643579,44330098,98777036,47297616,26205777,51945556,73125233,18036057,70780151];
-export function dropCard(s,r,random){
-  const kinds=[artPool.map(a=>a.scan),dropBosses];
+export const cardDropRate=(1/40+1/150)/(bonusRate-.011),legendShare=(1/150)/(1/40+1/150);
+export function dropCard(s,random,level){
+  if(String(level||'').toLowerCase()==='beginner'||random()>=cardDropRate)return null;
+  const r=random()<legendShare?3:2,kinds=[artPool.map(a=>a.scan),dropBosses];
   if(random()<.5)kinds.reverse();
   for(const most of [1,3])for(const list of kinds){
     const pool=list.filter(id=>(s.owned[id+'.'+r]||0)<most);
@@ -148,22 +148,11 @@ export function dropCard(s,r,random){
   }
   return null;
 }
-// {sleeve}, {board}, {card}, or null for a pack
-export function specialDrop(s,random,level){
-  if(String(level||'').toLowerCase()==='beginner')return null;
-  let x=random()*bonusRate;
-  for(const [kind,share] of Object.entries(dropOdds)){
-    if((x-=share)>=0)continue;
-    const [key,id]=kind==='board'?['board',dropBoard(s,random)]:kind.startsWith('card')?['card',dropCard(s,+kind[4],random)]:['sleeve',dropSleeve(s,kind,random)];
-    return id?{[key]:id}:null;
-  }
-  return null;
-}
 // Tickets per duel scale with the computer level; online duels pay like Tournament (Zack, 2026-12-20: "scale ticket earning based on difficulty").
 export const winTickets={beginner:5,intermediate:10,advanced:15,tournament:20,online:20};
 export const lossTickets={beginner:2,intermediate:3,advanced:5,tournament:7,online:7};
 export const duelTickets=(win,level)=>{const k=String(level||'').toLowerCase(),t=win?winTickets:lossTickets;return t[k]??t.intermediate};
-export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=bonusRate,sleeves=false){   // sleeves: 1.98 is on, so a drop can be a sleeve, a board or a card
+export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=bonusRate,sleeves=false){   // sleeves: 1.98 is on, so a drop can be a sleeve or a card
   if(!key||s.seen.includes(key)||(!win&&!(turns>=5)))return;
   s.seen=[key,...s.seen.slice(0,199)];
   const first=win&&s.day!==day;
@@ -174,9 +163,12 @@ export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=b
   s.packs+=guaranteed;
   const why={win:!!win,level:String(level||'').toLowerCase(),first,boss:!!boss&&win};   // what the rewards screen spells out
   if(random()>=rate)return {tickets,packs:guaranteed,why:[why]};
-  const got=sleeves&&specialDrop(s,random,level);
-  if(got)return {tickets,packs:guaranteed,...got,why:[why]};
-  const bonus=dropPack(s,random);
+  const sleeve=sleeves&&dropSleeve(s,random,level);
+  if(sleeve)return {tickets,packs:guaranteed,sleeve,why:[why]};
+  const card=sleeves&&dropCard(s,random,level);
+  if(card)return {tickets,packs:guaranteed,card,why:[why]};
+  const bonus=Math.floor(random()*boosters.length);
+  setCount(s,bonus,countPacks(s,bonus)+1);
   return {tickets,packs:guaranteed+1,bonus,why:[why]};
 }
 function give(s,k){
@@ -193,11 +185,6 @@ export const boosters=[
 ];
 export const countPacks=(s,i)=>i===0?s.packs:s.boosters?.[i]||0;
 export const totalPacks=s=>boosters.reduce((n,_,i)=>n+countPacks(s,i),0);
-export function dropPack(s,random){
-  const i=Math.floor(random()*boosters.length);
-  setCount(s,i,countPacks(s,i)+1);
-  return i;
-}
 function setCount(s,i,n){
   if(i===0)s.packs=n;
   else (s.boosters??={})[i]=n;

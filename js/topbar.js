@@ -65,7 +65,7 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
       hide(q('[data-tb="inst"]'), !d.inst); hide(q('[data-tb="fs"]'), !d.fs); hide(q('.tbTu'), !d.tu);
       const m = q('[data-tb="dark"]'); if (m) { const t = d.dark ? 'Light mode' : 'Dark mode'; attr(m, 'title', t); attr(m, 'aria-label', t); attr(m.querySelector('use'), 'href', d.dark ? '#i-sun' : '#i-moon'); } } }
   // Draft, Sealed, Random: the Life Points and level keys are the screen's own, set beside its name
-  function rowIn(b) { const rows = [...b.closest('.screen').querySelectorAll('.r2row:not(.r2ban):not(.r2lv)')].filter(e => e.offsetWidth), row = rows[0], mid = b.querySelector('.tbMid'); if (!mid || phone()) return; let g = mid.querySelector('.tbGap');
+  function rowIn(b) { const scr = b.closest('.screen'); if (!scr) return; const rows = [...scr.querySelectorAll('.r2row:not(.r2ban):not(.r2lv)')].filter(e => e.offsetWidth), row = rows[0], mid = b.querySelector('.tbMid'); if (!mid || phone()) return; let g = mid.querySelector('.tbGap');
     if (!row) return g && g.remove(); if (!g) { g = document.createElement('span'); g.className = 'tbGap'; b.querySelector('.tbTtl').after(g); }
     const w = row.offsetWidth + 'px'; if (g.style.width !== w) g.style.width = w; let x = 0; for (let e = g; e && !e.classList.contains('screen'); e = e.offsetParent) x += e.offsetLeft;
     for (const r of rows) for (const [k, v] of [['left', x + 'px'], ['right', 'auto'], ['top', '23px']]) if (r.style.getPropertyValue(k) !== v) r.style.setProperty(k, v, 'important'); }

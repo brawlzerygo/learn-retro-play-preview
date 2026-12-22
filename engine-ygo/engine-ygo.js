@@ -1362,6 +1362,24 @@ function probe(g, lua) {   // run a Lua query on the duel's core memory, then pu
   return out;
 }
 const CORE_LOC = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, gy: LOC.GRAVE, extra: LOC.EXTRA, ban: LOC.REMOVED };
+/* what the card's own effects look for and don't find, asked of the core itself instead of read from the text, so it covers every card: each
+ effect the player could activate goes through the core's own "can this be activated" once while the two "is there such a card" questions are
+ listened to (never call a card's checks by hand: without the core's setup a targeting question never comes back)
+ (players' reports, 2026-12-21 and 22: Toon Table of Contents with no Toon card left in the Deck, Beckoning Light, Lumina, Appropriate).
+ 'Q' = one question (whose side, place, how many it needs, how many there are), 'Z' = one effect (its event, and which check said no). */
+const QLUA = `local cur=nil
+for _,nm in ipairs({'IsExistingMatchingCard','IsExistingTarget'}) do local real=Duel[nm]
+  Duel[nm]=function(f,pl,s,o,n,...) local r=real(f,pl,s,o,n,...)
+    if cur then local a=table.pack(...) local ok,have=pcall(function() return Duel.GetMatchingGroupCount(f,pl,s,o,table.unpack(a,1,math.max(1,a.n))) end) local me=pl==tp
+      Debug.Message('Q|'..cur..'|'..(me and s or o)..'|'..(me and o or s)..'|'..n..'|'..(ok and have or -1)..'|'..(r and 1 or 0)) end
+    return r end end
+local ok2,effs=pcall(function() return {c:GetCardEffect()} end)
+if ok2 then for i,e in ipairs(effs) do if e:IsHasType(EFFECT_TYPE_ACTIVATE+EFFECT_TYPE_IGNITION+EFFECT_TYPE_QUICK_O) and (c:IsLocation(LOCATION_MZONE) or e:IsHasType(EFFECT_TYPE_ACTIVATE)==(c:IsLocation(LOCATION_HAND) or c:IsFacedown())) then
+  local no='-' local function hear(k,f) return function(...) local r=f(...) if not r and no=='-' then no=k end return r end end
+  local cd,cs,tg=e:GetCondition(),e:GetCost(),e:GetTarget()
+  if cd then e:SetCondition(hear('cond',cd)) end if cs then e:SetCost(hear('cost',cs)) end if tg then e:SetTarget(hear('tg',tg)) end
+  cur=i local s,r=pcall(e.IsActivatable,e,tp) cur=nil
+  Debug.Message('Z|'..i..'|'..e:GetCode()..'|'..((not s) and 'e' or r and 'ok' or no)) end end end`;
 function whyLua(g, p, c) {
   const cp = coreOf(g, p), P = g.p[c.ctrl], loc = CORE_LOC[c.zone];
   const seq = c.zone === 'm' ? P.m.indexOf(c) : c.zone === 'st' ? P.st.indexOf(c) : c.zone === 'fz' ? 5 : P[c.zone].indexOf(c);
@@ -1403,7 +1421,8 @@ for _,x in ipairs(all) do
   if x~=c then local pr={x:IsHasEffect(EFFECT_CANNOT_BE_EFFECT_TARGET)} local hit=false
     for _,e in ipairs(pr) do if e~=nil and type(e)~='boolean' and type(e)~='number' then local v=e:GetValue() local s,r=true,true if type(v)=='function' then s,r=pcall(v,e,te,tp) end if (not s) or r then hit=true out('T'..x:GetControler()..'.'..x:GetLocation()..'.'..x:GetSequence(),e) end end end
     if not hit then Debug.Message('T|'..x:GetControler()..'|'..x:GetLocation()..'|'..x:GetSequence()..'|'..'|1') end end
-end`;
+end
+${QLUA}`;
 }
 const RULE_TEXT = { lp: /pay(?:ing)? (\d+) (?:Life Points|LP)/i, discard: /discard (\d+|one|two|a) cards?/i };
 const NUM = w => ({ one: 1, a: 1, two: 2 })[String(w).toLowerCase()] || +w || 1;
@@ -1445,12 +1464,14 @@ E.why = function (g, p, u, opts = {}) {
   if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
-  const W = [], T = [], noSp = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
+  const W = [], T = [], noSp = [], Q = [], Z = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
   try { for (const line of probe(g, whyLua(g, p, c))) { const f = line.split('|');
     if (f[0] === 'W') { const h = f[2] !== '' ? findAt(g, { controller: +f[2], location: +f[3], sequence: +f[4] }) : null; const by = h ? { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone } : null;
       if (/^T\d/.test(f[1])) { const [tc, tl, ts] = f[1].slice(1).split('.').map(Number); const x = findAt(g, { controller: tc, location: tl, sequence: ts }); if (x) T.push({ x, ok: false, by }); }
       else W.push({ code: f[1], by }); }
     else if (f[0] === 'R') { const x = findAt(g, { controller: coreOf(g, p), location: LOC.GRAVE, sequence: +f[1] }); if (x) noSp.push(x); }
+    else if (f[0] === 'Q') Q.push({ e: f[1], mine: +f[2], theirs: +f[3], need: +f[4], have: +f[5], ok: f[6] === '1' });
+    else if (f[0] === 'Z') Z.push({ e: f[1], code: +f[2], no: f[3] });
     else if (f[0] === 'G') st.tributes = +f[1];
     else if (f[0] === 'A' && f[1] === 'normal') st.normal = true;
     else if (f[0] === 'A' && f[1] === 'summoned') st.summoned = true;
@@ -1718,8 +1739,27 @@ E.why = function (g, p, u, opts = {}) {
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
     return R; };
+  // nothing above knows the reason: what the core's own checks of this card failed on (see QLUA)
+  const unfound = () => {
+    if (d.n === "Magician's Circle") { const have = freeM, theirs = g.p[1 - p].m.filter(x => !x).length; if (!have || !theirs) return [{ code: 'both_zones', n: { have, theirs } }]; }
+    if (d.n === 'Beckoning Light') return [{ code: 'beckoning', n: { light: gyMon.filter(x => x.a === 'LIGHT').length, hand: P.hand.filter(x => x.u !== c.u).length } }];
+    if (!Z.length) return [];
+    // a card that answers something (a draw, a Summon, a chain): nothing it answers is happening while the game waits for your move
+    if ((k === 'spell' || k === 'trap') && Z.every(z => z.code !== 1002 && z.code !== 0) && pr && pr.type === 'idle') {
+      return [{ code: 'waits_event', n: { q: whenPart(txt) } }]; }
+    const why = Z.map(z => { if (z.no === 'cond') return { cond: true };
+      const no = Q.filter(q => q.e === z.e && !q.ok); if (!no.length || z.no !== 'cost' && z.no !== 'tg') return null;
+      const m = no.reduce((s, q) => s | q.mine, 0), t = no.reduce((s, q) => s | q.theirs, 0), F = 0x0c;
+      const at = m === 1 && !t ? 'deck' : m === 0x11 && !t ? 'deckgy' : m === 0x10 && !t ? 'gy' : !m && t === 0x10 ? 'oppgy' : m === 0x10 && t === 0x10 ? 'anygy' : m === 2 && !t ? 'hand' : m === 0x20 && !t ? 'ban'
+        : (m | t) && !((m | t) & ~F) ? (!t ? 'mine' : !m ? 'theirs' : 'field') : null;
+      const last = no[no.length - 1]; return at && { at, need: last.need, have: last.have }; });
+    if (why.some(w => !w)) return [];
+    const w = why.find(x => x.at); if (!w) { const q = [/\b(?:only|activate)\b[^.:;]*\b(?:when|if|while|during)\b/i, /^\W*(?:if|while|during)\b[^.]*(?::|\byou can\b)/i].map(re => txt.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => re.test(x))).filter(Boolean).map(x => x.replace(/:.*$/s, '.').trim())[0]; return q ? [{ code: 'own_condition', n: { q } }] : []; }
+    const PLACE = { deck: /\bDeck\b/, deckgy: /\bDeck\b/, gy: /\bGY\b|Graveyard/i, oppgy: /\bGY\b|Graveyard/i, anygy: /\bGY\b|Graveyard/i, hand: /\bhand\b/i, ban: /banished|removed from play/i };
+    return [{ code: 'none_there', n: { ...w, q: d.sub === 'Equip' ? hpQuote(txt, /\bequip(?:ped)? (?:only )?(?:this card )?(?:only )?to\b/i) : PLACE[w.at] ? hpQuote(txt, PLACE[w.at]) : hpQuote(txt, /\b(?:target|select|destroy all|you control|opponent controls)\b/i), ...(d.sub === 'Equip' ? { equip: true } : {}) } }]; };
   for (const a of need) { const R = forAct(a);
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
+    if (!R.length && a === 'act') R.push(...unfound());
     res.acts.push(R.length ? { act: a, ok: false, why: R } : { act: a, ok: false, why: [{ code: 'unknown' }] }); }
   if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }
   return res;
@@ -1742,6 +1782,8 @@ function hpQuote(txt, re, names = []) {
   let q = (cut >= 0 ? hit.slice(cut + 1) : hit).trim(); if (q && !/[.!]$/.test(q)) q += '.';
   return q ? q.charAt(0).toUpperCase() + q.slice(1) : null;
 }
+// the "when ..." part of a card that answers something: "When your opponent draws a card: draw 2" gives "When your opponent draws a card"
+function whenPart(txt) { const m = String(txt || '').match(/(?:^|\.\s)\W*((?:(?:You can )?(?:only )?activate[^.:;]*? |This card can only be activated )?(?:only )?(?:when|if|after|during|at the end)\b[^.:;]*)/i); return m ? m[1].trim().replace(/^./, x => x.toUpperCase()) + '.' : null; }
 function hpWords(g, me) {
   const nm = p => p === me ? 'you' : PN(g, p) === 'Computer' ? 'the computer' : PN(g, p);
   const own = p => p === me ? 'your' : PN(g, p) === 'Computer' ? "the computer's" : PN(g, p) + "'s";

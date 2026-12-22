@@ -157,6 +157,11 @@ export const NOTES = [
     ['108 new sleeves.', 'Go to Collection, then Sleeves. Get Common, Rare and Epic with tickets. Legendary and Mythic are rare drops after duels.'],
     ['A new duel entrance and five new boards.', 'Both decks face off, then the coin decides who goes first. Get the boards with tickets in Collection.'],
   ], items: [
+    { t: 'Duel buttons on computers now sit in a 3 by 3 grid at the bottom right, each showing its key. Change the keys in Settings > Duel keys.', shot: '198/duel-buttons', has: 'web' },
+    { t: 'Share a deck: open one of your decks and tap Share to get a link. Anyone with the link can see the deck, save a copy or duel with it.', shot: '198/share-deck' },
+    { t: 'Free packs: pick any mix of sets and claim them all at once.', shot: '198/free-packs' },
+    { t: 'A pack\u2019s set list now shows how many of its cards you have, and how many at each rarity.', shot: '198/set-list' },
+    { t: '15 more alternate arts, 95 in all.', noshot: 'more cards on a page already pictured' },
     { t: 'Trade cards with friends in Collection > Trade. Browse each other\u2019s binders, ask for a card, and change the offer until you both agree. Cards move only after both of you confirm.', shot: '198/trade-cards' },
     { t: 'Trading opens 24 hours after you create your account, with up to 5 trades a day. Your starter packs and tickets, and the cards from them, stay with you.', noshot: 'a rule; pictured by the Trade line' },
     { t: 'Watch a friend\u2019s duel: tap Watch beside a friend who is in a duel room. You see their side of the board and their hand. Players see who is watching, and can turn it off in Settings.', shot: '198/watch' },

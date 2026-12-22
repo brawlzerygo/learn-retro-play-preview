@@ -1,10 +1,10 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=895&b=1797965381';
+import {boosters,duelTickets} from './card-rewards.js?v=896';
 import {artBase} from './card-art.js';
-import {hand} from './prints/finish.js?v=895&b=1797965381';
-import {SET_SLEEVES,SHOP_BOARDS} from './sleeve-set.js?v=895&b=1797965381';
+import {hand} from './prints/finish.js?v=896';
+import {SET_SLEEVES} from './sleeve-set.js?v=896';
 
 const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
 const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
@@ -19,10 +19,9 @@ const roll=(()=>{
 const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49aff'];
 // a dropped sleeve (1.98) travels as its id, a pack as its number; the rarity colors are the Collection's
 // and a dropped card as its scan and rarity ('46986414.3'). Mythic is the icy white of a Mythic card (Zack, 2026-12-22).
-const RARITY={r:['Rare','#5fd1c4'],e:['Epic','#c89afa'],l:['Legendary','#ffcf3f'],m:['Mythic','#c8efff']},ODDS={r:'About 1 in 50 duels',e:'About 1 in 75 duels',board:'About 1 in 150 duels',l:'About 1 in 100 duels',m:'About 1 in 1,000 duels',2:'About 1 in 40 duels',3:'About 1 in 150 duels'};
-const isCard=d=>/^\d+\.[23]$/.test(d),isBoard=d=>typeof d==='string'&&d.startsWith('board:'),boardId=d=>d.slice(6),isSleeve=d=>typeof d==='string'&&!isCard(d)&&!isBoard(d),special=d=>typeof d==='string';
-const rarity=d=>isBoard(d)?'e':isCard(d)?(d.endsWith('3')?'l':'e'):SET_SLEEVES[d][2];
-const isGrand=d=>isCard(d)||(isSleeve(d)&&'lm'.includes(rarity(d)));   // Rare and Epic sleeves and boards use the pack's reveal (1.98.1)
+const RARITY={e:['Epic','#c89afa'],l:['Legendary','#ffcf3f'],m:['Mythic','#c8efff']},ODDS={l:'About 1 in 100 duels',m:'About 1 in 1,000 duels',2:'About 1 in 40 duels',3:'About 1 in 150 duels'};
+const isCard=d=>/^\d+\.[23]$/.test(d),isSleeve=d=>typeof d==='string'&&!isCard(d),special=d=>typeof d==='string';
+const rarity=d=>isCard(d)?(d.endsWith('3')?'l':'e'):SET_SLEEVES[d][2];
 // a Legendary or Mythic sleeve has its own entrance: a mystery sleeve lands, builds up, and turns over (ms)
 const TURN=1750,GRAND=3100;
 const order=[0,3,4,5,1,2,6];
@@ -32,13 +31,12 @@ const LEVELS={beginner:'Beginner',intermediate:'Intermediate',advanced:'Advanced
 export function mergeRewards(a,b){
   if(!a)return b;
   return {tickets:(a.tickets||0)+(b.tickets||0),packs:(a.packs||0)+(b.packs||0),choices:(a.choices||0)+(b.choices||0),
-    drops:[...dropsOf(a),...dropsOf(b)],cards:[...cardsOf(a),...cardsOf(b)],sleeves:[...sleevesOf(a),...sleevesOf(b)],boards:[...boardsOf(a),...boardsOf(b)].map(boardId),why:a.why&&b.why?[...a.why,...b.why]:undefined};
+    drops:[...dropsOf(a),...dropsOf(b)],cards:[...cardsOf(a),...cardsOf(b)],sleeves:[...sleevesOf(a),...sleevesOf(b)],why:a.why&&b.why?[...a.why,...b.why]:undefined};
 }
 const dropsOf=r=>(r.drops||(r.bonus!=null?[r.bonus]:[])).filter(i=>boosters[i]);
 
 const cardsOf=r=>(r.cards||(r.card?[r.card]:[])).filter(isCard);
-const sleevesOf=r=>(r.sleeves||(r.sleeve?[r.sleeve]:[])).filter(id=>Object.hasOwn(SET_SLEEVES,id)).sort((a,b)=>'mler'.indexOf(SET_SLEEVES[a][2])-'mler'.indexOf(SET_SLEEVES[b][2]));
-const boardsOf=r=>(r.boards||(r.board?[r.board]:[])).filter(id=>Object.hasOwn(SHOP_BOARDS,id)).map(id=>'board:'+id);
+const sleevesOf=r=>(r.sleeves||(r.sleeve?[r.sleeve]:[])).filter(id=>'lm'.includes(SET_SLEEVES[id]?.[2]||'-'));
 
 // Ticket lines and packs in plain words. Without `why` (an older server) only the totals show.
 export function rewardLines(r){
@@ -68,11 +66,11 @@ export function rewardsScreen({G,ticketIcon,number}){
   // Packs whose card has an art-only crop use it, as in the mock-up; artSrc alone gives the whole card for some.
   const src=(i,small)=>{const id=boosters[i].art,u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===id)?'assets/art/'+id+'.webp':u};
   const art=(i,small)=>esc(new URL(src(i,small),document.baseURI).href);
-  const slv=d=>isBoard(d)?'assets/gallery/'+boardId(d)+'-web.jpg?v=3&b=1797965381':isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1&b=1797965381',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
+  const slv=d=>isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
   const cardName=d=>G.cardName?.(artBase(parseInt(d)))||'Card';
-  const dropName=d=>isBoard(d)?G.boardName(boardId(d))+' board':isCard(d)?RARITY[rarity(d)][0]+' '+cardName(d):isSleeve(d)?SET_SLEEVES[d][0]+' sleeve':boosters[d].name+' pack';
-  const foil=(i,small=true,cls='')=>special(i)?'<span class="drPack drSleeve '+(isBoard(i)?'drBoard ':'')+cls+'" style="--e:'+tone(i)+';background-image:url('+esc(new URL(slv(i),document.baseURI).href)+')"></span>':'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
-  const mystery=d=>'<span class="drQ"><b>?</b><small>'+(isBoard(d)?'Board':isCard(d)?'Card':'Sleeve')+'</small></span>';   // a mystery sleeve, not a card back (Zack, 2026-12-22)
+  const dropName=d=>isCard(d)?RARITY[rarity(d)][0]+' '+cardName(d):isSleeve(d)?SET_SLEEVES[d][0]+' sleeve':boosters[d].name+' pack';
+  const foil=(i,small=true,cls='')=>special(i)?'<span class="drPack drSleeve '+cls+'" style="--e:'+tone(i)+';background-image:url('+esc(new URL(slv(i),document.baseURI).href)+')"></span>':'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
+  const mystery=d=>'<span class="drQ"><b>?</b><small>'+(isCard(d)?'Card':'Sleeve')+'</small></span>';   // a mystery sleeve, not a card back (Zack, 2026-12-22)
   const hidden=id=>'<span class="drPack drSleeve secret" style="--e:'+tone(id)+';--tone:'+tone(id)+'">'+mystery(id)+'</span>';   // the reel shows only that it is rare, not which one
   const button=(act,text,cls='')=>'<button type="button" data-dr="'+act+'" class="drKey '+cls+'">'+text+'</button>';
 
@@ -111,7 +109,7 @@ export function rewardsScreen({G,ticketIcon,number}){
   function close(){if(shown){shown.end();shown=null}}
   function show(reward,state){
     close();
-    const phone=!!G.MOBILE,{lines,packs,drops:won}=rewardLines(reward),all=sleevesOf(reward),drops=[...all.filter(isGrand),...cardsOf(reward),...boardsOf(reward),...all.filter(d=>!isGrand(d)),...won];   // the biggest prize shows first
+    const phone=!!G.MOBILE,{lines,packs,drops:won}=rewardLines(reward),drops=[...sleevesOf(reward),...cardsOf(reward),...won];   // the biggest prize shows first
     const el=document.createElement('div');
     el.id='duelRewards';el.className=phone?'dr-m':'dr-w';el.tabIndex=-1;
     el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Duel rewards');
@@ -139,8 +137,8 @@ export function rewardsScreen({G,ticketIcon,number}){
     }
     function reveal(){
       clearTimeout(timer);
-      if(isGrand(drops[0]))return grand();
-      const i=drops[0],b=boosters[i],board=isBoard(i),size=phone?[120,170,9,14]:[300,420,16,22];
+      if(special(drops[0]))return grand();
+      const i=drops[0],b=boosters[i],size=phone?[120,170,9,14]:[300,420,16,22];
       const sparks=still()?'':Array.from({length:34},(_,n)=>{
         const a=n*2.39996,r=size[0]+n*37%size[1];
         return '<i class="drSpark" style="--dx:'+(Math.cos(a)*r|0)+'px;--dy:'+(Math.sin(a)*r|0)+'px;--dl:'+n%6*40+'ms;--z:'+(size[2]+n*7%size[3])+'px"></i>';
@@ -149,10 +147,10 @@ export function rewardsScreen({G,ticketIcon,number}){
       el.style.setProperty('--tone',tone(i));
       el.innerHTML='<div class="drVeil still"></div><div class="drRev"><div class="drGlow"></div><div class="drRays"></div>'+sparks+
         '<div class="drHero"><span>'+foil(i,false,'big')+'</span></div><div class="drTag">Random drop</div>'+
-        '<div class="drInfo"><h2>'+esc(b?b.name:board?G.boardName(boardId(i)):SET_SLEEVES[i][0])+'</h2><p>'+(b?(phone?'':esc(b.desc)+' · ')+'5 cards · Saved to your packs':(board?'Board':RARITY[rarity(i)][0]+' sleeve')+' · '+ODDS[board?'board':rarity(i)])+'</p>'+
+        '<div class="drInfo"><h2>'+esc(b.name)+'</h2><p>'+(phone?'':esc(b.desc)+' · ')+'5 cards · Saved to your packs</p>'+
         '<div class="drAlso'+(also.length>2?' many':'')+'"><div><b class="drTk">'+ticketIcon+' +'+number(reward.tickets)+' tickets</b><span>'+number(state.tickets)+' total</span></div>'+
         also.map(([a,n])=>'<div><span>'+esc(a)+(phone?'':':')+'</span><b>'+esc(n)+'</b></div>').join('')+'</div>'+
-        '<div class="drKeys three">'+(b?button('open','Open pack now '+next,'on')+button('cards','Go to Cards'):board?button('board','Use this board','on')+button('boards','See your boards'):button('wear','Use this sleeve','on')+button('sleeves','See your sleeves'))+button('close','Close')+'</div></div></div>'+
+        '<div class="drKeys three">'+button('open','Open pack now '+next,'on')+button('cards','Go to Cards')+button('close','Close')+'</div></div></div>'+
         (still()?'':'<div class="drFlash"></div>');
       fit();el.focus({preventScroll:true});
     }
@@ -202,13 +200,13 @@ export function rewardsScreen({G,ticketIcon,number}){
       const act=e.target.closest('[data-dr]')?.dataset.dr;
       if(rush)return rush();
       if(!act||!alive())return;
-      if(act==='wear'||act==='board'){if((act==='wear'?G.wear?.(drops[0]):G.useBoard?.(boardId(drops[0])))!==false){const b=e.target.closest('button');G.S.play('place');b.textContent='In use';b.disabled=true;el.querySelector('[data-dr=close]').focus()}return}
+      if(act==='wear'){if(G.wear?.(drops[0])!==false){const b=e.target.closest('button');G.S.play('place');b.textContent='In use';b.disabled=true;el.querySelector('[data-dr=close]').focus()}return}
       // The tap that closed the XP card must not also skip the reel.
       if(act==='skip'){if(performance.now()-born>450)reveal();return}
       G.S.play('click');
       close();
       if(act==='cards')G.toCards();
-      else if(act==='sleeves'||act==='boards')G.toCards(act);
+      else if(act==='sleeves')G.toCards('sleeves');
       else if(act==='mine')G.toCards('owned');
       else if(act==='open')G.toCards('packs:'+drops[0]);
       else G.closed?.();

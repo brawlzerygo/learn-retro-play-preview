@@ -118,6 +118,7 @@
 #stage .frx .f-wstripe{position:absolute;left:0;right:0;top:0;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
 #stage .frx .f-wcatch{position:absolute;inset:0;z-index:6}
 #stage .frx .f-wcol{max-height:604px;overflow-y:auto;left:18px!important;width:780px!important;padding:0 10px 12px}
+#stage .frx .f-wcol>*{flex:none}   /* long lists scroll; without this they squeezed the tabs and cut the last requests off (a player's report, 2026-12-22) */
 #stage .frx .f-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage .frx .f-in{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:700 17px 'Space Grotesk';color:#2a1c12;caret-color:#f0500f}
 #stage .frx .f-in::placeholder{color:#b9a688;font-weight:500}
