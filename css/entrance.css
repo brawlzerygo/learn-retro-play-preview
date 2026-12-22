@@ -23,6 +23,7 @@
 #enterDuel .en-co{opacity:0;will-change:transform}
 #enterDuel .en-co canvas{display:block;width:100%!important;height:100%!important}
 #enterDuel .en-say{left:0;right:0;text-align:center;opacity:0;line-height:1.28;text-shadow:0 4px 0 #5a1e06,0 10px 30px #000;white-space:nowrap}
+#enterDuel .en-clk{left:0;right:0;padding:0 18px;text-align:center;text-wrap:balance;line-height:1.25;color:#ffe3bd;opacity:0;text-shadow:0 2px 10px #000;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #enterDuel .en-keys{left:0;right:0;display:flex;justify-content:center;opacity:0}
 #enterDuel .en-keys[hidden]{display:none}
 #enterDuel .tossk{appearance:none;background:linear-gradient(#4a372a,#33241a);border:2px solid #7a5b44;border-radius:14px;text-align:center;line-height:1.15;color:inherit;font-family:inherit;font-weight:700;cursor:pointer;min-height:44px}

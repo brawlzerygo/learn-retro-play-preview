@@ -3,12 +3,12 @@
    the pick. Any tap or key skips ahead: to the pick if you won the toss, else to the duel. Instant speed shows only the pick.
    Light on purpose: everything moves and fades only. The blurred backs and the shadows are drawn once into small canvases, the coin has its own small 3D
    canvas for the toss alone, and nothing is left behind at the end. */
-import { CUTS } from './cut-list.js?v=890&b=1797960345';
-import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=890&b=1797960345';
+import { CUTS } from './cut-list.js?v=892';
+import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=892';
 const cl = x => Math.max(0, Math.min(1, x)), k = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - (1 - x) ** 3, inn = x => x ** 3, back = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2, io = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2, soft = x => x * x * (3 - 2 * x);
 const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
 const K = { hit: .6, toss: 1.7, land: 3.5, ask: 4.0, press: 5.3, rew: 6.45, un: 7.65, off: 8.6, end: 9.2 };
-const TAPE = new URL('../assets/coin/tape.webp?v=1&b=1797960345', import.meta.url).href;
+const TAPE = new URL('../assets/coin/tape.webp?v=1', import.meta.url).href;
 
 const pics = new Map();
 const pic = src => { let p = pics.get(src); if (!p) { const i = new Image(); i.src = src; p = i.decode().then(() => i, () => null); pics.set(src, p); } return p; };
@@ -38,14 +38,16 @@ function figure(im, cut, a, h) {
 }
 
 /* open(o) -> { ready(), first, reveal(fn), deal, done, skip() }
-   o: { me, opp: { who, deck, art: {id, src, card}, pf: a style string }, toss: 'coin' | 'pick' | null, won, first (when nobody picks), lines: { won, lost }, still, reduced, instant, touch, snd } */
+   o: { me, opp: { who, deck, art: {id, src, card}, pf: a style string }, toss: 'coin' | 'pick' | null, won, first (when nobody picks), lines: { won, lost }, still, reduced, instant, touch, snd }
+   online (o.remote): the room says who goes first, so the other player's pick is waited for too. o.pick(g) sends your pick, o.clock() is the line with the
+   time left, settle(g) is the room's answer (it always wins) and close() takes it all away (the toss was called off) */
 export function open(o) {
   const el = document.createElement('div'); el.id = 'enterDuel'; el.innerHTML = `<div class="en-half a"><div class="en-bg"></div><div class="en-sh"></div><div class="en-fig"></div><div class="en-nm"></div><div class="en-dim"></div></div><div class="en-half b"><div class="en-bg"></div><div class="en-sh"></div><div class="en-fig"></div><div class="en-nm"></div><div class="en-dim"></div></div>
-    <div class="en-seam"></div><div class="en-ring"></div><div class="en-bk"></div><div class="en-co"></div><div class="en-say" aria-live="polite"></div><div class="en-keys" id="tossBox" hidden><button class="tossk" data-go="0">Go first<small>You start</small></button><button class="tossk" data-go="1">Go second<small>${o.lines.starts}</small></button></div>
+    <div class="en-seam"></div><div class="en-ring"></div><div class="en-bk"></div><div class="en-co"></div><div class="en-say" aria-live="polite"></div><div class="en-clk"></div><div class="en-keys" id="tossBox" hidden><button class="tossk" data-go="0">Go first<small>You start</small></button><button class="tossk" data-go="1">Go second<small>${o.lines.starts}</small></button></div>
     <div class="en-vh"><div class="en-ln"></div><div class="en-bl"></div><div class="en-bl"></div>${'<div class="en-bn"></div>'.repeat(4)}<div class="en-rw"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M22 2v36L2 20zM44 2v36L24 20z"/></svg><span>REWIND</span></div></div><div class="en-fl"></div>`;
   const q = s => el.querySelector(s), qa = s => [...el.querySelectorAll(s)], A = q('.a'), B = q('.b'), S = o.snd;
   let W, H, P, u, sz, cy, gh = [], fig = [], coin = null, cvs = null, flat = false, raf = 0, last = 0, t = -1, mode = 'wait', drift = 0, sway = 0, said = '', gone = false, goes = null, shown = false, tapeOn = false, imgs = null;
-  const tails = o.toss === 'coin' && !o.won, mine = !!(o.toss && o.won), noCoin = o.toss !== 'coin';
+  const tails = o.toss === 'coin' && !o.won, mine = !!(o.toss && o.won), noCoin = o.toss !== 'coin', far = !!o.remote; let told0 = null;   // told0: the room's answer, kept until the picture gets there
   let _first, _deal, _done, _rev = null; const first = new Promise(r => { _first = r; }), deal = new Promise(r => { _deal = r; }), done = new Promise(r => { _done = r; });
   const css = (e, s) => Object.assign(e.style, s), px = n => n + 'px';
 
@@ -64,6 +66,7 @@ export function open(o) {
     css(q('.en-co'), { width: px(sz), height: px(sz), left: px((W - sz) / 2), top: px(cy - sz / 2) }); css(q('.en-ring'), { width: px(sz * .76), height: px(sz * .76), left: px((W - sz * .76) / 2), top: px(cy - sz * .38) });
     const say = q('.en-say'); css(say, { top: px(cy + sz * .40), fontSize: px((P ? 34 : 80) * u) }); fitSay();
     css(q('.en-keys'), { top: px(cy + sz * .40 + (P ? 58 : 122) * u), gap: px((P ? 12 : 24) * u) }); for (const b of qa('.tossk')) { css(b, { width: px((P ? 158 : 320) * u), padding: `${(P ? 13 : 22) * u}px 0`, fontSize: px((P ? 21 : 38) * u) }); b.firstElementChild.style.fontSize = px((P ? 13.5 : 21) * u); }
+    if (far) { const c = q('.en-clk'), y = cy + sz * .40 + (P ? mine ? 142 : 52 : mine ? 262 : 122) * u, low = P && mine && y + 22 * u > H - 106 * u; css(c, { fontSize: px((P ? 14 : 26) * u), top: low ? 'auto' : px(y), bottom: low ? `calc(${10 * u}px + env(safe-area-inset-bottom,0px))` : 'auto' }); }
     css(q('.en-rw'), P ? { left: 0, right: 0, top: px(H / 2 - 16 * u), justifyContent: 'center', gap: px(10 * u), fontSize: px(32 * u) } : { left: px(64 * u), right: 'auto', top: px(64 * u), justifyContent: '', gap: px(20 * u), fontSize: px(64 * u) }); q('.en-rw svg').style.height = px((P ? 28 : 54) * u);
     qa('.en-bn').forEach((n, i) => { n.style.height = px((i % 2 ? 46 : 90) * (P ? .7 : 1) * u); }); qa('.en-bl').forEach(n => { n.style.height = px(H * .22); });
   }
@@ -83,7 +86,7 @@ export function open(o) {
   const still = () => { flat = true; const s = stills(); q('.en-co').innerHTML = `<span class="coin2"><img alt="" src="${s[0]}"><img alt="" src="${s[1]}"></span>`; };
 
   const set = (e, x) => { if (e) for (const n in x) if (e['_' + n] !== x[n]) { e['_' + n] = x[n]; e.style[n] = x[n]; } };
-  const nms = qa('.en-nm'), bn = qa('.en-bn'), bl = qa('.en-bl'), figs = qa('.en-fig'), seam = q('.en-seam'), ring = q('.en-ring'), bk = q('.en-bk'), co = q('.en-co'), say = q('.en-say'), keys = q('.en-keys'), vh = q('.en-vh'), rw = q('.en-rw'), fl = q('.en-fl');
+  const nms = qa('.en-nm'), bn = qa('.en-bn'), bl = qa('.en-bl'), figs = qa('.en-fig'), seam = q('.en-seam'), ring = q('.en-ring'), bk = q('.en-bk'), co = q('.en-co'), say = q('.en-say'), keys = q('.en-keys'), clk = q('.en-clk'), vh = q('.en-vh'), rw = q('.en-rw'), fl = q('.en-fl');
   function frame() {
     // v: the moment of the intro on screen. Forward, held, then played backward by the tape
     const R = t > K.rew, r1 = k(t, K.rew, K.un), v = !R ? t : t < K.un ? 3.45 - (3.45 - K.hit) * (r1 * r1 * (1.6 - .6 * r1)) : K.hit - .5 * io(k(t, K.un, K.off)), tape = soft(k(t, K.rew - .05, K.rew + .12)) * (1 - soft(k(t, K.off - .3, K.off)));
@@ -104,47 +107,54 @@ export function open(o) {
     const told = t < K.press + .15, a = o.toss ? k(t, K.land + .15, K.land + .4) : 0; if (o.toss && told) tell(mine ? o.lines.won : o.lines.lost); else if (!told && goes != null) tell(goes === 0 ? 'You go first' : o.lines.first);
     const w2 = told ? back(a) : back(k(t, K.press + .15, K.press + .45)); sayZ = .7 + .3 * w2; set(say, { opacity: (told ? Math.min(1, a) : 1) * (1 - k(t, K.rew - .1, K.rew + .05)), transform: `scale(${sayZ})` });
     if (mine) set(keys, { opacity: soft(k(t, K.ask, K.ask + .3)) * (1 - k(t, K.press + .12, K.press + .35)) });
+    if (far && o.toss) { const x = goes == null && t >= K.land + .3 ? o.clock() : ''; if (x && clk.textContent !== x) clk.textContent = x; set(clk, { opacity: goes == null ? soft(k(t, K.ask, K.ask + .3)) : 0 }); }
     // the tape: noise bands and tracking lines run up the screen while it rewinds
     set(vh, { opacity: tape }); if (tape) { const g = t - K.rew; bn.forEach((n, i) => { const h = (i % 2 ? 46 : 90) * (P ? .7 : 1) * u, p = 1 - ((Math.max(0, g) * (1.7 + i * .55) + i * .29) % 1); set(n, { transform: `translate(${(rnd(st + i * 5) - .5) * 8}%,${p * (H + h) - h}px) scaleX(${i % 2 ? -1 : 1})` }); });
       bl.forEach((n, i) => { const h = H * .22, p = 1 - ((Math.max(0, g) * 1.25 + i * .5) % 1); set(n, { transform: `translateY(${p * (H + h) - h}px)` }); }); set(rw, { opacity: tape * (Math.floor(g * 5) % 2 && g > .3 ? .55 : 1) * (P ? 1 - k(t, K.un, K.un + .2) : 1) }); }
   }
   const cue = {}, once = (n, at, f) => { if (!cue[n] && t >= at) { cue[n] = 1; f(); } };
+  const lostGo = () => told0 != null ? told0 : o.toss ? 1 : o.first;
   function decide(g) { if (goes != null) return; goes = g; keys.classList.add('on'); _first(g); }
   function step(now) {
     if (gone) return; raf = requestAnimationFrame(step); const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; if (mode !== 'run') return;
     let n = t + dt; sway += t > K.land ? dt : 0; if (t > K.hit && t < K.rew) drift = Math.min(1, drift + dt / 5.85);
     if (noCoin && n >= 2.1 && n < K.land) n = o.toss ? K.land : K.press;
-    if (mine && goes == null) n = Math.min(n, K.press - .12);   // it waits for the pick
+    if (far && mine && told0 != null && goes == null && t >= K.ask) { t = n = K.press; decide(told0); }   // the time ran out: the room picked
+    if (mine && goes == null || far && o.toss && told0 == null && goes == null) n = Math.min(n, K.press - .12);   // it waits for the pick
     if (goes != null && !_rev) n = Math.min(n, K.rew);          // and for the board behind it
     t = n; once('hit', K.hit - .03, () => S('clash')); if (!noCoin) once('toss', K.toss, () => S('coin')); if (o.toss) once('land', K.land + .1, () => S('turn'));
     if (mine && goes == null) once('ask', K.ask, () => { keys.hidden = false; if (!o.touch) keys.querySelector('.tossk').focus({ preventScroll: true }); });
-    if (!mine) once('dec', noCoin ? K.press : K.press - .1, () => decide(o.toss ? 1 : o.first));
+    if (!mine) once('dec', noCoin ? K.press : K.press - .1, () => decide(lostGo()));
     if (goes != null && _rev) once('tape', K.rew, () => { keys.hidden = true; S('rew', K.off - K.rew); });
     if (t >= K.un - .05 && !shown) { shown = true; el.classList.add('open'); _rev && _rev(); }
     if (t >= K.off) _deal();   // the opening hands are dealt on the open board, in full view (Zack, 2026-12-22)
     if (t >= K.un && coin) { coin.free(); coin = null; }
     frame(); if (t >= K.off) el.style.pointerEvents = 'none'; if (t >= K.end) end();
   }
-  function end() { if (gone) return; gone = true; cancelAnimationFrame(raf); if (coin) coin.free(); coin = null; if (!shown) { shown = true; if (_rev) _rev(); } _first(goes == null ? (o.toss ? 1 : o.first) : goes); _deal(); removeEventListener('resize', lay2); removeEventListener('keydown', key, true); el.remove(); _done(); }
+  function end() { if (gone) return; gone = true; cancelAnimationFrame(raf); if (coin) coin.free(); coin = null; if (!shown) { shown = true; if (_rev) _rev(); } _first(goes == null ? lostGo() : goes); _deal(); removeEventListener('resize', lay2); removeEventListener('keydown', key, true); el.remove(); _done(); }
   const quick = () => { if (gone || quick.on) return; quick.on = true; mode = 'out'; if (!shown) { shown = true; if (_rev) _rev(); } _deal(); el.style.transition = 'opacity .2s'; el.style.opacity = 0; el.style.pointerEvents = 'none'; setTimeout(end, 220); };
   // a tap or a key skips ahead: to the pick, or out to the duel
   function skip() {
-    if (mode !== 'run') return; if (mine && goes == null) { if (t < K.ask + .3) { cue.hit = cue.toss = 1; t = K.ask + .3; } return; }
-    if (goes == null) decide(o.toss ? 1 : o.first); if (_rev) quick(); else wantOut = true;
+    if (mode !== 'run') return; if (goes == null && (mine || far && o.toss && told0 == null)) { if (t < K.ask + .3) { cue.hit = cue.toss = 1; t = K.ask + .3; } return; }
+    if (goes == null) decide(lostGo()); if (_rev) quick(); else wantOut = true;
   }
   let wantOut = false;
-  const pickKey = g => { if (goes != null) return; S('click'); keys.querySelectorAll('.tossk')[g].classList.add('sel'); if (o.reduced || o.instant) { decide(g); wantOut = true; if (_rev) quick(); return; } t = K.press; decide(g); };
+  const pickKey = g => { if (goes != null) return; S('click'); if (o.pick) o.pick(g); keys.querySelectorAll('.tossk')[g].classList.add('sel'); if (o.reduced || o.instant) { decide(g); wantOut = true; if (_rev) quick(); return; } t = K.press; decide(g); };
   el.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !keys.hidden) return pickKey(+b.dataset.go); skip(); });
   const key = e => { if (e.metaKey || e.ctrlKey || e.altKey || t >= K.off) return; e.stopImmediatePropagation(); if (e.key === 'Tab') return; const on = document.activeElement, b = on && on.closest && on.closest('.tossk');
     if (e.repeat) return e.preventDefault(); if (mine && goes == null && !keys.hidden && (/^Arrow/.test(e.key) || b && (e.key === 'Enter' || e.key === ' '))) { if (/^Arrow/.test(e.key)) { const l = qa('.tossk'); l[/Left|Up/.test(e.key) ? 0 : 1].focus({ preventScroll: true }); } else pickKey(+b.dataset.go); } else if (!/^(Shift|CapsLock|F\d+)$/.test(e.key)) skip(); e.preventDefault(); };
   const lay2 = () => { if (!gone && W) { lay(); if (mode === 'held') frame(); } };
   addEventListener('resize', lay2); addEventListener('keydown', key, true); document.body.appendChild(el); imgs = build();
-  return { el, first, deal, done, skip, get t() { return t; },
+  // the room's answer: an early pick by the other player is kept until your side has seen the toss
+  function settle(g) { told0 = g; if (goes != null && goes !== g) { goes = g; said = ''; } if (o.reduced || o.instant) { if (goes == null) decide(g); wantOut = true; } }
+  const close = () => { if (gone) return; _rev = _rev || (() => {}); shown = true; end(); };
+  return { el, first, deal, done, skip, settle, close, get gone() { return gone; }, get t() { return t; },
     // the board is built: start. If it takes long the loading screen shows instead (hide), so a real problem is never covered up
     hide(x) { el.classList.toggle('off', x); },
     async ready() { await Promise.race([imgs, new Promise(r => setTimeout(r, 4000))]); if (gone) return; if (!W) { end(); return; } el.classList.remove('off');
-      if (o.instant && !mine) { decide(o.toss ? 1 : o.first); wantOut = true; el.classList.add('off'); return; }
-      t = 0; if (o.reduced || o.instant) { cue.hit = cue.toss = 1; t = mine ? K.ask + .3 : K.land + .7; drift = .5; if (!mine) { S('turn'); cue.land = 1; if (!o.toss) t = K.press + .5; frame(); mode = 'held'; setTimeout(() => { if (goes == null) decide(o.toss ? 1 : o.first); wantOut = true; if (_rev) quick(); }, 1400); if (!o.toss) { decide(o.first); frame(); } return; } }
+      if (o.instant && !mine && !(far && o.toss)) { decide(o.toss ? 1 : o.first); wantOut = true; el.classList.add('off'); return; }
+      t = 0; if (far && o.toss) { if (o.reduced || o.instant || o.late && o.late()) { cue.hit = cue.toss = 1; t = K.ask + .3; drift = .5; } }
+      else if (o.reduced || o.instant) { cue.hit = cue.toss = 1; t = mine ? K.ask + .3 : K.land + .7; drift = .5; if (!mine) { S('turn'); cue.land = 1; if (!o.toss) t = K.press + .5; frame(); mode = 'held'; setTimeout(() => { if (goes == null) decide(o.toss ? 1 : o.first); wantOut = true; if (_rev) quick(); }, 1400); if (!o.toss) { decide(o.first); frame(); } return; } }
       mode = 'run'; raf = requestAnimationFrame(step); },
     // the duel is set up behind it: rewind, then fn runs as the halves start to open
     reveal(fn) { _rev = fn || (() => {}); if (wantOut) quick(); } };

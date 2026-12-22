@@ -250,6 +250,7 @@ export class RoomHost {
   out(data) { const e = { data }; if (this.onmessage) this.onmessage(e); for (const fn of this.listeners) fn(e); }
   accepts(pr) { return !!pr && pr === this.question && this.net.readyForChoice(); }
   feed(m) {
+    if (this.held) { this.held.push(m); return; }   // the entrance is still playing (startOnline)
     const s = this.seat();
     // the rewind list: each answer's log lines, with the question number it answered (newest first, 12 kept)
     const dk = v => v && v.p ? v.p.map(P => P.deck).join(',') : null;   // both Deck sizes: a play before the last draw can't be rewound (the room refuses it), so the list leaves it out (Zack, 2026-12-10)

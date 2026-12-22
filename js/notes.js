@@ -163,7 +163,7 @@ export const NOTES = [
     { t: '108 new sleeves in Collection > Sleeves, from Common to Mythic. Common sleeves cost 100 tickets, Rare 250 and Epic 500. Legendary and Mythic sleeves are rare random drops after duels, except against Beginner.', shot: '198/sleeves' },
     { t: 'New Collection pages. Pick a set to see its sleeves, look at one up close or on your board, and get it there. Titles and Badges now share a page that shows how close you are to each one.', shot: '198/titles' },
     { t: 'Random drops after a duel can now be a boss monster or an alternate art, in Epic or Legendary. They go straight into your cards. Beginner duels still drop packs only.', noshot: 'a surprise; no spoilers' },
-    { t: 'A new duel entrance against the computer: both decks face off, then a new coin decides who goes first. Win the toss and you choose. Tap or click to skip it.', shot: '198/entrance' },
+    { t: 'A new duel entrance: both decks face off, then a new coin decides who goes first. Win the toss and you choose. Online duels have it too, with each player\u2019s profile monster. Tap or click to skip it.', shot: '198/entrance' },
     { t: 'On computers, Sort and Chain now share one row in a duel, so the corner is less crowded.', noshot: 'a small layout change' },
     { t: 'Five new boards for your duels: Sealed Temple, Storm Altar, Rift of Chaos, Dragon\u2019s Hoard and Midnight Ritual. Get them with tickets.', shot: '198/boards' },
     { t: 'Boards are now sorted into sets. Go to Collection, then Boards, and show all of them, only yours, or the ones still locked.', shot: '198/board-sets' },

@@ -8,6 +8,7 @@ export const BUGFIXES = [
   { v: 198, date: 'Dec 22, 2026', items: [
       {"cards":["Duel board"],"group":"Phone layouts","bug":"On short phones, like an iPhone SE in Safari, there were dark strips on both sides of the board.","fix":"The board's picture fills the whole screen.","dc":"The board fills the whole screen on short phones"},
       {"cards":["Legendary and Mythic Spells and Traps"],"group":"Collection","bug":"The card name had no foil, so it looked like a Rare.","fix":"The name shows its rarity's foil colors.","dc":"Legendary and Mythic Spells and Traps have a foil card name now"},
+      {"cards":["Online duels"],"group":"Online","bug":"Refreshing during an online duel could show you a play your opponent hadn't finished and could still cancel.","fix":"You only see plays once they're final.","dc":"Refreshing an online duel no longer shows a play your opponent could still cancel"},
   ] },
   { v: 197.1, date: 'Dec 20, 2026', items: [
       {"cards":["Top bar"],"group":"Menus","bug":"On iPhones, the top of your profile picture was cut off.","fix":"The whole circle shows.","dc":"On iPhones, your profile picture is no longer cut off at the top"},
