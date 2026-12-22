@@ -1,10 +1,10 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=879&b=1797930868';
+import {boosters,duelTickets} from './card-rewards.js?v=880';
 import {artBase} from './card-art.js';
-import {hand} from './prints/finish.js?v=879&b=1797930868';
-import {SET_SLEEVES} from './sleeve-set.js?v=879&b=1797930868';
+import {hand} from './prints/finish.js?v=880';
+import {SET_SLEEVES} from './sleeve-set.js?v=880';
 
 const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
 const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
@@ -66,7 +66,7 @@ export function rewardsScreen({G,ticketIcon,number}){
   // Packs whose card has an art-only crop use it, as in the mock-up; artSrc alone gives the whole card for some.
   const src=(i,small)=>{const id=boosters[i].art,u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===id)?'assets/art/'+id+'.webp':u};
   const art=(i,small)=>esc(new URL(src(i,small),document.baseURI).href);
-  const slv=d=>isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1&b=1797930868',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
+  const slv=d=>isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
   const cardName=d=>G.cardName?.(artBase(parseInt(d)))||'Card';
   const dropName=d=>isCard(d)?RARITY[rarity(d)][0]+' '+cardName(d):isSleeve(d)?SET_SLEEVES[d][0]+' sleeve':boosters[d].name+' pack';
   const foil=(i,small=true,cls='')=>special(i)?'<span class="drPack drSleeve '+cls+'" style="--e:'+tone(i)+';background-image:url('+esc(new URL(slv(i),document.baseURI).href)+')"></span>':'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
