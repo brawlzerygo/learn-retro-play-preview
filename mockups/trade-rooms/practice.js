@@ -4,7 +4,7 @@ export function launch(createRoom){
   const shared=['55144522.1','40044918.4','9411399.3','56570271.2','65192027.4','27346636.1','57774843.2','69031175.3','9748752.1'];
   const inventory={owned:Object.fromEntries(own.map(k=>[k,1])),wear:{},volumes:[{name:'Showcase',cards:own}]};
   const history=[];
-  const room=createRoom({practiceMode:true,signed:()=>true,friends:()=>[{name:'Sam',id:'demo'}],
+  const room=createRoom({practiceMode:true,signed:()=>true,face:()=>'background-image:url(assets/art/89631139.webp)',friends:()=>[{name:'Sam',id:'demo'}],
     refresh:async()=>({s:inventory,decks:[]}),send});
   let round;
   function send(m){
