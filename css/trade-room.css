@@ -1,6 +1,6 @@
 /* Trade screens (Zack, 2026-12-22; drawing: mockups/trade-table/scene.js): dark wood under a warm lamp, each offer on its owner's board. */
 #stage #s-trade .lrTrade{--green:#8ceaae;--w:110px;background:#1d120b;color:#fff1dc;overflow:clip}
-#stage #s-trade .lrTrade .wood{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 58% 46%,#ffb86a2e,#ff9a4a12 45%,#0000 70%),radial-gradient(ellipse 95% 95% at 55% 48%,#0000 48%,#050302d9),url(../assets/mats/wood.webp?v=2) center/100% 100%}
+#stage #s-trade .lrTrade .wood{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 58% 46%,#ffb86a2e,#ff9a4a12 45%,#0000 70%),radial-gradient(ellipse 95% 95% at 55% 48%,#0000 48%,#050302d9),url(../assets/mats/wood.webp?v=2&b=1797959781) center/100% 100%}
 #stage #s-trade .lrTrade .lc-inner{position:relative;isolation:isolate;max-width:none;margin:0}
 #stage #s-trade .lrTrade :is(h2,h3,p){line-height:1.35;margin:0}
 #stage #s-trade .lrTrade p{color:#f3dcc2}
