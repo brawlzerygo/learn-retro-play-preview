@@ -1,16 +1,16 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=884'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=884';
-import {cardSync} from './card-sync.js?v=884';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=884';
-import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=884';
-import {own,equip as wearSleeve} from './owned.js?v=884';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=884';
-import {library,reconcile,palette} from './prints/shelf.js?v=884';
-import {album} from './prints/album.js?v=884';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=884';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=884';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=884';
+import {artDialog} from './art-dialog.js?v=884&b=1797955721'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=884&b=1797955721';
+import {cardSync} from './card-sync.js?v=884&b=1797955721';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=884&b=1797955721';
+import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=884&b=1797955721';
+import {own,equip as wearSleeve} from './owned.js?v=884&b=1797955721';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=884&b=1797955721';
+import {library,reconcile,palette} from './prints/shelf.js?v=884&b=1797955721';
+import {album} from './prints/album.js?v=884&b=1797955721';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=884&b=1797955721';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=884&b=1797955721';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=884&b=1797955721';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -135,7 +135,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=884';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=884&b=1797955721';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
