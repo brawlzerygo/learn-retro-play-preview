@@ -8,6 +8,12 @@ export const ranks=['Common','Rare','Epic','Legendary','Mythic']
 export const price=[0,75,200,500,1250]
 const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091],[14898067,14898066],[57116034,57116033]])
 export const canonical=id=>alias.get(+id)??+id
+import {legendary,epicOnly} from './rarity-pool.js'
+// Existing inventory, trades and replays keep the historical range.
+export function offerRank(id){
+ const base=canonical(id)
+ return mythic.has(base)?4:legendary.has(base)?3:epicOnly.has(base)?2:1
+}
 export const maxRank=id=>mythic.has(canonical(id))?4:3
 export function catalog(formats,artworks){
  const all=new Map()

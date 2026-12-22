@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=899&b=1797972331'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=899&b=1797972331'
-import {ranks} from './prints/pool.js?v=899&b=1797972331'
+import {hand} from './prints/finish.js?v=900&b=1797976946'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=900&b=1797976946'
+import {ranks} from './prints/pool.js?v=900&b=1797976946'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -47,7 +47,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    const tiles=order.map(i=>{
      const b=boosters[i]
      return '<div class="pkTile'+(choosing&&mix.get(i)?' has':'')+'" data-set="'+i+'" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
-       btn((choosing?'mixMore:':'redeemPack:')+i,foil(b)+'<span class="pkName"><b>'+b.name+'</b>'+(choosing?'':'<strong>'+ticket+b.price+'</strong>')+'</span>','packOffer')+
+       btn((choosing?'mixMore:':'redeemPack:')+i,foil(b)+(b.archives?'<span class="chibiTag">New Chibis</span>':'')+'<span class="pkName"><b>'+b.name+'</b>'+(choosing?'':'<strong>'+ticket+b.price+'</strong>')+'</span>','packOffer')+
        (choosing?'<div class="fpStep">'+mixStep(btn,s,mix,i)+'</div>':'')+
        btn('setList:'+i,'<span class="onWeb">View set list</span><span class="onPhone">Set list</span>','setLink',false,b.name+' set list')+'</div>'
    }).join('')
@@ -88,7 +88,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    const rail=checkout?'':'<div class="boosterRail" aria-label="Select a pack">'+order.map(i=>
      '<button type="button" aria-label="'+esc(boosters[i].name)+'" aria-pressed="'+(index===i)+'" data-do="feature:'+i+'"><span class="lc-pack pack">'+wrapper(boosters[i])+'</span></button>'
    ).join('')+'</div>'
-   return '<div class="packFeature"><div class="packHero" style="'+esc('--hero:url("'+picture+'");--ink:'+choice.col)+'">'+art+'<div class="heroInfo">'+details+actions+'</div></div>'+rail+(choice.archives?'<p class="bonusOdds">Fifth card · guaranteed alternate art</p>':eligible?'<p class="bonusOdds">'+Math.round(artChance*100)+'% chance of an extra Rare alternate · '+eligible+' unowned in this set</p>':'')+odds+'</div>'
+   return '<div class="packFeature"><div class="packHero" style="'+esc('--hero:url("'+picture+'");--ink:'+choice.col)+'">'+art+'<div class="heroInfo">'+details+actions+'</div></div>'+rail+(choice.archives?'<p class="bonusOdds">Now featuring Chibi artwork · One guaranteed alternate art</p>':eligible?'<p class="bonusOdds">'+Math.round(artChance*100)+'% chance of an extra Rare alternate · '+eligible+' unowned in this set</p>':'')+odds+'</div>'
  }
  const shown=s.revealStep??-1,cards=s.pending
  const bound=k=>s.bound?.owned[k]?'Account only ×'+s.bound.owned[k]:''

@@ -1,6 +1,6 @@
 import {choices,artScan,unlocked,artCost} from './card-art.js'
-import {ranks,canonical} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=899&b=1797972331'
+import {ranks,canonical,offerRank} from './prints/pool.js'
+import {hand} from './prints/finish.js?v=900&b=1797976946'
 
 export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
  const group=choices(id),tier=r,artPrice=artCost(tier)
@@ -12,7 +12,8 @@ export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
  const scope=deck===undefined?'Collection default':'Copy '+(index+1)+' · This deck'
  const fallback=deck===undefined?scan:artScan(s,scan,null,0,r)
  const current=(deck===undefined?s.artDefault?.[id]:s.artSlots?.['d'+deck]?.[id]?.[index])??null
- const options=[null,...group]
+ const retired=tier>offerRank(id)
+ const options=[null,...group.filter(v=>!retired||unlocked(s,id,v,tier))]
  let pick=options.includes(current)?current:null,checking=false,saving=false
  d.innerHTML='<header><strong>'+s.tickets.toLocaleString('en-US')+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header>'+
    '<div class="unlockScan"><img alt=""></div><h2 id="artCardTitle"></h2><small>'+scope+'</small>'+
@@ -32,7 +33,7 @@ export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
    const count=paid?(s.owned[pick+'.'+tier]||0):0
    const used=paid&&values?values.flatMap((rank,i)=>rank===tier&&artScan(s,scan,{id:deck},i,tier,values)===pick?[i]:[]):[]
    const move=count>0&&used.length>=count&&!used.includes(index)
-   another.hidden=checking||!count||count>=3
+   another.hidden=retired||checking||!count||count>=3
    another.textContent='Unlock another · '+artPrice+' tickets'
    another.disabled=s.tickets<artPrice
    status.textContent=checking?'Unlock one '+ranks[tier]+' copy? '+(s.tickets-artPrice)+' tickets will remain.'+((s.tickets-artPrice<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only.':''):

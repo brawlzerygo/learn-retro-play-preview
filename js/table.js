@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=899&b=1797972331';
+import { scanId } from './alternate-art.js?v=900&b=1797976946';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -28,6 +28,12 @@ function boardFinish(material, rank) {
                       lrRank < 3.5 ? vec3(.98,.28,.66) : vec3(.72,.83,.96);
         float lrEdge = min(min(lrPx.x,421.-lrPx.x),min(lrPx.y,614.-lrPx.y));
         if (lrEdge < 14.) {
+          // Legendary prism on the rim alone. Use the same scan for all ranks.
+          if (lrRank > 2.5 && lrRank < 3.5) {
+            float hue = dot(lrUV,vec2(.65,1.35))-.04;
+            vec3 tri = abs(fract(hue+vec3(0.,.667,.333))*6.-3.);
+            lrTone = .14 + .86*clamp(tri-1.,0.,1.);
+          }
           float gleam = abs(fract(lrUV.x*.9 + lrUV.y*.8) - .5);
           diffuseColor.rgb = mix(lrTone*.32,lrTone,1.-gleam*1.7);
           diffuseColor.rgb += vec3(.55)*(1.-smoothstep(0.,.09,gleam));

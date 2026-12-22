@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Legendary cards"],"group":"Collection","bug":"Legendary borders could appear in a single color.","fix":"Rainbow borders appear on original and alternate artwork, including in duels."},
       {"cards":["My reports"],"group":"Menus","bug":"Some answered reports said Fixed in NaN.","fix":"They show the version it was fixed in.","dc":"My reports shows the right version for fixed bugs"},
       {"cards":["Hand Destruction","Lumina, Lightsworn Summoner","Black Whirlwind"],"group":"Rules check","bug":"The Rules check said the reason was unclear.","fix":"It names the real reason, like too few cards in hand.","dc":"The Rules check explains Hand Destruction, Lumina and Black Whirlwind"},
       {"cards":["Blizzard Dragon"],"group":"Decks","bug":"It was in the Perfect Circle card pool, but it wasn't out in North America yet.","fix":"It's no longer in that pool. A saved deck with it needs a swap before you can play it.","dc":"Blizzard Dragon is out of the Perfect Circle card pool"},

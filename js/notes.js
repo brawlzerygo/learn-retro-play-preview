@@ -157,6 +157,8 @@ export const NOTES = [
     ['Watch friends in any duel.', 'Quick match and duels against the computer too. Tap Watch on the Friends screen.'],
     ['Exodia gets his moment.', 'Hold all five pieces to see it. Boards can now drop after duels too.'],
   ], items: [
+    { t: 'Find 24 Chibi artworks in Alternate Archives or choose Chibi art in Market. Browse All Cards and Market one page at a time.' },
+    { t: 'Epic and Legendary now focus on iconic and competitive cards. Filter All Cards by Legacy to keep your earlier copies or exchange each eligible copy for another of the same rarity.' },
     { t: 'New screens for a win, a loss and a draw: the monster that ended the duel, your prizes, your XP and the next step are all together. Leveling up has its own screen too.', shot: '1981/victory' },
     { t: 'Trade sleeves with friends: in a trade, tap Sleeves to add yours or ask for theirs. Any sleeve you own can be traded.', shot: '1981/trade-sleeves' },
     { t: 'Watch a friend in any duel: Quick match, duels against the computer and duel rooms. You see their side and their hand. An eye on their screen shows who is watching, and they can turn it off in Settings.', shot: '1981/watch' },

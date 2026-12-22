@@ -528,3 +528,16 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 
 /* signed in: the header's name and level, as on every other screen */
 #stage #lrCards#lrCards .lcNav .k.ak .anm small.xvhdl{font:700 10px 'Space Mono',monospace;letter-spacing:.04em;margin-top:1px;white-space:nowrap}
+
+/* Collection and Market reuse the pack pager without covering card rows. */
+#stage #lrCards#lrCards .listPages:not(.bottom){margin:4px 0 12px}
+#stage #lrCards#lrCards .legacyBar{display:grid;gap:8px}
+#stage #lrCards#lrCards .legacyBar>b{color:#ffcd87;font-size:18px}
+#stage.m #lrCards#lrCards .legacyBar>b{font-size:14px}
+#stage #lrCards#lrCards .legacyBar .lcKey{padding:0 15px;height:36px}
+#stage #lrCards#lrCards .legacyBar .marketCount{color:#e7cfb4}
+#stage.m[data-scr=cards]:has(#lrCards .lc-inspector:not([hidden])) #mTabs{visibility:hidden}
+#stage #lrCards#lrCards .chibiTag{position:absolute;top:7px;right:7px;border-radius:20px;background:#ffba48;color:#271308;font:bold 15px 'Space Grotesk',sans-serif;padding:4px 9px;box-shadow:0 1px 4px #14090688}
+#stage.m #lrCards#lrCards .chibiTag{font-size:11px;top:4px;right:4px;padding:2px 6px}
+#stage.m[data-scr=cards] #lrCards:has(.lc-inspector:not([hidden])){bottom:0}
+#stage.m[data-scr=cards] #lrCards .lc-inspector .lc-panel{box-sizing:border-box;padding-bottom:var(--sab,0px)}

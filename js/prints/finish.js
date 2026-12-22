@@ -164,7 +164,8 @@ export function paint(img,i,retain=true){
   }
   const rim=ctx.createLinearGradient(0,0,421,614)
   const [shade,foil,flash]=[null,['#124558',colors[i],'#afffff'],['#562f91','#bf91ff','#ffe9a9'],['#733390','#fa85cb','#8bffff'],['#51687e',colors[i],'#f3ffff']][i]
-  ;[shade,foil,flash,'#fff',shade,foil,flash,shade].forEach((v,n)=>rim.addColorStop([0,.15,.29,.35,.52,.68,.88,1][n],v))
+  if(i===3)["#ff74a8","#ffae50","#fff574","#65ffad","#61eeff","#8294ff","#da83ff","#ff74a8","#ffae50","#fff574","#65ffad","#61eeff","#8294ff","#da83ff","#ff74a8"].forEach((v,n)=>rim.addColorStop(n/14,v))
+  else [shade,foil,flash,'#fff',shade,foil,flash,shade].forEach((v,n)=>rim.addColorStop([0,.15,.29,.35,.52,.68,.88,1][n],v))
   // Replace the printed dark edge, then polish only the outer bevel.
   ctx.strokeStyle=shade;ctx.lineWidth=14;ctx.strokeRect(7,7,407,600)
   ctx.globalAlpha=.36;ctx.strokeStyle=rim;ctx.strokeRect(7,7,407,600)

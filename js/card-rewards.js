@@ -1,9 +1,9 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=899&b=1797972331'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=900&b=1797976946'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=899&b=1797972331';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=900&b=1797976946';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=899&b=1797972331';
+import {canonical,maxRank,offerRank,price} from './prints/pool.js?v=900&b=1797976946';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -87,12 +87,37 @@ export function tradeBatch(s,items,decks){
   s.tickets+=gain;
   return true;
 }
+// Snapshot before the first post-update mutation, including incoming trades.
+// Eligibility belongs to the account. Nothing acquired later adds a claim.
+export function legacyCard(k){
+  const [face,r]=k.split('.').map(Number);
+  return (r===2||r===3)&&r>offerRank(artBase(face))&&k===face+'.'+r;
+}
+export function snapshotLegacy(s){
+  if(s.legacy1981)return;
+  s.legacy1981=Object.fromEntries(Object.entries(s.owned).filter(([k,n])=>n>0&&legacyCard(k)));
+}
+export function exchangeLegacy(s,from,scan,decks){
+  if(typeof from!=='string'||!legacyCard(from)||!Number.isSafeInteger(scan)||
+     !(s.legacy1981?.[from]>0)||!(tradeLimit(s,from,decks)>0))return false;
+  const r=+from.split('.')[1],id=artBase(scan),to=scan+'.'+r;
+  if(canonical(scan)!==scan||offerRank(id)<r||s.owned[to]>=3)return false;
+  if(s.bound?.owned[from]>0){
+    if(!--s.bound.owned[from])delete s.bound.owned[from];
+    s.bound.owned[to]=(s.bound.owned[to]||0)+1;
+  }
+  removeCopies(s,new Map([[from,1]]));
+  if(id!==scan)grantArt(s,scan,r);
+  else{give(s,to);s.recent=[to,...(s.recent||[]).filter(k=>k!==to)].slice(0,30)}
+  return true;
+}
 // Internal inventory operation. Call only after checking the entire outgoing offer.
 export function removeCopies(s,items){
   const removed=new Set();
   for(const [k,n] of items){
     const [face,r]=k.split('.').map(Number),id=artBase(face);
     const left=s.owned[k]-=n;
+    if(s.legacy1981?.[k]&&(s.legacy1981[k]-=n)<=0)delete s.legacy1981[k];
     // Decks removed from cloud saves can still have stale preferences.
     for(const prefs of Object.values(s.byDeck||{})){
       if(Array.isArray(prefs[id]))prefs[id]=copyRanks(s,id,prefs[id],prefs[id].length);
@@ -139,7 +164,7 @@ export function dropCard(s,r,random){
   const kinds=[artPool.map(a=>a.scan),dropBosses];
   if(random()<.5)kinds.reverse();
   for(const most of [1,3])for(const list of kinds){
-    const pool=list.filter(id=>(s.owned[id+'.'+r]||0)<most);
+    const pool=list.filter(id=>offerRank(artBase(id))>=r&&(s.owned[id+'.'+r]||0)<most);
     if(!pool.length)continue;
     const id=pool[Math.floor(random()*pool.length)],k=id+'.'+r;
     if(artBase(id)!==id)grantArt(s,id,r);
@@ -248,7 +273,7 @@ export function drawPack(s,pool,random,i){
   const pulls=[];
   for(const r of [rare,1,0,0,0]){
     if(archives&&!pulls.length){
-      const options=artPool.filter(a=>pool.includes(a.id));
+      const options=artPool.filter(a=>offerRank(a.id)>=rare&&pool.includes(a.id));
       if(!options.length)return false;
       alt=options[Math.floor(random()*options.length)];
       newArt=!s.seenArt?.[alt.scan]&&!hasArt(s,alt.scan);
@@ -256,7 +281,7 @@ export function drawPack(s,pool,random,i){
       pool.splice(pool.indexOf(alt.id),1);
       continue;
     }
-    const allowed=pool.filter(id=>maxRank(id)>=r);
+    const allowed=pool.filter(id=>offerRank(id)>=r);
     if(!allowed.length)return false;
     const id=allowed[Math.floor(random()*allowed.length)];
     pulls.unshift(id+'.'+r);
@@ -278,7 +303,7 @@ export function drawPack(s,pool,random,i){
   return true;
 }
 export function buy(s,id,r){
-  if(!Number.isInteger(r)||r<1||r>maxRank(id)||s.tickets<cost(r))return false;
+  if(!Number.isInteger(r)||r<1||r>offerRank(id)||s.tickets<cost(r))return false;
   const key=canonical(id)+'.'+r;
   if((s.owned[key]||0)>=3)return false;
   s.tickets-=cost(r);give(s,key);
