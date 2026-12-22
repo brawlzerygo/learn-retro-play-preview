@@ -1,13 +1,13 @@
 // Only the visible example owns an image. No timers or media downloads on Home.
 const clips = [
  ['find','Search & Considering','Open Add card. Try “Pot of Gred”, then open the artwork and choose Consider for this deck. Ideas stay on this device and don’t count toward your deck.'],
- ['deck','Edit copies & restore a save','On web, right-click to move a card to or from the Side Deck. Shift + right-click removes one copy. Open Deck → Revisions to compare a previous save before restoring it.'],
+ ['deck','Edit copies & restore a save','On web, right-click to move a card to or from the Side Deck. Shift + right-click removes one copy. Open History → Revisions to compare a previous save before restoring it.'],
  ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick an opponent, level and Life Points before starting a computer duel.'],
  ['gauntlet','Start a Gauntlet run','Open Duel → Gauntlet. Choose your format, difficulty and Theme draft. Review the theme’s core cards, then choose one card at a time to round out your deck.'],
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
  ['shortlist','Hold to add or consider','Hold a card or its + in the pool. Choose a legal quantity for your deck or Side Deck, or save the idea to Considering. Find that grid next to Fusion or Extra and Side on your phone.'],
  ['replace','Replace one copy','Open a card in your deck and choose Replace. Search for a legal replacement in the same section. The deck size stays the same.'],
- ['compare','Compare saved decks','On your phone, open the three dots in Your deck, then History & comparison. On web, open Deck. Choose Compare decks and pick two lists in this format. Plus and minus show changes from the first to the second.'],
+ ['compare','Compare saved decks','On your phone, open the three dots in Your deck, then History & comparison. On web, open History. Choose Compare decks and pick two lists in this format. Plus and minus show changes from the first to the second.'],
  ['undo','Undo an edit','After removing, moving or replacing a card, tap Undo in the message. The deck toolbar also keeps an Undo button. Below 40, the count shows how many more cards you need.'],
  ['recent','Return to a search','Tap an empty search field to revisit a recent search in this format. Clear removes the history from this browser. Swipe across pool cards to change pages.'],
  ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
@@ -47,6 +47,13 @@ const desktop = [
  ['#dkBar [data-dm="practice"]','Practice','Draw a test hand, check your odds or open Considering, your shortlist of cards. Hold a pool card to add it to Considering or choose a quantity.'],
  ['#bMenu','Deck tools','Deck renames, duplicates or deletes. History compares decks and brings back earlier saves. Share sends, imports and exports a list.'],
  ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']
+];
+// Once, on computers and tablets, for players who knew the builder before its tabs and deck bar (Zack, 2026-12-22)
+const newBuilder = [
+ ['#bView','Your deck has tabs now','Build is where you edit your deck. Deck lists, My decks and Favorites sit right beside it.'],
+ ['#bView [data-newdeck]','New deck','Pick a format first. Then start from scratch, or copy one of your decks or a prebuilt one.'],
+ ['#dkBar','Every deck tool on one bar','The old Deck menu is split up. Deck renames, duplicates and deletes. Practice has test hands and odds. History has earlier saves. Share imports and exports. Undo and Save are at the end.'],
+ ['.dkpool [data-dd=fmt]','Format and card type','These are dropdowns now. Pick the format you’re building for here, and the card type beside it.']
 ];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;
 function find(selector){
@@ -161,20 +168,22 @@ export function playerGuides(api,start='hub'){
   if(changed)setTimeout(draw,api.reduced()?20:320);else frame=requestAnimationFrame(draw);
  }
  function tour(which){
+  const fresh=which==='newBuilder';if(fresh)which='build';
   const deck=which==='build';
   if(api.screen()!==which){
    leave();api.navigate(which);return;
   }
-  api.seen(which);origin=deck?'DECK BUILDER':'HOME';
+  api.seen(which);origin=fresh?'NEW':deck?'DECK BUILDER':'HOME';
   const tab=api.tab();
   if(deck&&api.mobile&&['deck','pool','lists'].includes(tab))restore=()=>{if(api.screen()==='build'&&tab!==api.tab())api.switchTab(tab)};
-  steps=(deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
+  steps=(fresh?newBuilder:deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
   step(0);
  }
  function go(action){
   if(action==='exit')return leave();
   if(action==='hub')return hub();
   if(action==='library')return library();
+  if(action==='newBuilder')return tour(action);
   if(action==='home'||action==='build')return tour(action==='home'?'title':'build');
   if(action==='retry')return media(index);
   if(/^\d+$/.test(action))return media(Number(action));
