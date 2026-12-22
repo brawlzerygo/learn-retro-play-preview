@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=881&b=1797933606';
+import { scanId } from './alternate-art.js?v=882';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -146,8 +146,8 @@ export class Table {
     r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = !this.lite; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene();
     // the Blender camera: lens over a 36 mm sensor, fitted to the width
-    const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * this.V.h / (this.V.fw || this.V.w));   // fw: the render's own width when the view is wider (upright tablets: the table extends to the sides)
-    this.camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vfov), this.V.w / this.V.h, 0.05, 100);
+    const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * (this.V.fh || this.V.h) / (this.V.fw || this.V.w));   // fw: the render's own width when the view is wider (upright tablets: the table extends to the sides)
+    this.camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vfov), this.V.w / (this.V.fh || this.V.h), 0.05, 100);
     const [lx, ly, lz] = cam.loc, [tx, ty, tz] = cam.target;
     this.camera.position.copy(B(lx, ly, lz)); this.camera.up.set(0, 1, 0); this.camera.lookAt(B(tx, ty, tz)); this.camera.updateMatrixWorld();
 
@@ -288,7 +288,7 @@ export class Table {
   }
   ndc(x, y) { const V = this.V; this.ptr.set((x - V.ox) / V.w * 2 - 1, -((y - V.oy) / V.h) * 2 + 1); }
   project(v) { const p = v.clone().project(this.camera), V = this.V; return { x: V.ox + (p.x + 1) / 2 * V.w, y: V.oy + (1 - p.y) / 2 * V.h }; }
-  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o); if (resize) this.renderer.setSize(this.V.w, this.V.h, false); this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
+  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o); if (resize) { this.renderer.setSize(this.V.w, this.V.h, false); this.camera.aspect = this.V.w / (this.V.fh || this.V.h); this.camera.updateProjectionMatrix(); } this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
   cardScreen(u, edge = 0) { const c = this.cards.get(u); if (!c) return null; const v = c.g.position.clone(); if (edge) v.add(new THREE.Vector3(0, 0, edge * (c.def ? this.CW : this.CH) / 2)); return this.project(v); }
 
   /* ---------- tweens ---------- */
@@ -556,8 +556,8 @@ export class Table {
   // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {
-    this.zv = z; z *= this.SQZ; const W = this.V.w, H = this.V.h;
-    if (z === 1 && !this.sx) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2 - this.sx / z, a * (H - h), w, h); }
+    this.zv = z; z *= this.SQZ; const W = this.V.w, H = this.V.fh || this.V.h, more = this.V.h / H;   // more: the canvas runs on below the framed picture (very short phones)
+    if (z === 1 && !this.sx && more === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2 - this.sx / z, a * (H - h), w, h * more); }
     this.camera.updateMatrixWorld(); this.wake();
   }
   // the frame loop sleeps when nothing moves (see wake): this starts it again
@@ -614,7 +614,7 @@ export class Table {
     let cam = this.camera; const k = this.zk || 1;
     if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
       vc.copy(this.camera); const o = this.camera.view && this.camera.view.enabled ? this.camera.view : { offsetX: 0, offsetY: 0, width: V.w, height: V.h }, r = 1 - 1 / k;   // on top of the view the board already has
-      vc.setViewOffset(V.w, V.h, o.offsetX + cx * r * o.width / V.w, o.offsetY + cy * r * o.height / V.h, o.width / k, o.height / k); vc.updateMatrixWorld(); cam = vc; }
+      vc.setViewOffset(V.w, V.fh || V.h, o.offsetX + cx * r * o.width / V.w, o.offsetY + cy * r * o.height / V.h, o.width / k, o.height / k); vc.updateMatrixWorld(); cam = vc; }
     if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
     // The lamp is fixed. A phase marker, floor effect or glow can move
     // without changing the shadow of any card. Compare only visible casters.

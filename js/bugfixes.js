@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198, date: 'Dec 22, 2026', items: [
+      {"cards":["Duel board"],"group":"Phone layouts","bug":"On short phones, like an iPhone SE in Safari, there were dark strips on both sides of the board.","fix":"The board's picture fills the whole screen.","dc":"The board fills the whole screen on short phones"},
       {"cards":["Legendary and Mythic Spells and Traps"],"group":"Collection","bug":"The card name had no foil, so it looked like a Rare.","fix":"The name shows its rarity's foil colors.","dc":"Legendary and Mythic Spells and Traps have a foil card name now"},
   ] },
   { v: 197.1, date: 'Dec 20, 2026', items: [
