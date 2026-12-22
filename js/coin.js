@@ -3,7 +3,7 @@
    give it a 3D canvas, or that has dropped the board's before, gets two still pictures that turn (assets/coin/still-*.webp). Struck by tools
    (mockups/duel-entrance/coin.py); Time Wizard comes from our own card art. */
 import * as THREE from '../vendor/three.module.min.js';
-const A = f => new URL(`../assets/coin/${f}.webp?v=1`, import.meta.url).href;
+const A = f => new URL(`../assets/coin/${f}.webp?v=1&b=1797980113`, import.meta.url).href;
 const MAPS = ['heads-m', 'heads-n', 'tails-m', 'tails-n'];
 let kept = null;   // the four pictures, asked for while the deck screen is open
 export function preloadCoin(still) { if (kept) return; kept = (still ? ['still-heads', 'still-tails'] : MAPS).map(f => { const i = new Image(); i.src = A(f); return i; }); }
