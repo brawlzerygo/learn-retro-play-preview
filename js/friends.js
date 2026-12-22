@@ -2,15 +2,15 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=907&b=1797983172';
-import { xpRank } from './xp.js?v=907&b=1797983172';
+import { GI } from './xpicons.js?v=908';
+import { xpRank } from './xp.js?v=908';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=907&b=1797983172'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=908'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
     pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
@@ -132,7 +132,7 @@ const moreKey = p => key('ik' + (FR.menu === p.id ? ' o' : ''), 'more', p.id, lu
 const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" data-pn="${esc(p.name)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
 const nReq = () => (FR.data ? FR.data.incoming.length : 0);
 const tabs = () => `<div class="seg tabs">${[['friends', 'Friends', ''], ['requests', 'Requests', nReq() ? `<i class="bd">${nReq()}</i>` : ''], ['recent', 'Recent', '']].map(([k, n, b]) => `<span class="${k === FR.tab ? 'on' : ''}" data-tab="${k}" role="button" tabindex="0">${n}${b}</span>`).join('')}</div>`;
-const addKey = big => `<button type="button" class="k o" data-a="add" style="height:48px;${big ? 'padding:0 20px' : 'width:100%'}">${lu('userplus')}Add friend</button>`;
+const addKey = () => `<button type="button" class="k o" data-a="add" style="height:48px;width:100%">${lu('userplus')}Add friend</button>`;
 const sec = (t, n, r = '') => `<div class="sh"><span class="cap">${t}${n !== '' ? ` · ${n}` : ''}</span>${r}</div>`;
 const emptyP = (big, t, d) => `<div class="pn"><div class="pb" style="padding:${big ? '18px 20px' : '14px 14px'}"><div style="font-weight:700;font-size:${big ? 20 : 18}px;margin-bottom:4px">${t}</div><div class="mute">${d}</div></div></div>`;
 function friendsPanel(big) {
@@ -202,8 +202,8 @@ const onScreen = () => !!(G && G.cur && G.cur() === 'friends');
 const dark = () => document.documentElement.classList.contains('skdark');
 const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pfx() (js/topbar.js)
 const topB = t => BAR({ title: t, back: 'data-a="back"' });
-const webTop = (crumb, t, right = '') => BAR({ title: t, back: 'data-a="back"' }) + (right ? `<div style="position:absolute;right:28px;top:70px;z-index:3">${right}</div>` : '');
-const sidePanel = () => `<div style="position:absolute;left:812px;right:28px;top:104px;display:flex;flex-direction:column;gap:16px">${myNameP(1)}
+const webTop = (crumb, t) => BAR({ title: t, back: 'data-a="back"' });
+const sidePanel = () => `<div style="position:absolute;left:812px;right:28px;top:104px;display:flex;flex-direction:column;gap:16px">${addKey()}${myNameP(1)}
   <div class="pn"><div class="pb" style="padding:14px 20px"><div class="cap" style="margin-bottom:8px">How friends work</div><div class="mute">Add a friend by their username, or from a room you played. Once they accept, you see when they're online and can invite them straight to a room.</div></div></div></div>`;
 function html(M) {
   const signed = signedIn(), add = FR.view === 'add';
@@ -213,7 +213,7 @@ function html(M) {
     : `${topB('Friends')}<div class="body scroll" style="gap:10px">${signed ? addKey() + tabs() : ''}${list()}</div>${overlays(1)}`;
   return `<div class="wstripe"></div><div class="wz">${add
     ? `${webTop('Home · Online · Friends', 'Add a friend')}<div style="position:absolute;left:330px;width:620px;top:110px;display:flex;flex-direction:column;gap:14px">${signed ? addPanel(1) + sentNote(1) + myNameP(1) : guestP(1)}</div>`
-    : `${webTop('Home · Online · Friends', 'Friends', signed ? addKey(1) : '')}<div class="wcol scroll" style="position:absolute;left:28px;top:104px;width:760px;display:flex;flex-direction:column;gap:12px">${signed ? tabs() : ''}${list(1)}</div>${signed ? sidePanel() : ''}${overlays(0)}`}</div>`;
+    : `${webTop('Home · Online · Friends', 'Friends')}<div class="wcol scroll" style="position:absolute;left:28px;top:104px;width:760px;display:flex;flex-direction:column;gap:12px">${signed ? tabs() : ''}${list(1)}</div>${signed ? sidePanel() : ''}${overlays(0)}`}</div>`;
 }
 function paint() {
   const h = host(); if (!h || !onScreen()) return; const M = G.MOBILE, sc = h.querySelector('.f-scroll'), top = sc ? sc.scrollTop : 0;
@@ -449,7 +449,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=907&b=1797983172'),import('../mockups/trade-rooms/practice.js?v=907&b=1797983172')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=908'),import('../mockups/trade-rooms/practice.js?v=908')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,

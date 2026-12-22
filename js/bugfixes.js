@@ -6,6 +6,9 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Friends"],"group":"Menus","bug":"On computers, the Add friend button covered your username.","fix":"Add friend sits above it."},
+      {"cards":["Build & Buy"],"group":"Menus","bug":"On phones, the link icon dropped onto its own line.","fix":"It sits right after the name."},
+      {"cards":["New deck"],"group":"Menus","bug":"On phones, the New deck button under your deck didn't offer Start from a deck.","fix":"It asks for the format, then lets you start from scratch or from a deck."},
       {"cards":["Legendary cards"],"group":"Collection","bug":"Legendary borders could appear in a single color.","fix":"Rainbow borders appear on original and alternate artwork, including in duels."},
       {"cards":["Packs"],"group":"Collection","bug":"If you left Packs before pressing a button on the last card, the same pack opened again.","fix":"A pack you finished stays finished, and one you left part way picks up at the same card.","dc":"The same pack no longer opens again after you leave Packs"},
       {"cards":["My reports"],"group":"Menus","bug":"Some answered reports said Fixed in NaN.","fix":"They show the version it was fixed in.","dc":"My reports shows the right version for fixed bugs"},

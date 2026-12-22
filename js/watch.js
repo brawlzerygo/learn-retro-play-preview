@@ -4,7 +4,7 @@
    room code and a watch pass, which only that player's friends get, with their online status (js/friends.js). The board is the game's own online board:
    the room's messages go through a RoomHost (js/net.js) exactly like a player's, with a stand-in for the connection that sends nothing.
    Also here: the players' eye key (who is watching, whose side they see). Sizes follow the approved mock-ups (mockups/spectating/src.js). */
-import { RoomHost, flipSeat, ROOM_API } from './net.js?v=907&b=1797983172';
+import { RoomHost, flipSeat, ROOM_API } from './net.js?v=908';
 
 const ic = (p, s) => `<svg viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${p}</svg>`;
 const EYE = '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>', OUT = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>', PPL = '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', CLK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';   // Lucide (ISC)
