@@ -3,10 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=880&b=1797932073';
-import { sleevePrice } from './sleeve-set.js?v=880&b=1797932073';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=880&b=1797932073';
-const openArt = () => import('./art-picker.js?v=880&b=1797932073').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=881';
+import { sleevePrice } from './sleeve-set.js?v=881';
+import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=881';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=881';
+const openArt = () => import('./art-picker.js?v=881').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -134,7 +135,7 @@ const HCSS = () => `
   .medl:before{content:'';position:absolute;top:-40px;left:50%;margin-left:-14px;width:28px;height:48px;background:linear-gradient(90deg,#c9382e 0 33%,#f3ead9 33% 66%,#2f7fd6 66%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);z-index:-1}`;
 let cssFor = null;
 function styles() { const m = CM(); if (cssFor === m) return; cssFor = m; document.querySelector('#colcss')?.remove();
-  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + `
+  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + viewCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + duelCSS + `
   .colsl{width:${m ? 'auto' : '620px'}}
   .colsl .colslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${m ? 8 : 14}px;margin:6px 0 14px}
   .colsl .colsle{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 2px;border-radius:8px;cursor:pointer;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
@@ -257,8 +258,8 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
 
 function paint() {
   const h = host(); if (!h || !G.cur || G.cur() !== 'coll') return; styles();
-  document.querySelector('#s-coll .colpd')?.remove();
-  if (PG) return paintPage(h);
+  const was = document.querySelector('#s-coll .colpd'), old = was && was.dataset.key ? { key: was.dataset.key, at: Object.fromEntries([...was.querySelectorAll('[data-keep]')].map(e => [e.dataset.keep, [e.scrollTop, e.scrollLeft]])) } : null; was?.remove();
+  if (PG) return isNew() ? paintView(h, old) : paintPage(h);
   h.classList.remove('pgscr');
   const m = CM(), D = data(), sc = h.scrollTop;
   if(window.lrPrints?.collectionRoom){
@@ -368,7 +369,50 @@ const PSPEC = {
 };
 const tix = () => self.lrCards?.wallet?.()?.tickets || 0;
 let PG = null;   // the page open: { k, sel, f } (f: all | own | lk, web only)
-function openPage(k) { PG = { k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+function openPage(k) { if (self.LR_198 && k === 'badges') k = 'titles'; PG = { g: null, vm: 'close', k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+
+/* 1.98: the new pages (js/collection-view.js). The live game keeps the shelf pages below until 1.98 ships. */
+const isNew = () => !!(self.LR_198 && PG && PAGES[PG.k]);
+const VIEW = { tix: () => tix(), sleeves: () => PSPEC.sleeves.items(data()), me: () => data().me, signed, pin, trophy: drawReward, get defs() { return PGDEFS; }, board: () => G.collBoards ? G.collBoards().cur : 'rewind', rewards: () => PSPEC.rewards.items(data()),
+  badges: () => { const D = data(); return badgeItems(D).map(y => ({ ...y, need: D.I.how(y.id), prog: y.own || !G.badgeProg ? '' : G.badgeProg(y.id), pct: y.own || !G.badgePct ? 0 : G.badgePct(y.id) })); } };
+function paintView(h, old) {
+  const m = CM(), [title, draw] = PAGES[PG.k], key = PG.k + PG.g + PG.f, same = old && old.key === key;
+  h.classList.remove('pgscr'); h.innerHTML = `<div class="cxHome colx"><header class="tbHold"></header>${self.lrBar({ title, back: 'data-k="pgback"', key: 'tickets' })}</div>`;
+  const el = document.createElement('div'); el.className = 'vw colpd'; el.innerHTML = draw(VIEW, PG, m); el.dataset.key = PG.k + PG.g + PG.f; h.parentElement.append(el);
+  if (m) {   // the room between the top bar and the tab bar, in the screen's own units
+    const S = h.parentElement.getBoundingClientRect(), z = S.width / h.parentElement.offsetWidth || 1, bar = h.querySelector('.tbar').getBoundingClientRect(), tabs = document.querySelector('#mTabs')?.getBoundingClientRect();
+    el.style.top = (bar.bottom - S.top) / z + 'px'; el.style.bottom = (tabs && tabs.height ? S.bottom - tabs.top : 0) / z + 'px';
+  }
+  for (const e of el.querySelectorAll('[data-keep]')) { const was = old?.at[e.dataset.keep]; if (was && (same || e.dataset.keep !== 'grid')) { e.scrollTop = was[0]; e.scrollLeft = was[1]; } }
+  if (!same) {   // a newly opened set: bring its name and the picked item into view
+    const c = el.querySelector('.chips'), on = c?.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - c.clientWidth / 2 + on.offsetWidth / 2;
+    const g = el.querySelector('[data-keep=grid]'), p = g?.querySelector('[data-pi].on'); if (p && p.offsetTop + p.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = p.offsetTop - 14;
+  }
+  self.lrBarSync?.();
+}
+async function viewAct(t) {
+  const d = t.dataset, snd = n => G.S && G.S.play && G.S.play(n), go = o => { snd('click'); Object.assign(PG, { buy: null }, o); paint(); };
+  if (PG.busy) return;
+  if (d.set != null) return +d.set === PG.g ? undefined : go({ g: +d.set, sel: null });
+  if (d.pi != null) { if (PG.sel === d.pi) return; snd('select'); PG.sel = d.pi; PG.buy = null; return paint(); }
+  if (d.pf) return go({ f: d.pf });
+  if (d.vm) return go({ vm: d.vm });
+  if (t.hasAttribute('data-cx')) return go({});
+  const it = PG.k === 'sleeves' ? VIEW.sleeves().find(x => x.key === PG.sel) : null;
+  if (t.hasAttribute('data-pv')) return duelSheet(it);
+  if (PG.k === 'rewards') { snd('click'); return G.show('ranks'); }
+  pageAct(t);
+}
+// phones: the sleeve on your own board, in a sheet
+function duelSheet(it) {
+  G.S && G.S.play && G.S.play('open');
+  const stage = document.querySelector('#stage'), v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd slDuel'; p.style.zIndex = 70;
+  p.innerHTML = `<h3 class="askq">${esc(it.name)}</h3><div class="sdBox" style="position:relative;overflow:hidden;border-radius:12px;aspect-ratio:536/560;width:min(100%,calc((100vh - 240px) * .957));margin:12px auto 14px">${inDuel(it.id, VIEW.board())}</div><div class="btns"><button class="gb pri" data-y>Close<span class="shine"></span></button></div>`;
+  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) done(); };
+  stage.append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, done); const b = p.querySelector('.sdBox'); b.firstElementChild.style.transform = `scale(${b.clientWidth / 536})`;
+}
 
 function paintPage(h) {
   const m = CM(), S = PSPEC[PG.k], T = S.title, D = data(), all = S.items(D);
@@ -585,7 +629,7 @@ export function initCollection(g) {
   G = g;
   const h = host(); if (!h) return;
   h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
-    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); pageAct(t); });
+    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe],[data-set],[data-vm],[data-cx]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); isNew() ? viewAct(t) : pageAct(t); });
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());

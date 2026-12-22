@@ -1,10 +1,10 @@
-import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=880&b=1797932073';
+import {filterKey,bindRanks,dismissRanks} from './rankSelect.js?v=881';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=880&b=1797932073';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=881';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -14,9 +14,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=880&b=1797932073';
-import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=880&b=1797932073';
-import { PC_ON } from './formats.js?v=880&b=1797932073';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=881';
+import { metaInit, metaSwitch, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=881';
+import { PC_ON } from './formats.js?v=881';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -783,7 +783,7 @@ export function initRanks(g) {
     return { got, left, all: BIDS.length, name: id => BNAME[id], rar: BRAR, rname: r => RNAME[r], how: id => (BADGEV[id] || [])[2] || '', icon: id => ico((BADGEV[id] || [])[0]), color: id => (BADGEV[id] || [])[1], loaded: !signedIn() || !!RK.me }; };
   G.badgeInfo = badgeInfo;
   // Collection > Titles and Badges pages (1.95): the title in use, progress text, and setting it (same call as Change title)
-  G.titleId = () => myTitle(); G.badgeProg = id => { const D = rwData(); return D.got.has(id) ? '' : ((D.pr[id] || [''])[0] || ''); };
+  G.titleId = () => myTitle(); G.badgeProg = id => { const D = rwData(); return D.got.has(id) ? '' : ((D.pr[id] || [''])[0] || ''); }; G.badgePct = id => (rwData().pr[id] || [0, 0])[1] || 0;
   G.titlePick = async id => { if (!signedIn() || id === myTitle()) return true; const was = myTitle(); if (RK.me) RK.me.title = id; titleKeep(id);
     const r = await call('/me/title', { title: id }); if (!r || r.status !== 200) { if (RK.me) RK.me.title = was; titleKeep(was); G.toast && G.toast("Couldn't save your title. Try again."); return false; } return true; };
   G.titleLine = titleLine; G.pfWho = pfWho; G.pfCard = pfCard; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
