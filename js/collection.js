@@ -3,10 +3,10 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=878&b=1797930455';
-import { sleevePrice } from './sleeve-set.js?v=878&b=1797930455';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=878&b=1797930455';
-const openArt = () => import('./art-picker.js?v=878&b=1797930455').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=879';
+import { sleevePrice } from './sleeve-set.js?v=879';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=879';
+const openArt = () => import('./art-picker.js?v=879').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -301,7 +301,7 @@ function paint() {
 
 /* ---------- the shelf pages: Sleeves, Titles, Badges, Rewards (1.95; Zack approved 2026-12-13: "Approve"; built from play/mockups/collection/inject.js
    colPage and shots {sleeves,titles,badges,rewards}-{web,phone}.jpg, filled from the game's own data). Boards keeps its table picker. ---------- */
-const RNM = { c: 'COMMON', r: 'RARE', e: 'EPIC', l: 'LEGENDARY', m: 'MYTHIC' }, RCOLX = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' };
+const RNM = { c: 'COMMON', r: 'RARE', e: 'EPIC', l: 'LEGENDARY', m: 'MYTHIC' }, RCOLX = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' }, slvCol = r => r === 'm' ? '#c8efff' : RCOLX[r];   // a Mythic sleeve is the icy white of a Mythic card (Zack, 2026-12-22)
 // metal per rarity [highlight, mid, shadow, edge]; Rare is teal, not the mock-up's brass, to match Rare everywhere else in the game (game-design, 2026-12-13)
 const MET = { c: ['#ffffff', '#c9d0d6', '#7d8790', '#4b535b'], r: ['#e4fbf7', '#5fc4b8', '#1f6e66', '#0f3d38'], e: ['#efe2ff', '#a582dc', '#5b3a8e', '#36205a'], l: ['#fffbe0', '#ffd23f', '#b98200', '#6b4a05'], m: ['#ffe6ee', '#ff8fa8', '#b8405e', '#6e1f34'] };
 const metG = (r, a = 160) => { const [h, m, s] = MET[r]; return `linear-gradient(${a}deg,${h} 0%,${m} 28%,${s} 52%,${m} 74%,${h} 100%)`; };
@@ -349,9 +349,9 @@ const PSPEC = {
         .concat(Object.entries(self.__lrGx ? GX_SLEEVES : {}).map(([id, [name]]) => { const own = ownHas('sleeve', id); return { key: id, id, name, own, gx: 1, eq: own && id === cur, sub: own ? 'Gauntlet' : 'Locked', how: 'Won in the Gauntlet' }; }))
         .concat(self.LR_198 ? Object.entries(SET_SLEEVES).map(([id, [name, set, r]]) => { const own = ownHas('sleeve', id), cost = sleevePrice(id); return { key: id, id, name, own, set, r, cost, eq: own && id === cur, sub: own ? cap(RNM[r]) : cost ? cost + ' tickets' : cap(RNM[r]), how: own ? 'You own this sleeve' : cost ? `${cost} tickets · you have ${have}` : 'Rare random drop after a duel' }; }) : []); },
     group: self.LR_198 ? it => it.set || (it.gx ? 'Gauntlet' : 'Starter') : null,   // the Gauntlet's sleeves (v1.96), locked until won; none on live until the Gauntlet ships (Zack, 2026-12-15: "there is gauntlet stuff in the game already")
-    det: it => { const buying = PG.buy === it.id, short = it.cost - tix(); return it.set && !it.own && it.cost ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows on the back of every card in your Deck.', ic: 'ticket',
+    det: it => { const buying = PG.buy === it.id, short = it.cost - tix(); return it.set && !it.own && it.cost ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: slvCol(it.r), name: it.name, line: 'Shows on the back of every card in your Deck.', ic: 'ticket',
         btn: PG.busy ? 'Buying...' : short > 0 ? `Need ${short} more` : buying ? `Use ${it.cost} tickets` : `Buy: ${it.cost} tickets`, off: PG.busy || short > 0, alt: buying ? 'Cancel' : 'Preview', altIc: buying ? 'x' : 'eye' })
-      : it.set ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows on the back of every card in your Deck.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
+      : it.set ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: slvCol(it.r), name: it.name, line: 'Shows on the back of every card in your Deck.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
       : it.gx ? ({ kick: 'SLEEVE · GAUNTLET', rc: '#ffc54a', name: it.name + ' sleeve', line: it.own ? 'Won in the Gauntlet. Shows on the back of every card in your Deck.' : 'Win it in the Gauntlet to use it.', btn: !it.own ? 'Locked' : it.eq ? 'Equipped' : 'Equip sleeve', off: !it.own || it.eq, alt: 'Preview' })
       : ({ kick: 'SLEEVE · COMMON', rc: '#d9cbb4', name: it.id ? it.name + ' sleeve' : it.name, line: it.id ? 'Thick bronze frame. Shows on the back of every card in your Deck.' : 'The standard card back. Shows on every card in your Deck.', btn: it.eq ? 'Equipped' : 'Equip sleeve', off: it.eq, alt: 'Preview' }); } },
   titles: { title: 'Titles', w: 290, h: 150, cw: 5, cm: 2, zw: .86, bayTop: 34, draw: drawTitle, items: badgeItems,
@@ -393,7 +393,7 @@ function paintPage(h) {
   const box = `${P(L - (m ? 6 : 16), top - (m ? 8 : 16), W + (m ? 12 : 32), span + (m ? 8 : 24))}`;
   if (S.bg === 'felt') out += `<div style="position:absolute;${box};border-radius:10px;border:${m ? 7 : 14}px solid #5a3116;box-shadow:inset 0 0 0 2px #2a1608,inset 0 12px 30px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.6);background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.4px) 0 0/5px 5px,radial-gradient(120% 90% at 50% 20%,#2f5a3e,#163322 70%,#0f2418)"><div style="position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.06) 40%,rgba(255,255,255,0) 50%)"></div></div>`;
   if (S.bg === 'cab') out += `<div style="position:absolute;${box};border-radius:12px 12px 6px 6px;border:${m ? 8 : 16}px solid #4a2810;box-shadow:inset 0 0 0 2px #2a1608,inset 0 0 50px rgba(0,0,0,.8),0 14px 30px rgba(0,0,0,.6);background:linear-gradient(#24170e,#100906)"><div style="position:absolute;left:0;right:0;top:0;height:${m ? 4 : 6}px;background:linear-gradient(90deg,transparent,#ffe9b0,transparent);box-shadow:0 0 30px 10px rgba(255,220,150,.18)"></div></div>`;
-  for (const g of groups) if (g.name) out += `<div class="pg-gh" style="${P(L, g.y, W, hh)}"><b>${esc(g.name)}</b>${g.items[0].r ? `<i style="background:${RCOLX[g.items[0].r]}">${RNM[g.items[0].r]}</i>` : ''}<span>${all.filter(i => S.group(i) === g.name && i.own).length} / ${all.filter(i => S.group(i) === g.name).length}</span></div>`;
+  for (const g of groups) if (g.name) out += `<div class="pg-gh" style="${P(L, g.y, W, hh)}"><b>${esc(g.name)}</b>${g.items[0].r ? `<i style="background:${g.items[0].set ? slvCol(g.items[0].r) : RCOLX[g.items[0].r]}">${RNM[g.items[0].r]}</i>` : ''}<span>${all.filter(i => S.group(i) === g.name && i.own).length} / ${all.filter(i => S.group(i) === g.name).length}</span></div>`;
   for (const ry of rowY) {
     if (!S.bg) out += `<div class="pg-bay" style="${P(L, ry, W, bt + bh)}"></div><div class="pg-pl" style="${P(L - 4, ry + bt + bh, W + 8, ph)}"></div>`;
     if (S.bg === 'cab') out += `<div style="position:absolute;${P(L, ry + bt + bh, W, ph)};background:linear-gradient(rgba(220,240,255,.5),rgba(180,210,230,.12));border-top:2px solid rgba(255,255,255,.75);box-shadow:0 8px 14px rgba(0,0,0,.5)"></div>`;

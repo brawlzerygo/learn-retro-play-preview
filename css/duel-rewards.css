@@ -28,8 +28,8 @@
 @keyframes drBreathe{to{transform:scale(1.12)}}
 .grand .drRays{opacity:.5;animation:drLight .7s var(--at) cubic-bezier(.1,.8,.3,1) backwards,drSpin 26s linear infinite}
 .grand .drRays.two{--R2:.72;background:repeating-conic-gradient(#fff 0 2deg,transparent 2deg 24deg);opacity:.34;animation:drLight .9s var(--at) cubic-bezier(.1,.8,.3,1) backwards,drSpin 40s linear infinite reverse}
-.mythic .drRays{background:repeating-conic-gradient(#ff7a90 0 7deg,transparent 7deg 15deg,#ffcf3f 15deg 20deg,transparent 20deg 30deg,#b28ae8 30deg 36deg,transparent 36deg 45deg);opacity:.62}
-.mythic .drRays.two{background:repeating-conic-gradient(#ffe9b0 0 2deg,transparent 2deg 18deg);opacity:.5}
+.mythic .drRays{background:repeating-conic-gradient(#fff 0 7deg,transparent 7deg 15deg,#c8efff 15deg 20deg,transparent 20deg 30deg,#e4ebff 30deg 36deg,transparent 36deg 45deg);opacity:.6}
+.mythic .drRays.two{background:repeating-conic-gradient(#fff 0 2deg,transparent 2deg 18deg);opacity:.5}
 @keyframes drLight{from{opacity:0}}
 .grand .drHero{animation:drLand .55s cubic-bezier(.3,1.35,.5,1) both;perspective:1400px}
 @keyframes drLand{from{transform:translateY(-120vh) rotate(-22deg)}}
@@ -44,12 +44,13 @@
 .drRing{position:absolute;left:50%;top:var(--cy);width:calc(var(--w)*1.5);height:calc(var(--w)*1.5);margin:calc(var(--w)*-.75);border:4px solid var(--tone);border-radius:50%;opacity:0;pointer-events:none;animation:drRing 1.1s calc(var(--at) + var(--dl)) cubic-bezier(.1,.7,.3,1)}
 @keyframes drRing{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(4.6)}}
 .drEmber{position:absolute;left:var(--x);bottom:-12px;width:var(--z);height:var(--z);border-radius:50%;background:var(--tone);opacity:0;pointer-events:none;animation:drEmber var(--t) var(--dl) linear infinite}
-.mythic .drEmber:nth-of-type(3n){background:#ffcf3f}.mythic .drEmber:nth-of-type(3n+1){background:#c9a6ff}
+.mythic .drEmber:nth-of-type(2n){background:#fff}
 @keyframes drEmber{0%{opacity:0}12%{opacity:.9}100%{opacity:0;transform:translate(34px,-92vh)}}
 .grand .drTag{letter-spacing:0;animation:drSlam .5s calc(var(--at) + .15s) both}
 .grand .drTag b{display:inline-block;font:700 64px/1 'Space Grotesk',sans-serif;letter-spacing:.16em;margin-right:-.16em;color:var(--tone);text-shadow:0 0 34px var(--tone),0 3px 0 #0009}
-.mythic .drTag b{background:linear-gradient(95deg,#ff7a90,#ffcf3f 48%,#c9a6ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px #ff7a90aa)}
+.mythic .drTag b{background:linear-gradient(95deg,#fff 10%,#c8efff 45%,#fff 62%,#b9d3ea);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px #c8efffaa)}
 .grand .drInfo{animation:drUp .5s calc(var(--at) + .75s) both}
+.epic .drRays{opacity:.34}
 .drFlash.late{animation:drBlast .7s calc(var(--at) - .05s)}
 @keyframes drBlast{18%{opacity:.42}}
 .dr-m .grand .drTag b{font-size:34px}.dr-m .grand .drInfo p{font-size:14.5px}
@@ -144,3 +145,4 @@
 #duelRewards.dr-m .drKeys.three .drKey{height:50px;font-size:16px;padding:0}#duelRewards.dr-m .drKeys.three .on{grid-column:1/-1;height:54px;font-size:19px}
 @media(prefers-reduced-motion:reduce){#duelRewards *{animation:none!important}}
 #duelRewards.quiet *{animation:none!important}
+.dr-m .drKeys.two{grid-template-columns:minmax(0,1fr)}.dr-m .drKeys.two .drKey{grid-column:1/-1;width:100%}

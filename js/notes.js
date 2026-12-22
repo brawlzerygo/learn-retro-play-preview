@@ -161,6 +161,7 @@ export const NOTES = [
     { t: 'Trading opens 24 hours after you create your account, with up to 5 trades a day. Your starter packs and tickets, and the cards from them, stay with you.', noshot: 'a rule; pictured by the Trade line' },
     { t: 'Watch a friend\u2019s duel: tap Watch beside a friend who is in a duel room. You see their side of the board and their hand. Players see who is watching, and can turn it off in Settings.', shot: '198/watch' },
     { t: '108 new sleeves in Collection > Sleeves, from Common to Mythic. Common sleeves cost 100 tickets, Rare 250 and Epic 500. Legendary and Mythic sleeves are rare random drops after duels, except against Beginner.', shot: '198/sleeves' },
+    { t: 'Random drops after a duel can now be a boss monster or an alternate art, in Epic or Legendary. They go straight into your cards. Beginner duels still drop packs only.' },
     { t: 'Five new boards for your duels: Sealed Temple, Storm Altar, Rift of Chaos, Dragon\u2019s Hoard and Midnight Ritual. Get them with tickets.', shot: '198/boards' },
     { t: 'On computers, the card you point at now shows on the left with its full text, clear of the board, and the phase button is bigger.', shot: '198/card-pane', has: 'web' },
     { t: 'Stats: switch between duels against the computer and online duels, and pick a format.', shot: '198/stats' },
