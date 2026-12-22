@@ -403,6 +403,21 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 #stage.m #lrCards#lrCards .packPages.bottom{margin:14px 0}
 #stage.m #lrCards#lrCards .artInfo{font-size:13.5px;margin:0 0 10px}
 
+/* how much of the set you own, by rarity (js/cards.js setRanks) */
+#stage #lrCards#lrCards .setTop>div{top:12px}
+#stage #lrCards#lrCards .setTop .setRanks{position:absolute;left:156px;bottom:14px;margin:0;padding:0;list-style:none;display:flex;gap:8px}
+#stage #lrCards#lrCards .setRanks li{display:flex;align-items:baseline;gap:7px;height:38px;box-sizing:border-box;padding:0 14px;line-height:37px;border-radius:8px;background:#1b110bf0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 38%,transparent);font-size:17px;white-space:nowrap}
+#stage #lrCards#lrCards .setRanks span{color:var(--tone);font-weight:600}
+#stage #lrCards#lrCards .setRanks small{margin:0;color:#cbb6a3;font-size:15px}
+#stage #lrCards#lrCards .setRanks .all{background:color-mix(in srgb,var(--tone) 22%,#1b110b)}
+#stage.m #lrCards#lrCards .setTop{height:158px;background:linear-gradient(90deg,#140b07 52%,#140b07b8 78%,#140b0766),var(--art) right 20%/200px auto no-repeat,#140b07}
+#stage.m #lrCards#lrCards .setTop>div{top:14px;right:10px}
+#stage.m #lrCards#lrCards .setTop h2{white-space:nowrap}
+#stage.m #lrCards#lrCards .setTop .setRanks{left:10px;right:10px;bottom:10px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+#stage.m #lrCards#lrCards .setRanks li{flex-direction:column;align-items:center;justify-content:center;gap:0;height:60px;padding:0;line-height:1.2;font-size:15px;text-align:center}
+#stage.m #lrCards#lrCards .setRanks span{font-size:11px;letter-spacing:-.02em}
+#stage.m #lrCards#lrCards .setRanks small{font-size:11.5px}
+
 /* binders */
 #stage #lrCards#lrCards .shelfBar{display:flex;gap:14px}
 #stage #lrCards#lrCards .shelfBar .lcCta{width:326px;height:54px;font-size:19px;padding:0}
