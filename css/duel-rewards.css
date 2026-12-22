@@ -14,7 +14,12 @@
 /* a dropped sleeve (1.98): the card back itself, no wrapper */
 .drPack.drSleeve{height:calc(var(--pw)*614/421);align-self:center}.drSleeve:before,.drSleeve:after{display:none}
 /* the entrance of a Legendary or Mythic sleeve (1.98): face-down, a build-up, the turn, then the light */
-.drSleeve.secret,.drBack{background:url(../img/back.webp) center/cover}
+.drSleeve.secret,.drBack{background:#120b10;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tone) 46%,#120b10),#120b10 72%)}
+.drQ{position:absolute;inset:0;overflow:hidden;border-radius:inherit;text-align:center;color:var(--tone)}
+.drQ:before{content:'';position:absolute;inset:calc(var(--pw)*.055);border:calc(var(--pw)*.014) solid var(--tone);border-radius:3%;opacity:.75}
+.drQ:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff3,transparent 26% 56%,#ffffff24 60%,transparent 76%)}
+.drQ b{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);font:700 calc(var(--pw)*.72)/1 'Space Grotesk',sans-serif;color:#fff6e4;text-shadow:0 0 calc(var(--pw)*.16) var(--tone),0 calc(var(--pw)*.02) 0 #0008}
+.drQ small{position:absolute;left:0;right:0;bottom:12%;font:700 calc(var(--pw)*.105)/1 'Space Mono',monospace;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase}
 .drFrame.hot{border-color:var(--tone);box-shadow:0 0 60px 8px var(--tone),inset 0 0 40px var(--tone);animation:drHot .5s 6.75s both}
 @keyframes drHot{from{opacity:0;transform:scale(1.25)}}
 .drVeil.dark{background:radial-gradient(circle at 50% 45%,#0a0604e6,#040202fa)}

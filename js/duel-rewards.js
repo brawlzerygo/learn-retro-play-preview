@@ -1,8 +1,8 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=877&b=1797930203';
-import {SET_SLEEVES} from './sleeve-set.js?v=877&b=1797930203';
+import {boosters,duelTickets} from './card-rewards.js?v=878';
+import {SET_SLEEVES} from './sleeve-set.js?v=878';
 
 const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
 const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
@@ -18,7 +18,7 @@ const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49af
 // a dropped sleeve (1.98) travels as its id, a pack as its number; the rarity colors are the Collection's
 const RARITY={l:['Legendary','#ffcf3f','About 1 in 100 duels'],m:['Mythic','#ff7a90','About 1 in 1,000 duels']},isSleeve=d=>typeof d==='string';
 const dropName=d=>isSleeve(d)?SET_SLEEVES[d][0]+' sleeve':boosters[d].name+' pack';
-// a Legendary or Mythic sleeve has its own entrance: the card lands face-down, builds up, and turns over (ms)
+// a Legendary or Mythic sleeve has its own entrance: a mystery sleeve lands, builds up, and turns over (ms)
 const TURN=1750,GRAND=3100;
 const order=[0,3,4,5,1,2,6];
 const next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
@@ -61,9 +61,10 @@ export function rewardsScreen({G,ticketIcon,number}){
   // Packs whose card has an art-only crop use it, as in the mock-up; artSrc alone gives the whole card for some.
   const src=(i,small)=>{const id=boosters[i].art,u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===id)?'assets/art/'+id+'.webp':u};
   const art=(i,small)=>esc(new URL(src(i,small),document.baseURI).href);
-  const slv=id=>'assets/sleeves/'+id+'.webp?v=1&b=1797930203',tone=d=>isSleeve(d)?RARITY[SET_SLEEVES[d][2]][1]:tones[d];
+  const slv=id=>'assets/sleeves/'+id+'.webp?v=1',tone=d=>isSleeve(d)?RARITY[SET_SLEEVES[d][2]][1]:tones[d];
   const foil=(i,small=true,cls='')=>isSleeve(i)?'<span class="drPack drSleeve '+cls+'" style="--e:'+tone(i)+';background-image:url('+esc(new URL(slv(i),document.baseURI).href)+')"></span>':'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
-  const hidden=id=>'<span class="drPack drSleeve secret" style="--e:'+tone(id)+'"></span>';   // the reel shows only that it is rare, not which one
+  const mystery='<span class="drQ"><b>?</b><small>Sleeve</small></span>';   // a mystery sleeve, not a card back (Zack, 2026-12-22)
+  const hidden=id=>'<span class="drPack drSleeve secret" style="--e:'+tone(id)+';--tone:'+tone(id)+'">'+mystery+'</span>';   // the reel shows only that it is rare, not which one
   const button=(act,text,cls='')=>'<button type="button" data-dr="'+act+'" class="drKey '+cls+'">'+text+'</button>';
 
   // The packs smeared sideways, drawn once from the same art: a quarter of the width is plenty once it is blurred.
@@ -156,7 +157,7 @@ export function rewardsScreen({G,ticketIcon,number}){
         bits(3,'drRing',k=>'--dl:'+k*150+'ms')+
         bits(56,'drSpark',k=>{const a=k*2.39996,d=size[0]+k*37%size[1];return '--dx:'+(Math.cos(a)*d|0)+'px;--dy:'+(Math.sin(a)*d|0)+'px;--dl:'+(TURN+k%7*35)+'ms;--z:'+(size[2]+k*7%size[3])+'px'})+
         bits(phone?14:26,'drEmber',k=>'--x:'+(k*61.8%100).toFixed(1)+'%;--dl:'+(TURN+k*230)+'ms;--t:'+(4200+k*370%2600)+'ms;--z:'+(3+k%4)+'px')+
-        '<div class="drHero"><span><span class="drTurn">'+foil(id,false,'big')+'<span class="drBack"></span></span></span></div>'+
+        '<div class="drHero"><span><span class="drTurn">'+foil(id,false,'big')+'<span class="drBack">'+mystery+'</span></span></span></div>'+
         '<div class="drTag"><b>'+rank+'</b></div>'+
         '<div class="drInfo"><h2>'+esc(name)+'</h2><p>'+rank+' sleeve · '+odds+' · Never sold</p>'+
         '<div class="drAlso'+(also.length>2?' many':'')+'"><div><b class="drTk">'+ticketIcon+' +'+number(reward.tickets)+' tickets</b><span>'+number(state.tickets)+' total</span></div>'+
