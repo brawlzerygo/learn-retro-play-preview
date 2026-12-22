@@ -1,7 +1,7 @@
 import {artScan,choices,rankCount} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=864'
-import {ranks,canonical,maxRank} from './prints/pool.js?v=864'
-import {hand} from './prints/finish.js?v=864'
+import {artDialog} from './art-dialog.js?v=864&b=1797901037'
+import {ranks,canonical,maxRank} from './prints/pool.js?v=864&b=1797901037'
+import {hand} from './prints/finish.js?v=864&b=1797901037'
 
 export function finishFilter(root,rank,change){
    return marketFilter(root,'finish','Filter by rarity',[-1,0,1,2,3,4].map(i=>[i,ranks[i]||'All rarities']),rank,change)
@@ -72,7 +72,7 @@ const deckKey=d=>d?.key?.startsWith('my:')?d.key.slice(3):d?.id
 export function finishes(s,d){
  return {...s.wear,...s.byDeck?.[deckKey(d)]}
 }
-import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=864'
+import {cost,copyRanks,assignRank,bestRanks} from './card-rewards.js?v=864&b=1797901037'
 
 function occurrences(d,id){
  const zones=[]
