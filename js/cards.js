@@ -1,13 +1,13 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=862&b=1797898367'
-import {cardSync} from './card-sync.js?v=862&b=1797898367';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=862&b=1797898367';
-import {openingView,bindOpening} from './card-opening.js?v=862&b=1797898367';
-import {library,reconcile,palette} from './prints/shelf.js?v=862&b=1797898367';
-import {album} from './prints/album.js?v=862&b=1797898367';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=862&b=1797898367';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=862&b=1797898367';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=862&b=1797898367';
+import {artDialog} from './art-dialog.js?v=863'
+import {cardSync} from './card-sync.js?v=863';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=863';
+import {openingView,bindOpening} from './card-opening.js?v=863';
+import {library,reconcile,palette} from './prints/shelf.js?v=863';
+import {album} from './prints/album.js?v=863';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=863';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=863';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=863';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -147,7 +147,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=862&b=1797898367';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=863';document.head.append(link);
   }
   // Inventory settles immediately. Only the notification waits for the XP card.
   let pendingXP;
@@ -506,7 +506,7 @@ function open(G,screen,entry){
     }
     // a card this version doesn't know came from a newer version: look for the update now (a player's report, 2026-12-20)
     if(Object.keys(s.owned).some(k=>!pool.get(info(k).id)))window.lrCheckUpdate?.();
-    const keys=[...new Set([...s.recent,...Object.keys(s.owned)])].filter(k=>s.owned[k]>0&&include(k)&&
+    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>s.owned[k]>0&&include(k)&&
       (rank<0||info(k).r===rank)&&info(k).name.toLowerCase().includes(term));
     if(sorts[sort])keys.sort(sorts[sort]);
     const el=page.querySelector('.lc-grid');

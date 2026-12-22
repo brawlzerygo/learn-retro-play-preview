@@ -1,13 +1,13 @@
-import {marketFilter} from './card-controls.js?v=862&b=1797898367';
-import {finishGrid,hand} from './prints/finish.js?v=862&b=1797898367';
+import {marketFilter} from './card-controls.js?v=863';
+import {finishGrid,hand} from './prints/finish.js?v=863';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=862&b=1797898367';
-import {palette} from './prints/shelf.js?v=862&b=1797898367';
-import {tradeLimit} from './card-rewards.js?v=862&b=1797898367';
-import {catalog,ranks,canonical} from './prints/pool.js?v=862&b=1797898367';
+import {album} from './prints/album.js?v=863';
+import {palette} from './prints/shelf.js?v=863';
+import {tradeLimit} from './card-rewards.js?v=863';
+import {catalog,ranks,canonical} from './prints/pool.js?v=863';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=862&b=1797898367';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=863';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -154,7 +154,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(book===null)book=(s.volumes||[]).findIndex(v=>v.cards.some(k=>amounts[k]));
   }
   function reset(){
-    generation++;loading=offline=compact=leaving=received=false;expanded=[];origin=shown=change='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;pages.find('');pockets.clear();keys=[];amounts={};state=null;
+    generation++;loading=offline=compact=leaving=received=false;expanded=[];origin=shown=change='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;keys=[];amounts={};state=null;pockets.clear();pages.find('');   // last: it redraws the open binder, now empty
   }
   function close(){
     dismissInvite();
@@ -187,7 +187,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
   }
   // The same binder as in Cards: its color, its pockets, its page turn.
   const pockets=new Map(),flags=side=>new Set(side.offer.map(x=>x[0]));
-  const cards=()=>theirs?room.other.shared:book<0?keys:state.volumes[book].cards;
+  const cards=()=>theirs?room.other.shared:book<0?keys:state?.volumes[book]?.cards||[];
   const pages=album({state:{},info,esc,view:{
       attr(k){
         const {name,tag}=info(k),can=theirs||amounts[k];
@@ -199,7 +199,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
         if((theirs?room.me:room.other).requests.includes(k))return '<em class="set">Requested</em>';
         return theirs?'':!n?'<em>'+(state.bound?.owned[k]?'Account only':'In use')+'</em>':n>1?'<em>×'+n+'</em>':'';
       }},
-    shelf:{colors:palette,active:()=>({cards:cards(),color:(theirs?room.other.color:book<0?0:state.volumes[book].color)||0})},
+    shelf:{colors:palette,active:()=>({cards:cards(),color:(theirs?room.other.color:book<0?0:state?.volumes[book]?.color)||0})},
     face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
     paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
       const k=el.dataset.card,prior=pockets.get(k);
@@ -252,12 +252,12 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
           '<div class="center"><b class="pill">'+ico('check')+'<span>'+(practiceMode?'Practice complete':'Trade complete')+'</span></b><h2>You received '+got+' card'+(got>1?'s':'')+'</h2><div class="received'+(other.offer.length>2?' many':'')+'">'+
           other.offer.map(([k,n],i)=>'<button data-op="inspect:'+k+'" class="slot full r'+info(k).r+'" style="--i:'+i+'" aria-label="'+esc(info(k).name)+' · '+info(k).tag+' ×'+n+'">'+scanFace(info(k).scan,info(k).r)+(n>1?'<i>×'+n+'</i>':'')+'</button>').join('')+'</div><p>'+(practiceMode?'Practice only. Your collection is unchanged.':'Added to All cards. Your receipt is in Trade history.')+'</p>'+
           btn('received','View received cards',true)+'<div class="row">'+btn('again','Trade again')+btn('history','Trade history')+btn('close','Done')+'</div></div>';
-      }else if(end)body='<h2>'+esc(end)+'</h2>'+btn('history','Trade history')+btn('close','Done',true);
+      }else if(end)body='<div class="center">'+avatar(other.uid,'big')+'<h2>'+esc(end)+'</h2>'+(/^Trade (canceled|closed|expired)/.test(end)?'<p>No cards moved.</p>':'')+'<div class="row">'+btn('history','Trade history')+btn('close','Done',true)+'</div></div>';
       else if(phase==='invite'){
         body='<div class="center">'+avatar(other.uid,'big')+'<small class="whose">Trade invite</small><h2>'+(invited?title+' wants to trade cards':'Waiting for '+title+'…')+'</h2><p>'+(invited?'You choose which cards to share. Both players confirm before any cards move.':'Your friend has a minute to join.')+'</p><div class="row">'+
           btn('close',invited?'Decline':'Cancel invite')+(invited?btn('accept','Join trade',true,loading):'')+'</div></div>';
-      }else if(phase==='settling')body='<h2>Checking trade…</h2><p>Waiting for both collections to save.</p>';
-      else if(phase==='paused'||!state)body='<p>Waiting for both collections to reconnect…</p>';
+      }else if(phase==='settling')body='<div class="center">'+avatar(other.uid,'big')+'<h2>Checking trade…</h2><p>Waiting for both collections to save.</p></div>';
+      else if(phase==='paused'||!state)body='<div class="center">'+avatar(room.other.uid,'big')+(phase==='paused'?'<h2>Reconnecting…</h2><p>Waiting for both collections to reconnect. Offers are kept.</p>':'<h2>Loading your cards…</h2>')+'</div>';
       else if(phase==='review'){
         body='<div class="row reviewHead"><h2>Review trade</h2>'+btn('layout',compact?'List view':'Card grid')+'</div><p>Check the artwork, rarity and number of copies.</p><div class="compare '+(compact?'compact':'')+'">'+review('You give · '+total(me),me.offer,true)+review('You receive · '+total(other),other.offer,'new')+'</div>';
         footer='<div class="tradeActions"><button data-op="confirm" class="go" '+(me.confirmed===room.revision?'disabled':'')+'>'+(me.confirmed===room.revision?'Waiting for '+title+'…':'Confirm trade')+'</button>'+btn('edit','Change offer')+'</div>';
@@ -416,5 +416,5 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     draw();
   };
   dlg.onkeydown=e=>{e.stopPropagation();if(e.repeat)e.preventDefault()};
-  return {open,receive,close,offline(){if(room?.phase){offline=true;state=null;detail=notice='';draw()}}};
+  return {open,receive,close,people(){if(route.isConnected&&!room&&!history&&!loading)draw()},offline(){if(room?.phase){offline=true;state=null;detail=notice='';draw()}}};
 }

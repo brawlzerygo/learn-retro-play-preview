@@ -232,3 +232,6 @@
 #stage.m .lrTradeInvite button{flex:1}
 @media(prefers-reduced-motion:no-preference){#stage .lrTradeInvite{animation:tradeInviteIn .23s ease-out}}
 @keyframes tradeInviteIn{from{opacity:0;transform:translate(-50%,-14px)}}
+/* The header's wide background must not let the page slide sideways. */
+#stage.m #s-trade .lrTrade header:before{left:-12px;right:-12px}
+#stage #s-trade .lrTrade{overflow:clip}
