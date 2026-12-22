@@ -5,7 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 198, date: 'Dec 22, 2026', items: [
+      {"cards":["Legendary and Mythic Spells and Traps"],"group":"Collection","bug":"The card name had no foil, so it looked like a Rare.","fix":"The name shows its rarity's foil colors.","dc":"Legendary and Mythic Spells and Traps have a foil card name now"},
+  ] },
   { v: 197.1, date: 'Dec 20, 2026', items: [
+      {"cards":["Top bar"],"group":"Menus","bug":"On iPhones, the top of your profile picture was cut off.","fix":"The whole circle shows.","dc":"On iPhones, your profile picture is no longer cut off at the top"},
+      {"cards":["Menu art"],"group":"Menus","bug":"The monster art behind the menus was too dark, and cut off at the top of the Deck Builder.","fix":"The art is brighter and shows in full.","dc":"The monster art behind the menus is brighter and no longer cut off in the Deck Builder"},
+      {"cards":["Packs"],"group":"Collection","bug":"The Choose a free pack button was cut off on computers.","fix":"The button fits in its box.","dc":"The Choose a free pack button is no longer cut off"},
+      {"cards":["Market"],"group":"Collection","bug":"On computers, a footer covered the bottom of the Market.","fix":"The footer is gone, so more cards show.","dc":"The Market shows more cards on computers, with no footer over them"},
       {"cards":["Duel rooms"],"group":"Online","bug":"On small phones you couldn't reach the lower half of a duel room.","fix":"The room scrolls now.","dc":"Duel rooms scroll on small phones"},
       {"cards":["Usernames"],"group":"Online","bug":"Long usernames ran off the screen in online duel rooms on phones.","fix":"Long names shrink to fit, and end in … if they are still too long.","dc":"Long usernames no longer run off the screen in duel rooms"},
       {"cards":["Phase keys"],"group":"Online","bug":"On phones, the word Battle ran off its key in online duels.","fix":"That extra key is gone online. Tap BP, M2 or EP on the board, or the Phase key, to change phase.","dc":"Online on phones: the Battle key no longer spills over; use BP, M2 and EP on the board"},

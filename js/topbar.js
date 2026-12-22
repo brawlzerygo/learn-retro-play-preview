@@ -1,7 +1,7 @@
 // The top bar on every menu screen (2026-12-21; drawing: mockups/top-bar). One piece of markup, used by each screen's own template, so Back keeps
 // doing what that screen's Back does and pop-ups still open above it. Loaded before the skin files; js/game.js fills in the doing (self.lrTop).
-// 1.98 (trading and watching friends' duels) is held for its own release (2026-12-21): on for local work only, and ?live shows what players get.
-self.LR_198 = ['localhost', '127.0.0.1'].includes(location.hostname) && !new URLSearchParams(location.search).has('live');
+// 1.98 (trading and watching friends' duels) is held for its own release (2026-12-21): on for local work and the preview only, and ?live shows what players get.
+self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('live');
 (function () {
   const phone = () => !!document.getElementById('stage')?.classList.contains('m'), $ = q => document.querySelector(q);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=870&b=1797912787'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=870&b=1797912787'
-import {ranks} from './prints/pool.js?v=870&b=1797912787'
+import {hand} from './prints/finish.js?v=874'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=874'
+import {ranks} from './prints/pool.js?v=874'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -107,7 +107,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    const extras=cards.filter(x=>x!==item&&x.extra).reduce((n,x)=>n+(x.refund??5),0)
    return `<div class="lr-opening reveal lcLast ${item.newArt?'artDebut ':''}${slugs[f]}${shown>5?' settled':''}" style="--time:${duration[f]}s;--color:${tones[f]};--tone:${tones[f]}">
     <div class="stage"><div class="aura" aria-hidden="true">${revealEffects(f)}</div>
-    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${card(item.k)}</span></span></button><button class="skip" data-do="finish">Skip</button></div>
+    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${card(item.k)}</span></span></button>${shown===5&&cards[3]?`<span class="previous">${card(cards[3].k)}</span>`:''}<button class="skip" data-do="finish">Skip</button></div>
     <div class="lcInfo"><div class="lcLab onWeb">${choice.name} · 5 of 5</div><h2>${esc(c.name)}</h2><p><b>${item.newArt?'New art · ':choice.archives?'Alt · ':''}${ranks[f]}</b> · ${note}${bound(item.k)?' · '+bound(item.k):''}${extras?' · +'+extras+' tickets for extra copies':''}</p>
     <div class="lcLab onWeb">Your five cards</div><div class="lcFive">${five}</div>
     ${s.pendingArt?'<aside class="bonusArtwork"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+esc(info(s.pendingArt.id+'.0').name)+'</b>Equip in Market or Your Deck</span></aside>':''}

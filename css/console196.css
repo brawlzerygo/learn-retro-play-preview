@@ -387,7 +387,6 @@ html.hybrid #stage:not(.m) #s-deck .skdk .tv.pick .line u{flex:none}
 
 html.hybrid #stage :is(#s-title,#s-settings,#s-deck,#s-pick,#s-match,#s-mode,#s-random,#s-format,#s-online) :is(.skh,#four,.mz){background:transparent!important}
 html.hybrid #stage #s-settings .menubg.menubg{display:block!important}
-html.hybrid #stage .menubg .xbg .fm{opacity:.31;mix-blend-mode:normal;filter:none}
 html.hybrid #stage .menubg .xbg .ov{background:linear-gradient(#130c0966,#130d0940 50%,#120a0780)!important}
 html.hybrid #stage .skh .tv .scr::after,html.hybrid #stage #s-deck #mReady .big::after{content:none!important;display:none!important}
 html.hybrid #stage #s-deck .skdk .tv:not(.pick) .scr::before{background:linear-gradient(transparent 26%,#140e0aee 100%)!important}
@@ -433,7 +432,6 @@ html.hybrid #stage:not(.m) #four>#hp.wide{--menuAir:clamp(10px,calc(10px + var(-
 html.hybrid #stage:not(.m) #s-deck#s-deck.skd3 .tv.pick{height:calc(742px + var(--room,0px))!important}
 html.hybrid #stage #s-deck#s-deck.skd3.ready .tv .scr:before{display:block!important;background:linear-gradient(#130d0aad,transparent 26%,transparent 40%,#100a07df 90%)!important}
 html.hybrid #stage:not(.m) #s-deck .skdk .ttl{font-size:38px!important}
-html.hybrid #stage .menubg .xbg .fm{opacity:.21}
 html.hybrid #stage .menubg{pointer-events:none}
 html.hybrid #stage #s-settings .menubg{display:block!important}
 html.hybrid #stage #s-deck #mReady .big{background-blend-mode:normal!important}

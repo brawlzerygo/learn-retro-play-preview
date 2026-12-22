@@ -8,7 +8,7 @@
 const NS = 'http://www.w3.org/2000/svg', CW = 112, CH = 163;   // a card on the web board, the size every shape is drawn for
 let T = null, L = null, ST = null, artUrl = null, hasCrop = () => false, rec = () => null, MOBILE = false, REDUCED = false, speedOf = () => 'relaxed', gapOf = () => 1, oppName = () => 'Computer', enabled = false, basicOf = () => false;
 export function init(o) { ({ table: T, layer: L, artUrl, hasCrop, rec, MOBILE, REDUCED } = o); ST = document.getElementById('stage'); speedOf = o.speed; gapOf = o.gap; oppName = o.opp; enabled = typeof o.enabled === 'function' ? o.enabled : o.enabled !== false; if (o.basic) basicOf = o.basic; }
-const bfxOn = () => !!(!REDUCED && ST && ST.dataset.mat && SHAPES[ST.dataset.mat]);
+const bfxOn = () => !!(!REDUCED && ST && ST.dataset.mat && SHAPES[BD()]);
 const isBasic = () => (typeof basicOf === 'function' ? basicOf() : false);
 // Settings, Board animations (Zack, 2026-12-15): Full plays every board effect; Basic keeps only the board's phase overlay, dimmed, and the classic destroy
 export const on = () => !!((typeof enabled === 'function' ? enabled() : enabled) && !isBasic() && bfxOn());
@@ -16,7 +16,10 @@ export const onPhase = () => !!((typeof enabled === 'function' ? enabled() : ena
 const inst = () => speedOf() === 'instant';
 const K = () => ({ relaxed: 1, normal: 1, fast: 0.55 }[speedOf()] || 0.35);   // the mock-up's seconds on Relaxed and Normal; Instant keeps only a blink of the plates
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const BD = () => ST.dataset.mat, LIGHT = () => BD() === 'light' || BD() === 'wind';   // the two bright boards
+// the pictured boards (boards.js) play the effects of the board they share a mood with
+const LIKE = { temple: 'earth', storm: 'dark', rift: 'dark', hoard: 'dragon', ritual: 'caster' };
+const BD = () => LIKE[ST.dataset.mat] || ST.dataset.mat, LIGHT = () => BD() === 'light' || BD() === 'wind';   // the two bright boards
+const SX = () => (T && T.sx) || 0;   // computers: the board sits right of the card pane
 const YOU = '#ff8a3d', THEM = '#5b9cff';   // attack streaks: orange for you, blue for the computer, on every board
 const TONE = { [YOU]: ['#ff8a3d', '#ffb066', '#fff0dc'], [THEM]: ['#5b9cff', '#9cc6ff', '#eaf3ff'] };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -233,7 +236,7 @@ function root(cls) { const d = box('inset:0', 'root ' + cls); L.appendChild(d); 
 const pitch = () => { const a = T.project(T.slot(1, 'm', 1)), b = T.project(T.slot(1, 'm', 2)); return Math.abs(b.x - a.x); };
 // the web drawing's 1920x1080 space laid over the board: as drawn on computers, shrunk to the phone's zones on phones; `native` is the phone's own 390-wide drawing
 function scene(p, o = {}) { const y = midY(); const d = box(''); put(p, d);
-  d.style.cssText = !MOBILE ? `left:0;top:${y - 460}px` : o.native ? `left:0;top:${y - 377}px` : `left:0;top:0;transform-origin:0 0;transform:translate(195px,${y}px) scale(${pitch() / 142}) translate(-960px,-460px)`; return d; }
+  d.style.cssText = !MOBILE ? `left:${SX()}px;top:${y - 460}px` : o.native ? `left:0;top:${y - 377}px` : `left:0;top:0;transform-origin:0 0;transform:translate(195px,${y}px) scale(${pitch() / 142}) translate(-960px,-460px)`; return d; }
 const dimBox = (p, a) => put(p, box(`inset:0;background:${LIGHT() ? `rgba(60,44,18,${a * .6})` : `rgba(4,3,6,${a})`}`, 'dim'));
 const scr = (u, edge) => T.cardScreen(u, edge) || null;
 // a card as it lies on the screen: its middle, its size against the drawing's 112-wide card, and how far it is turned
@@ -407,9 +410,9 @@ export function activate(u, id, p, link) {
   if (inst()) return; const a = cardAt(u), r = rec(id) || {}, G = p === 0 ? 1 : Math.max(1, gapOf()), at = a ? 220 : 60, out = at + 180 + 700 * G, name = r.n || '';
   if (a) { const g = spot(cam(), a), m = ring(under(g, u, a), 1, 260, laneOf(a)); fade(m, [1, 0], 220, out); gone(g, out + 260); }
   const w = 258, h = 430, z = MOBILE ? .62 : 1, SW = MOBILE ? 390 : 1920; let x, y;
-  if (!a) { x = SW / 2 - w * z / 2; y = midY() - h * z * .62; }
+  if (!a) { x = SW / 2 + SX() - w * z / 2; y = midY() - h * z * .62; }
   else if (MOBILE) { x = a.x + 30; if (x + w * z > SW - 8) x = a.x - 30 - w * z; x = Math.max(8, Math.min(SW - 8 - w * z, x)); y = Math.max(96, a.y - 520 * .46); }
-  else { x = a.x + 90; y = Math.max(20, a.y - 520); if (x + w > 1470 && y < 150) x = a.x - 90 - w; }   // clear of the computer's Life Points
+  else { x = a.x + 90; y = Math.max(20, a.y - 520); if (x + w > 1700 && y < 170) x = a.x - 90 - w; x = Math.max(2 * SX() + 12, Math.min(1908 - w, x)); }   // clear of the computer's Life Points
   const kind = r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : 'Effect', R0 = root('ac'), e = box(`left:0;top:0;width:${w}px;height:${h}px`, 'pl ac', `<div class="bfcard" style="left:24px;top:30px;width:210px;height:306px;background-image:url(${artUrl(id)})"></div><div class="bfcap"><div class="bfk" style="font-size:16px">${link > 1 ? 'Chain link ' + link : 'Activate'} · ${kind}</div><div class="bft" style="font-size:28px;margin-top:2px">${esc(name)}</div></div>`);
   const s = box(`left:${x}px;top:${y}px;transform:scale(${z});transform-origin:0 0`); put(R0, s); put(s, e);
   const t = e.querySelector('.bft'); for (let f = 27; f >= 17 && t.scrollWidth > t.clientWidth + 1; f--) t.style.fontSize = f + 'px'; if (t.scrollWidth > t.clientWidth + 1) t.classList.add('bftwo');
@@ -422,7 +425,7 @@ export function land(u) { if (inst() || !on()) return; const a = cardAt(u); if (
 // the small plate above the card: the kind of summon and the name (computers; phones show the ring alone, as the name card did)
 export function name(pt, label, nm, G = 1) {
   if (inst() || MOBILE || !pt) return 0; for (const o of L.querySelectorAll('.bf-nm')) o.remove(); const r = root('nm'), out = 140 + 800 * G;
-  const x = Math.max(250, Math.min(1670, pt.x)), e = plate(r, x, Math.max(60, pt.y - 160), { kick: label, ttl: nm, emb: false, fs: 30, h: 100, w: 470, s: .8, max: 620 });
+  const x = Math.max(250 + 2 * SX(), Math.min(1670, pt.x)), e = plate(r, x, Math.max(60, pt.y - 160), { kick: label, ttl: nm, emb: false, fs: 30, h: 100, w: 470, s: .8, max: 620 });
   bring(e, 140, 0, out, 160, 'small'); gone(r, out + 200); return out;
 }
 // Synchro, Fusion, Ritual, Tribute and other big summons: the board's own art across the screen, then the full-width plate. Returns how long it runs
@@ -437,7 +440,7 @@ export function big(id, label, u) {
   if (a) { const x = box(`inset:0;transform:${camT.transform || 'none'};transform-origin:${camT.origin || '0 0'}`, 'camx'); put(r, x); const n = put(spot(x, a, true), box(`left:${-CW / 2}px;top:${-CH / 2}px;width:${CW}px;height:${CH}px;background:url(${artUrl(id)}) 0 0/100% 100%;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.5)`)); fade(n, [0, 1], 120); later(at + 160, () => fade(x, [1, 0], 260, 0)); }
   const art = hasCrop(id) ? `background:url(assets/art/${+id}.webp) 50% 30%/cover no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`, y = midY(), M = MOBILE;
   const st = rc.atk != null ? `ATK ${rc.atk} · DEF ${rc.def ?? '?'}` : '', sub = [rc.lv ? 'Level ' + rc.lv : '', rc.r || ''].filter(Boolean).join(' · '), kk = bd === 'rewind' ? '' : key(M ? 44 : 80, M ? 28 : 50);
-  const e = box(M ? `left:0;top:${y - 78}px;width:390px;height:156px` : `left:0;top:${y - 120}px;width:1920px;height:290px`, 'pl band', `<div class="bfart" style="${art}"></div><div class="bfbt"><div class="bfbk">${kk}</div><div class="bfbx"><div class="bfk">${esc(label)}</div><div class="bft${bd === 'rewind' ? ' bflb' : ''}">${esc(rc.n || '')}</div><div class="bfbs">${st ? `<div class="bfslot"><span class="bfdig">${st}</span></div>` : ''}${sub ? `<span class="bfsub">${esc(sub)}</span>` : ''}</div></div></div>`);
+  const e = box(M ? `left:0;top:${y - 78}px;width:390px;height:156px` : `left:0;top:${y - 120}px;left:${2 * SX()}px;width:${1920 - 2 * SX()}px;height:290px`, 'pl band', `<div class="bfart" style="${art}"></div><div class="bfbt"><div class="bfbk">${kk}</div><div class="bfbx"><div class="bfk">${esc(label)}</div><div class="bft${bd === 'rewind' ? ' bflb' : ''}">${esc(rc.n || '')}</div><div class="bfbs">${st ? `<div class="bfslot"><span class="bfdig">${st}</span></div>` : ''}${sub ? `<span class="bfsub">${esc(sub)}</span>` : ''}</div></div></div>`);
   put(r, e); const t = e.querySelector('.bft'), bx = e.querySelector('.bfbx'); for (let f = 1; f >= .6 && (t.offsetWidth > bx.clientWidth + 1 || t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > (M ? 62 : 92)); f -= .05) t.style.fontSize = ((M ? 23 : 58) * f) + 'px';
   bring(e, 200, at, out, oMs, 'band'); gone(r, out + oMs + 60); return (out + oMs) * K();
 }
@@ -522,7 +525,7 @@ export async function destroy(u) {
 // the last damage: the streak runs on to the loser's Life Points before their number drops to 0 (game.js waits for this, then lets it drop)
 export async function lastHit(loser, n, from) {
   if (inst()) return false; const pl = document.getElementById(loser === 0 ? 'lpMe' : 'lpOp'); if (!pl) return false; const mine = loser === 0, M = MOBILE, b = pl.getBoundingClientRect(), sr = ST.getBoundingClientRect(), k = sr.width / (M ? 390 : 1920), q = { x: (b.left + b.width / 2 - sr.left) / k, y: (b.top + b.height / 2 - sr.top) / k, h: b.height / k, l: (b.left - sr.left) / k, r: (b.right - sr.left) / k };
-  const A = from != null ? cardAt(from) : null, z = M ? .42 : 1, r = root('ko' + (mine ? ' calm' : '')), a = A ? [A.x, A.y] : [M ? 195 : 960, midY()], t = [M ? q.x : q.x, q.y + (M ? 0 : mine ? -30 : 40)];
+  const A = from != null ? cardAt(from) : null, z = M ? .42 : 1, r = root('ko' + (mine ? ' calm' : '')), a = A ? [A.x, A.y] : [M ? 195 : 960 + SX(), midY()], t = [M ? q.x : q.x, q.y + (M ? 0 : mine ? -30 : 40)];
   const s = streak(a, t, 1 - loser, A ? A.z : z, 300, r); await wait(290 * K());
   burst(spot(r, { x: t[0] + (M ? 0 : mine ? 40 : -40), y: t[1] - (M ? 0 : mine ? 0 : 10), z })); fade(s, [1, 0], 260, 260);
   chip(r, n, M ? Math.max(10, Math.min(300, q.x + 40)) : mine ? q.l + 84 : q.l + 114, M ? (mine ? q.y - q.h / 2 - 44 : q.y + q.h / 2 + 8) : mine ? q.y - q.h / 2 - 72 : q.y + q.h / 2 + 14, 900);

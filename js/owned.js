@@ -12,9 +12,18 @@ export const GX_BOARDS = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_are
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-export const sleeveUrl = id => SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1797912787` : 'img/back.webp';
+import { SET_SLEEVES } from './sleeve-set.js?v=874';   // the 1.98 sleeves: names, sets, rarities, prices
+export { SET_SLEEVES };
+// a sleeve with a second picture for a card lying sideways (a Set monster); the file is already turned to read the right way up there
+const SIDEWAYS = { 'moonlit-sea': 'moonlit-sea-side' };
+export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1` : null;
+export const sleeveUrl = id => SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1` : 'img/back.webp';
 // Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
-const catalogOnly = item => item?.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet';
+/* The preview opens every sleeve and board so they can be looked at (2026-12-22). Only on the preview's own address (or localhost with ?tryall), and
+   ?locked there shows what players get. What is worn that way is stored as src 'preview', which counts for nothing anywhere else. */
+const TRY = (() => { try { const q = new URLSearchParams(location.search), h = location.hostname; return !q.has('locked') && !q.has('live') && (h === 'preview-play.learnretro.com' || (/^(localhost|127\.0\.0\.1)$/.test(h) && q.has('tryall'))); } catch (e) { return false; } })();
+const tryable = (kind, id) => TRY && ((kind === 'sleeve' && (Object.hasOwn(SET_SLEEVES, id) || Object.hasOwn(GX_SLEEVES, id))) || (kind === 'board' && Object.hasOwn(GX_BOARDS, id)));
+const catalogOnly = item => !!item && ((item.src === 'preview' && !TRY) || (item.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet'));
 const k = (kind, id) => kind + ':' + id;
 let S = null;
 const stock = s => { for (const id of Object.keys(SLEEVES)) if (!s.items[k('sleeve', id)]) s.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 }; return s; };
@@ -62,15 +71,15 @@ export const ownedCopy = () => JSON.parse(JSON.stringify(load()));
 export function replaceOwned(d) { S = stock(cleanOwned(d)); save(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} dispatchEvent(new CustomEvent('lr:owned')); };
 /* add an item (returns true when it is new); an item already owned keeps its first source and date */
-export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)); if (has(kind, id) || catalogOnly({ kind, id, src })) return false; S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
-export const has = (kind, id) => { const item = load().items[k(kind, String(id))]; return !!item && !catalogOnly(item); };
+export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)), was = S.items[key]; if ((was && was.src !== 'preview' && !catalogOnly(was)) || catalogOnly({ kind, id, src })) return false; S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
+export const has = (kind, id) => { if (tryable(kind, String(id))) return true; const item = load().items[k(kind, String(id))]; return !!item && !catalogOnly(item); };
 export const list = kind => Object.values(load().items).filter(x => !catalogOnly(x) && (!kind || x.kind === kind)).sort((a, b) => (b.at || 0) - (a.at || 0));
-export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq); return x ? x.id : null; };
+export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq && i.src !== (TRY ? '' : 'preview')); return x ? x.id : null; };
 /* wear one item of a kind (null takes it off: for sleeves that is the normal card back) */
-export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; let ch = false;
+export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; let ch = false; if (id != null && !S.items[k(kind, String(id))]) S.items[k(kind, String(id))] = { kind, id: String(id), src: 'preview', at: 0 };
   for (const i of Object.values(S.items)) if (i.kind === kind) { const on = id != null && i.id === String(id); if (!!i.eq !== on) { ch = true; if (on) i.eq = 1; else delete i.eq; } }
   if (ch) S.eqAt = Date.now();   // the account sync keeps what was worn last (mergeOwned)
   save(); return true; }
 /* mirror what other parts of the game already track (boards from the table list, badges and titles from Ranks) without changing their sources */
 export function mirror(kind, ids, src) { load(); let n = 0; for (const [id, at] of ids) { const key = k(kind, String(id)); if (!S.items[key]) { S.items[key] = { kind, id: String(id), src, at: at || 0 }; n++; } } if (n) save(); return n; }
-self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, GX_SLEEVES, sleeveUrl, KINDS, mergeOwned };
+self.lrOwned = { own, has, list, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl, KINDS, mergeOwned };

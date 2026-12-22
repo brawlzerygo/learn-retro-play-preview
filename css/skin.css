@@ -282,8 +282,7 @@ html.sk .r2row .r2note{color:#f3ead9!important;opacity:.75}
 html.sk #stage:not(.m) #s-build #bType{max-width:100%!important;min-width:0!important;box-sizing:border-box!important;flex-wrap:nowrap!important;overflow:hidden!important}
 html.sk #stage:not(.m) #s-build #bType>button{flex:1 1 auto!important;min-width:0!important;padding-left:5px!important;padding-right:5px!important;letter-spacing:.02em!important;font-size:clamp(9px,.58vw,11px)!important;white-space:nowrap!important;justify-content:center!important}
 /* signed in (web): the account menu opens under the skin's own account key, not under the hidden real key (it was landing off the left edge) */
-html.sk #stage:not(.m) .acmenu{top:92px!important;right:40px!important;left:auto!important;z-index:90!important}
-html.sk #stage:not(.m):has(.screen.on:not(#s-title)) .acmenu{top:126px!important}
+html.sk #stage:not(.m) .acmenu{z-index:90!important}   /* js/account.js sets it under the key that opened it */
 /* signed in (phone): the player's name on the dark profile card reads in cream */
 html.m.sk #stage :is(#s-profile #pfBody,.pfm) .pplayer h2{color:#fff6e8!important}
 /* Play as row no longer pushes Draft, Sealed and Random down (Zack, 2026-12-07): on web it sits in the header line, left of Full screen; on phones it is one slim line */

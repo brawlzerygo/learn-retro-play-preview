@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=870&b=1797912787';
+import { scanId } from './alternate-art.js?v=874';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -110,6 +110,7 @@ export class Table {
     // the view: the canvas's size on the stage and where it sits (desktop 1920x1080 at 0,0; the phone layout draws the upright
     // render at the phone's width and moves it up on short phones). project() and pointer picks work in stage pixels.
     this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
+    this.sx = opts.shift || 0;   // computers: the board sits this many stage pixels right of center, beside the card pane. The camera does it, so picks and project() follow
     // the light board (a player's report R-1267, Dec 5: a phone kept dropping the board's graphics and then refused new ones): after a drop
     // on a phone the board comes back at 1x sharpness with no shadows, edge smoothing or extra texture filtering, a fraction of the memory
     this.lite = !!opts.lite; if (this.lite) this.V.dpr = 1;
@@ -187,7 +188,7 @@ export class Table {
     this.pileGeo = cardGeometry(this.CW, 1, this.CH, true);
     this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
     this.backMat = this.faceMat('back');   // pile tops
-    this.backMats = [this.backMat, this.backMat];
+    this.backMats = [this.backMat, this.backMat]; this.sideMats = [null, null];   // sideMats: a sleeve's second picture for a card lying sideways (1.98)
     this.cards = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
     this.piles = new Map();       // 'side:kind' -> {m, n, top}
     this.zones = [];              // highlight planes
@@ -255,14 +256,16 @@ export class Table {
      a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
      is cleared; a card that comes back loads again from the browser's cache. */
   pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
-    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !this.backMats.includes(m)) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !this.backMats.includes(m) && !this.sideMats.includes(m)) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
   /* your sleeve (1.95; Zack, 2026-12-12: picked in Collection > Sleeves, "your card back in duels"): side 0's face-down cards, Deck and
      Extra Deck show it; the opponent keeps the normal back. url null puts the normal back back. */
-  setSleeve(url, side = 1) { const k = side === 1 ? 0 : 1;   // table sides: 1 is you, -1 the opponent
-    this.backMats[k] = !url || url === 'img/back.webp' ? this.backMat : this.faceMat('sleeve:' + url);
-    for (const c of this.cards.values()) if ((c.oside || c.side) === side) { c.m.material[3] = this.backMats[k]; if (c.id == null) c.m.material[2] = this.backMats[k]; }   // by owner (I-1887)
+  setSleeve(url, side = 1, sideUrl = null) { const k = side === 1 ? 0 : 1;   // table sides: 1 is you, -1 the opponent
+    this.backMats[k] = !url || url === 'img/back.webp' ? this.backMat : this.faceMat('sleeve:' + url); this.sideMats[k] = sideUrl ? this.faceMat('sleeve:' + sideUrl) : null;
+    for (const c of this.cards.values()) if ((c.oside || c.side) === side) this.dressBack(c);   // by owner (I-1887)
     for (const p of this.piles.values()) if (p.m.userData.pile.side === side && p.top == null) p.m.material[2] = this.backMats[k];
   }
+  // a card's back: its owner's sleeve, or that sleeve's sideways picture while it lies in Defense Position
+  dressBack(c) { const k = (c.oside || c.side) === 1 ? 0 : 1, b = c.def && this.sideMats[k] || this.backMats[k]; c.m.material[3] = b; if (c.id == null) c.m.material[2] = b; }
   makeCard(id, up, side) {
     const face = id != null ? this.faceMat(id) : (this.backMats ? this.backMats[side === 1 ? 0 : 1] : this.backMat);
     // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z
@@ -340,8 +343,8 @@ export class Table {
       c.id = o.id; c.m.material[2] = this.faceMat(face);
     }
     if (o.id != null) c.faceKey = face;
-    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; c.m.material[3] = this.backMats[os === 1 ? 0 : 1]; if (c.id == null) c.m.material[2] = this.backMats[os === 1 ? 0 : 1]; } }   // a card that changes sides keeps its owner's back
-    Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 });
+    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; this.dressBack(c); } }   // a card that changes sides keeps its owner's back
+    Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 }); if (this.sideMats[0] || this.sideMats[1]) this.dressBack(c);
 
     if (typeof face==='string' && face.startsWith('foil/')) window.lrPrints?.track?.(this);
     else window.lrPrints?.material?.(this,c,u,o);
@@ -385,7 +388,7 @@ export class Table {
     // the size follows the position too: a Defense card lies at DEF_S, so a card turned to Attack grows back to full size
     // (a player's report, 2026-12-03: Ally of Justice Catastor stayed small in Attack Position after a position change)
     const s0 = c.g.scale.x, s1 = def ? this.DEF_S : 1; c.base = s1;
-    const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }, ease.lin); c.g.position.y = y0; c.g.scale.set(s1, 1, s1); c.def = def;
+    const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }, ease.lin); c.g.position.y = y0; c.g.scale.set(s1, 1, s1); c.def = def; if (this.sideMats[0] || this.sideMats[1]) this.dressBack(c);
   }
   // where a direct attack aims: straight ahead of the attacker, over the opponent's Spell/Trap row in the same column. It used the
   // middle of a 1920x1080 screen, so attacks flew diagonally, and on phones (a 390-point stage) far off to the right (R-1140, 2026-12-03)
@@ -554,7 +557,7 @@ export class Table {
   // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
   zoomView(z = 1, a = 0.43) {
     this.zv = z; z *= this.SQZ; const W = this.V.w, H = this.V.h;
-    if (z === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2, a * (H - h), w, h); }
+    if (z === 1 && !this.sx) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2 - this.sx / z, a * (H - h), w, h); }
     this.camera.updateMatrixWorld(); this.wake();
   }
   // the frame loop sleeps when nothing moves (see wake): this starts it again
@@ -610,7 +613,8 @@ export class Table {
     // R-1155, 2026-12-04, likely R-1127/R-1134 too); the DOM overlays keep their CSS zoom and project() stays unzoomed, so they line up
     let cam = this.camera; const k = this.zk || 1;
     if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
-      vc.copy(this.camera); vc.setViewOffset(V.w, V.h, cx - cx / k, cy - cy / k, V.w / k, V.h / k); vc.updateMatrixWorld(); cam = vc; }
+      vc.copy(this.camera); const o = this.camera.view && this.camera.view.enabled ? this.camera.view : { offsetX: 0, offsetY: 0, width: V.w, height: V.h }, r = 1 - 1 / k;   // on top of the view the board already has
+      vc.setViewOffset(V.w, V.h, o.offsetX + cx * r * o.width / V.w, o.offsetY + cy * r * o.height / V.h, o.width / k, o.height / k); vc.updateMatrixWorld(); cam = vc; }
     if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
     // The lamp is fixed. A phase marker, floor effect or glow can move
     // without changing the shadow of any card. Compare only visible casters.

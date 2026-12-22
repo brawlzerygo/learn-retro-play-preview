@@ -1,14 +1,16 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=870&b=1797912787'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=870&b=1797912787';
-import {cardSync} from './card-sync.js?v=870&b=1797912787';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=870&b=1797912787';
-import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=870&b=1797912787';
-import {library,reconcile,palette} from './prints/shelf.js?v=870&b=1797912787';
-import {album} from './prints/album.js?v=870&b=1797912787';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=870&b=1797912787';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=870&b=1797912787';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=870&b=1797912787';
+import {artDialog} from './art-dialog.js?v=874'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=874';
+import {cardSync} from './card-sync.js?v=874';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=874';
+import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=874';
+import {own} from './owned.js?v=874';
+import {buySleeve} from './sleeve-set.js?v=874';
+import {library,reconcile,palette} from './prints/shelf.js?v=874';
+import {album} from './prints/album.js?v=874';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=874';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=874';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=874';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -19,6 +21,7 @@ const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(tru
 const cache=s=>{
   localStorage.setItem(ownerKey(),JSON.stringify(s));
   updateTickets(s.tickets);
+  for(const id of s.sleeves||[])own('sleeve',id,'tickets');   // bought on any device
   if(document.querySelector('#s-coll.on .cxHome'))dispatchEvent(new Event('lr:collectionChanged'));
 };
 function store(s){
@@ -105,7 +108,7 @@ function ticketHelp(){
     '<p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p>'+
     '<h3>Trade in cards</h3><p>You keep every copy you pull. To exchange cards for tickets, go to All cards → Trade in cards.</p>'+
     '<dl>'+ranks.map((rank,i)=>'<dt>'+rank+'</dt><dd>+'+tradeValue(i)+'</dd>').join('')+'</dl>'+
-    '<p>Use these tickets in Packs or Market. Gauntlet tickets stay in your run.</p><button type="button">Got it</button>';
+    '<p>Use these tickets in Packs'+(self.LR_198?', Market or Sleeves':' or Market')+'. Gauntlet tickets stay in your run.</p><button type="button">Got it</button>';
   document.body.append(dialog);
   dialog.onchange=async e=>{
     if(e.target.id!=='starterFirst')return;
@@ -131,7 +134,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=870&b=1797912787';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=874';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -304,6 +307,13 @@ export function install(G){
         store(s);return s;
       }
     }),
+    // Buy a sleeve with tickets (1.98). Signed in, the server checks the price and takes the tickets.
+    async buySleeve(id){
+      if(online()){await sync({action:'sleeve',id});return true}
+      const s=read();
+      if(!buySleeve(s,id))return false;
+      store(s);return true;
+    },
     wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
     summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},
     failed(){if(screen.classList.contains('on'))G.show('coll');G.toast('Could not save changes. Reopen Cards to sync.')},

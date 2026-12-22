@@ -22,6 +22,13 @@ function readRegion(ctx,x,y,w,h){
 }
 // Limit Epic to the ink itself. Never fill a rectangle using source-in:
 // some mobile canvases rendered the entire fill when compositing failed.
+// Spells and Traps print the name in white, where the silver of Legendary and Mythic looked like no foil at all (a player's report,
+// 2026-12-22). White names take the colors of the rarity's own light instead: pink, purple and blue for Legendary (never gold, that is Epic), ice blue for Mythic.
+const whiteFoil={3:[[255,112,190],[200,124,255],[84,234,255],[200,124,255],[255,112,190]],4:[[110,190,255],[232,250,255],[96,206,236],[232,250,255],[110,190,255]]}
+function foilAt(stops,t){
+ const p=clamp01(t)*(stops.length-1),n=Math.min(stops.length-2,Math.floor(p)),k=p-n
+ return stops[n].map((v,j)=>v+(stops[n+1][j]-v)*k)
+}
 function nameInk(img,rank=2){
  const w=319,h=31,ctx=layer(w,h,true)
  if(!ctx)return null
@@ -35,6 +42,7 @@ function nameInk(img,rank=2){
   if(Math.max(a[i],a[i+1],a[i+2])<72)dark++
  }
  const white=light>dark&&light<w*h*.5
+ const foil=white?whiteFoil[rank]:null
  let count=0,rows=0
  for(let y=0;y<h;y++){
   const gleam=Math.max(0,1-Math.abs(y-12)/12)
@@ -47,9 +55,15 @@ function nameInk(img,rank=2){
     if(++run>65||++row>w*.58)return null
     count++
    }else run=0
-   a[i]=rank===2?255:174+81*gleam
-   a[i+1]=rank===2?180+71*gleam:218+37*gleam
-   a[i+2]=rank===2?30+142*gleam:255
+   if(foil){
+    // The gleam lifts the middle of each letter toward white; the slant follows the art's sweep.
+    const c=foilAt(foil,((x+y*.6)%130)/130),g=gleam*.18
+    a[i]=c[0]+(255-c[0])*g;a[i+1]=c[1]+(255-c[1])*g;a[i+2]=c[2]+(255-c[2])*g
+   }else{
+    a[i]=rank===2?255:174+81*gleam
+    a[i+1]=rank===2?180+71*gleam:218+37*gleam
+    a[i+2]=rank===2?30+142*gleam:255
+   }
    a[i+3]=alpha>.3?255*alpha:0
   }
   if(row>2)rows++

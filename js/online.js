@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=870&b=1797912787';
-import { xpRank } from './xp.js?v=870&b=1797912787';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=870&b=1797912787';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=874';
+import { xpRank } from './xp.js?v=874';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=874';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -679,17 +679,15 @@ function hudH(M) {
   // responder couldn't see that the countdown was theirs); once it runs out the player's own clock (the bar's clock) takes over, so it hides
   const wlab = `<i style="display:block;margin-top:4px;font:600 ${M ? 11 : 13}px 'Space Grotesk';font-style:normal;color:#f3ead9;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000">${c.turnSeat === y ? 'Your response' : 'Opponent deciding'}</i>`;
   const ring = c.win > 0 && !HUD.watch ? (M ? `<div class="ov winr" style="z-index:4;left:23px;top:calc(var(--sat,10px) + 178px)"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:36px"><b style="font-size:13px">${Math.ceil(c.win)}</b></div>${wlab}</div>`
-    : `<div class="ov winr" style="z-index:4;left:620px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
+    : `<div class="ov winr" style="z-index:4;left:820px;top:108px"><div class="cdr" style="--p:${(c.win / (HUD.winMax || c.win || 1)).toFixed(3)};--rs:40px"><b style="font-size:14px">${Math.ceil(c.win)}</b></div>${wlab}</div>`) : '';
   const bub = '', chips = '';   // the old quick-phrase bubble and chips: replaced by the emote wheel (Dec 13, emMount)
   if (M) return `<div class="ov dkx" style="z-index:3;left:12px;top:calc(var(--sat,10px) + 2px);width:366px;height:44px;background:#231b15;border:1px solid #4a3c31;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px 0 6px">${av(b, 30)}<div style="min-width:0;line-height:1.1">${nmLv(b, 14, 11)}<div class="tn ${tcls(b)}" style="font-size:10.5px">${tname(b)}</div></div><span style="margin-left:auto">${thT}</span><b style="margin-left:8px;font:700 30px/1 'Space Grotesk';color:#ffb24a" data-hlp="1">${lpB}</b></div>
   <div class="ov dkx" style="z-index:3;left:13px;bottom:calc(var(--sab,10px) + 4px);width:214px;height:42px;background:#241a14;display:flex;align-items:center;gap:7px;padding-left:5px">${av(a, 30)}<div style="flex:1;min-width:0;line-height:1.1">${nmLv(a, 14, 11)}<div class="tn ${tcls(a)}" style="font-size:10.5px">${tname(a)}</div></div><span style="margin-right:4px">${myT}</span></div>
   ${ring}${bub}`;   // quick phrases button off for now (Zack, 2026-12-10: "get rid of the little chat bubble, doesnt work dont need it right now"); phrases a player gets still show
-  return `<div class="ov dkx" style="z-index:3;left:1486px;top:31px;width:396px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">
-    <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[1])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div>
-    <div style="flex:1;text-align:right;min-width:0">${nmLv(b, 20, 13, 1)}<div class="tn ${tcls(b)}" style="font-size:14px">${tname(b)}</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:4px">${thT}<b style="font:700 40px/1 'Space Grotesk';color:#ffb24a" data-hlp="1">${lpB}</b></div></div>${av(b, 74)}</div>
-  <div class="ov dkx" style="z-index:3;left:37px;top:932px;width:398px;height:116px;background:#211912;border-radius:10px;display:flex;align-items:center;gap:14px;padding:0 16px">${av(a, 74)}
-    <div style="flex:1;min-width:0">${nmLv(a, 20, 13)}<div class="tn ${tcls(a)}" style="font-size:14px">${tname(a)}</div><div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font:700 40px/1 'Space Grotesk';color:#ffb24a" data-hlp="0">${lpA}</b>${myT}</div></div>
-    <div style="text-align:center"><b style="font:700 28px 'Space Grotesk';color:#f3ead9">${esc(HUD.hand[0])}</b><div style="font-size:13px;color:#bfae98">Hand</div></div></div>
+  // computers: the board's own plates (boards3.css), with the level, title and clock an online duel adds
+  const row = (h, t) => `<div class="olr">${t}<span class="olh"><b>${esc(h)}</b> in hand</span></div>`;
+  return `<div class="ov olp op">${nmLv(b, 15, 11)}<div class="tn ${tcls(b)}">${tname(b)}</div><b class="oln" data-hlp="1">${lpB}</b>${row(HUD.hand[1], thT)}</div>
+  <div class="ov olp me"><span class="ola">${av(a, 82)}</span>${nmLv(a, 15, 11)}<div class="tn ${tcls(a)}">${tname(a)}</div><b class="oln" data-hlp="0">${lpA}</b>${row(HUD.hand[0], myT)}</div>
   ${ring}${bub}`;
 }
 // dropped: theirs is a banner over the board (the duel is paused); yours is the Reconnecting panel
@@ -787,12 +785,12 @@ function emCoolTick() { clearInterval(EM.coolT); if (emWaitMs() <= 0) return emK
   EM.coolT = setInterval(() => { emKeyPaint(); if (EM.tip) emPaint(); if (emWaitMs() <= 0) { clearInterval(EM.coolT); EM.tip = 0; emPaint(); } }, 250); emKeyPaint(); }
 function emBubH(mine) {
   const b = EM.bub[mine ? 0 : 1]; if (!b) return ''; const m = MOB(), who = mine ? 'You' : esc(hudPlayers()[1].name || 'Opponent');
-  const pos = mine ? (m ? 'left:13px;bottom:calc(var(--sab,10px) + 52px)' : 'left:40px;bottom:160px') : (m ? 'left:12px;top:calc(var(--sat,10px) + 57px)' : 'right:40px;top:166px');
+  const pos = mine ? (m ? 'left:13px;bottom:calc(var(--sab,10px) + 52px)' : 'left:424px;bottom:160px') : (m ? 'left:12px;top:calc(var(--sat,10px) + 57px)' : 'right:40px;top:166px');
   return `<div class="em-bub ${mine ? 'dn me' : 'up them'}" style="${pos}"><div><span class="em-who">${who}</span><span class="em-say">${esc(EMO_L[b.id])}</span></div><span class="em-tm"><i style="animation-duration:${EMO_SHOW}ms"></i></span></div>`;
 }
 function emMuteRow() { return `<div class="em-mute" data-em="mute" role="button" tabindex="0">${emI('msgoff', MOB() ? 20 : 22)}<div style="flex:1;min-width:0;line-height:1.15">Mute their emotes<div class="em-sub">Their bubbles stop showing</div></div><span class="em-sw${EM.mute ? ' on' : ''}"><i></i></span></div>`; }
 function emWheelGeo() {
-  if (!MOB()) return { cx: 960, cy: 522, R2: 300, R1: 66, rl: 192, hs: 84, head: 170, mute: 846 };
+  if (!MOB()) return { cx: 1160, cy: 522, R2: 300, R1: 66, rl: 192, hs: 84, head: 170, mute: 846 };
   const I = emInsets(), H = emStage().offsetHeight || 844;
   let R2 = 182; const cy = Math.min(I.t + 333, H - I.b - R2 - 72);   // the mock-up's 844 pt layout; shorter phones move it up so the mute row stays on screen
   if (cy - R2 - 64 < I.t) R2 = Math.max(130, cy - I.t - 64);
@@ -852,7 +850,7 @@ function emMount(host) {   // beside the HUD: the duel screen in a real duel, th
   const el = document.createElement('div'); el.className = 'emx'; EM.el = el; duel.appendChild(el);
   const k = document.createElement('button'); k.type = 'button'; k.id = 'tEmote'; k.title = API.keyTag && API.keyTag() ? `Emotes (${API.keyTag()})` : 'Emotes'; k.setAttribute('aria-label', 'Emotes'); EM.key = k;
   if (MOB()) { k.className = 'gb ico em-key'; const ch = duel.querySelector('.tools #tChain'), tl = duel.querySelector('.tools'); if (ch) ch.after(k); else if (tl) tl.prepend(k); else { k.classList.add('em-loose'); duel.appendChild(k); } }
-  else { k.className = 'em-key em-web'; duel.appendChild(k); const lab = document.createElement('div'); lab.className = 'em-lab'; lab.textContent = 'EMOTE'; lab.id = 'tEmoteLab'; duel.appendChild(lab); }
+  else { k.className = 'em-key em-web'; duel.appendChild(k); const lab = document.createElement('div'); lab.className = 'em-lab'; lab.textContent = 'Emote'; lab.id = 'tEmoteLab'; duel.appendChild(lab); }
   k.addEventListener('click', e => { e.stopPropagation(); emToggle(); });
   let drag = false;
   el.addEventListener('pointerdown', e => { if (!EM.open || !e.target.closest('.em-wsvg path')) return; drag = true; emHot(emSlice(e)); });

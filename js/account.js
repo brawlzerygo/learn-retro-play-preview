@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=870&b=1797912787';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=870&b=1797912787';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=874';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=874';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -254,8 +254,12 @@ async function ownedSync() {
   if (!st().uid || !profile || !auth || !auth.currentUser) return;
   try {
     const g = await api('/owned'); if (g.status !== 200) return;
-    const local = ownedCopy(), merged = mergeOwned(local, g.data);
-    if (!sameOwned(merged, local)) { ownApplying = true; try { replaceOwned(merged); } finally { ownApplying = false; } }
+    const local = ownedCopy();
+    // sleeves bought with a guest's tickets stay with the guest, as their cards do; this account's own purchases are in its Cards state
+    const mine = parse(raw('lr:cards:2:' + st().uid), null)?.sleeves || [];
+    for (const [key, x] of Object.entries(local.items)) if (x.kind === 'sleeve' && x.src === 'tickets' && !mine.includes(x.id) && !g.data?.items?.[key]) delete local.items[key];
+    const merged = mergeOwned(local, g.data);
+    if (!sameOwned(merged, ownedCopy())) { ownApplying = true; try { replaceOwned(merged); } finally { ownApplying = false; } }
     ownReady = true;
     if (!g.data || !sameOwned(merged, g.data)) await ownedPush();
   } catch (e) { /* offline or the server is down: tried again on the next change */ }
@@ -603,7 +607,7 @@ function renderProfile() {
     let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ...(self.__lrColl ? [['friends', 'Friends']] : []), ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards' || x[0] === 'friends'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
       : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
       .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
-    const body = pfTab === 'stats' && G.H192 ? `<div class="pseg pstseg">${[['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])].map(([k, l]) => `<button data-sf="${k}" class="${G.stFmt() === k ? 'on' : ''}" type="button"${G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''}>${l}</button>`).join('')}<button data-sbx type="button" aria-label="Choose the stat boxes"><svg><use href="#i-filter"/></svg></button></div><div class="pstats"></div>`
+    const body = pfTab === 'stats' && G.H192 ? `<div class="stg" role="group" aria-label="Computer or online duels">${G.stKeys()}</div><div class="stf"></div><div class="pstats"></div>`
       : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(true)
       : pfTab === 'reports' ? rpBody(true)
       : pfTab === 'duels' ? `${scope}${fseg}${duelNote}${duelList(30)}`

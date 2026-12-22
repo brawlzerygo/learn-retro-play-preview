@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=870&b=1797912787';
+import { ICONS } from './icons.js?v=874';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -741,6 +741,7 @@ export class Board {
 
   /* ----- the floor around the mat (the world the board sits in) and the mat itself */
   world() {
+    if (this.M.pic) return this.picWorld();
     const P = new Paper({ x0: -20, x1: 20, y0: -14, y1: 18 }, this.phone ? 32 : 40), g = P.g, id = this.id;
     const bg = this.M.bg; g.fillStyle = bg; g.fillRect(0, 0, P.c.width, P.c.height);
     if (id === 'arena') {
@@ -784,6 +785,19 @@ export class Board {
     if (!this.M.noSlab) {   // the paper mat lies flat on the table, no slab
     const s = new THREE.Mesh(new THREE.BoxGeometry(this.slab[0] + 0.14, 0.12, this.slab[1] + 0.14), new THREE.MeshLambertMaterial({ color: slab[2] }));
     s.position.copy(B(0, 0, -0.064)); this.root.add(s); }
+  }
+  // a pictured board: one still picture on a floor of its own size, straight from the file (no canvas copy, so it takes less memory)
+  picWorld() {
+    const T = this.T, V = T.V, wide = !this.phone || V.ox > 0 || !!V.fw, [x0, x1, y0, y1] = this.phone ? [wide ? -7 : -4, wide ? 7 : 4, -7, 9] : [-7, 7, -4.3, 5.3];   // short phones and upright tablets see further out to the sides
+    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web'}.webp?v=1`;
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.M.bg), depthWrite: false }), floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
+    floor.rotation.x = -Math.PI / 2; floor.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
+    const load = again => new THREE.TextureLoader().load(this.picFile, t => { if (T.dead) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = T.renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; T.wake(); },
+      undefined, () => { if (again && !T.dead) setTimeout(() => load(false), 1500); });
+    load(true);
+    this.mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_R.x1 - MAT_R.x0, MAT_R.y1 - MAT_R.y0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 1 }));
+    this.mat.rotation.x = -Math.PI / 2; this.mat.position.copy(B((MAT_R.x0 + MAT_R.x1) / 2, (MAT_R.y0 + MAT_R.y1) / 2, -0.002)); this.mat.renderOrder = -2; this.root.add(this.mat);
+    this.slab = [7.8, 4.9, 0];
   }
   paintMat() {
     const P = new Paper(MAT_R, this.T.lite ? 160 : this.phone ? 164 : this.T.V.dpr<=1.5 ? 232 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;   // the light board paints the mat at about a third of the memory (devices that kept losing the board: players' reports, 2026-12-12)
@@ -1170,8 +1184,8 @@ function sTable(A, cx, cy, w, h, cloth, R, o = {}) {
 // the zones, crisp at full size: a dark bay, a line in the board's ink, corner ticks on Monster Zones
 function stageZones(b, P, g, o) {
   for (const z of b.zones) {
-    P.rr(z.x + 0.025, z.y - 0.03, z.w, z.h, 0.03); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
-    P.rr(z.x, z.y, z.w, z.h, 0.03); g.fillStyle = z.zone === 'st' ? o.fillST || o.fill : o.fill; g.fill(); g.lineWidth = P.U(0.022); g.strokeStyle = z.pile || z.zone === 'fz' ? o.pile : o.line; g.stroke();
+    if (o.fill) { P.rr(z.x + 0.025, z.y - 0.03, z.w, z.h, 0.03); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill(); }   // a pictured board has its zones in the picture
+    if (o.fill) { P.rr(z.x, z.y, z.w, z.h, 0.03); g.fillStyle = z.zone === 'st' ? o.fillST || o.fill : o.fill; g.fill(); g.lineWidth = P.U(0.022); g.strokeStyle = z.pile || z.zone === 'fz' ? o.pile : o.line; g.stroke(); }
     if (z.zone === 'm') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.018); const q = 0.13, hx = z.w / 2 - 0.07, hy = z.h / 2 - 0.07; for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) P.line([[z.x + sx * hx, z.y + sy * (hy - q)], [z.x + sx * hx, z.y + sy * hy], [z.x + sx * (hx - q), z.y + sy * hy]], 0.018); }
     if (z.zone === 'st') { g.strokeStyle = o.tick; g.lineWidth = P.U(0.014); P.rr(z.x, z.y, z.w - 0.2, z.h - 0.2, 0.02); g.stroke(); }
   }
@@ -1318,7 +1332,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797912787`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
@@ -1344,6 +1358,21 @@ STAGES.pxlocals1 = bakedBoard('pxlocals1', { name: 'Locals: the park', desc: 'A 
 STAGES.pxregionals1 = bakedBoard('pxregionals1', { name: 'Regionals: the town square', desc: 'Market day in the square.', bg: '#b9b0a0', glow: 0xcfe0ff, zone: Z_BLUE });
 STAGES.pxnationals1 = bakedBoard('pxnationals1', { name: 'Nationals: downtown at night', desc: 'The finals, downtown, under the lights.', bg: '#15131f', glow: 0xffd98a, zone: Z_GOLD });
 // Reward tables appear in the gallery. Stage boards are only used during runs.
-export { GX_BOARDS } from './owned.js?v=870&b=1797912787';
+export { GX_BOARDS } from './owned.js?v=874';
 export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1'];
 for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };
+
+/* the pictured boards (Zack approved them 2026-12-22): each is one still picture with its zones, light and phase button seat modeled in. The game
+   draws only the zone ticks and labels over it. `like` is the board whose reactions, light and layout it shares. Our own art, no cards in it. */
+export const PIC_BOARDS = {
+  temple: { name: 'Sealed Temple', desc: 'A sealed tomb of carved tablets, chained shut.', like: 'earth', bg: '#2a1c12', glow: 0xffcc66, tick: 'rgba(255,216,102,.4)', label: '#ffe6a0' },
+  storm: { name: 'Storm Altar', desc: 'An altar in the clouds, lit by violet lightning.', like: 'dark', bg: '#0e0b18', glow: 0x9a60ff, tick: 'rgba(190,160,255,.45)', label: '#e6dcff' },
+  rift: { name: 'Rift of Chaos', desc: 'Light and dark meet along one glowing seam.', like: 'dark', bg: '#0e0a18', glow: 0xffd580, tick: 'rgba(255,226,170,.45)', label: '#fff0cf' },
+  hoard: { name: "Dragon's Hoard", desc: 'A field cleared in the middle of a mountain of gold.', like: 'dragon', bg: '#170d0a', glow: 0xff8a42, tick: 'rgba(255,200,110,.45)', label: '#ffe4b0' },
+  ritual: { name: 'Midnight Ritual', desc: 'Candles, chalk and a circle nobody should finish.', like: 'caster', bg: '#120b16', glow: 0xa05cff, tick: 'rgba(200,170,255,.45)', label: '#eadcff' },
+};
+for (const [id, o] of Object.entries(PIC_BOARDS)) {
+  const base = MATS[o.like], zone = { fill: '', line: 'rgba(0,0,0,0)', pile: 'rgba(0,0,0,0)', tick: o.tick, label: o.label };
+  MATS[id] = { ...base, name: o.name, desc: o.desc, bg: o.bg, pic: true, noSlab: true, under: 0.3, glow: o.glow, hot: 0xff7a3a,
+    theme: { name: o.name, desc: o.desc, bg: o.bg, slab: 0, glow: o.glow, glowCss: hex(o.glow), hot: 0xff7a3a, noSlab: true, props() {}, floor() {}, paint(b, P, g) { stageZones(b, P, g, zone); }, mask: stageMask } };
+}

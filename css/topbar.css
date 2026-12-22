@@ -84,8 +84,9 @@
 /* the game's own copies of these keys stay in the page (the bar presses them), out of sight */
 #stage #tuChip{display:none!important}
 #stage:not(.m) #s-ranks .mr-sw:not(.mr-swm){display:none}
-#stage.m .tbar.tbph{--tbt:max(0px,calc(var(--sat,10px) - 10px))}
-#stage.m :is(.skh,.xv-phd) .tbar.tbph{--tbt:0px}
+/* --tbn: room under a notch's status bar, so the picture's ring is never cut off; 0 where there is no notch */
+#stage.m .tbar.tbph{--tbn:clamp(0px,calc(var(--sat,10px) - 10px),7px);--tbt:calc(max(0px,var(--sat,10px) - 10px) + var(--tbn))}
+#stage.m :is(.skh,.xv-phd) .tbar.tbph{--tbt:var(--tbn)}
 #stage .tbHold{position:relative}
 #stage.m .xv-phd.tbHold{display:block;height:64px;padding:0}
 /* Cards and trading: their header is only the space the bar sits in */
@@ -96,7 +97,6 @@
 #stage .tbar .tbGap{flex:none;height:1px}
 #stage:not(.m) #s-random .r2row :is(.r2cl,.r2lab){display:none!important}
 #stage .screen :is(.f-wstripe,.o-wstripe):has(~.tbar){display:none}
-#stage:not(.m) #s-build .tbar{background:#0e0906;box-shadow:0 24px 0 #0e0906}
 html.hybrid #four #hp.wide .identity#identity,#stage #four #hp.wide .identity{display:none!important}
 #stage #four #hp.wide .homeTiles{top:0!important}
 #stage #four #hp.mob .identity{display:none!important}

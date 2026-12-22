@@ -65,7 +65,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
 
   /* ---------- Stats: header with the format keys; the real boxes are tagged so the sheets sit in the mock-up's order ---------- */
   const RELABEL = { 'By your deck': 'By deck', 'Insights': 'What stands out', 'Played': 'Duels', 'W–L': 'Won–lost', 'Win %': 'Win rate', 'Deck': 'Your deck', 'Wins–losses': 'Won–lost', 'Best win streak': 'Best streak', 'Avg turns to win': 'Turns to win', 'Avg moves to win': 'Moves to win', 'Clear mistakes a duel': 'Mistakes a duel' };
-  const BOXKIND = { 'By your deck': 'deck', 'By deck': 'deck', 'By computer level': 'level', 'Recent duels': 'recent', 'Insights': 'ins', 'What stands out': 'ins' };
+  const BOXKIND = { 'By your deck': 'deck', 'By deck': 'deck', 'By computer level': 'level', 'By match type': 'level', 'Recent duels': 'recent', 'Insights': 'ins', 'What stands out': 'ins' };
   function stats() {   // the format keys: picked is cream, the rest dark (one key style, round 7, 2026-12-06)
     const s = document.getElementById('s-stats'), B = s && s.querySelector('#stBody'), F = s && s.querySelector('#stFmt'); if (!B || !F) return;
     const m = M(), h = head(s, m), keys = [...F.querySelectorAll('button')].map(b => ({ t: (b.querySelector('.lbl') || b).textContent.trim(), on: b.classList.contains('pri'), sel: b.dataset.f ? `#stFmt [data-f=${b.dataset.f}]` : '#stFmt .stbx', box: !b.dataset.f }));
