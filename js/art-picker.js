@@ -1,5 +1,5 @@
 // Local Collection study. All spending and prize choices stay outside the account ledger.
-import {artLab, artworks as cards, loadStudy, saveStudy} from './alternate-art.js?v=861&b=1797897683';
+import {artLab, artworks as cards, loadStudy, saveStudy} from './alternate-art.js?v=862';
 
 const pools = {
   'Battle City': [4,5,6,0,2,3],

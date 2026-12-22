@@ -1,11 +1,13 @@
-import {marketFilter} from './card-controls.js?v=861&b=1797897683';
-import {finishGrid,hand} from './prints/finish.js?v=861&b=1797897683';
+import {marketFilter} from './card-controls.js?v=862';
+import {finishGrid,hand} from './prints/finish.js?v=862';
 import {artBase,choices} from './card-art.js';
-import {tradeLimit} from './card-rewards.js?v=861&b=1797897683';
-import {catalog,ranks,canonical} from './prints/pool.js?v=861&b=1797897683';
+import {album} from './prints/album.js?v=862';
+import {palette} from './prints/shelf.js?v=862';
+import {tradeLimit} from './card-rewards.js?v=862';
+import {catalog,ranks,canonical} from './prints/pool.js?v=862';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=861&b=1797897683';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=862';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -16,9 +18,9 @@ const info=k=>{
   return {scan,r,name:pool.get(id)?.name||String(id),tag:ranks[r]+(scan===id?'':' · Alt '+choices(id)?.indexOf(scan))};
 };
 const scanFace=(scan,r,full=false)=>'<span class="lc-face" data-finish="'+r+'"><img loading="'+(full?'eager':'lazy')+'" decoding="async" src="img/'+(full?'':'t/')+scan+'.webp" alt=""></span>';
-function tile(k,n,action,flag=''){
+function tile(k,n,action){
   const {scan,r,name,tag}=info(k);
-  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+'<span><b>'+esc(name)+'</b><small>'+tag+(n>1?' ×'+n:'')+'</small></span>'+(flag?'<em>'+flag+'</em>':'')+'</button>';
+  return '<button data-op="'+action+':'+k+'" class="swapCard r'+r+'" title="'+esc(name)+' · '+tag+'">'+scanFace(scan,r)+'<span><b>'+esc(name)+'</b><small>'+tag+(n>1?' ×'+n:'')+'</small></span></button>';
 }
 // A card on the table: the picture alone, in one of the offer's spots.
 function slot(k,n,action){
@@ -114,7 +116,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     addEventListener('keydown',escape,true);
     G.show('trade');
   }
-  let closeFilter,room,state,keys=[],amounts={},page=0,query='',book=-1,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
+  let closeFilter,room,state,keys=[],amounts={},query='',book=null,theirs=false,detail='',notice='',timer,status='',reviewAt=0,history=null,loading=false;
 
   let offline=false, generation=0, origin='', leaving=false, shown='', change='', expanded=[], compact=false,eligible=null,reviewed=false,received=false;
   function back(){
@@ -148,9 +150,11 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       if(n>0)amounts[k]=n;
     }
     keys=Object.keys(amounts).map(k=>[k,info(k).name]).sort((a,b)=>a[1].localeCompare(b[1])).map(x=>x[0]);
+    // Open on the first binder with something to trade.
+    if(book===null)book=(s.volumes||[]).findIndex(v=>v.cards.some(k=>amounts[k]));
   }
   function reset(){
-    generation++;loading=offline=compact=leaving=received=false;expanded=[];origin=shown=change='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=-1;theirs=false;page=0;keys=[];amounts={};state=null;
+    generation++;loading=offline=compact=leaving=received=false;expanded=[];origin=shown=change='';eligible=null;clearTimeout(timer);room=null;detail=query=notice='';history=null;book=null;theirs=false;pages.find('');pockets.clear();keys=[];amounts={};state=null;
   }
   function close(){
     dismissInvite();
@@ -181,17 +185,27 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       side.offer.map(([k,n])=>slot(k,n,mine?'mine':'inspect')).join('')+
       (mine&&!side.ready?'<button class="slot" data-op="own" aria-label="Choose a card to offer">'+ico('plus')+'</button>':'<span class="slot"></span>').repeat(spots)+'</div></section>';
   }
-  const perPage=6;
-  function grid(){
-    const {me,other}=room,offered=new Set(me.offer.map(x=>x[0])),wanted=new Set((theirs?me:other).requests),theirOffer=new Set(other.offer.map(x=>x[0]));
-    const from=theirs?other.shared:book<0?keys:state.volumes?.[book]?.cards?.filter(k=>amounts[k])||[];
-    const word=query.trim().toLowerCase();
-    const list=word?from.filter(k=>{const {name,tag}=info(k);return (name+' '+tag).toLowerCase().includes(word)}):from;
-    const pages=Math.max(1,Math.ceil(list.length/perPage));page=Math.min(page,pages-1);
-    return '<div class="grid">'+list.slice(page*perPage,page*perPage+perPage).map(k=>tile(k,theirs?1:amounts[k],theirs?'request':'mine',(theirs?theirOffer:offered).has(k)?'Offered':wanted.has(k)?'Requested':'')).join('')+
-      (!list.length?'<p>'+(theirs?'No matching cards.':'No matching cards. Equipped and account-only copies stay with you.')+'</p>':'')+'</div>'+
-      '<div class="pages"><button data-op="prev" aria-label="Previous page" '+(page?'':'disabled')+'>'+ico('back')+'</button><small>PAGE '+(page+1)+' / '+pages+'</small><button data-op="next" aria-label="Next page" '+(page+1<pages?'':'disabled')+'>'+ico('next')+'</button></div>';
-  }
+  // The same binder as in Cards: its color, its pockets, its page turn.
+  const pockets=new Map(),flags=side=>new Set(side.offer.map(x=>x[0]));
+  const cards=()=>theirs?room.other.shared:book<0?keys:state.volumes[book].cards;
+  const pages=album({state:{},info,esc,view:{
+      attr(k){
+        const {name,tag}=info(k),can=theirs||amounts[k];
+        return 'data-op="'+(theirs?'request':'mine')+':'+k+'" title="'+esc(name)+' · '+tag+'" aria-label="'+esc(name)+', '+tag+(theirs?'':', '+(can||'none')+' to trade')+'"'+(can?'':' disabled');
+      },
+      tag(k){
+        const n=amounts[k];
+        if(flags(theirs?room.other:room.me).has(k))return '<em class="set">Offered</em>';
+        if((theirs?room.me:room.other).requests.includes(k))return '<em class="set">Requested</em>';
+        return theirs?'':!n?'<em>'+(state.bound?.owned[k]?'Account only':'In use')+'</em>':n>1?'<em>×'+n+'</em>':'';
+      }},
+    shelf:{colors:palette,active:()=>({cards:cards(),color:(theirs?room.other.color:book<0?0:state.volumes[book].color)||0})},
+    face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
+    paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
+      const k=el.dataset.card,prior=pockets.get(k);
+      if(prior?.querySelector('.studyPrint')){el.replaceWith(prior);pockets.delete(k);return}
+      const c=info(k);if(c.r)hand(el,c);
+    })});
   function actions(){
     const {me,other}=room,both=total(me)&&total(other);
     return '<div class="tradeActions"><p>'+esc(notice||change||(practiceMode?'Tap a card to offer it. No real cards move.':'Only shared cards and offers are visible.'))+'</p>'+
@@ -205,10 +219,10 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
         btn('give:'+k,'Offer',true,me.ready||total(me)>=9||!amounts[k]||(me.offer.find(x=>x[0]===k)?.[1]||0)>=amounts[k])+'<button class="flat" data-op="dismiss:'+k+'" aria-label="Dismiss request">'+ico('x')+'</button></div>':'')+
       (phone()?'':actions())+'</div>'+
       '<div class="library"><nav>'+btn('own','My cards',!theirs)+btn('their','<span>'+name+'’s binder</span>',theirs)+'</nav>'+
-      (theirs&&!other.shared.length?'<div class="album closed"><h3>Binder closed</h3><p>'+name+' can share a binder or offer cards directly.</p></div>':
-      '<div class="album"><div class="row">'+ico('book')+(theirs?'<b>'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>'+
+      (theirs&&!other.shared.length?'<div class="folio closed"><h3>Binder closed</h3><p>'+name+' can share a binder or offer cards directly.</p></div>':
+      '<div class="folio"><div class="row">'+(theirs?'<b>'+esc(other.book||'Shared cards')+'</b><small class="pill">Shared</small>':'<div class="finishFilter"></div>'+
       (me.book?btn('hide','Stop sharing'):btn('share','Share binder',false,book<0)))+'</div>'+
-      '<input type="search" placeholder="Search name, rarity or art" aria-label="Search cards" value="'+esc(query)+'"><div class="results">'+grid()+'</div></div>')+'</div></div>';
+      '<input type="search" placeholder="Search name, rarity or art" aria-label="Search cards" value="'+esc(query)+'">'+pages.html()+'</div>')+'</div></div>';
   }
   function view(){
     const [action,k]=detail.split(':'),{scan,r,name,tag}=info(k),mine=action==='mine',ask=action==='request'&&!!room;
@@ -221,6 +235,8 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     const rails=Array.from(dlg.querySelectorAll('.rail'),el=>el.scrollLeft);
     closeFilter?.();closeFilter=null;
     dispose?.();dispose=null;
+    for(const el of dlg.querySelectorAll('.album .lc-scan[data-card]'))pockets.set(el.dataset.card,el);
+    pages.dispose();
     const old=dlg.querySelector('main')?.scrollTop||0;
     const focus=dlg.querySelector('input:focus')?.selectionStart;
     let body='',footer='';
@@ -269,10 +285,13 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(filter){
       const options=[[-1,'All tradable cards'],...(state.volumes||[]).map((b,i)=>[i,b.name])];
       closeFilter=marketFilter(filter,'trade-book','Select binder',options,book,v=>{
-        book=v;page=0;draw();
+        book=v;pages.find(query='');draw();
         dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
       });
     }
+    const open=dlg.querySelector('.album');
+    if(open)pages.mount(open);
+    pockets.clear();
     bindFaces();
     if(screen===origin)dlg.querySelectorAll('.rail').forEach((el,i)=>el.scrollLeft=rails[i]||0);
     if(origin&&origin!==screen&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -355,7 +374,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
   }
 
   dlg.oninput=e=>{
-    query=e.target.value;page=0;dispose?.();dlg.querySelector('.results').innerHTML=grid();bindFaces();
+    query=e.target.value;pages.find(query);
   };
   dlg.onclick=async e=>{
     if(e.target.classList.contains('shade'))return back();
@@ -382,8 +401,12 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(op==='history'){reset();notice='Loading trade history…';draw();return transmit('history')}
     if(op==='confirm'&&performance.now()-reviewAt<450){notice='Check both offers, then confirm.';return draw()}
     if(['mine','inspect','request'].includes(op))inspect(b.dataset.op);
-    else if(op==='own'||op==='their'){theirs=op==='their';query='';page=0}
-    else if(op==='prev'||op==='next')page+=op==='next'?1:-1;
+    else if(op==='own'||op==='their'){
+      theirs=op==='their';pages.find(query='');draw();
+      // On a phone the offers fill the screen, so bring the open binder up.
+      if(phone()){const main=dlg.querySelector('main'),open=dlg.querySelector('.leather')||dlg.querySelector('.library');main.scrollTop+=open.getBoundingClientRect().top-main.getBoundingClientRect().top-6}
+      return;
+    }
     else{
       detail='';
       if(['plus','minus','give'].includes(op))return transmit('offer',{k,delta:op==='minus'?-1:1});
@@ -391,14 +414,6 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       transmit(op==='ask'?'request':op,{k});return;
     }
     draw();
-  };
-  // Swipe the binder to turn a page, as in the album.
-  let touch;
-  dlg.ontouchstart=e=>{touch=e.touches.length===1&&e.target.closest('.results')?e.touches[0]:null};
-  dlg.ontouchend=e=>{
-    if(!touch)return;
-    const x=e.changedTouches[0].clientX-touch.clientX,y=e.changedTouches[0].clientY-touch.clientY;touch=null;
-    if(Math.abs(x)>60&&Math.abs(y)<40)dlg.querySelector('.pages [data-op='+(x<0?'next':'prev')+']:enabled')?.click();
   };
   dlg.onkeydown=e=>{e.stopPropagation();if(e.repeat)e.preventDefault()};
   return {open,receive,close,offline(){if(room?.phase){offline=true;state=null;detail=notice='';draw()}}};
