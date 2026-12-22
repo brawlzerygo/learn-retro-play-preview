@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=886&b=1797959429';
-import { sleevePrice } from './sleeve-set.js?v=886&b=1797959429';
-import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=886&b=1797959429';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=886&b=1797959429';
-const openArt = () => import('./art-picker.js?v=886&b=1797959429').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=887';
+import { sleevePrice } from './sleeve-set.js?v=887';
+import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=887';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=887';
+const openArt = () => import('./art-picker.js?v=887').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
