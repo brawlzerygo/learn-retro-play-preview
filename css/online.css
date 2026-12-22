@@ -419,3 +419,8 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage.m.spw #spLeave svg{color:#ffb24a}
 #stage.spw-end :is(.sp-bar,#spLeave,#hand,#ohand){visibility:hidden}   /* between games: only the score panel, as drawn */
 #stage.m.mline .sp-bar{translate:none;height:30px;font-size:14px}
+/* long usernames stay inside their card, bar and sentence (a player's report, 2026-12-21; tools/test_long_names.mjs) */
+#stage .onx .o-nmf{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .onx .o-seat{min-width:0}
+#stage .onx .o-tb .o-ttl{flex:1;min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .onx .o-ban,#stage .onx .o-rwname{overflow-wrap:anywhere}

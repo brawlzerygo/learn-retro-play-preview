@@ -1691,6 +1691,17 @@ E.why = function (g, p, u, opts = {}) {
       add('release_target', null, { zero: zero ? nameFor(zero.x,p) : null });
       return R;
     }
+    /* a card that Special Summons N monsters of one kind from your Deck (Rescue Cat: 2 Level 3 or lower Beasts) with too few left there: say so,
+       not 'unclear' (a player's report, R-2198, 2026-12-21). Guard in tests/why.mjs. */
+    { const dm = txt.match(/Special Summon (\d+) Level (\d+) or lower ([A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:-Type)? monsters? from your Deck/i);
+      if (dm) { const need = +dm[1], lv = +dm[2], race = dm[3], have = (P.deck || []).filter(x => { const r = D(x) || {}; return r.r === race && r.lv > 0 && r.lv <= lv; }).length;
+        if (have < need) { add('deck_fit', null, { need, have, lv, race }); return R; } } }
+    /* "destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up X monsters you control" (Fortune Lady Wind),
+       the turn it was Summoned: with fewer on their side it can't activate (a player's report, R-2194, 2026-12-21). Guard in tests/why.mjs. */
+    { const em = txt.match(/destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up "([^"]+)" monsters you control/i);
+      if (em && c.zone === 'm' && (st.summonTurn || c.turnIn === g.turnNo)) { const need = P.m.filter(x => x && x.pos !== 'set' && String((D(x) || {}).n || '').includes(em[1])).length;
+        const O = g.p[1 - p], have = O.st.filter(Boolean).length + (O.fz ? 1 : 0);
+        if (have < need) { add('opp_st_short', null, { need, have, name: em[1] }); return R; } } }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
@@ -1767,6 +1778,10 @@ E.happened = function (g, id, me = 0) {
   const kinds = new Set(); for (const f of dest) kinds.add('destroy'); if (fxs.some(f => f.k === 'move' && f.from === 'm' && f.to === 'm' && f.toP != null && f.c && f.toP !== f.c.p)) kinds.add('control'); for (const f of other) kinds.add(f.to === 'ban' ? 'ban' : f.to === 'hand' ? 'hand' : f.to === 'deck' || f.to === 'extra' ? 'deck' : 'gy');
   for (const f of fxs) if (['summon', 'damage', 'recover', 'draw', 'pos'].includes(f.k)) kinds.add(f.k);
   const hitNames = fxs.map(f => f.c && f.c.n).filter(Boolean);
+  // a monster that destroys itself when a card targets it (Spirit Reaper): name that rule, not the targeting card's own text (a player's report,
+  // R-2195, 2026-12-21: Smoke Grenade of the Thief was quoted). Only when the targeting card doesn't destroy by itself. Guard in tests/happened.mjs.
+  const frail = sub === 'Equip' || !/\bdestroy/i.test(text) ? dest.find(f => f.from === 'm' && (r.t || []).some(t => t && t.u === f.c.u) && (c => c && /destroy this card when it is targeted|card effect that targets this face-up card, destroy this card/i.test(TXT(c)))(findU(g, f.c.u))) : null;
+  if (frail) kinds.delete('destroy');
   let quote = null; for (const k of kinds) { quote = hpQuote(text, HP_VERB[k], hitNames); if (quote) break; }
   // R-1942. The summon trigger and the targeted ignition are separate links.
   // Describe the trigger's purpose even if Breaker left before resolution.
@@ -1794,6 +1809,7 @@ E.happened = function (g, id, me = 0) {
     return res;
   }
   let outcomes = 0;
+  if (frail) add('self_target', `${C} targeted ${W.own(frail.c.p)} ${frail.c.n}${sub === 'Equip' ? ' to equip to it' : ''}. ${frail.c.n} is destroyed whenever a card effect targets it.`, [r.c.u, frail.c.u]);
   if (dest.length) {
     const names = dest.map(f => W.cn(was(f.c.u) || f.c)), us = dest.map(f => f.c.u), sides = new Set(dest.map(f => f.c.p)), n = dest.length;
     const verb = n === 1 ? 'it was' : n === 2 ? 'both were' : `all ${n} were`;
@@ -1834,7 +1850,7 @@ E.happened = function (g, id, me = 0) {
   if (!outcomes && sub === 'Equip' && card && card.zone === 'st' && (r.t || []).length) { add('equipped', `${C} is an Equip Spell, so it stays on the field equipped to ${W.cn(r.t[0])}${(() => { const t = findU(g, r.t[0].u); return t && t.zone === 'm' && t.ctrl === r.p && r.t[0].p !== r.p ? `, and ${W.nm(r.p)} now ${r.p === me ? 'control' : 'controls'} it` : ''; })()}.`, [r.c.u, r.t[0].u]); if (!quote) steps.splice(steps.length - 1, 0, { code: 'text', s: `${C} says: "${text.trim()}"`, cards: [r.c.u] }); outcomes++; }
   if (!outcomes && /Continuous|Field/.test(sub) && card && ['st', 'fz'].includes(card.zone) && card.pos !== 'set') { add('stays', `${C} is a ${sub} card, so it stays on the field and its effect applies while it is face-up.`, [r.c.u]); if (!quote) steps.splice(steps.length - 1, 0, { code: 'text', s: `${C} says: "${text.trim()}"`, cards: [r.c.u] }); outcomes++; }
   if (!outcomes) { steps.length = 0; return res; }   // not covered: card text and the log lines only
-  res.covered = true; res.after = `This is the rule, not a bug. ${C} did what its text says.`;
+  res.covered = true; res.after = `This is the rule, not a bug. ${frail ? frail.c.n : C} did what its text says.`;
   return res;
 };
 E._probe = (g, lua) => probe(g, lua); E._whyLua = whyLua;   // tests only

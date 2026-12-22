@@ -123,8 +123,6 @@
 #lrCards .album .tools{min-width:0}
 #lrCards .album .hint{min-height:36px}
 #lrCards .lc-hub,#lrCards .album,#lrCards .lc-editor{animation:lcIn .23s ease-out}
-#stage:not(.m) #lrCards#lrCards .album{grid-template-columns:30% 1fr;padding:12px 30px}
-#stage:not(.m) #lrCards#lrCards .leather{width:min(100%,115cqh)}
 #stage:not(.m) #lrCards#lrCards .album :is(input,select,button:not(.pocket)),#stage:not(.m) #lrCards#lrCards :is(.hint,.pagebar b){font-size:21px;min-height:52px}
 #stage:not(.m) #lrCards#lrCards .albumHead h2{font-size:42px}
 #stage.m #lrCards .lc-hub{display:block;padding:10px 0}
@@ -200,3 +198,13 @@
 #stage #lrCards#lrCards .album .pagebar .insertOptions button{width:auto;font:700 20px 'Space Grotesk',sans-serif;padding:6px 10px;white-space:nowrap}
 #stage.m #lrCards#lrCards .album .pagebar .insertOptions button{font-size:14px;min-height:40px}
 #stage #lrCards .album .pagebar .insertOptions [data-after]{border-color:#ff822d}
+
+/* Filling a binder: picked cards carry their order. */
+#lrCards .lc-tile[data-do^="pick:"]{position:relative}
+#lrCards .lc-tile[data-do^="pick:"]>em{position:absolute;right:4px;top:4px;z-index:3;padding:1px 6px;border-radius:5px;background:#170f0be0;color:#ffd6ae;font:700 12px 'Space Grotesk',sans-serif}
+#lrCards .lc-tile[data-n] .lc-face{outline:3px solid #ff7a2f;outline-offset:-2px}
+#lrCards .lc-tile[data-n]::before{content:attr(data-n);position:absolute;left:4px;top:4px;z-index:3;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:13px;background:#ff5b1f;color:#fff;font:700 14px/26px 'Space Grotesk',sans-serif;text-align:center;box-shadow:0 2px 5px #0009}
+#lrCards .destination small{display:block;margin-top:2px;color:#cfb699;font-size:.86em}
+#lrCards .tradeTools .pickCount{flex:1;text-align:right;color:#cfb699;font-size:14px}
+#lrCards .tradeTools:has(.pickCount){margin-bottom:10px}
+#lrCards .tradeTools:has(.pickCount) button{flex:0 0 auto}

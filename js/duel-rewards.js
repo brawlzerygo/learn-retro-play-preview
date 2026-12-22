@@ -1,9 +1,18 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=867&b=1797905352';
+import {boosters,duelTickets} from './card-rewards.js?v=868';
 
-const ROLL=7600;   // .5 s lead-in, 6.6 s roll, then the reveal
+const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
+const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
+// Fast at once (about 22 packs a second), slowing all the way to a stop. `left` is the share of the way still to go.
+// Above about 5 packs a second a smeared copy covers the sharp packs, or the reel strobes (Zack, 2026-12-21: "shouldnt look glitchy").
+const roll=(()=>{
+  const speed=u=>Math.min(1,u/.02)*(1-u)**2.4,sum=[0];
+  for(let i=0;i<STOPS;i++)sum.push(sum[i]+speed((i+.5)/STOPS));
+  const all=sum[STOPS];
+  return sum.map((x,i)=>({offset:i/STOPS,left:1-x/all,smear:Math.max(0,Math.min(1,(speed(i/STOPS)/all*STOPS/(SPIN/1000)*(LAND-FROM)-5)/8))}));
+})();
 const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49aff'];
 const order=[0,3,4,5,1,2,6];
 const next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
@@ -41,9 +50,43 @@ export function rewardLines(r){
 export function rewardsScreen({G,ticketIcon,number}){
   const {esc}=G;
   let shown=null;
-  const art=(i,small)=>esc(new URL(G.artSrc(boosters[i].art,small),document.baseURI).href);
+  // Packs whose card has an art-only crop use it, as in the mock-up; artSrc alone gives the whole card for some.
+  const src=(i,small)=>{const id=boosters[i].art,u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===id)?'assets/art/'+id+'.webp':u};
+  const art=(i,small)=>esc(new URL(src(i,small),document.baseURI).href);
   const foil=(i,small=true,cls='')=>'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
   const button=(act,text,cls='')=>'<button type="button" data-dr="'+act+'" class="drKey '+cls+'">'+text+'</button>';
+
+  // The packs smeared sideways, drawn once from the same art: a quarter of the width is plenty once it is blurred.
+  function smeared(imgs,seq,w,g,sigma){
+    const st=w+g,h=w*42/26,q=.25,W=Math.round(7*st*q),H=Math.round(h);
+    const canvas=(cw,ch)=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#0b0604';x.fillRect(0,0,cw,ch);return [c,x]};
+    const [sharp,s]=canvas(W,H),logo=imgs.logo;
+    s.save();s.scale(W/(7*st),1);
+    for(let i=0;i<7;i++){
+      const x=i*st,m=imgs[seq[i]];
+      s.fillStyle=boosters[seq[i]].col;s.fillRect(x,0,w,h);
+      if(m?.naturalWidth){
+        const k=Math.max(w/m.naturalWidth,h/m.naturalHeight),sw=w/k,sh=h/k;
+        s.drawImage(m,(m.naturalWidth-sw)/2,(m.naturalHeight-sh)/2,sw,sh,x,0,w,h);
+      }
+      const dark=s.createLinearGradient(0,h*.6,0,h*.95);dark.addColorStop(0,'#160d0900');dark.addColorStop(1,'#160d09bf');
+      s.fillStyle=dark;s.fillRect(x,h*.6,w,h*.4);s.fillStyle='#ffffff14';s.fillRect(x,0,w,h);
+      s.fillStyle='#cfc4b2';s.fillRect(x,0,w,w*.03);s.fillRect(x,h-w*.03,w,w*.03);
+      const r=w*.15,cy=h*.93-r;s.fillStyle='#180f0bd9';s.beginPath();s.arc(x+w/2,cy,r,0,7);s.fill();
+      if(logo?.naturalWidth)s.drawImage(logo,x+w/2-r*.84,cy-r*.84,r*1.68,r*1.68);
+    }
+    s.restore();
+    // A running average of shifted copies is a true sideways blur, and works where canvas filters don't (Safari).
+    const [soft,b]=canvas(W,H),reach=Math.round(sigma*q*2.5);let total=0;
+    for(let d=-reach;d<=reach;d++){
+      const share=Math.exp(-.5*(d/(sigma*q))**2);total+=share;b.globalAlpha=share/total;
+      b.drawImage(sharp,d,0);b.drawImage(sharp,d+(d<0?W:-W),0);
+    }
+    const [strip,t]=canvas(Math.round(W*seq.length/7),H);
+    for(let x=0;x<strip.width;x+=W)t.drawImage(soft,x,0);
+    strip.style.cssText='width:'+seq.length*st+'px;height:'+h+'px';
+    return strip;
+  }
 
   function close(){if(shown){shown.end();shown=null}}
   function show(reward,state){
@@ -92,15 +135,20 @@ export function rewardsScreen({G,ticketIcon,number}){
         (still()?'':'<div class="drFlash"></div>');
       fit();el.focus({preventScroll:true});
     }
-    function reel(){
-      const n=46,land=42,at=order.indexOf(drops[0]),shift=((at-land*3)%7+7)%7;
+    function reel(imgs){
+      const n=54,land=LAND,at=order.indexOf(drops[0]),shift=((at-land*3)%7+7)%7;
       const w=phone?132:214,g=phone?18:34,H=G.stage.clientHeight,W=G.stage.clientWidth;
       const cy=phone?410+(H-844)/2:560,end=W/2-land*(w+g)-w/2;
+      const seq=Array.from({length:n},(_,i)=>order[(i*3+shift)%7]);
       el.style.setProperty('--rw',w+'px');el.style.setProperty('--rg',g+'px');el.style.setProperty('--ry',Math.max(phone?212:560,cy)+'px');
-      el.style.setProperty('--from',end+land*(w+g)+'px');el.style.setProperty('--to',end+'px');
       el.innerHTML='<div class="drVeil"></div><div class="drReel" data-dr="skip"><div class="drBar up"></div><div class="drBar dn"></div>'+
-        '<div class="drTrack"><div class="drStrip">'+Array.from({length:n},(_,i)=>foil(order[(i*3+shift)%7])).join('')+'</div><i></i></div>'+
+        '<div class="drTrack"><div class="drStrip">'+seq.map(i=>foil(i)).join('')+'</div><div class="drSmear"></div><i></i></div>'+
         '<div class="drFrame"></div><div class="drBig">Random drop!</div><div class="drSkip">'+(phone||G.touch?.()?'Tap':'Click')+' to skip</div></div>';
+      const smear=el.querySelector('.drSmear'),copy=smeared(imgs,seq,w,g,phone?24:40),time={duration:SPIN,delay:LEAD,fill:'both'};
+      smear.append(copy);
+      const move=roll.map(k=>({offset:k.offset,transform:'translateX('+(end+(land-FROM)*(w+g)*k.left).toFixed(2)+'px)'}));
+      el.querySelector('.drStrip').animate(move,time);copy.animate(move,time);
+      smear.animate(roll.map(k=>({offset:k.offset,opacity:k.smear})),time);
       timer=setTimeout(()=>{if(alive())reveal()},ROLL);
     }
     const still=()=>!!G.still?.()||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -139,9 +187,10 @@ export function rewardsScreen({G,ticketIcon,number}){
     else{
       el.innerHTML='<div class="drVeil"></div>';
       // Start rolling once the packs can be drawn, or after a second on a slow connection.
-      const ready=Promise.all(order.map(i=>{const m=new Image();m.src=G.artSrc(boosters[i].art,true);return m.decode().catch(()=>{})}));
-      Promise.race([ready,new Promise(r=>setTimeout(r,1000))]).then(()=>{if(alive()){born=performance.now();reel()}});
-      new Image().src=G.artSrc(boosters[drops[0]].art,false);
+      const imgs={},load=(k,src)=>{const m=imgs[k]=new Image();m.src=src;return m.decode().catch(()=>{})};
+      const ready=Promise.all([...order.map(i=>load(i,src(i,true))),load('logo','assets/logo-t4.png')]);
+      Promise.race([ready,new Promise(r=>setTimeout(r,1000))]).then(()=>{if(alive()){born=performance.now();reel(imgs)}});
+      new Image().src=src(drops[0],false);
     }
     el.focus({preventScroll:true});
   }

@@ -5,6 +5,18 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 198, date: 'Dec 21, 2026', items: [
+      {"cards":["Usernames"],"group":"Online","bug":"Long usernames ran off the screen in online duel rooms on phones.","fix":"Long names shrink to fit, and end in … if they are still too long.","dc":"Long usernames no longer run off the screen in duel rooms"},
+      {"cards":["Online clock"],"group":"Online","bug":"Cancelling a play in an online duel gave you extra time on your clock.","fix":"Cancelling leaves your clock alone.","dc":"Online: cancelling a play no longer adds time to your clock"},
+      {"cards":["Reconnecting"],"group":"Online","bug":"Coming back to an online duel could show a play your opponent was still choosing targets for.","fix":"You see the play once it is made.","dc":"Reconnecting no longer shows a play your opponent hasn't finished making"},
+      {"cards":["Packs"],"group":"Collection","bug":"After redeeming a pack, Packs kept showing a different unopened pack first.","fix":"The pack you just got is the one shown."},
+      {"cards":["End of duel"],"group":"Menus","bug":"The monster on the Victory or Defeat screen could show a second time in the background.","fix":"It shows once, on the loading screen too.","dc":"The monster on the end of duel screen no longer shows twice"},
+      {"cards":["Creature Swap"],"group":"Duels","bug":"When you gave away a monster, you couldn't tap the zone it was leaving for the monster you got.","fix":"That zone can be picked now.","dc":"Creature Swap: you can pick the zone your own monster is leaving"},
+      {"cards":["Starting a duel"],"group":"Duels","bug":"A new duel could start with the last duel's card pop-up or muted card still on screen.","fix":"Every duel starts on a clean screen.","dc":"A new duel no longer starts with the last duel's card pop-up or muted card on screen"},
+      {"cards":["Loading"],"group":"Duels","bug":"On a weak connection the duel engine could fail to download, and no duel would start until you reopened the game.","fix":"The game keeps trying by itself until it loads.","dc":"The game keeps trying if the duel engine doesn't download the first time"},
+      {"cards":["Deck Builder"],"group":"Decks","bug":"Hovering a foil card lifted the picture but left the foil behind.","fix":"The foil moves with the card.","dc":"The foil stays on the card when you hover it in the Deck Builder"},
+      {"cards":["Rescue Cat","Fortune Lady Wind","Spirit Reaper"],"group":"Rules check","bug":"The Rules check gave the wrong reason, or said it was unclear.","fix":"It names the real reason, like how many Beasts are left in your Deck.","dc":"The Rules check gives the right reason for Rescue Cat, Fortune Lady Wind and Spirit Reaper"},
+  ] },
   { v: 197.1, date: 'Dec 20, 2026', items: [
       {"cards":["Legendary Jujitsu Master"],"group":"Card effects","bug":"It could return a monster to the Deck or Extra Deck after being destroyed in Attack Position.","fix":"It returns the attacking monster only when it was in Defense Position.","dc":"Legendary Jujitsu Master: returns the attacker only when it was in Defense Position"},
       {"cards":["Chaos Sorcerer"],"group":"Goat","bug":"Facing only Set monsters, the CPU used Chaos Sorcerer to banish its own monsters turn after turn.","fix":"The CPU only uses that effect when you control a face-up monster it can banish.","dc":"The CPU no longer banishes its own monsters with Chaos Sorcerer"},

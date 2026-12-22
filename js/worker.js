@@ -363,7 +363,7 @@ function optWords(h, keys) { // a plain description of an answer: "Normal Summon
   const c = o.u != null ? all.find(x => x.u === o.u) : null; const nm = c ? E.name(c) : '';
   if (k === 'pass') return pr.type === 'respond' ? 'not responding' : 'passing';
   if (k === 'end') return 'ending your turn'; if (k === 'endbp') return 'ending the Battle Phase'; if (k === 'bp') return 'going to the Battle Phase';
-  if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
+  if (o.kind === 'atk') return `attacking with ${nm}${o.label.replace(/^Attack:?$/, '').replace(/^Attack/, ':').replace(/^: directly/, ' directly').replace(/^: /, ' into ')}`;
   if (pr.type === 'pick') return keys.map(x => (pr.opts.find(y => y.key === x) || {}).label).filter(Boolean).join(', ');
   if (o.kind === 'act' && nm && /^Special Summon\b/i.test(o.label)) return `using ${nm}'s effect`;
   if (o.kind === 'act' && nm && /these effects/i.test(o.label)) return `activating ${nm}`;
@@ -644,7 +644,7 @@ function momentsOf(data, cid) {
   return { list: out.reverse().slice(0, 3), seen: [...seenC] };
 }
 const cardByU = (g, u) => { for (const P of g.p) { for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'extra', 'deck']) for (const c of P[z]) if (c && c.u === u) return c; if (P.fz && P.fz.u === u) return P.fz; } return null; };
-self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
+self.onmessage = ({ data: m }) => { if (BOOTED) handle(m); else BOOT.then(() => handle(m), e => self.postMessage({ type: 'error', boot: true, message: 'YGOPro failed to load: ' + (e && e.message || e) })); };
 function handle(m) {
   try {
     if (m.type === 'rv') {   // the reviewer: check one of your choices and send back its row

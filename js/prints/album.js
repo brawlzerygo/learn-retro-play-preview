@@ -1,11 +1,21 @@
 // Page numbers and pocket indices are independent of how many leaves fit onscreen.
 // Trading passes `view` ({attr,tag}): the same pages and page turn, with nothing to move or sort.
-export function album({state,shelf,face,info,used,paint,esc,persist,current,view}){
+export function album({state,shelf,face,info,used,paint,esc,persist,current,view,phone,field}){
  let focusKey,start=0,sort=0,term='',order,visible,size,root,book,drag,selected,observer,busy=false
  let choosing=false,undoPage=null
  const q=s=>root.querySelector(s)
  function html(compact=false){
   if(view)return `<div class="album"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div><div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button></div></div>`
+  if(field){
+   const v=shelf.active(),a=shelf.art(v.art,false),n=shelf.count(v)
+   const insert='<button type="button" class="lcKey insertPage" aria-expanded="false" aria-label="Insert a blank page">+ Page</button><span class="insertOptions"></span>'
+   const custom=`<button class="lcKey" data-lib="edit" data-i="${shelf.index()}">Customize</button>`
+   const tools=`<div class="tools">${field('Find a card',term)}<label class="lcSort"><select aria-label="Sort binder">${['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option '+(sort===i?'selected':'')+'>'+v+'</option>').join('')}</select></label><button id="arrange" class="lcKey">${phone?'Move':'Move cards'}</button>${phone?'':insert+custom}</div>`
+   const hint='<div class="hint" role="status"></div>'
+   return `<div class="album"><aside class="bookSide" style="--art:url(${a.src})">${phone?'':`<i class="${a.whole?'whole':''}"></i><div class="bookId"><div class="lcLab">${n} card${n===1?'':'s'}</div><h2>${esc(v.name)}</h2></div>`}${tools}${phone?'':hint}</aside>
+   <div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div>
+   <div class="pagebar"><button class="lcKey" aria-label="Previous page" data-turn="-1"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b aria-live="polite"></b><button class="lcKey" aria-label="Next page" data-turn="1"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>${phone?insert:''}</div>${phone?custom+hint:''}</div>`
+  }
   return `<div class="album">
    ${shelf.head()}
    <div class="tools"><input type="search" aria-label="Find a card" placeholder="Find a card" value="${esc(term)}"><select aria-label="Sort binder">${['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option '+(sort===i?'selected':'')+'>'+v+'</option>').join('')}</select><button id="arrange">Move</button></div>
@@ -37,19 +47,19 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   q('[data-turn="1"]').disabled=start+size>=length()
   if(view)return
   q('.hint').textContent=!visible.length?'No matching cards':selected!=null?'Choose a pocket on this page or turn the page.':term||sort?'Clear search and choose My order to rearrange.':root.classList.contains('moving')?'Tap a card, then a pocket. Tap again to cancel.':size===9?'Swipe to turn · Hold to move':'Drag to swap · Move across pages with Move'
-  if(selected!=null)q('.hint').innerHTML='<button class="primary" data-lib="move" data-key="'+order[selected]+'">Move to another binder</button>'
+  if(selected!=null)q('.hint').innerHTML='<button class="primary lcCta" data-lib="move" data-key="'+order[selected]+'">Move to another binder</button>'
   if(!visible.length&&!term)q('.hint').textContent='Choose an empty pocket to add a card.'
   const insert=q('.insertPage'),optionsBox=q('.insertOptions')
   optionsBox.replaceChildren()
-  q('.pagebar').classList.toggle('pageAction',!!(choosing||undoPage))
+  q('.pagebar').classList.toggle('pageAction',!!(choosing||undoPage));root.classList.toggle('paging',!!(choosing||undoPage))
   insert.disabled=!!(sort||term||root.classList.contains('moving'))
   insert.setAttribute('aria-expanded',String(choosing))
   if(choosing){
    const options=[n]
    if(size===18&&n<pages)options.push(n+1)
-   optionsBox.innerHTML=options.map(i=>'<button type="button" data-after="'+i+'">After page '+i+'</button>').join('')+'<button type="button" data-cancel>Cancel</button>'
+   optionsBox.innerHTML=options.map(i=>'<button type="button" class="lcKey" data-after="'+i+'">After page '+i+'</button>').join('')+'<button type="button" class="lcKey" data-cancel>Cancel</button>'
   }else if(undoPage){
-   optionsBox.innerHTML='Page '+(undoPage.at/9+1)+' added <button type="button" data-undo-page>Undo</button><button type="button" data-done-page>Done</button>'
+   optionsBox.innerHTML='Page '+(undoPage.at/9+1)+' added <button type="button" class="lcKey" data-undo-page>Undo</button><button type="button" class="lcKey" data-done-page>Done</button>'
   }
   q('#arrange').disabled=!!(term||sort)||!visible.length
   book.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('chosen',+el.dataset.slot===selected))
@@ -228,7 +238,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   function moving(on){
    choosing=false;undoPage=null
    selected=null;root.classList.toggle('moving',on);arrange.classList.toggle('on',on)
-   arrange.textContent=on?'Done':'Move';controls()
+   arrange.textContent=on?'Done':field&&!phone?'Move cards':'Move';controls()
   }
   arrange.onclick=()=>moving(!root.classList.contains('moving'))
   q('input').oninput=e=>{term=e.target.value.trim();start=0;moving(false);refresh()}

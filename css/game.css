@@ -478,6 +478,9 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .roster .x{position:relative;cursor:pointer}
 .roster .x img{display:block;width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.6);transition:transform .1s}
 .roster .x:hover img{transform:translateY(-3px);box-shadow:0 0 0 2px var(--acc)}
+/* a foil is a layer over the picture: it rises with it (a player's report, 2026-12-21) */
+.roster .x>.studyPrint{transition:transform .1s}
+.roster .x:hover>.studyPrint{transform:translateY(-3px)}
 .roster .empty{color:rgba(255,255,255,.4);font:700 16.8px 'Space Grotesk';letter-spacing:.06em;text-transform:uppercase;align-self:center}
 .roster .stat{position:absolute;right:24px;top:-34px;font:700 15.1px 'Space Grotesk';letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.75)}
 #s-build .ticker{z-index:3;height:56px}

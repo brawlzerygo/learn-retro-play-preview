@@ -25,10 +25,17 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   }
   const layer = (s, cls) => { let d = s.querySelector(':scope > .' + cls); if (!d) { d = document.createElement('div'); d.className = 'skh skv ' + cls; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); } return d; };
 
+  // the faded monsters behind a screen: hide the one that is already the picture on the panel, so it never shows twice (Zack, 2026-12-21)
+  function noTwin(s, bg) {
+    const id = (String(bg || '').match(/(\d+)\.webp/) || [])[1];
+    for (const f of s.querySelectorAll(':scope > .menubg .fm')) { const v = id && f.style.backgroundImage.includes('/' + id + '.webp') ? 'hidden' : ''; if (f.style.visibility !== v) f.style.visibility = v; }
+  }
+
   /* ---------- LOADING (mock-up: load). The game's own words and its coin toss sit on the TV screen. ---------- */
   let tick = 0;
   function load() {
     const s = document.getElementById('s-load'); if (!s) return;
+    noTwin(s, document.getElementById('stage').style.getPropertyValue('--duel-cover') || '/72989439.webp');
     const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); skC(s, 'skd2'); skC(s, 'lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
     if (d.dataset.state !== state) { d.dataset.state = state;
       const b = m ? .42 : 1, inner = `<div class="osd" style="left:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">REW</div><div class="osd ctr" style="right:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">0:07:31</div>
@@ -49,6 +56,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     // the picture is the player's deck picture, as the deck screen shows it
     const yd = window.__lr && window.__lr.D && window.__lr.D.youDeck, col = document.querySelector('#dkCols .dcol[data-side=you]'), ci = col && col.querySelector('i[style*=webp]');
     const id = ci && (!yd || (col.querySelector('b')?.textContent || '') === yd.name) ? 'background-color:#000;' + ci.getAttribute('style') : artBg((yd && yd.main && yd.main[0]) || 72989439);
+    noTwin(s, id);
     const xb = document.querySelector('#resXp'), xp = shown(xb) ? (xb.querySelector('.xptot b')?.textContent || '').trim() : '';
     const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); skC(s, 'skd2');
     if (d.dataset.state === state) return; d.dataset.state = state;

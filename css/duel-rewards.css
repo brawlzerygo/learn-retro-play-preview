@@ -42,8 +42,10 @@
 @keyframes drWipe{from{transform:scaleX(0)}}
 .drTrack{position:absolute;left:0;right:0;top:calc(var(--ry) - 198px);height:396px;background:#0b0604e8;overflow:hidden;animation:drFade .3s .2s both}
 .drTrack>i{position:absolute;inset:0;background:linear-gradient(90deg,#0b0604,transparent 26% 74%,#0b0604)}
-.drStrip{position:absolute;top:25px;left:0;display:flex;--pw:var(--rw);gap:var(--rg);will-change:transform;animation:drRoll 6.6s cubic-bezier(.16,.62,.16,1) .5s both}
-@keyframes drRoll{from{transform:translateX(var(--from))}to{transform:translateX(var(--to))}}
+.drStrip{position:absolute;top:25px;left:0;display:flex;--pw:var(--rw);gap:var(--rg);will-change:transform}
+/* the same packs smeared sideways, over the sharp ones while the reel is quick */
+.drSmear{position:absolute;inset:0;background:#0b0604;opacity:0;will-change:opacity}
+.drSmear canvas{position:absolute;top:25px;left:0;max-width:none;will-change:transform}
 .drFrame{position:absolute;left:50%;top:calc(var(--ry) - 184px);width:calc(var(--rw) + 18px);height:368px;margin-left:calc((var(--rw) + 18px)/-2);border:4px solid #ffb21f;border-radius:10px;box-shadow:0 0 34px #ffb21f88;animation:drFade .3s .4s both}
 .drBig{position:absolute;left:0;right:0;top:calc(var(--ry) - 420px);text-align:center;font-size:104px;line-height:1.28;font-weight:700;letter-spacing:-.03em;text-shadow:0 4px 0 #7c2a08,0 14px 40px #000;animation:drSlam .45s .15s both}
 @keyframes drSlam{0%{opacity:0;transform:scale(2.4)}60%{opacity:1;transform:scale(.95)}100%{transform:none}}
@@ -88,7 +90,7 @@
 .dr-m .drSheet .drKeys{gap:10px;margin-top:16px}
 #duelRewards.dr-m .drSheet .drKey{height:52px;font-size:17px;padding:0}
 .dr-m .drBar{height:14px}.dr-m .drBar.up{top:calc(var(--ry) - 140px)}.dr-m .drBar.dn{top:calc(var(--ry) + 126px)}
-.dr-m .drTrack{top:calc(var(--ry) - 126px);height:252px}.dr-m .drStrip{top:20px}
+.dr-m .drTrack{top:calc(var(--ry) - 126px);height:252px}.dr-m .drStrip,.dr-m .drSmear canvas{top:20px}
 .dr-m .drFrame{top:calc(var(--ry) - 116px);height:232px}
 .dr-m .drBig{top:calc(var(--ry) - 240px);font-size:46px}.dr-m .drSkip{top:calc(var(--ry) + 170px);font-size:15px}
 .dr-m .drRev{--R:640px}
