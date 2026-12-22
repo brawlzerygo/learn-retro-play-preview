@@ -82,10 +82,16 @@
 #stage .ndp .t em svg{width:23px;height:23px}
 #stage .ndp .t b{font:700 19px 'Space Grotesk',sans-serif}
 #stage .ndp .t p{margin:0;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#d3c3ad}
-@media(hover:hover){#stage .ndp .t:hover{border-color:#ff8a52}}
+#stage .ndp .t:disabled{opacity:.4;cursor:default}
+#stage .ndp .ndl{margin-bottom:8px;font:600 15px 'Space Grotesk',sans-serif;color:#d3c3ad}
+#stage .ndp .ndf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#stage .ndp .ndf button{height:44px;padding:0 6px;border-radius:9px;background:linear-gradient(#fbf4e4,#e9dcc3);color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:15px;white-space:nowrap}
+#stage .ndp .ndf button[aria-checked=true]{background:linear-gradient(#ff7a35,#f0541a);color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}
+@media(hover:hover){#stage .ndp .t:not(:disabled):hover{border-color:#ff8a52}}
 #stage.m .ndp.mob{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;border-radius:18px 18px 0 0;padding:22px 16px max(26px,calc(var(--sab,0px) + 14px))}
 #stage.m .ndp.mob .grab{position:absolute;left:50%;top:8px;width:44px;height:5px;margin:0 0 0 -22px;border-radius:3px;background:#5a4535}
 #stage.m .ndp.mob .hd{margin-bottom:12px}
+#stage.m .ndp.mob .ndf{margin-bottom:12px}
 #stage.m .ndp.mob .hd button{width:44px;height:44px}
 #stage.m .ndp.mob .two{grid-template-columns:minmax(0,1fr);gap:10px}
 #stage.m .ndp.mob .t{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:14px;row-gap:3px;padding:14px}

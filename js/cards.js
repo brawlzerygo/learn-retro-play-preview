@@ -1,18 +1,18 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=905&b=1797982069'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=905&b=1797982069';
-import {cardSync} from './card-sync.js?v=905&b=1797982069';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=905&b=1797982069';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=905&b=1797982069';
-import {giveUp,own,equip as wearSleeve} from './owned.js?v=905&b=1797982069';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=905&b=1797982069';
-import {gauntletDrop} from './gauntlet-drops.js?v=905&b=1797982069';
-import {library,reconcile,palette} from './prints/shelf.js?v=905&b=1797982069';
-import {album} from './prints/album.js?v=905&b=1797982069';
-import {catalog,canonical,maxRank,offerRank,ranks} from './prints/pool.js?v=905&b=1797982069';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=905&b=1797982069';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=905&b=1797982069';
+import {artDialog} from './art-dialog.js?v=906'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=906';
+import {cardSync} from './card-sync.js?v=906';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=906';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=906';
+import {giveUp,own,equip as wearSleeve} from './owned.js?v=906';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=906';
+import {gauntletDrop} from './gauntlet-drops.js?v=906';
+import {library,reconcile,palette} from './prints/shelf.js?v=906';
+import {album} from './prints/album.js?v=906';
+import {catalog,canonical,maxRank,offerRank,ranks} from './prints/pool.js?v=906';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=906';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=906';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -161,7 +161,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=905&b=1797982069';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=906';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
