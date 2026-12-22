@@ -1,13 +1,13 @@
-import {marketFilter} from './card-controls.js?v=863&b=1797900042';
-import {finishGrid,hand} from './prints/finish.js?v=863&b=1797900042';
+import {marketFilter} from './card-controls.js?v=864';
+import {finishGrid,hand} from './prints/finish.js?v=864';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=863&b=1797900042';
-import {palette} from './prints/shelf.js?v=863&b=1797900042';
-import {tradeLimit} from './card-rewards.js?v=863&b=1797900042';
-import {catalog,ranks,canonical} from './prints/pool.js?v=863&b=1797900042';
+import {album} from './prints/album.js?v=864';
+import {palette} from './prints/shelf.js?v=864';
+import {tradeLimit} from './card-rewards.js?v=864';
+import {catalog,ranks,canonical} from './prints/pool.js?v=864';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=863&b=1797900042';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=864';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -174,7 +174,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
     if(history)return '<h2>Recent trades</h2><p>Last 30 trades. Open a receipt to check cards or report a problem.</p>'+history.map(r=>'<details data-receipt="'+esc(r.id)+'" '+(expanded.includes(r.id)?'open':'')+'><summary>'+esc(r.name)+' · '+esc(r.date)+' UTC</summary>'+review('You gave',r.gave)+review('You received',r.got)+'<small>'+esc(r.id)+'</small>'+btn('report:'+r.id,'Report trade')+'</details>').join('')+(history.length?'':'<p>No trades yet.</p>')+btn('home','Back');
     const people=friends();
     return '<div class="friendBox"><h2>Trade with a friend</h2><p>Invite a friend to a private trade. You choose which cards they see.</p>'+
-      (signed()?'<p class="hint">'+esc(status||'Checking eligibility…')+'</p>'+people.map(p=>'<div class="row">'+person(p.id,p.name,'Online')+btn('invite:'+p.id,'Invite to trade',true,loading||eligible===false)+'</div>').join('')+(!people.length?'<p>No friends online right now.</p>':'')+btn('history','Trade history'):'<p>Sign in to trade with friends.</p>')+'</div>';
+      (signed()?'<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>'+people.map(p=>'<div class="row">'+person(p.id,p.name,'Online')+btn('invite:'+p.id,'Invite to trade',true,loading||eligible===false)+'</div>').join('')+(!people.length?'<p>No friends online right now.</p>':'')+btn('history','Trade history'):'<p>Sign in to trade with friends.</p>')+'</div>';
   }
   function review(title,lines,check=false){
     return '<section><h3>'+title+'</h3>'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small>Last copy</small>':check==='new'&&state&&!state.owned[k]?'<small>New to your collection</small>':'')+'</div>').join('')+'</section>';
@@ -337,7 +337,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pra
       }else if(route.isConnected&&!room&&!history)transmit('status');
       return;
     }
-    if(m.status){eligible=!m.status.error;status=m.status.error||'Trading unlocked · '+(5-m.status.used)+' trades left today';if(route.isConnected&&!room)draw();return}
+    if(m.status){eligible=!m.status.error;status=m.status.error||(5-m.status.used)+' trade'+(m.status.used===4?'':'s')+' left today';if(route.isConnected&&!room)draw();return}
     if(m.history){if(route.isConnected&&!room){history=m.history;notice='';draw()}return}
     if(!m.id)return;
     offline=false;
