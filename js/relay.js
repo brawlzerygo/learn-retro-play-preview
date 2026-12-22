@@ -2,7 +2,7 @@
    there is no room to watch until a friend asks: then this opens a small one (play/server/room/relay.js) and sends your own view of the duel to it,
    only while someone is watching. Nothing is polled. What goes out is the board as you see it, never a question, a card you were shown in your Deck,
    or the computer's hand and face-down cards. The friend's side is js/watch.js, the same as for an online duel. */
-import { ROOM_API } from './net.js?v=900&b=1797976946';
+import { ROOM_API } from './net.js?v=901';
 const REMATCH = 180000;   // after a duel ends, watchers wait this long for the next one
 
 const down = c => c && c.pos === 'set' ? { u: c.u, pos: 'set', up: false, ctrl: c.ctrl, owner: c.owner, ...(c.fdAtk ? { fdAtk: true } : {}) } : c;
@@ -38,7 +38,8 @@ export function makeRelay(G) {
   function end(why) { if (!R) return; send({ t: 'end', why }); drop(); }
   // a new duel in the same sitting (the next game, a rematch): its names and score go first
   function next() { const D = G.duel(); if (!R || !D || D === R.D) return false; clearTimeout(R.wait); R.D = D; R.done = false; R.game++; send({ t: 'head', ...G.head(D), game: R.game }); return true; }
-  function state(to) { const D = G.duel(); if (!R || !D || !D.newView) return; next(); send({ t: 'feed', ...(to ? { to } : {}), k: 'state', n: ++R.seq, view: watchView(D.newView), events: [], log: lines((D.log || []).slice(-60)), over: R.done || null }); }
+  const seen = v => ({ ...watchView(v), slv: [G.sleeve ? G.sleeve() : null, null] });   // friends see the sleeve you play with
+  function state(to) { const D = G.duel(); if (!R || !D || !D.newView) return; next(); send({ t: 'feed', ...(to ? { to } : {}), k: 'state', n: ++R.seq, view: seen(D.newView), events: [], log: lines((D.log || []).slice(-60)), over: R.done || null }); }
   const api = {
     ask, end, get can() { return can(); }, get info() { return R && R.up && R.n < R.max && G.duel() ? { c: R.code, p: R.pass } : null; }, get state() { return R; },
     // every update of the duel, as the board gets it
@@ -48,7 +49,7 @@ export function makeRelay(G) {
       else if (R.done) { R.done = false; clearTimeout(R.wait); }   // the ending was taken back
       if (!R.n) return;
       const full = fresh || m.reset || m.rewound || m.resumed || m.fullLog;
-      send({ t: 'feed', k: full ? 'state' : 'update', n: ++R.seq, view: watchView(m.view), events: full ? [] : (m.events || []).filter(e => e.type !== 'look'), log: lines(m.log || []), over: R.done || null });
+      send({ t: 'feed', k: full ? 'state' : 'update', n: ++R.seq, view: seen(m.view), events: full ? [] : (m.events || []).filter(e => e.type !== 'look'), log: lines(m.log || []), over: R.done || null });
     },
     // an ending the duel host doesn't send: giving up
     over(o) { const D = G.duel(); if (R && D && D.newView && !R.done) api.feed({ view: D.newView, over: o, log: [] }); },

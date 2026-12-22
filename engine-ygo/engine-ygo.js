@@ -1534,8 +1534,9 @@ E.why = function (g, p, u, opts = {}) {
       return R; }
     if (a === 'atk') {
       if (!myTurn) { add('not_your_turn'); return R; }
+      // the first turn comes before the phase: it has no Battle Phase, so "only in the Battle Phase" sent a player looking for one (R-2255, a Practice board on turn 1)
+      if (g.turnNo === 1 && (!g.cfg.board || g.cfg.start && g.cfg.start.turn === 1)) { add('first_turn_attack'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
-      if (g.turnNo === 1 && !g.cfg.board) { add('first_turn_attack'); return R; }
       if (redirect) add('servant_cost', source(redirect));
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
@@ -1702,6 +1703,11 @@ E.why = function (g, p, u, opts = {}) {
     { const wm = (c.zone === 'st' || c.zone === 'fz') && c.pos !== 'set' && txt.replace(/^\W+/, '').match(/^(?:when|if|each time) ([^:.;,]*\bsummoned\b[^:.;,]*)[:,]/i);
       if (wm && !/you can (?:send|remove|tribute)/i.test(txt)) { const am = txt.match(/add 1 "([^"]+)" monster from your Deck to your hand,?\s+with less ATK/i); // R-2090: face-up in time, but no Blackwing with less ATK left in the Deck
         add('summon_first', null, { when: wm[1].replace(/\(s\)/g, '').trim(), less: am ? am[1] : null }); return R; } }
+    /* Metamorphosis: no monster to Tribute, or no Fusion Monster with the same Level as one of them; name both sides' Levels (a player's report R-2253,
+       2026-12-22: a Level 4 monster and Fusion Monsters of Levels 1, 5, 7 and 9). Guard in tests/why.mjs. */
+    if (/Fusion Monster from your (?:Extra|Fusion) Deck with the same Level as the Tributed monster/i.test(txt)) { const uniq = a => [...new Set(a)].sort((x, y) => x - y);
+      const mine = uniq(P.m.map((x, i) => x ? lvNow(g, { controller: p, location: 4, sequence: i }, x) : 0).filter(Boolean)), fus = uniq((P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion' && x.lv).map(x => x.lv));
+      if (!mine.some(l => fus.includes(l))) { add('same_level', null, { mine, fus }); return R; } }
     { const gm = txt.match(/target (\d+) monsters? in your (?:GY|Graveyard)/i); if (gm && gyMon.length < +gm[1]) { add('gy_needed', null, { need: +gm[1], have: gyMon.length }); return R; } }
     if (d.n === 'O - Oversoul' && !gyMon.some(x => x.k === 'normal' && /^Elemental HERO /i.test(x.n))) {
       add('oversoul_normal'); return R;
@@ -1749,6 +1755,9 @@ E.why = function (g, p, u, opts = {}) {
       const fails = cand.map(why);
       // A failed probe doesn't establish that a face-up opponent monster has the wrong type.
       if (d.n === 'Brain Control' && fails.some(f => f?.why === 'wrong_kind')) return R;
+      // every effect that targets starts with "When this card is destroyed...": it waits for that, whatever is on the field (Colossal Fighter, R-2255)
+      const tgs = txt.split(/\.\s+|\n/).filter(x => /\b(?:target|select)\b/i.test(x));
+      if (c.zone === 'm' && tgs.length && tgs.every(x => /^\W*(?:when|if) this card (?:is|destroys|inflicts)\b/i.test(x))) { add('waits_event', null, { q: tgs[0].replace(/:.*$/s, '').replace(/^\W+/, '').trim() + '.' }); return R; }
       if (!cand.length || fails.every(Boolean)) { const prot = fails.find(f => f && f.why === 'protected'); if (prot) add('cant_target', prot.by, { target: prot.n, targetU: prot.u }); add('no_targets', null, { candidates: fails.filter(Boolean), kind: wantMon ? 'monster' : wantST ? 'spelltrap' : 'card' }); return R; } }
     if (c.zone === 'm' && /when this card is (?:normal |flip |special )?summoned|when this card is sent|when this card destroys/i.test(txt)) { add('wrong_timing'); return R; }
     return R; };

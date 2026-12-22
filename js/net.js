@@ -24,7 +24,7 @@ export function flipSeat(o, seat) {
       const v = x[k];
       if (PNUM.has(k) && (v === 0 || v === 1)) r[k] = 1 - v;
       else if (k === 'p' && Array.isArray(v) && v.length === 2 && v[0] && typeof v[0] === 'object' && 'lp' in v[0]) r[k] = [f(v[1]), f(v[0])];
-      else if ((k === 'bank' || k === 'drop' || k === 'score') && Array.isArray(v) && v.length === 2) r[k] = [v[1], v[0]];
+      else if ((k === 'bank' || k === 'drop' || k === 'score' || k === 'slv') && Array.isArray(v) && v.length === 2) r[k] = [v[1], v[0]];
       else r[k] = f(v);
     }
     return r;
@@ -174,7 +174,7 @@ export function makeNet(G) {
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? '')} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
+    deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? ''), ...(api.sleeveOf ? { sleeve: api.sleeveOf(d) || '' } : {})} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
     ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls, o.dg); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
     lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
     leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; N.wp = null; if (N.wl) { N.wl = null; emit('watchers', null); } clearInterval(pingT); clearTimeout(backT); dropAt = 0;

@@ -1,9 +1,9 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=900&b=1797976946'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=901'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=900&b=1797976946';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=901';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,offerRank,price} from './prints/pool.js?v=900&b=1797976946';
+import {canonical,maxRank,offerRank,price} from './prints/pool.js?v=901';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -26,6 +26,26 @@ export function bestRanks(s,id,total){
   }
   while(result.length<total)result.push(0);
   return result;
+}
+const inDeck=(d,id)=>[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
+const wornRanks=(s,d,id,n)=>copyRanks(s,id,s.byDeck?.[d.id]?.[id]??s.wear[id],n);
+/* Deck look: the best rarities a deck could wear. up: how many copies would rise. Cards already at their best keep the player's own order. */
+export function deckBest(s,d){
+  const next={};let up=0;
+  for(const id of new Set([...d.main||[],...d.extra||[],...d.side||[]].map(x=>canonical(x)))){
+    const n=Math.min(3,inDeck(d,id)),now=wornRanks(s,d,id,n).sort((a,b)=>b-a),best=bestRanks(s,id,n);
+    const more=best.filter((r,i)=>r>now[i]).length;
+    if(more){up+=more;next[id]=best}
+  }
+  return {next,up};
+}
+// A card pulled from a pack goes on the lowest copy that wears less. Never lowers one.
+export function wearPull(s,d,k){
+  const [face,r]=k.split('.').map(Number),id=artBase(face),n=Math.min(3,inDeck(d,id));
+  if(!n||!r)return null;
+  const now=wornRanks(s,d,id,n),low=now.indexOf(Math.min(...now));
+  if(now[low]>=r||now.filter(x=>x===r).length>=rankCount(s,id,r))return null;
+  now[low]=r;return {id,ranks:now};
 }
 export function assignRank(s,id,ranks,index,r){
   if(!Number.isInteger(index)||index<0||index>=ranks.length||!Number.isInteger(r)||r<0||r>4)return null;

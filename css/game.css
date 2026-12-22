@@ -161,7 +161,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .hc.in{animation:handin .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes handin{from{opacity:0;translate:0 70px;scale:.92}to{opacity:1;translate:0 0;scale:1}}
 .ohand{position:absolute;left:50%;top:-62px;width:600px;margin-left:-300px;height:170px;pointer-events:none}
-.ohand .card{position:absolute;top:0;width:96px;height:140px;background-image:url(../img/back.webp);transform-origin:50% -60%;transition:left .3s,transform .3s}
+.ohand .card{position:absolute;top:0;width:96px;height:140px;background-image:var(--opb,url(../img/back.webp));transform-origin:50% -60%;transition:left .3s,transform .3s}
 
 /* life points */
 .lp{position:absolute;width:400px;height:118px;display:flex;align-items:center;gap:18px;padding:0 24px 0 16px}
@@ -1622,7 +1622,7 @@ html.reduce .cfp::after,html.reduce .bx-front::after{animation:none;display:none
 /* the computer's hand faces you (Zack, 2026-11-30: "opponents hand (back of cards) need to be flipped so the konami logo is at the top of
    the screen"): the back is drawn turned 180 degrees on its own layer, so the fan's own rotation is untouched */
 .ohand .card{background-image:none!important}
-.ohand .card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:url(../img/back.webp) center/100% 100% no-repeat;transform:rotate(180deg)}
+.ohand .card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--opb,url(../img/back.webp)) center/100% 100% no-repeat;transform:rotate(180deg)}
 /* playable hand cards, final (Zack, 2026-12-01: "remove the dark shadow around the cards and just do the orange border, and the orange pulsing
    glow... the orange borders are also jagged, these need to be smooth"): no dark drop shadow; a plain 2px border (a real border, which the
    browser smooths on a turned card, instead of the masked gradient ring that showed stair-steps) and a soft orange glow that breathes */

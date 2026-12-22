@@ -7,8 +7,10 @@
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
       {"cards":["Legendary cards"],"group":"Collection","bug":"Legendary borders could appear in a single color.","fix":"Rainbow borders appear on original and alternate artwork, including in duels."},
+      {"cards":["Packs"],"group":"Collection","bug":"If you left Packs before pressing a button on the last card, the same pack opened again.","fix":"A pack you finished stays finished, and one you left part way picks up at the same card.","dc":"The same pack no longer opens again after you leave Packs"},
       {"cards":["My reports"],"group":"Menus","bug":"Some answered reports said Fixed in NaN.","fix":"They show the version it was fixed in.","dc":"My reports shows the right version for fixed bugs"},
-      {"cards":["Hand Destruction","Lumina, Lightsworn Summoner","Black Whirlwind"],"group":"Rules check","bug":"The Rules check said the reason was unclear.","fix":"It names the real reason, like too few cards in hand.","dc":"The Rules check explains Hand Destruction, Lumina and Black Whirlwind"},
+      {"cards":["Hand Destruction","Lumina, Lightsworn Summoner","Black Whirlwind","Metamorphosis"],"group":"Rules check","bug":"The Rules check said the reason was unclear.","fix":"It names the real reason, like too few cards in hand or no Fusion Monster of the right Level.","dc":"The Rules check explains Hand Destruction, Lumina, Black Whirlwind and Metamorphosis"},
+      {"cards":["Attacking on turn 1"],"group":"Rules check","bug":"It said attacks only happen in the Battle Phase.","fix":"It says the player who goes first can't attack that turn.","dc":"The Rules check says why you can't attack on the first turn"},
       {"cards":["Blizzard Dragon"],"group":"Decks","bug":"It was in the Perfect Circle card pool, but it wasn't out in North America yet.","fix":"It's no longer in that pool. A saved deck with it needs a swap before you can play it.","dc":"Blizzard Dragon is out of the Perfect Circle card pool"},
   ] },
   { v: 198, date: 'Dec 22, 2026', items: [
