@@ -24,9 +24,24 @@ export function buySleeve(s, id) {
   s.tickets -= cost; s.sleeves = [...(s.sleeves || []), id];
   return true;
 }
+/* Legendary and Mythic sleeves only come from random drops (Zack, 2026-12-22: "players should be able to get them in random drops, low odds", and
+   they "should feel super special and exclusive").
+   Some of today's random duel drops are a sleeve instead of a pack, so nobody gets more drops than before. Never one you own, and never from a
+   Beginner duel, so they can't be farmed. Returns the sleeve's id and adds it, or null (the drop stays a pack). */
+// with the 15% drop chance: a Legendary about once in 100 duels, a Mythic about once in 1,000
+export const sleeveDropRate = .011 / .15, mythicShare = 1 / 11;
+export function dropSleeve(s, random, level) {
+  if (String(level || '').toLowerCase() === 'beginner' || random() >= sleeveDropRate) return null;
+  const left = r => Object.keys(SET_SLEEVES).filter(id => SET_SLEEVES[id][2] === r && !s.sleeves?.includes(id));
+  const first = random() < mythicShare ? 'm' : 'l', pool = left(first).length ? left(first) : left(first === 'm' ? 'l' : 'm');
+  if (!pool.length) return null;
+  const id = pool[Math.floor(random() * pool.length)];
+  s.sleeves = [...(s.sleeves || []), id];
+  return id;
+}
 /* The five 1.98 boards cost tickets; every older board stays free or earned (Zack, 2026-12-22: "we can actually make the new boards cost tickets, old
    ones still available for everyone"). Same rules as a sleeve: the server checks the price. */
-export const SHOP_BOARDS = { temple: 1000, storm: 1000, rift: 1000, hoard: 1000, ritual: 1000 };
+export const SHOP_BOARDS = { temple: 500, storm: 500, rift: 500, hoard: 500, ritual: 500 };
 export const boardPrice = id => typeof id === 'string' && Object.hasOwn(SHOP_BOARDS, id) ? SHOP_BOARDS[id] : 0;
 export function buyBoard(s, id) {
   const cost = boardPrice(id);

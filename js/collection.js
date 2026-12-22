@@ -3,10 +3,10 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=876&b=1797929298';
-import { sleevePrice } from './sleeve-set.js?v=876&b=1797929298';
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=876&b=1797929298';
-const openArt = () => import('./art-picker.js?v=876&b=1797929298').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=877';
+import { sleevePrice } from './sleeve-set.js?v=877';
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=877';
+const openArt = () => import('./art-picker.js?v=877').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -347,7 +347,7 @@ const PSPEC = {
     items: () => { const cur = equipped('sleeve') || null, have = tix().toLocaleString('en-US');
       return [...Object.keys(SLEEVES), null].map(id => ({ key: id || 'none', id, name: id ? SLEEVES[id] : 'Normal back', own: true, eq: (id || null) === cur, sub: id ? 'Bronze frame' : 'Standard back', how: id ? 'Starter sleeve: every player has it' : 'The card back every player starts with' }))
         .concat(Object.entries(self.__lrGx ? GX_SLEEVES : {}).map(([id, [name]]) => { const own = ownHas('sleeve', id); return { key: id, id, name, own, gx: 1, eq: own && id === cur, sub: own ? 'Gauntlet' : 'Locked', how: 'Won in the Gauntlet' }; }))
-        .concat(self.LR_198 ? Object.entries(SET_SLEEVES).map(([id, [name, set, r]]) => { const own = ownHas('sleeve', id), cost = sleevePrice(id); return { key: id, id, name, own, set, r, cost, eq: own && id === cur, sub: own ? cap(RNM[r]) : cost ? cost + ' tickets' : cap(RNM[r]), how: own ? 'You own this sleeve' : cost ? `${cost} tickets · you have ${have}` : "Can't be bought with tickets" }; }) : []); },
+        .concat(self.LR_198 ? Object.entries(SET_SLEEVES).map(([id, [name, set, r]]) => { const own = ownHas('sleeve', id), cost = sleevePrice(id); return { key: id, id, name, own, set, r, cost, eq: own && id === cur, sub: own ? cap(RNM[r]) : cost ? cost + ' tickets' : cap(RNM[r]), how: own ? 'You own this sleeve' : cost ? `${cost} tickets · you have ${have}` : 'Rare random drop after a duel' }; }) : []); },
     group: self.LR_198 ? it => it.set || (it.gx ? 'Gauntlet' : 'Starter') : null,   // the Gauntlet's sleeves (v1.96), locked until won; none on live until the Gauntlet ships (Zack, 2026-12-15: "there is gauntlet stuff in the game already")
     det: it => { const buying = PG.buy === it.id, short = it.cost - tix(); return it.set && !it.own && it.cost ? ({ kick: 'SLEEVE · ' + RNM[it.r], rc: RCOLX[it.r], name: it.name, line: 'Shows on the back of every card in your Deck.', ic: 'ticket',
         btn: PG.busy ? 'Buying...' : short > 0 ? `Need ${short} more` : buying ? `Use ${it.cost} tickets` : `Buy: ${it.cost} tickets`, off: PG.busy || short > 0, alt: buying ? 'Cancel' : 'Preview', altIc: buying ? 'x' : 'eye' })
