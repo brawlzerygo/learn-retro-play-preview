@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=882&b=1797934022';
-import { sleevePrice } from './sleeve-set.js?v=882&b=1797934022';
-import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=882&b=1797934022';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=882&b=1797934022';
-const openArt = () => import('./art-picker.js?v=882&b=1797934022').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=883';
+import { sleevePrice } from './sleeve-set.js?v=883';
+import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=883';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=883';
+const openArt = () => import('./art-picker.js?v=883').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -179,7 +179,7 @@ const OBJ = {
   // the three baseline sleeves (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes"), each standing in its stand
   sleeves: () => { const S = [['blue-eyes', 34, 124, 181, 16, 160], ['dark-magician', 189, 162, 237, 168, 204], ['red-eyes', 382, 124, 181, 364, 160]];
     return `<div class="sglow"></div>${S.map(([s, l, w, h, sl, sw]) => `<div class="slv" style="left:${l}px;width:${w}px;height:${h}px;background-image:url(${sleeveUrl(s)})"></div><div class="sstd" style="left:${sl}px;width:${sw}px"></div>`).join('')}`; },
-  boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
+  boards: D => `<div class="mat" style="background-image:url(assets/scenes/prev-${D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0] || 'rune'}-s.jpg?b=3)"></div><div class="roll"></div><div class="tube"><i></i></div>`,
   // titles: three engraved plaques, the title in use big and lit in front, two more earned (or the closest locked) behind it
   // (game-design's redraw, Zack 2026-12-12: "the badge and titles thumbnail needs some work visually"; mock-up inject.js OBJ.titles)
   titles: D => { const L = badgeItems(D), big = L.find(i => i.eq) || L[0], rest = L.filter(i => i !== big).slice(0, 2), pq = (it, o) => plaque(esc(it.name), it.r, { lk: !it.own, ...o });
@@ -213,7 +213,7 @@ function kindRow(k, D) {
   if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0) + (self.LR_198 ? Object.keys(SET_SLEEVES).length : 0);
     return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
-    return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
+    return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg?b=3" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
   if (k === 'titles') return [D.own.title.length, D.I.all, box('#7a4ea3', lu('tag', 22)), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' title'];
   if (k === 'badges') return [D.n, D.I.all, box(D.I.color(D.top) || '#e3a008', `<span style="display:grid;place-items:center;color:#2a1c12">${D.I.icon(D.top).replace('<svg ', '<svg style="width:26px;height:26px;fill:currentColor" ')}</span>`), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' badge'];
   if (k === 'rewards') { const r = D.reached[D.reached.length - 1][0]; return [D.reached.length, D.ranks.length, box('#c9382e', lu('trophy', 22)), r, 'Rank reached']; }
@@ -227,7 +227,7 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
     <span class="tileart"></span><span class="cxArt" aria-hidden="true">${art}</span>
     <span class="linktext">${icon}<span>${title}<small>${esc(sub)}</small></span></span>
   </button>`;
-  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg';
+  const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg?b=3';
   // Menu illustrations, independent of the user's equipped title and badge progress.
   const sample=['lv100','lv400','lv150'].map(id=>`<span>${pin({id,r:D.I.rar(id),ic:D.I.icon(id)},100,true)}</span>`).join('');
   const title=plaque(esc(D.I.name('lv400')||'Duel King'),'m',{lit:1});

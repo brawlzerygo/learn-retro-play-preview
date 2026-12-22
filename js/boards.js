@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=882&b=1797934022';
+import { ICONS } from './icons.js?v=883';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -228,9 +228,9 @@ const radial = (P, g, x, y, r, c) => { const rg = g.createRadialGradient(P.X(x),
 // a zone's mark: a game-icons.net icon (js/icons.js), the theme's monster icon on Monster and Field zones and its Spell/Trap icon on
 // Spell/Trap zones, turned to face the zone's owner, filled in the current stroke color (the mat's ink, or a mask channel)
 const PATH2D = {};
-function zoneIcon(P, g, z, icons) {
+function zoneIcon(P, g, z, icons, big = 1) {
   const name = z.zone === 'st' ? icons.st : icons.m, ic = ICONS[name]; if (!ic) return;
-  const path = PATH2D[name] || (PATH2D[name] = new Path2D(ic.d)), size = z.zone === 'st' ? 0.34 : 0.42, k = P.U(size) / 512;
+  const path = PATH2D[name] || (PATH2D[name] = new Path2D(ic.d)), size = (z.zone === 'st' ? 0.34 : 0.42) * big * Math.min(1, z.w / 0.9 + 0.25), k = P.U(size) / 512;
   g.save(); g.fillStyle = g.strokeStyle; g.translate(P.X(z.x), P.Y(z.y)); if (z.side === -1) g.rotate(Math.PI); g.scale(k, k); g.translate(-256, -256); g.fill(path); g.restore();
 }
 const RUNE_ICONS = { m: 'rune-stone', st: 'crystal-growth' };
@@ -262,7 +262,7 @@ const THEMES = {
     tex(P, g, R, SW, SH) { blobs(P, g, R, 26, ['rgba(120,80,255,.14)', 'rgba(60,200,255,.08)'], SW, SH, 0.5, 1.6); dots(P, g, R, 1400, '#ffffff', SW, SH, 1, 3); },
     deco(P, g, w) { for (const s of [1, -1]) { const cy = -s * 1.2; for (const rot of [0, Math.PI]) { g.beginPath(); for (let k = 0; k <= 3; k++) { const a = rot + Math.PI / 2 + k * 2 * Math.PI / 3; const px = Math.cos(a) * 1.55, py = cy + Math.sin(a) * 1.0; k ? g.lineTo(P.X(px), P.Y(py)) : g.moveTo(P.X(px), P.Y(py)); } g.lineWidth = P.U(w * 0.8); g.stroke(); } }
       const st = [[-3.7, 1.9], [-3.35, 1.3], [-3.6, 0.7], [-3.1, 0.45]]; P.line(st, w * 0.6); P.line(st.map(([x, y]) => [x, -y]), w * 0.6); },
-    lane(P, g, w) { g.setLineDash([P.U(0.12), P.U(0.08)]); P.line([[-3.7, 0], [3.7, 0]], w); g.setLineDash([]); for (const x of [-3.2, -2.4, -1.6, 1.6, 2.4, 3.2]) { g.beginPath(); g.moveTo(P.X(x), P.Y(0.08)); g.lineTo(P.X(x + 0.06), P.Y(0)); g.lineTo(P.X(x), P.Y(-0.08)); g.lineTo(P.X(x - 0.06), P.Y(0)); g.closePath(); g.lineWidth = P.U(w); g.stroke(); } },
+    lane(P, g, w) { g.setLineDash([P.U(0.12), P.U(0.08)]); P.line([[-3.7, 0], [3.7, 0]], w); g.setLineDash([]); for (const x of [-3.5, -3.2, 3.2, 3.5]) { g.beginPath(); g.moveTo(P.X(x), P.Y(0.08)); g.lineTo(P.X(x + 0.06), P.Y(0)); g.lineTo(P.X(x), P.Y(-0.08)); g.lineTo(P.X(x - 0.06), P.Y(0)); g.closePath(); g.lineWidth = P.U(w); g.stroke(); } },
     floor(P, g, R) { radial(P, g, 0, 0.3, 10, 'rgba(70,50,160,.5)'); dots(P, g, R, 2200, '#ffffff', 40, 32, 1, 3); blobs(P, g, R, 18, ['rgba(110,70,255,.12)', 'rgba(40,180,255,.07)'], 40, 30, 1.5, 4); },
     props(b, SW, SH) { corners(SW, SH, (x, y, h, sd) => { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.12, 8), lam(0x26214a)); ped.position.copy(B(x, y, 0.06)); b.root.add(ped); const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: 0x8f78ff, emissive: 0x3b2a99 })); cr.scale.set(0.8, 1.9, 0.8); cr.position.copy(B(x, y, h * 0.55 + 0.25)); cr.rotation.y = 0.5; b.root.add(cr); propLight(b, x, y, h * 0.55 + 0.25, 0x9b7bff, sd); }); } },
   fiend: { name: 'Fiend', desc: 'Cracked basalt with lava running through it, and thorns.', icons: { m: 'daemon-skull', st: 'thorn-helix' },
@@ -280,7 +280,7 @@ const THEMES = {
     light: { sky: 0xffffff, ground: 0x8a7a60, hemi: 1.4, key: 0xfff6e6, keyI: 1.05 }, under: 0.3,
     tex(P, g, R, SW, SH) { blobs(P, g, R, 30, ['rgba(255,255,255,.35)', 'rgba(190,170,130,.18)'], SW, SH, 0.4, 1.4); g.strokeStyle = 'rgba(120,110,100,.16)'; for (let k = 0; k < 14; k++) { const x = (R() - 0.5) * SW, y = (R() - 0.5) * SH; curve(P, g, [[x, y], [x + (R() - 0.5) * 2, y + (R() - 0.5) * 1.5], [x + (R() - 0.5) * 3, y + (R() - 0.5) * 2]], 0.008 + R() * 0.01); } },
     deco(P, g, w) { for (let k = 0; k < 20; k++) { const a = k * Math.PI / 10 + 0.08; P.line([[Math.cos(a) * 0.45, Math.sin(a) * 0.3], [Math.cos(a) * 4.4, Math.sin(a) * 2.9]], w * 0.55); } },
-    lane(P, g, w) { P.line([[-3.75, 0.06], [3.75, 0.06]], w * 0.7); P.line([[-3.75, -0.06], [3.75, -0.06]], w * 0.7); for (const x of [-3.2, -2.4, -1.6, 1.6, 2.4, 3.2]) { g.beginPath(); g.moveTo(P.X(x), P.Y(0.11)); g.lineTo(P.X(x + 0.07), P.Y(0)); g.lineTo(P.X(x), P.Y(-0.11)); g.lineTo(P.X(x - 0.07), P.Y(0)); g.closePath(); g.lineWidth = P.U(w); g.stroke(); } },
+    lane(P, g, w) { P.line([[-3.75, 0.06], [3.75, 0.06]], w * 0.7); P.line([[-3.75, -0.06], [3.75, -0.06]], w * 0.7); for (const x of [-3.5, -3.2, 3.2, 3.5]) { g.beginPath(); g.moveTo(P.X(x), P.Y(0.11)); g.lineTo(P.X(x + 0.07), P.Y(0)); g.lineTo(P.X(x), P.Y(-0.11)); g.lineTo(P.X(x - 0.07), P.Y(0)); g.closePath(); g.lineWidth = P.U(w); g.stroke(); } },
     floor(P, g, R) { radial(P, g, 0, 0.3, 10, 'rgba(255,236,190,.55)'); blobs(P, g, R, 24, ['rgba(255,255,255,.4)', 'rgba(230,200,140,.2)'], 40, 30, 1.5, 4); g.strokeStyle = 'rgba(180,140,60,.12)'; for (let k = 0; k < 28; k++) { const a = k * Math.PI / 14; P.line([[Math.cos(a) * 5.5, Math.sin(a) * 4], [Math.cos(a) * 22, Math.sin(a) * 18]], 0.06); } },
     props(b, SW, SH) { corners(SW, SH, (x, y, h, sd) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, h, 18), lam(0xf4eee2)); c.position.copy(B(x, y, h / 2)); b.root.add(c); for (const z of [0.03, h - 0.03]) { const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.36), lam(0xd2a845)); cap.position.copy(B(x, y, z)); b.root.add(cap); } propLight(b, x, y, h + 0.1, 0xffc040, sd); }); } },
   dark: { name: 'Dark', desc: 'A void of ink and shadow, with obelisks at the edge.', icons: { m: 'evil-moon', st: 'ink-swirl' },
@@ -524,6 +524,18 @@ const ATTR_THEMES = {
       propLight(b, x, y, h * 0.8, 0xe8a23c, sd); }); } },
 };
 Object.assign(THEMES, ATTR_THEMES);
+// touch-up, 2026-12-22: each themed board's surface and floor are one lit picture each (mockups/boards-touchup/bake.py); lines, zones and marks are still drawn here.
+// The painted board (paintTheme, paintRune) shows until its picture lands, and stays if it never does.
+const MATERIAL = new Set(['rune', ...Object.keys(THEMES)]), MATIMG = {};
+function matImg(n, b, cb) {
+  const m = MATIMG[n] || (MATIMG[n] = { wait: new Map() }); if (m.im) return m.im;
+  m.wait.set(b, cb); if (m.busy) return null; m.busy = true;   // one repaint per board, however often it asks
+  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1`, import.meta.url).href;
+    im.decode().then(() => { m.im = im; const w = [...m.wait]; m.wait.clear(); for (const [q, f] of w) if (!q.T.dead) f(); }, () => { if (again) setTimeout(() => load(false), 1500); else { m.busy = false; m.wait.clear(); } }); };
+  load(true); return null;
+}
+const RUNE_T = { glowCss: '#36e0c0', zoneLine: 'rgba(170,230,215,.62)', pileLine: 'rgba(170,230,215,.4)', glyph: '#7fe8d2', label: 'rgba(200,245,235,.85)' };
+
 
 const t0 = k => k * 0.2;
 for (const [id, t] of Object.entries(THEMES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'hex', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot };
@@ -774,6 +786,8 @@ export class Board {
       for (let y = -14; y < 18; y += 1.1) for (let x = -20 + (y * 7 % 1.3); x < 20; x += 1.3 + R() * 0.8) { P.rr(x, y, 1.1 + R() * 0.5, 0.95, 0.05); g.lineWidth = P.U(0.03); g.stroke(); }
     }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 32), new THREE.MeshBasicMaterial({ map: this._ftex = P.tex(this.T.renderer), depthWrite: false }));
+    if (MATERIAL.has(id)) { const put = () => { const im = matImg(id + '-floor', this, put); if (!im) return; g.fillStyle = this.M.bg; g.fillRect(0, 0, P.c.width, P.c.height); for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) { g.save(); g.translate(P.X(i * 14), P.Y(0.5 + k * 9.6)); g.scale(i ? -1 : 1, k ? -1 : 1); g.drawImage(im, -P.U(7) - 0.5, -P.U(4.8) - 0.5, P.U(14) + 1, P.U(9.6) + 1); g.restore(); }   // mirrored past its edges, for screens that see further out
+      this._ftex.needsUpdate = true; this.T.wake(); }; put(); }
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B(0, 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     // the mat: painted once the font is in (paintMat); a plain slab until then
     this.mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_R.x1 - MAT_R.x0, MAT_R.y1 - MAT_R.y0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 1 }));
@@ -789,7 +803,7 @@ export class Board {
   // a pictured board: one still picture on a floor of its own size, straight from the file (no canvas copy, so it takes less memory)
   picWorld() {
     const T = this.T, V = T.V, wide = !this.phone || V.ox > 0 || !!V.fw || Math.max(screen.width, screen.height) < 740, [x0, x1, y0, y1] = this.phone ? [wide ? -7 : -4, wide ? 7 : 4, -7, 9] : [-7, 7, -4.3, 5.3];   // short phones and upright tablets see further out to the sides
-    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web'}.webp?v=1&b=1797934022`;
+    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web'}.webp?v=1`;
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.M.bg), depthWrite: false }), floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     const load = again => new THREE.TextureLoader().load(this.picFile, t => { if (T.dead) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = T.renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; T.wake(); },
@@ -799,9 +813,26 @@ export class Board {
     this.mat.rotation.x = -Math.PI / 2; this.mat.position.copy(B((MAT_R.x0 + MAT_R.x1) / 2, (MAT_R.y0 + MAT_R.y1) / 2, -0.002)); this.mat.renderOrder = -2; this.root.add(this.mat);
     this.slab = [7.8, 4.9, 0];
   }
+  // a board with a lit surface: the picture, its glowing lines, then zones cut into it with their marks
+  paintMaterial(P, g, SW, SH) {
+    const T = this.id === 'rune' ? RUNE_T : this.M.theme, im = matImg(this.id, this, () => { this.paintMat(); this.T.wake(); }), br = T.bright; if (!im) return this.id === 'rune' ? this.paintRune(P, g, SW, SH) : this.paintTheme(P, g, SW, SH);
+    g.drawImage(im, P.X(-SW / 2), P.Y(SH / 2), P.U(SW), P.U(SH)); g.save(); P.rr(0, 0, SW - 0.34, SH - 0.34, 0.16); g.clip(); g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = br ? 'rgba(90,64,20,.35)' : 'rgba(0,0,0,.5)'; this.runeNet(P, g, 'groove', br ? 0.4 : 0.62); if (T.lane) T.lane(P, g, 0.03, 'mat');
+    if (!br) { g.shadowColor = T.glowCss; g.shadowBlur = P.U(0.07); g.strokeStyle = T.glowCss; g.globalAlpha = 0.5; g.globalCompositeOperation = 'lighter'; this.runeNet(P, g, 'groove', 0.24); if (T.lane) T.lane(P, g, 0.012, 'glow'); } g.restore();
+    for (const z of this.zones) {
+      const r = 0.055, x0 = P.X(z.x - z.w / 2), y0 = P.Y(z.y + z.h / 2), W = P.U(z.w), H = P.U(z.h); g.save(); P.rr(z.x, z.y, z.w, z.h, r); g.clip();
+      g.fillStyle = br ? 'rgba(74,62,40,.2)' : 'rgba(0,0,0,.5)'; g.fillRect(x0, y0, W, H);
+      const q = g.createRadialGradient(x0 + W / 2, y0 + H / 2, 0, x0 + W / 2, y0 + H / 2, H * 0.75); q.addColorStop(0, T.glowCss); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = br ? 0 : 0.1; g.fillStyle = q; g.fillRect(x0, y0, W, H); g.globalAlpha = 1;
+      g.shadowColor = br ? 'rgba(60,44,16,.6)' : 'rgba(0,0,0,.95)'; g.shadowBlur = P.U(0.09); g.shadowOffsetX = P.U(0.02); g.shadowOffsetY = P.U(0.035); g.lineWidth = P.U(0.04); g.strokeStyle = br ? 'rgba(60,44,16,.35)' : 'rgba(0,0,0,.8)'; P.rr(z.x, z.y, z.w + 0.035, z.h + 0.035, r + 0.02); g.stroke(); g.restore();
+      g.lineWidth = P.U(0.02); g.strokeStyle = z.pile ? T.pileLine : T.zoneLine; P.rr(z.x, z.y, z.w, z.h, r); g.stroke();
+      const e = g.createLinearGradient(0, y0, 0, y0 + H); e.addColorStop(0, 'rgba(255,255,255,0)'); e.addColorStop(1, br ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.34)'); g.strokeStyle = e; g.lineWidth = P.U(0.01); P.rr(z.x, z.y - 0.012, z.w + 0.012, z.h + 0.012, r); g.stroke();
+      if (!z.pile) { const ic = T.icons || RUNE_ICONS; g.save(); g.shadowColor = br ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.9)'; g.shadowBlur = P.U(0.012); g.shadowOffsetY = P.U(br ? 0.012 : -0.012); g.globalAlpha = br ? 0.62 : 0.42; g.strokeStyle = br ? T.label : T.glyph || T.glowCss; zoneIcon(P, g, z, ic, 1.2); g.restore(); }
+    }
+    this.pileLabels(P, g, (T.label || '').replace(/,\.\d+\)$/, ',.92)'));
+  }
   paintMat() {
     const P = new Paper(MAT_R, this.T.lite ? 160 : this.phone ? 164 : this.T.V.dpr<=1.5 ? 232 : 380), g = P.g, id = this.id, [SW, SH] = this.slab;   // the light board paints the mat at about a third of the memory (devices that kept losing the board: players' reports, 2026-12-12)
-    if (this.M.theme && this.M.theme.paint) this.M.theme.paint(this, P, g, SW, SH); else if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
+    if (this.M.theme && this.M.theme.paint) this.M.theme.paint(this, P, g, SW, SH); else if (MATERIAL.has(id)) this.paintMaterial(P, g, SW, SH); else if (this.M.theme) this.paintTheme(P, g, SW, SH); else if (id === 'arena') this.paintArena(P, g, SW, SH); else if (id === 'rewind') this.paintRewind(P, g, SW, SH); else this.paintRune(P, g, SW, SH);
     const old = this.mat.material.map; this.mat.material.map = P.tex(this.T.renderer); this.mat.material.needsUpdate = true; if (old) old.dispose();
   }
   canScore() { return this.id === 'rewind' && !this.M.theme; }
@@ -838,13 +869,14 @@ export class Board {
   }
   paintRewind(P, g, SW, SH) {
     // the deck: matte charcoal with a fine speckle, cream screen-printed lines, a lighter bevel round the edge
-    P.rr(0, 0, SW, SH, 0.22); g.fillStyle = '#1a1411'; g.fill();
+    P.rr(0, 0, SW, SH, 0.22); g.fillStyle = '#1a1411'; g.fill(); const plate = matImg('rewind', this, () => { this.paintMat(); this.T.wake(); });
     g.save(); g.clip(); const R = rnd(3); for (let n = 0; n < 9000; n++) { g.fillStyle = `rgba(255,240,220,${0.02 + R() * 0.03})`; g.fillRect(R() * P.c.width, R() * P.c.height, 2, 2); }
     const vg = g.createRadialGradient(P.X(0), P.Y(0), P.U(1.5), P.X(0), P.Y(0), P.U(5)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = vg; g.fillRect(0, 0, P.c.width, P.c.height); g.restore();
-    g.lineWidth = P.U(0.05); g.strokeStyle = '#3a2d26'; P.rr(0, 0, SW - 0.05, SH - 0.05, 0.2); g.stroke();
-    g.lineWidth = P.U(0.012); g.strokeStyle = 'rgba(239,227,207,.35)'; P.rr(0, 0, SW - 0.24, SH - 0.24, 0.14); g.stroke();
+    if (plate) g.drawImage(plate, P.X(-SW / 2), P.Y(SH / 2), P.U(SW), P.U(SH)); else { g.lineWidth = P.U(0.05); g.strokeStyle = '#3a2d26'; P.rr(0, 0, SW - 0.05, SH - 0.05, 0.2); g.stroke(); }
+    g.lineWidth = P.U(0.012); g.strokeStyle = 'rgba(239,227,207,.35)'; P.rr(0, 0, SW - 0.42, SH - 0.42, 0.1); if (!plate) g.stroke();
+    const cut = (x, y, w, h, r) => { g.save(); P.rr(x, y, w, h, r); g.clip(); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, P.c.width, P.c.height); g.shadowColor = '#000'; g.shadowBlur = P.U(0.1); g.shadowOffsetX = P.U(0.02); g.shadowOffsetY = P.U(0.04); g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineWidth = P.U(0.04); P.rr(x, y, w + 0.035, h + 0.035, r); g.stroke(); g.restore(); };
     // the tape window across the middle: the dial and both reels sit in it (separate meshes that turn)
-    P.rr(0, 0, 6.7, 0.6, 0.3); g.fillStyle = '#0d0a09'; g.fill(); g.strokeStyle = 'rgba(239,227,207,.5)'; g.lineWidth = P.U(0.014); g.stroke();
+    P.rr(0, 0, 6.7, 0.6, 0.3); g.fillStyle = '#0d0a09'; g.fill(); cut(0, 0, 6.7, 0.6, 0.3); P.rr(0, 0, 6.7, 0.6, 0.3); g.strokeStyle = 'rgba(239,227,207,.6)'; g.lineWidth = P.U(0.016); g.stroke();
     g.strokeStyle = 'rgba(255,91,31,.8)'; P.line([[-3.0, -0.24], [-0.45, -0.24]], 0.012); P.line([[0.45, -0.24], [3.0, -0.24]], 0.012);
     g.strokeStyle = rgba(THEM, 0.7); P.line([[-3.0, 0.24], [-0.45, 0.24]], 0.012); P.line([[0.45, 0.24], [3.0, 0.24]], 0.012);
     // best of three (1.87): the match score takes the tape window's labels (Zack, 2026-12-01: "if its bo3 we should put the score here")
@@ -866,8 +898,8 @@ export class Board {
     // zones: cream outlines with a label tab at one corner, like a tape label
     for (const z of this.zones) {
       const s = z.side, col = s === 1 ? 0xff5b1f : THEM;
-      P.rr(z.x, z.y, z.w, z.h, 0.03); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill(); g.lineWidth = P.U(0.012); g.strokeStyle = z.pile ? 'rgba(239,227,207,.3)' : 'rgba(239,227,207,.55)'; g.stroke();
-      const tx = z.x - s * (z.w / 2 - 0.09), ty = z.y - s * (z.h / 2 - 0.05); P.rr(tx, ty, 0.12, 0.05, 0.01); g.fillStyle = z.pile ? 'rgba(239,227,207,.35)' : rgba(col, 0.85); g.fill();
+      cut(z.x, z.y, z.w, z.h, 0.04); P.rr(z.x, z.y, z.w, z.h, 0.04); g.lineWidth = P.U(0.014); g.strokeStyle = z.pile ? 'rgba(239,227,207,.42)' : 'rgba(239,227,207,.68)'; g.stroke();
+      const tx = z.x - s * (z.w / 2 - 0.09), ty = z.y - s * (z.h / 2 - 0.05); P.rr(tx, ty, 0.12, 0.05, 0.01); g.save(); if (!z.pile) { g.shadowColor = hex(col); g.shadowBlur = P.U(0.09); } g.fillStyle = z.pile ? 'rgba(239,227,207,.35)' : rgba(col, 1); g.fill(); g.restore();
       if (z.zone === 'st') { g.strokeStyle = 'rgba(239,227,207,.18)'; P.line([[z.x - 0.2, z.y], [z.x + 0.2, z.y]], 0.01); }
     }
     this.pileLabels(P, g, 'rgba(239,227,207,.6)');
@@ -945,7 +977,7 @@ export class Board {
   themeMask() {
     if (this.M.theme.mask) return this.M.theme.mask(this);
     const T = this.M.theme, P = new Paper(MAT_R, 150), g = P.g; g.fillStyle = '#000'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    g.strokeStyle = '#ff0000'; g.shadowColor = '#ff0000'; g.shadowBlur = 5; this.runeNet(P, g, 'mask'); T.deco(P, g, 0.05); T.lane(P, g, 0.05, 'mask'); g.shadowBlur = 0;
+    g.strokeStyle = '#ff0000'; g.shadowColor = '#ff0000'; g.shadowBlur = 5; this.runeNet(P, g, 'mask'); if (!MATERIAL.has(this.id)) T.deco(P, g, 0.05); T.lane(P, g, 0.05, 'mask'); g.shadowBlur = 0;
     const R = rnd(23);
     for (const z of this.zones) {
       g.strokeStyle = '#00ff00'; g.lineWidth = 2;
@@ -1332,7 +1364,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1797934022`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
@@ -1344,8 +1376,8 @@ function bakedBoard(id, o) {
       bakedImg(`${id}-floor`).then(img => { if (img) { draw(img, P, g); if (done) done(); } }); },
     props() {},
     paint(b, P, g) {
-      const f = `${o.mat || id}-mat${b.phone ? '-m' : ''}`, put = img => { draw(img, P, g); stageZones(b, P, g, o.zone);
-        if (o.night) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,44,.5)'; g.fillRect(0, 0, P.c.width, P.c.height); g.restore(); } };
+      const f = `${o.mat || id}-mat${b.phone ? '-m' : ''}`, put = img => { draw(img, P, g); if (!o.night) stageZones(b, P, g, o.zone);
+        if (o.night) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,44,.5)'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'overlay'; const X = b.phone ? 2.1 : 3.7; for (const [x, y, r, c] of [[-X, 1.7, 1.9, 'rgba(255,190,90,.95)'], [X, 1.7, 1.9, 'rgba(255,190,90,.95)'], [-X, -1.9, 2.1, 'rgba(255,190,90,1)'], [X, -1.9, 2.1, 'rgba(255,190,90,1)'], [0, 2.7, 2, 'rgba(255,80,190,.8)'], [0, -2.7, 2, 'rgba(80,170,255,.9)']]) radial(P, g, x, y, r, c); g.globalCompositeOperation = 'lighter'; for (const sx of [-1, 1]) for (const y of [1.7, -1.9]) radial(P, g, sx * X, y, 1.5, 'rgba(255,170,70,.2)'); g.globalCompositeOperation = 'source-over'; g.restore(); stageZones(b, P, g, o.zone); } };
       if (b._baked && b._baked[f]) return put(b._baked[f]);
       stageZones(b, P, g, o.zone);   // zones at once; the plaza comes in under them when its picture lands
       bakedImg(f).then(img => { if (!img) return; (b._baked = b._baked || {})[f] = img; b.paintMat(); b.T.wake(); });
@@ -1353,12 +1385,12 @@ function bakedBoard(id, o) {
     mask: stageMask };
 }
 STAGES.retrocity = bakedBoard('retrocity', { name: 'Retro City', desc: 'Main Street, closed off for a duel.', bg: '#6f9a4e', glow: 0xfff1c4, zone: Z_LIGHT });
-STAGES.retrocitynight = bakedBoard('retrocitynight', { name: 'Retro City at night', desc: 'Main Street after dark, under the street lamps.', bg: '#15131f', glow: 0xffd98a, mat: 'retrocity', night: true, zone: Z_LIGHT });
+STAGES.retrocitynight = bakedBoard('retrocitynight', { name: 'Retro City at night', desc: 'Main Street after dark, under the street lamps.', bg: '#15131f', glow: 0xffd98a, mat: 'retrocity', night: true, zone: Object.assign({}, Z_LIGHT, { fill: 'rgba(8,8,24,.5)', fillST: 'rgba(8,8,24,.62)', line: '#ffe2a8' }) });
 STAGES.pxlocals1 = bakedBoard('pxlocals1', { name: 'Locals: the park', desc: 'A duel in the park.', bg: '#6f9a4e', glow: 0xfff1c4, zone: Object.assign({}, Z_LIGHT, { fill: 'rgba(22,17,14,.34)', fillST: 'rgba(22,17,14,.48)' }) });
 STAGES.pxregionals1 = bakedBoard('pxregionals1', { name: 'Regionals: the town square', desc: 'Market day in the square.', bg: '#b9b0a0', glow: 0xcfe0ff, zone: Z_BLUE });
 STAGES.pxnationals1 = bakedBoard('pxnationals1', { name: 'Nationals: downtown at night', desc: 'The finals, downtown, under the lights.', bg: '#15131f', glow: 0xffd98a, zone: Z_GOLD });
 // Reward tables appear in the gallery. Stage boards are only used during runs.
-export { GX_BOARDS } from './owned.js?v=882&b=1797934022';
+export { GX_BOARDS } from './owned.js?v=883';
 export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1'];
 for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };
 

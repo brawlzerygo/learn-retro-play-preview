@@ -166,6 +166,7 @@ export const NOTES = [
     { t: 'Win the coin toss against the computer and you pick who goes first.', noshot: 'the same coin toss as the Gauntlet, pictured there' },
     { t: 'On computers, Sort and Chain now share one row in a duel, so the corner is less crowded.', noshot: 'a small layout change' },
     { t: 'Five new boards for your duels: Sealed Temple, Storm Altar, Rift of Chaos, Dragon\u2019s Hoard and Midnight Ritual. Get them with tickets.', shot: '198/boards' },
+    { t: '16 of the boards you already have look better: real stone, wood, metal and marble, raised frames, and zones that are easier to see.', shot: '198/relit' },
     { t: 'On computers, the card you point at now shows on the left with its full text, clear of the board, and the phase button is bigger.', shot: '198/card-pane', has: 'web' },
     { t: 'Stats: switch between duels against the computer and online duels, and pick a format.', shot: '198/stats' },
   ] },

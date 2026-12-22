@@ -28,7 +28,7 @@
 .cabinet img{height:100%;width:auto;border-radius:4%}
 .roomSleeves img:first-child,.roomFan img:first-child{transform:rotate(-12deg) translateX(8%)}
 .roomSleeves img:last-child,.roomFan img:last-child{transform:rotate(12deg) translateX(-8%)}
-.roomTable{top:35%;left:70%;width:26%;height:7%;background:url(../assets/scenes/prev-water-s.jpg) center/cover;border:3px solid #301819;transform:rotate(5deg)}
+.roomTable{top:35%;left:70%;width:26%;height:7%;background:url(../assets/scenes/prev-water-s.jpg?b=3) center/cover;border:3px solid #301819;transform:rotate(5deg)}
 .roomPack{background:linear-gradient(transparent,#160b18bb),url(../assets/art/73580471.webp) center/cover;display:flex;flex-direction:column;justify-content:end;aspect-ratio:.7;border:.12em solid #ffbc57;border-block:.25em ridge #ffd284;line-height:.95;text-shadow:0 2px 4px black;transform:rotate(-6deg);box-shadow:4px 6px #190d11}
 .cabinet .roomPack{top:34%;height:9%;left:44%;font-size:.8em}
 .clubHouse .roomSpeech{bottom:3%;left:4%;width:92%;display:flex;align-items:center;text-align:left;gap:.7em;background:#fff1d7;border:3px solid #291513;color:#301b15;box-shadow:0 4px #8e5331}
