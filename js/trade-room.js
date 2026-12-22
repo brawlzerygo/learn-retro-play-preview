@@ -1,14 +1,14 @@
-import {marketFilter} from './card-controls.js?v=889&b=1797960183';
-import {finishGrid,hand} from './prints/finish.js?v=889&b=1797960183';
+import {marketFilter} from './card-controls.js?v=890';
+import {finishGrid,hand} from './prints/finish.js?v=890';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=889&b=1797960183';
-import {palette} from './prints/shelf.js?v=889&b=1797960183';
-import {tradeLimit} from './card-rewards.js?v=889&b=1797960183';
-import {catalog,ranks,canonical} from './prints/pool.js?v=889&b=1797960183';
-import {CUTS} from './cut-list.js?v=889&b=1797960183';
+import {album} from './prints/album.js?v=890';
+import {palette} from './prints/shelf.js?v=890';
+import {tradeLimit} from './card-rewards.js?v=890';
+import {catalog,ranks,canonical} from './prints/pool.js?v=890';
+import {CUTS} from './cut-list.js?v=890';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=889&b=1797960183';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=890';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -31,7 +31,7 @@ function slot(k,n,action,i=0,style=''){
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1797960183);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -216,11 +216,10 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     if(from&&old?.dataset.ids!==from.dataset.ids){old?.remove();mine.append(from.cloneNode(true))}
   }
   function hero(){
-    // Your own rarest cards in an open binder: two pages on computers, one row on phones.
-    const size=phone()?4:9;
-    let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0]))))}catch{}
-    const leaf=n=>'<section class="leaf">'+Array.from({length:size},(_,i)=>{const k=mine[n*size+i];return '<span class="pocket">'+(k?'<span class="lc-scan" data-hero="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>':'')+'</span>'}).join('')+'</section>';
-    return '<div class="hero"><div class="album" aria-hidden="true" style="--dye:'+(palette[state?.volumes?.[0]?.color||0]||palette[0])+'"><div class="leather"><div class="spread">'+leaf(0)+(phone()?'':leaf(1))+'</div><div class="rings"><i></i><i></i>'+(phone()?'':'<i></i>')+'</div></div></div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
+    // The front of a binder with your profile monster and your three rarest cards on it.
+    let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0])))).slice(0,3)}catch{}
+    if(mine.length===3)mine=[mine[1],mine[0],mine[2]];
+    return '<div class="hero"><div class="front"><div class="art">'+monster(myPic())+'</div><div class="fan">'+mine.map((k,i)=>'<span style="--k:'+(i-(mine.length-1)/2)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('')+'</div><u></u><u></u></div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
   }
   function review(title,lines,check=false){
     const m=check?mat(check===true):null;
@@ -365,8 +364,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
         dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
       });
     }
-    for(const el of dlg.querySelectorAll('.hero .lc-scan')){const c=info(el.dataset.hero);if(c.r)hand(el,c)}
-    const open=dlg.querySelector('.library .album');   // not the one on Choose a friend
+    const open=dlg.querySelector('.album');
     if(open){
       pages.mount(open);
       // The phone's page keys sit beside Ready and follow the binder's own.
