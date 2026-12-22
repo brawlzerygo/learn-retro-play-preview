@@ -1,8 +1,8 @@
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=866&b=1797901531';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=867';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,price} from './prints/pool.js?v=866&b=1797901531';
+import {canonical,maxRank,price} from './prints/pool.js?v=867';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -139,10 +139,11 @@ export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=b
   s.tickets+=tickets;
   const guaranteed=Number(first)+Number(!!boss&&win);
   s.packs+=guaranteed;
-  if(random()>=rate)return {tickets,packs:guaranteed};
+  const why={win:!!win,level:String(level||'').toLowerCase(),first,boss:!!boss&&win};   // what the rewards screen spells out
+  if(random()>=rate)return {tickets,packs:guaranteed,why:[why]};
   const bonus=Math.floor(random()*boosters.length);
   setCount(s,bonus,countPacks(s,bonus)+1);
-  return {tickets,packs:guaranteed+1,bonus};
+  return {tickets,packs:guaranteed+1,bonus,why:[why]};
 }
 function give(s,k){
   s.owned[k]=(s.owned[k]||0)+1;

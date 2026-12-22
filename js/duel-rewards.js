@@ -1,0 +1,149 @@
+// What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
+// Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
+// The accounts service has already picked the pack. The reel only shows it.
+import {boosters,duelTickets} from './card-rewards.js?v=867';
+
+const ROLL=7600;   // .5 s lead-in, 6.6 s roll, then the reveal
+const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49aff'];
+const order=[0,3,4,5,1,2,6];
+const next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+const LEVELS={beginner:'Beginner',intermediate:'Intermediate',advanced:'Advanced',tournament:'Tournament',online:'Online'};
+
+export function mergeRewards(a,b){
+  if(!a)return b;
+  return {tickets:(a.tickets||0)+(b.tickets||0),packs:(a.packs||0)+(b.packs||0),choices:(a.choices||0)+(b.choices||0),
+    drops:[...dropsOf(a),...dropsOf(b)],why:a.why&&b.why?[...a.why,...b.why]:undefined};
+}
+const dropsOf=r=>(r.drops||(r.bonus!=null?[r.bonus]:[])).filter(i=>boosters[i]);
+
+// Ticket lines and packs in plain words. Without `why` (an older server) only the totals show.
+export function rewardLines(r){
+  const drops=dropsOf(r),why=r.why||[],lines=[],packs=[],groups=new Map();
+  for(const w of why){
+    const k=(w.win?'win':'loss')+'/'+(LEVELS[w.level]?w.level:''),g=groups.get(k)||{w,n:0};
+    g.n++;groups.set(k,g);
+  }
+  for(const {w,n} of groups.values()){
+    const word=w.win?(n>1?'wins':'win'):(n>1?'losses':'loss'),name=LEVELS[w.level]?LEVELS[w.level]+' '+word:'Duel '+word;
+    lines.push([name+(n>1?' ×'+n:''),duelTickets(w.win,w.level)*n]);
+  }
+  const firsts=why.filter(w=>w.first).length,bosses=why.filter(w=>w.boss&&w.win).length;
+  if(firsts)lines.push([firsts>1?'First win of the day ×'+firsts:'First win today',15*firsts]);
+  // Every guaranteed pack is Retro Icons, so they share one row.
+  const n=Math.max((r.packs||0)-drops.length,0);
+  if(n)packs.push({i:0,name:'Retro Icons pack'+(n>1?' ×'+n:''),
+    why:firsts&&bosses?'First win of the day and a Gauntlet boss':firsts?'Your first win of the day':bosses?'You beat a Gauntlet boss':'Saved to your packs',
+    short:firsts&&bosses?'First win and boss win':firsts?'First win today':bosses?'Boss win':'Guaranteed'});
+  if(r.choices)packs.push({i:null,name:r.choices>1?r.choices+' free packs to choose':'A free pack to choose',why:'From your XP',short:'XP reward'});
+  return {lines,packs,drops};
+}
+
+export function rewardsScreen({G,ticketIcon,number}){
+  const {esc}=G;
+  let shown=null;
+  const art=(i,small)=>esc(new URL(G.artSrc(boosters[i].art,small),document.baseURI).href);
+  const foil=(i,small=true,cls='')=>'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
+  const button=(act,text,cls='')=>'<button type="button" data-dr="'+act+'" class="drKey '+cls+'">'+text+'</button>';
+
+  function close(){if(shown){shown.end();shown=null}}
+  function show(reward,state){
+    close();
+    const phone=!!G.MOBILE,{lines,packs,drops}=rewardLines(reward);
+    const el=document.createElement('div');
+    el.id='duelRewards';el.className=phone?'dr-m':'dr-w';el.tabIndex=-1;
+    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Duel rewards');
+    let timer,born=performance.now();
+    const me=shown={end(){
+      clearTimeout(timer);removeEventListener('keydown',key,true);removeEventListener('resize',fit);el.remove();
+    }};
+    const alive=()=>shown===me;
+    function fit(){
+      const late=el.querySelector('.drInfo');if(!late)return;
+      // Reveal: the mock-up's places at 390x844 and 1920x1080, moved up and shrunk on shorter phones.
+      const H=G.stage.clientHeight,W=G.stage.clientWidth,off=phone?Math.max(0,(H-844)/2):0;
+      const css=getComputedStyle(el),bar=n=>parseFloat(css.getPropertyValue(n))||0,pad=phone?6+bar('padding-bottom'):40,h=late.offsetHeight,top=Math.min((phone?456:610)+off,H-pad-h);
+      const head=phone?Math.max(Math.min(74+off,Math.max(14,top-330)),4+bar('padding-top')):58,from=head+(phone?26:40),room=top-from-(phone?14:24);
+      const w=Math.min(phone?172:252,room*26/42/1.04),cy=Math.min(phone?292+off:368,top-(phone?14:24)-w*42/26*.52);
+      el.style.setProperty('--cy',cy+'px');el.style.setProperty('--w',w+'px');el.style.setProperty('--cx',W/2+'px');
+      late.style.top=top+'px';el.querySelector('.drTag').style.top=head+'px';
+    }
+    function sheet(){
+      el.innerHTML='<div class="drVeil"></div><div class="drMid"><div class="drSheet"><i class="drStripe"></i><div class="drLab">Duel rewards</div>'+
+        (reward.tickets?'<div class="drSum">'+ticketIcon+'<b>+'+number(reward.tickets)+'</b><span><b>'+number(state.tickets)+'</b>tickets in all</span></div>':'')+
+        (lines.length?'<div class="drLines">'+lines.map(([a,n])=>'<div><span>'+esc(a)+'</span><b>+'+n+'</b></div>').join('')+'</div>':'')+
+        packs.map(p=>'<div class="drRow">'+(p.i==null?'<span class="drPick">'+[3,1,0].map(i=>foil(i)).join('')+'</span>':foil(p.i))+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.why)+'</small></span></div>').join('')+
+        '<div class="drKeys">'+button('cards','Go to Cards '+next,'on')+button('close','Close')+'</div></div></div>';
+    }
+    function reveal(){
+      clearTimeout(timer);
+      const i=drops[0],b=boosters[i],size=phone?[120,170,9,14]:[300,420,16,22];
+      const sparks=still()?'':Array.from({length:34},(_,n)=>{
+        const a=n*2.39996,r=size[0]+n*37%size[1];
+        return '<i class="drSpark" style="--dx:'+(Math.cos(a)*r|0)+'px;--dy:'+(Math.sin(a)*r|0)+'px;--dl:'+n%6*40+'ms;--z:'+(size[2]+n*7%size[3])+'px"></i>';
+      }).join('');
+      const also=[...packs.map(p=>[p.short,p.name]),...drops.slice(1).map(d=>['Also dropped',boosters[d].name+' pack'])];
+      el.style.setProperty('--tone',tones[i]);
+      el.innerHTML='<div class="drVeil still"></div><div class="drRev"><div class="drGlow"></div><div class="drRays"></div>'+sparks+
+        '<div class="drHero"><span>'+foil(i,false,'big')+'</span></div><div class="drTag">Random drop</div>'+
+        '<div class="drInfo"><h2>'+esc(b.name)+'</h2><p>'+(phone?'':esc(b.desc)+' · ')+'5 cards · Saved to your packs</p>'+
+        '<div class="drAlso'+(also.length>2?' many':'')+'"><div><b class="drTk">'+ticketIcon+' +'+number(reward.tickets)+' tickets</b><span>'+number(state.tickets)+' total</span></div>'+
+        also.map(([a,n])=>'<div><span>'+esc(a)+(phone?'':':')+'</span><b>'+esc(n)+'</b></div>').join('')+'</div>'+
+        '<div class="drKeys three">'+button('open','Open pack now '+next,'on')+button('cards','Go to Cards')+button('close','Close')+'</div></div></div>'+
+        (still()?'':'<div class="drFlash"></div>');
+      fit();el.focus({preventScroll:true});
+    }
+    function reel(){
+      const n=46,land=42,at=order.indexOf(drops[0]),shift=((at-land*3)%7+7)%7;
+      const w=phone?132:214,g=phone?18:34,H=G.stage.clientHeight,W=G.stage.clientWidth;
+      const cy=phone?410+(H-844)/2:560,end=W/2-land*(w+g)-w/2;
+      el.style.setProperty('--rw',w+'px');el.style.setProperty('--rg',g+'px');el.style.setProperty('--ry',Math.max(phone?212:560,cy)+'px');
+      el.style.setProperty('--from',end+land*(w+g)+'px');el.style.setProperty('--to',end+'px');
+      el.innerHTML='<div class="drVeil"></div><div class="drReel" data-dr="skip"><div class="drBar up"></div><div class="drBar dn"></div>'+
+        '<div class="drTrack"><div class="drStrip">'+Array.from({length:n},(_,i)=>foil(order[(i*3+shift)%7])).join('')+'</div><i></i></div>'+
+        '<div class="drFrame"></div><div class="drBig">Random drop!</div><div class="drSkip">'+(phone||G.touch?.()?'Tap':'Click')+' to skip</div></div>';
+      timer=setTimeout(()=>{if(alive())reveal()},ROLL);
+    }
+    const still=()=>!!G.still?.()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.onclick=e=>{
+      e.stopPropagation();
+      const act=e.target.closest('[data-dr]')?.dataset.dr;
+      if(!act||!alive())return;
+      // The tap that closed the XP card must not also skip the reel.
+      if(act==='skip'){if(performance.now()-born>450)reveal();return}
+      G.S.play('click');
+      close();
+      if(act==='cards')G.toCards();
+      else if(act==='open')G.toCards('packs:'+drops[0]);
+      else G.closed?.();
+    };
+    function key(e){
+      if(!alive()||e.metaKey||e.ctrlKey||e.altKey)return;
+      if(document.querySelector('#mmOv'))return;
+      e.stopImmediatePropagation();
+      const reeling=!!el.querySelector('.drReel');
+      if(e.key==='Tab'){
+        const keys=[...el.querySelectorAll('button')];e.preventDefault();
+        if(keys.length)keys[(keys.indexOf(document.activeElement)+(e.shiftKey?-1:1)+keys.length)%keys.length].focus();
+        return;
+      }
+      if(!['Escape','Enter',' '].includes(e.key))return;
+      if(e.repeat||performance.now()-born<450){e.preventDefault();return}
+      if(reeling){e.preventDefault();reveal();return}
+      if(e.key!=='Escape'&&el.contains(document.activeElement)&&document.activeElement.matches('button'))return;
+      e.preventDefault();el.querySelector('[data-dr=close]').click();
+    }
+    addEventListener('keydown',key,true);addEventListener('resize',fit);
+    G.stage.append(el);
+    if(!drops.length)sheet();
+    else if(still())reveal();
+    else{
+      el.innerHTML='<div class="drVeil"></div>';
+      // Start rolling once the packs can be drawn, or after a second on a slow connection.
+      const ready=Promise.all(order.map(i=>{const m=new Image();m.src=G.artSrc(boosters[i].art,true);return m.decode().catch(()=>{})}));
+      Promise.race([ready,new Promise(r=>setTimeout(r,1000))]).then(()=>{if(alive()){born=performance.now();reel()}});
+      new Image().src=G.artSrc(boosters[drops[0]].art,false);
+    }
+    el.focus({preventScroll:true});
+  }
+  return {show,close,open:()=>!!shown};
+}

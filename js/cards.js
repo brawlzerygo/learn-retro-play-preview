@@ -1,13 +1,14 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=866&b=1797901531'
-import {cardSync} from './card-sync.js?v=866&b=1797901531';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=866&b=1797901531';
-import {openingView,bindOpening} from './card-opening.js?v=866&b=1797901531';
-import {library,reconcile,palette} from './prints/shelf.js?v=866&b=1797901531';
-import {album} from './prints/album.js?v=866&b=1797901531';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=866&b=1797901531';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=866&b=1797901531';
-import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=866&b=1797901531';
+import {artDialog} from './art-dialog.js?v=867'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=867';
+import {cardSync} from './card-sync.js?v=867';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=867';
+import {openingView,bindOpening} from './card-opening.js?v=867';
+import {library,reconcile,palette} from './prints/shelf.js?v=867';
+import {album} from './prints/album.js?v=867';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=867';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=867';
+import {unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=867';
 
 const colors=['#eadfcf','#72e2d8','#ce9aff','#ffbf57','#bbecff'];
 let sync;
@@ -126,35 +127,33 @@ function ticketHelp(){
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   dialog.showModal();dialog.scrollTop=0;
 }
-function receipt({tickets,packs,choices,bonus,drops},state){
-  const items=drops|| (boosters[bonus]?[bonus]:[]);
-  const regular=packs-items.length;
-  const lines=[];
-  if(regular)lines.push(['Guaranteed',regular+' × Retro Icons']);
-  if(items.length)lines.push(['Random drop',items.length===1?boosters[items[0]].name:items.length+' bonus packs']);
-  if(choices)lines.push(['XP reward',choices===1?'Choose a free pack':choices+' free pack choices']);
-  const el=document.createElement('aside');
-  el.id='cardsReceipt';
-  el.setAttribute('role','status');
-  el.innerHTML='<div>'+ticketIcon+'<strong>+'+tickets+' tickets</strong><span>'+ticketNumber(state.tickets)+' total</span></div>'+
-    lines.map(([label,name])=>'<div><span>'+label+'</span><strong>'+name+'</strong></div>').join('')+
-    (lines.length?'<small>Collection → Cards → Packs</small>':'');
-  document.querySelector('#cardsReceipt')?.remove();
-  document.body.append(el);
-  setTimeout(()=>el.remove(),lines.length?5500:3000);
-}
 const played=new WeakSet();
 export function install(G){
-  for(const f of ['print-faces','cards','card-books','card-opening']){
+  for(const f of ['print-faces','cards','card-books','card-opening','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=866&b=1797901531';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=867';document.head.append(link);
   }
-  // Inventory settles immediately. Only the notification waits for the XP card.
-  let pendingXP;
+  // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
+  // then stays until the player closes it (Zack, 2026-12-21).
+  let pendingXP,waiting=null,retry;
+  const rewards=rewardsScreen({G:{...G,closed:()=>pump()},ticketIcon,number:ticketNumber});
   function notify(reward,state){
-    if(pendingXP)pendingXP.show=()=>receipt(reward,state);
-    else receipt(reward,state);
+    const owner=uid();
+    waiting={owner,state,reward:waiting&&waiting.owner===owner?mergeRewards(waiting.reward,reward):reward};
+    pump();
   }
+  function pump(){
+    clearTimeout(retry);
+    if(!waiting||pendingXP||rewards.open())return;
+    if(waiting.owner!==uid()){waiting=null;return}
+    if(G.rewardsWait())return retry=setTimeout(pump,700);
+    const {reward,state}=waiting;waiting=null;
+    rewards.show(reward,state);
+  }
+  window.addEventListener('lr:show',e=>{
+    if(['duel','load'].includes(e.detail))rewards.close();
+    setTimeout(pump,350);
+  });
   if(G.request)sync=cardSync(G.request,uid,cache,notify);
   let opening=false,lastXP,lastOwner;
   const baseline=()=>{
@@ -273,7 +272,7 @@ export function install(G){
         removeEventListener('lr:show',leave);
         if(pendingXP!==gate)return;
         pendingXP=null;
-        if(gate.owner===uid())gate.show?.();
+        pump();
       }
       function leave(e){
         if(!['duel','results'].includes(e.detail))finish();
@@ -340,7 +339,7 @@ export function install(G){
       };
     },
     async open(entry){
-      if(!['directory','owned','packs','shop'].includes(entry))entry='shelf';
+      if(!/^(directory|owned|shop|packs(:\d)?)$/.test(entry))entry='shelf';   // packs:3 opens on that unopened pack
       if(opening)return;
       if(!online())return open(G,screen,entry);
       opening=true;
@@ -368,6 +367,8 @@ function open(G,screen,entry){
   let contents=false,group='all',query='',offset=0;
   let quantity=0,choosing=false,pack=null,redeeming=false,checkout=false,packScroll=0;
   let directory=entry==='directory'?{query:'',top:0}:null;
+  const picked=/^packs:(\d)$/.exec(entry);
+  if(picked){entry='packs';if(!s.pending&&countPacks(s,+picked[1]))pack=+picked[1]}
   let tab=entry, snapshot=JSON.stringify(s);
   let test=null,search='',rank=-1,detail=null,limit=30,scroll=0,confirm=false;
   const active=()=>screen.classList.contains('on')&&key===ownerKey();
