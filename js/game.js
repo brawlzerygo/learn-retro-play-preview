@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=898&b=1797971703';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=898&b=1797971703';
+import {playerGuides} from './playerGuides.js?v=899';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=899';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=898&b=1797971703';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=898&b=1797971703';
-import * as S from './sfx.js?v=898&b=1797971703';
-import * as FX from './fx.js?v=898&b=1797971703';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=898&b=1797971703';
+import { Table } from './table.js?v=899';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=899';
+import * as S from './sfx.js?v=899';
+import * as FX from './fx.js?v=899';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=899';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=898&b=1797971703';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=899';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,35 +17,35 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=898&b=1797971703';
-import { paintMenuBg } from './menubg.js?v=898&b=1797971703';
-import { initAccount, account as ACCT } from './account.js?v=898&b=1797971703';
-import { postDuel } from './post-duel.js?v=898&b=1797971703';
-import * as BFX from './boardfx.js?v=898&b=1797971703';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=898&b=1797971703';
-import { initFriends } from './friends.js?v=898&b=1797971703';
-import { initCollection } from './collection.js?v=898&b=1797971703';
-import { initKari } from './kari.js?v=898&b=1797971703';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=898&b=1797971703';
-import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=898&b=1797971703';
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=898&b=1797971703';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=898&b=1797971703';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=898&b=1797971703';
-import { initOnline } from './online.js?v=898&b=1797971703';
-import { metaGroup } from './meta.js?v=898&b=1797971703';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=898&b=1797971703';
-import { packDeck, unpackDeck } from './share-deck.js?v=898&b=1797971703';
-import { initWatch } from './watch.js?v=898&b=1797971703';
-import { makeRelay } from './relay.js?v=898&b=1797971703';
-import * as ENTER from './entrance.js?v=898&b=1797971703';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
-import { tossCoins } from './coin.js?v=898&b=1797971703';
-import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=898&b=1797971703';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=899';
+import { paintMenuBg } from './menubg.js?v=899';
+import { initAccount, account as ACCT } from './account.js?v=899';
+import { postDuel } from './post-duel.js?v=899';
+import * as BFX from './boardfx.js?v=899';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=899';
+import { initFriends } from './friends.js?v=899';
+import { initCollection } from './collection.js?v=899';
+import { initKari } from './kari.js?v=899';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=899';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=899';
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=899';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=899';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=899';
+import { initOnline } from './online.js?v=899';
+import { metaGroup } from './meta.js?v=899';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=899';
+import { packDeck, unpackDeck } from './share-deck.js?v=899';
+import { initWatch } from './watch.js?v=899';
+import { makeRelay } from './relay.js?v=899';
+import * as ENTER from './entrance.js?v=899';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
+import { tossCoins } from './coin.js?v=899';
+import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=899';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=898&b=1797971703';
-import { initGauntlet } from './gauntlet.js?v=898&b=1797971703';
-import * as GRUN from './gauntlet-run.js?v=898&b=1797971703';
-import { initStops, openStop } from './gauntlet-stops.js?v=898&b=1797971703';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=899';
+import { initGauntlet } from './gauntlet.js?v=899';
+import * as GRUN from './gauntlet-run.js?v=899';
+import { initStops, openStop } from './gauntlet-stops.js?v=899';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -262,7 +262,7 @@ const toStage = e => { const r = stage.getBoundingClientRect(); return { x: (e.c
 
 /* ---------- settings ---------- */
 let navQuiet = 0;   // Back plays its own sound, so the screen change stays quiet
-const SET = Object.assign({ handZoom:'off', vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big', bfx: 'full', bzoom: true, zonePick: true, cpuOk: false, repeatLoops: false, music: 50, vMenu: 100, vCard: 100, vEffect: 100, vBattle: 100, startWait: false, handSize: 'normal', hoverAct: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
+const SET = Object.assign({ handZoom:'off', master: 100, vol: 50, speed: 'relaxed', hintLimit: '3', muted: false, theme: 'broadcast', table: 'rewind', share: true, undo: false, autoPass: true, cutins: 'big', bfx: 'full', bzoom: true, zonePick: true, cpuOk: false, repeatLoops: false, music: 50, vMenu: 100, vCard: 100, vEffect: 100, vBattle: 100, startWait: false, handSize: 'normal', hoverAct: true }, JSON.parse(localStorage.getItem('lrplay:set') || '{}'));
 function syncMotion(){
   REDUCED=motionQuery.matches||!!SET.reduceMotion;
   document.documentElement.classList.toggle('calmDuel',REDUCED);
@@ -283,7 +283,7 @@ if (SET.musicV !== 2) { if (SET.music === 60) SET.music = 50; SET.musicV = 2; sa
   if (SET.zoneV !== 2) { if (SET.zoneV === 1) SET.zonePick = true; else if (typeof had.zonePick === 'boolean') SET.zonePick = had.zonePick; else SET.zonePick = true;
     SET.zoneV = 2; try { localStorage.setItem('lrplay:set', JSON.stringify(SET)); } catch (e) {} } }   // the next free zone by default, picking a zone is a setting (duel quality of life fix 11, 2026-12-15)
 if (SET.paceV !== 2) { SET.speed = 'relaxed'; SET.paceV = 2; localStorage.setItem('lrplay:set', JSON.stringify(SET)); }   // once: everyone starts on Relaxed
-S.setVolume(SET.vol / 100); S.setMuted(SET.muted); S.setMusicVolume((SET.music ?? 50) / 100); applyGroupVols(); S.load();
+applyVols(); S.setMuted(SET.muted); applyGroupVols(); S.load();
 setTimeout(() => { musicFor(); S.loadMusic(); }, 300);   // music loads right after first paint, the menu track first (1.90)
 // which music plays: the menu loop off the duel, the duel loop in it, the tense loop at 2000 LP or less; the end screen keeps its sting
 function musicFor() { if (cur === 'load' || cur === 'results') return; if (cur === 'duel' && D && D.gx && D.gx.mus) { if (D.over) return; return S.music(D.gx.mus); }   // a Gauntlet duel keeps its stage's track, low LP too
@@ -291,6 +291,8 @@ function musicFor() { if (cur === 'load' || cur === 'results') return; if (cur =
   if (cur === 'duel' && D && !D.preview) { if (D.over) return; return S.music(D.lp[0] <= 2000 || D.lp[1] <= 2000 ? 'tense' : 'duel'); } S.music('menu'); }
 addEventListener('lr:show', () => musicFor());
 /* per-type sound volumes (a player's ask, Dec 4): each row scales its group under the Sound effects master */
+// Volume (master, 100 = as loud as before it existed) times Music and Sound effects
+function applyVols() { const m = (SET.master ?? 100) / 100; S.setVolume((SET.vol ?? 50) / 100 * m); S.setMusicVolume((SET.music ?? 50) / 100 * m); }
 function applyGroupVols() { for (const [k, g] of [['vMenu', 'menu'], ['vCard', 'card'], ['vEffect', 'effect'], ['vBattle', 'battle']]) S.setGroupVolume(g, (SET[k] ?? 100) / 100); }
 /* Custom duel keys (Discord ask, Dec 4: Attack on 1 and Confirm on Enter are too far apart for one hand). Web only. Defaults are today's keys;
    Attack's default is its number in the card menu. Saved in SET.keys; Confirm and Start turn may share a key (they never compete). */
@@ -349,7 +351,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=898&b=1797971703`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=899`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -391,6 +393,7 @@ const selectedTable = () => {
 const SETROWS = [
   { k: 'speed', name: 'Duel speed', vals: ['relaxed', 'normal', 'fast', 'instant'], lab: v => v, desc: 'How fast cards move, banners play and the computer takes its turn. Relaxed gives you time to follow every play.' },
   { k: 'hintLimit', name: 'Hints per duel', vals: ['off', '1', '3', '5', 'unlimited'], lab: v => v, desc: 'A hint shows the strongest play and why it beats the next best, like the hint button on a chess site.' },
+  { k: 'master', name: 'Volume', vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud the whole game is, music and sound effects together. The speaker in a duel has it too.' },
   { k: 'music', name: 'Music', vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud the menu and duel music is. 0 turns it off.' },
   { k: 'vol', name: 'Sound effects', vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud every sound effect is. The four rows below set each kind on its own.' },
   { k: 'vMenu', mname: 'Menu', name: 'Menu sounds', sub: true, vals: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], blocks: true, desc: 'How loud menu sounds (clicks, screen changes, hovers) are. 0 turns them off.' },
@@ -464,7 +467,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1797971703':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -683,7 +686,7 @@ function changeSetting(i, d) {
   const r = SETROWS[i]; const cur = SET[r.k] != null ? SET[r.k] : r.vals[0]; let j = r.vals.indexOf(cur); if (j < 0) j = 0;
   const nj = Math.max(0, Math.min(r.vals.length - 1, j + d)); if (nj === j) { S.play('error'); return; }
   SET[r.k] = r.vals[nj]; saveSet(); if(r.k==='repeatLoops'&&!SET.repeatLoops) $('#loopKey')?.remove();
-  if (r.k === 'music') S.setMusicVolume(SET.music / 100); if (r.k === 'vol') S.setVolume(SET.vol / 100); if (/^v[A-Z]/.test(r.k)) applyGroupVols(); if (r.k === 'muted') S.setMuted(SET.muted); if (r.k === 'speed' && table) table.speed = SPEED[SET.speed]; if (r.k === 'theme') applyTheme(); if (r.k === 'table' && table) rebuildTable(); if (r.k === 'cutins') FX.setCutins(SET.cutins); if (r.k === 'bzoom'||r.k==='reduceMotion') syncMotion(); if (r.k === 'handSize') applyHand(); if (r.k === 'keyCaps') keyLabels(); if (r.k === 'lang') langApply();
+  if (r.k === 'master' || r.k === 'music' || r.k === 'vol') applyVols(); if (/^v[A-Z]/.test(r.k)) applyGroupVols(); if (r.k === 'muted') S.setMuted(SET.muted); if (r.k === 'master' || r.k === 'muted') soundIcon(); if (r.k === 'speed' && table) table.speed = SPEED[SET.speed]; if (r.k === 'theme') applyTheme(); if (r.k === 'table' && table) rebuildTable(); if (r.k === 'cutins') FX.setCutins(SET.cutins); if (r.k === 'bzoom'||r.k==='reduceMotion') syncMotion(); if (r.k === 'handSize') applyHand(); if (r.k === 'keyCaps') keyLabels(); if (r.k === 'lang') langApply();
   S.play('toggle'); renderSettings();
 }
 document.addEventListener('click', e => { if (tipOpen >= 0 && !e.target.closest('.vtip')) { tipOpen = -1; if ($('#setList')) renderSettings(); } }, true);
@@ -751,7 +754,7 @@ const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const backOf = p => p === 0 ? sleeveUrl(equipped('sleeve')) : 'img/back.webp';
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=898&b=1797971703';
+import { scanId } from './alternate-art.js?v=899';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -779,7 +782,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=898&b=1797971703' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=899' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -883,7 +886,7 @@ const H192 = V192 && RANKS_ON; if (H192) document.documentElement.classList.add(
 if (V192) { const i = SETROWS.findIndex(r => r.k === 'tours'); SETROWS.splice(i + 1, 0, { k: 'tutorial', name: 'Tutorial duel', open: () => { if (cur !== 'settings' && D) return toast('Finish or quit this duel first.'); show('mode'); setTimeout(() => startTutorial(), 400); }, vals: [0], lab: () => 'Play it', desc: 'A quick guided duel, Pharaoh vs Big Brother, that teaches the basics one play at a time.' }); }
 /* Settings in groups by the part of the game they change, the table first (Zack, 2026-12-07: "move the table selector to the top option in
    settings, and group all the settings into groups/categories on what parts of the game they affect"); a row not listed lands in Other */
-const SETGROUPS = [['Table', ['table', 'bfx']], ['Language', ['lang']], ['Sound', ['music', 'vol', 'vMenu', 'vCard', 'vEffect', 'vBattle', 'muted']],
+const SETGROUPS = [['Table', ['table', 'bfx']], ['Language', ['lang']], ['Sound', ['master', 'music', 'vol', 'vMenu', 'vCard', 'vEffect', 'vBattle', 'muted']],
   ['Duel pace', ['speed', 'autoPass', 'startWait', 'cpuOk', 'repeatLoops', 'ask_sum', 'ask_atk', 'ask_eff', 'cutins', 'bzoom']],
   ['Playing your cards', ['hoverAct', 'handZoom', 'handSize', 'zonePick', 'confirmPlay', 'whyMore', 'undo']],
   ['Help and learning', ['hintLimit', 'tutorial', 'tours']], ['Opening', ['intro']], ['Keyboard', ['keys', 'keyCaps', 'readKeys']], ['Privacy', ['watch', 'share', 'blocked']]];
@@ -8507,8 +8510,39 @@ function togglePause(force) { if (D && D.watch) return; const on = force != null
   if (!on) { if (pl) pl.remove(); if (pauseWake) { const w = pauseWake; pauseWake = null; w(); } pauseKey(); } }
 $('#tPause').onclick = () => togglePause();
 $('#tSort').onclick = () => {if(D&&!RP&&!D.busy&&!D.zoneMode&&!$('#amenu')&&!D.over)sortHand()};
-const soundIcon = () => $('#tSound use').setAttribute('href', SET.muted ? '#i-mute' : '#i-sound');
-$('#tSound').onclick = () => { SET.muted = !SET.muted; S.setMuted(SET.muted); saveSet(); soundIcon(); S.play('click'); }; soundIcon();
+/* Volume in a duel (a player's ask; mockups/deck-looks sound-*): the speaker opens Volume, Music, Effects and Sound on; phones have one Volume
+   slider in the duel menu. The strip takes the drag itself, so a thumb can start anywhere on its 44 px; the range input under it is for keys */
+const soundOn = () => !SET.muted && SET.master > 0;
+function soundIcon() { $('#tSound use').setAttribute('href', soundOn() ? '#i-sound' : '#i-mute'); }
+const volRow = (k, name) => `<div class="vsl" data-vol="${k}"><span>${name}</span><div class="vst"><input type="range" min="0" max="100" step="10" aria-label="${name}"><i></i></div><output></output></div>`;
+function volDraw(box) {
+  for (const row of box.querySelectorAll('.vsl')) { const k = row.dataset.vol, v = k === 'master' && SET.muted ? 0 : SET[k] ?? 50, i = row.querySelector('input'); i.value = v; i.style.setProperty('--p', v + '%'); row.querySelector('i').style.left = v + '%'; row.querySelector('output').textContent = v; }
+  box.querySelector('.vsw')?.setAttribute('aria-checked', String(soundOn()));
+}
+function volBind(box) {
+  const set = (k, v) => { v = Math.max(0, Math.min(100, Math.round(v / 10) * 10)); if (SET[k] === v && !(SET.muted && v > 0)) return; SET[k] = v; applyVols(); if (v > 0 && SET.muted) { SET.muted = false; S.setMuted(false); } soundIcon(); volDraw(box); };
+  const done = () => { saveSet(); S.play('place'); };
+  for (const row of box.querySelectorAll('.vsl')) { const k = row.dataset.vol, t = row.querySelector('.vst'), i = row.querySelector('input'); let on = null;
+    const at = e => { const q = i.getBoundingClientRect(); if (q.width) set(k, (e.clientX - q.left) / q.width * 100); };
+    t.onpointerdown = e => { if (on != null || e.button) return; e.preventDefault(); on = e.pointerId; try { t.setPointerCapture(on); } catch (x) {} i.focus({ preventScroll: true }); at(e); };
+    t.onpointermove = e => { if (e.pointerId === on) at(e); };
+    t.onpointerup = t.onpointercancel = e => { if (e.pointerId !== on) return; on = null; done(); };
+    const STEP = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10 };
+    i.onkeydown = e => { if (!STEP[e.key]) return; e.preventDefault(); e.stopPropagation(); set(k, +i.value + STEP[e.key]); done(); };
+    i.oninput = () => { set(k, +i.value); }; i.onchange = done; }
+  const sw = box.querySelector('.vsw'); if (sw) sw.onclick = () => { if (soundOn()) SET.muted = true; else { SET.muted = false; if (!(SET.master > 0)) SET.master = 50; } applyVols(); S.setMuted(SET.muted); saveSet(); soundIcon(); volDraw(box); S.play('click'); };
+  volDraw(box);
+}
+const volClose = () => { const p = $('#volPan'); if (p) p.remove(); return !!p; };
+$('#tSound').onclick = () => {
+  if (volClose()) return; S.play('click');
+  const p = document.createElement('div'), b = $('#tSound').getBoundingClientRect(), s = stage.getBoundingClientRect(), z = TOUCH ? Math.max(1, Math.min(2, 1 / scale)) : 1;   // tablets draw the table small: the panel keeps finger size
+  p.id = 'volPan'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Sound'); p.innerHTML = volRow('master', 'Volume') + volRow('music', 'Music') + volRow('vol', 'Effects') + '<button type="button" class="vsw" role="switch"><span>Sound on</span><i></i></button>';
+  p.style.zoom = z; p.style.left = Math.max(12, (b.left + b.width / 2 - s.left) / scale - 190 * z) / z + 'px'; p.style.top = ((b.bottom - s.top) / scale + 12) / z + 'px';
+  $('#layer').appendChild(p); volBind(p);
+}; soundIcon();
+document.addEventListener('pointerdown', e => { if ($('#volPan') && !e.target.closest('#volPan, #tSound')) volClose(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && volClose()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 $('#tLog').onclick = () => {
   const old = $('#logp'); if (old) { old.remove(); return; } S.play('click');
   const p = document.createElement('div'); p.className = 'pn logp'; p.id = 'logp';
@@ -8567,7 +8601,7 @@ function duelMenu(start) {
     const out = D.online ? [['ogiveup', 'Give up', 'logout']] : [['restart', 'Restart', 'redo'], ...(D.gx && D.gx.pause ? [['gpause', 'Pause run', 'pause']] : []),
       ...(inMatch() ? [...(MATCH.score[1] < 1 ? [['giveup', 'Concede game', 'logout']] : []), ['giveupm', 'Concede match', 'logout']] : [['giveup', 'Give up', 'logout']]), ['home', 'Quit', 'home']];
     const all = [['settings', 'Settings', 'cog'], ['fixscreen', 'Fix screen', 'wrench'], ...out], two = all.slice(3);
-    dl.innerHTML = `<h3 class="vh">Duel menu</h3>${gridHTML()}<hr>${all.slice(0, 3).map(x => lo(...x)).join('')}${two.length ? `<div class="tw${two.length % 2 ? ' odd' : ''}">${two.map(x => lo(...x)).join('')}</div>` : ''}`; };
+    dl.innerHTML = `<h3 class="vh">Duel menu</h3>${gridHTML()}<hr>${volRow('master', 'Volume')}${all.slice(0, 3).map(x => lo(...x)).join('')}${two.length ? `<div class="tw${two.length % 2 ? ' odd' : ''}">${two.map(x => lo(...x)).join('')}</div>` : ''}`; volBind(dl); };
   const settings = () => { const ps = dl.querySelector('.pset'), st = ps ? ps.scrollTop : 0; dl.className = 'pn dlg pmenu'; dl.innerHTML = `<h3 class="disp">Settings</h3><div class="pset">${dkRow()}${rows()}</div><div class="btns"><button class="gb" data-a="back"><svg><use href="#i-back"/></svg>Back<span class="shine"></span></button>${TOUCH ? '' : '<button class="gb" data-a="keys">Duel keys<span class="shine"></span></button>'}</div>`; const p2 = dl.querySelector('.pset'); if (p2) p2.scrollTop = st; };
   // an online duel's menu: no Restart or Quit (those are for the computer: Quit left the room open), and Give up concedes to your opponent
   const onMenu = () => { dl.innerHTML = top + wide('settings', 'Settings', 'cog') + wide('fixscreen', 'Fix a frozen screen') + wide('ogiveup', 'Give up this duel') + '</div>'; };
@@ -9524,7 +9558,7 @@ function stBoxes() {
 
 /* ---------- results ---------- */
 const HITCHIP = false;   // the small damage number beside the hit (board-matched mock-ups): off while the big one in the middle (lpDrop) shows the same loss
-async function endDuel(over) { if (RELAY) RELAY.over(over);
+async function endDuel(over) { if (RELAY) RELAY.over(over); volClose();
   setTimeout(gridPaint, 0);
   if (D && cur==='duel' && $('#dlist')) closeDeckList();
   if (D && D.online) return onlineEnd(over);   // online rooms (1.93): the room's own result screen (js/online.js)
@@ -9657,7 +9691,7 @@ async function pdShow(keys, o = {}) {
 }
 // where the five pieces sit in the winner's hand on screen; the opponent's hand is a row at the top edge
 async function exodiaWin(w) {
-  try { const { exodia, IDS } = await import('./exodia-win.js?v=898&b=1797971703'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
+  try { const { exodia, IDS } = await import('./exodia-win.js?v=899'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
     w.off(); return await exodia({ host: stage, W, H, scale: k, win, still: REDUCED, gone: () => w !== PDW, play: n => S.play(n), word: () => endSting(win), pics: IDS.map(i => (X[i] && X[i].img) || artUrl(i)),
       hand: IDS.map((i, n) => X[i] || (win ? { x: W / 2 + (n - 2) * (MOBILE ? 52 : 130), y: H - (MOBILE ? 90 : 110), w: MOBILE ? 62 : 120, r: (n - 2) * .05 } : { x: W / 2 + (n - 2) * (MOBILE ? 34 : 90), y: MOBILE ? 84 : 60, w: MOBILE ? 38 : 80, r: Math.PI })) });
   } catch (e) { console.error('exodia', e); return null; }
@@ -11222,7 +11256,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797971703 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11447,7 +11481,7 @@ ACCTG.myBoard = () => selectedTable();   // the mat your offer lies on (js/trade
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), cur: selectedTable(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=898&b=1797971703').then(({install})=>{
+  import('./cards.js?v=899').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,boardName:v=>SETROWS.find(x=>x.k==='table').lab(v).replace(/\u00a0/g,' '),boardGlow:v=>boardGlow(v),
       useBoard(v){if(!tableUnlocked(v))return false;SET.table=v;saveSet()},
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up
@@ -12828,7 +12862,7 @@ const sections=[
  ['Cards & controls',44508094,['keys','keyCaps','readKeys','hoverAct','zonePick','confirmPlay','undo','whyMore']],
  ['Duel flow',72989439,['speed','startWait','cpuOk','repeatLoops','autoPass','ask_sum','ask_atk','ask_eff']],
  ['Help & language',38033121,['lang','hintLimit','kari','tutorial','playerGuides','tours','watch','share','blocked']],
- ['Sound',7391448,['muted','music','vol','vMenu','vCard','vEffect','vBattle']],
+ ['Sound',7391448,['master','muted','music','vol','vMenu','vCard','vEffect','vBattle']],
 ]
 const extras=SETROWS.filter(r=>!sections.some(g=>g[2].includes(r.k)))
 if(extras.length)sections.push(['Other',27346636,extras.map(r=>r.k)])
