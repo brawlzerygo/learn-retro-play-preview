@@ -4881,3 +4881,15 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 #stage.m .loopKey{bottom:auto;top:46%;max-width:94%;flex-wrap:wrap;justify-content:center;white-space:normal}
 #stage.m .loopKey .lk-t{width:100%;text-align:center}
 #stage .loopKey .lkx{width:40px;min-width:0;padding:0;display:grid;place-items:center}
+
+/* Share deck (js/game.js shareDeck, sharedDeck; pictures play/mockups/share-deck/) */
+.shd{display:flex;gap:22px;align-items:center}.shf{position:relative;width:170px;height:146px;flex:none}.shf img{position:absolute;width:88px;border-radius:4px;box-shadow:0 5px 14px #000b;top:9px;left:41px;transform-origin:50% 120%}.shf.n3 img:nth-child(1),.shf.n2 img:nth-child(1){transform:rotate(-15deg)}.shf.n3 img:nth-child(2){transform:rotate(15deg)}
+.shn{min-width:0;flex:1}.shn b{display:block;font:700 27px 'Space Grotesk';line-height:1.15;overflow-wrap:anywhere}.shn>span{display:block;margin-top:7px;font:500 16px 'Space Grotesk'}.shn em{display:inline-flex;gap:6px;align-items:center;margin-top:9px;font:600 15px 'Space Grotesk';font-style:normal}.shn em.no{align-items:flex-start;line-height:1.35}.shn em svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4}
+.tdlg .shl{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin-top:18px;height:50px;padding:0 14px;border-radius:9px;background:#100c0a;border:1px solid #4a3c31;font:500 16px 'Space Grotesk';color:#ffcfa8;overflow:hidden;white-space:nowrap;cursor:pointer;text-align:left}.shl svg{width:18px;height:18px;flex:none;color:#a89c8d;fill:none;stroke:currentColor}.shl i{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.shp{margin:12px 0 0;font:400 15px/1.45 'Space Grotesk'}
+.shg{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin-top:8px}.shg img{width:100%;aspect-ratio:421/614;border-radius:2px;display:block}.shh{margin:16px 0 0;font:700 14px 'Space Mono';letter-spacing:.12em;text-transform:uppercase;color:#b8440c}html.skdark .shh{color:#ff8a52}
+.tdlg.shopen{width:880px;max-height:94%}
+#stage.m .tdlg.shx{max-height:88%}#stage.m .shd{gap:12px}#stage.m .shf{width:112px;height:100px}#stage.m .shf img{width:58px;left:27px;top:8px}#stage.m .shn b{font-size:20px}#stage.m .shn>span{font-size:13.5px;margin-top:4px}#stage.m .shn em{font-size:13.5px;margin-top:5px}#stage.m .shl{height:48px}#stage.m .shp{font-size:14px}#stage.m .shg{grid-template-columns:repeat(8,minmax(0,1fr))}
+#stage.m .shx .tdf{padding-bottom:20px}#stage.m .shx .tbtn{flex:1;height:48px;justify-content:center;white-space:nowrap}
+/* no orange line on top of these two (retired; the approved pictures say to leave it off) */
+html.sk body #stage#stage#stage .pn.dlg.tdlg.shx:not(.relnotes)::before,#stage#stage .tdlg.shx::after{display:none!important}

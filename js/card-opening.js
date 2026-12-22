@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=892&b=1797962459'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=892&b=1797962459'
-import {ranks} from './prints/pool.js?v=892&b=1797962459'
+import {hand} from './prints/finish.js?v=893'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=893'
+import {ranks} from './prints/pool.js?v=893'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -18,7 +18,19 @@ export function oddsHTML(b){
 }
 // The final row under a pulled batch or a set of results.
 export const doneBar=btn=>btn('collect','View all cards'+next,'lcCta')+btn('again','Back to packs','lcKey')
-export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,quantity,eligible}){
+// Choosing free packs: the count under each set, and the bar with what is picked and Claim (play/mockups/free-packs/)
+const minus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
+const mixUsed=mix=>[...mix.values()].reduce((a,b)=>a+b,0)
+export function mixStep(btn,s,mix,i){
+ const n=mix.get(i)||0,left=s.freeChoices-mixUsed(mix)
+ return btn('mixLess:'+i,minus,'',!n,'One fewer '+boosters[i].name)+'<b aria-live="polite">'+n+'</b>'+btn('mixMore:'+i,plus,'',left<1,'One more '+boosters[i].name)
+}
+export function mixBar(btn,s,mix){
+ const used=mixUsed(mix),left=s.freeChoices-used
+ return '<div><b>'+used+' of '+s.freeChoices+' picked</b><span>'+(left?left+' left to pick<span class="onWeb">. You can save '+(left>1?'them':'it')+' for later.</span>':'All picked')+'</span></div>'+
+  (used?btn('mixClear','Clear','lcKey'):'')+btn('claimMix',used?'Claim '+used+(used>1?' packs':' pack'):'Claim packs','lcCta',!used)
+}
+export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,mix,quantity,eligible}){
  const {esc}=G
  const panel=(body,description,cls='',vars='')=>`<div class="lr-opening ${cls}" style="${vars}"><div class="stage">${body}</div><div class="lr-description">${description}</div></div>`
  const index=s.pending?s.pendingPack??0:pack
@@ -34,12 +46,13 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    const top=mine.includes(lead)?lead:mine[0]??0,b=boosters[top],n=countPacks(s,top),all=Math.min(n,maxBulk)
    const tiles=order.map(i=>{
      const b=boosters[i]
-     return '<div class="pkTile" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
-       btn('redeemPack:'+i,foil(b)+'<span class="pkName"><b>'+b.name+'</b><strong>'+(choosing?'Free':ticket+b.price)+'</strong></span>','packOffer')+
+     return '<div class="pkTile'+(choosing&&mix.get(i)?' has':'')+'" data-set="'+i+'" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
+       btn((choosing?'mixMore:':'redeemPack:')+i,foil(b)+'<span class="pkName"><b>'+b.name+'</b>'+(choosing?'':'<strong>'+ticket+b.price+'</strong>')+'</span>','packOffer')+
+       (choosing?'<div class="fpStep">'+mixStep(btn,s,mix,i)+'</div>':'')+
        btn('setList:'+i,'<span class="onWeb">View set list</span><span class="onPhone">Set list</span>','setLink',false,b.name+' set list')+'</div>'
    }).join('')
    const line='<div class="packLine">'+tiles+'</div>'
-   if(choosing)return '<div class="packStore choosing"><div class="lcLab">Choose a free pack</div><p>'+s.freeChoices+' free '+(s.freeChoices===1?'pack':'packs')+' remaining. Choose any set.</p>'+line+'</div>'
+   if(choosing)return '<div class="packStore choosing"><div class="lcLab">Choose your free packs</div><p>You have '+s.freeChoices+' free '+(s.freeChoices===1?'pack':'packs')+'. Pick any mix of sets.</p>'+line+(G.MOBILE?'':'<div class="fpBar">'+mixBar(btn,s,mix)+'</div>')+'</div>'
    const hero='<section class="pkHero" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
      (mine.length>1?'<div class="pkMine" role="group" aria-label="Your unopened packs">'+mine.map(i=>'<button type="button" data-do="lead:'+i+'" aria-pressed="'+(i===top)+'">'+boosters[i].name+' <b>'+countPacks(s,i)+'</b></button>').join('')+'</div>':'')+
      (n?btn('choosePack:'+top,(n>1?foil(b):'')+foil(b),'pkStack ownedPack'+(n>1?' two':''),false,b.name+', '+n+' unopened'):'<span class="pkStack">'+foil(b)+'</span>')+
@@ -48,21 +61,20 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
       :btn('redeemPack:'+top,'Get a pack · '+b.price+' tickets'+next,'lcCta'))+'</div></div></section>'
    const free=s.freeChoices||0,left=xp==null?'Syncing XP':(packXP-xp%packXP)+' XP to go'
    const meter='<section class="pkNext"><div><h2>Next free pack</h2><span>'+left+'</span></div><i class="pkBar" role="progressbar" aria-label="XP toward free pack" aria-valuemax="'+packXP+'" aria-valuenow="'+(xp==null?0:xp%packXP)+'"><i style="width:'+(xp==null?0:xp%packXP/packXP*100)+'%"></i></i>'+
-     (free?btn('freePacks','Choose a free pack · '+free+' ready'+next,'xpChoice'):'<p>Every '+packXP+' XP lets you pick any pack.</p>')+'</section>'
+     (free?btn('freePacks',(free>1?'Choose free packs · ':'Choose a free pack · ')+free+' ready'+next,'xpChoice'):'<p>Every '+packXP+' XP lets you pick any pack.</p>')+'</section>'
    const chances='<section class="pkOdds"><h2>What’s in a pack</h2><p>3 Commons, 1 Rare and a fifth card that can be:</p><div>'+Object.values(foilOdds).map((pct,i)=>'<span style="--tone:'+tones[i+1]+'">'+ranks[i+1]+'<b>'+pct+'%</b></span>').join('')+'</div></section>'
    return '<div class="packStore">'+hero+meter+chances+'<div class="pkMore"><div class="lcLab">Get more packs</div>'+btn('odds','Pack odds','onPhone')+'</div>'+line+
      '<div class="pkNotes"><p class="bonusOdds">Standard packs have a 10% chance of an extra Rare alternate while new artwork remains. Alternate Archives guarantees one alternate instead. Select it for odds.</p>'+
-     '<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a random drop: a pack'+(self.LR_198?'. Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150) or a sleeve (Legendary about 1 in 100, Mythic about 1 in 1,000)':'')+'. All '+boosters.length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>'
+     '<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a random drop: a pack'+(self.LR_198?'. Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150), a sleeve (Rare about 1 in 50, Epic 1 in 75, Legendary 1 in 100, Mythic 1 in 1,000) or a board that costs tickets (about 1 in 150)':'')+'. All '+boosters.length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>'
  }
  if(!s.pending){
    const price=choice.price
    const art=redeeming?'<span class="lc-pack pack">'+wrapper()+'</span>':'<button class="lc-pack pack" data-do="open" aria-label="Tear open pack">'+wrapper()+'</button>'
    const actions=!redeeming?'<p>Swipe across the seal or tap to open.</p>'+btn('open','Open pack','on')+(count>1?btn('quantity:2','Open multiple'):'')+btn('back','Back to packs'):
-     choosing?btn('claimPack','Claim free pack','on')+btn('contents','View set list')+btn('back','Choose another pack'):
      checkout?((s.tickets-price<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?'<p>Account only · cards from this pack stay on your account.</p>':'')+'<b>Balance after redemption · '+(s.tickets-price)+' tickets</b>'+btn('purchasePack','Confirm · '+price+' tickets','on')+btn('cancelPack','Cancel'):
      btn('checkout',s.tickets<price?'Need '+(price-s.tickets)+' more tickets':'Redeem for '+price+' tickets','on',s.tickets<price)+btn('contents','View set list')+btn('back','Back to packs')
    const picture=full(cropSrc(G,choice.art,false))
-   const details='<small>'+(choosing?s.freeChoices+' free remaining':redeeming?'Redeem tickets':count+' unopened'+(s.bound?.packs[pack]?' · '+s.bound.packs[pack]+' account only':''))+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' alternate arts':setSizes[index]+' cards')+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
+   const details='<small>'+(redeeming?'Redeem tickets':count+' unopened'+(s.bound?.packs[pack]?' · '+s.bound.packs[pack]+' account only':''))+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' alternate arts':setSizes[index]+' cards')+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
    if(!redeeming&&quantity){
      const max=Math.min(count,maxBulk)
      const controls='<div class="batchCount">'+btn('quantity:'+(quantity-1),'−','',quantity<=2,'One fewer pack')+

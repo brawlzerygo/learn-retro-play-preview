@@ -259,6 +259,20 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 #stage #lrCards#lrCards .packOdds .oddsFor+.oddsBox>b{display:none}
 #stage #lrCards#lrCards .packOdds .lcCta{width:100%}
 
+/* free packs: a count under each set and one Claim for the whole mix (play/mockups/free-packs/) */
+#stage #lrCards#lrCards .choosing .pkTile{height:424px}#stage #lrCards#lrCards .choosing .pkTile .pkName{bottom:134px}#stage #lrCards#lrCards .choosing .pkTile.has{box-shadow:0 0 0 2px #ffb21f}
+#lrCards .fpStep{position:absolute;left:12px;right:12px;bottom:64px;height:54px;display:grid;grid-template-columns:54px 1fr 54px;align-items:center;border-radius:8px;background:#0f0906d9;box-shadow:0 0 0 1px #ffffff1f;color:#fff1dc}
+#lrCards .fpStep b{text-align:center;font:700 26px 'Space Grotesk'}#lrCards .has .fpStep b{color:#ffb21f}
+#stage #lrCards#lrCards .fpStep button{appearance:none;border:0;background:none;box-shadow:none;width:auto;height:54px;min-width:0;min-height:0;padding:0;color:#ffcfa8;display:grid;place-items:center}#stage #lrCards#lrCards .fpStep button:disabled{opacity:.28}
+#lrCards .fpStep svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#lrCards .fpBar{display:flex;align-items:center;gap:14px;margin-top:18px;padding:16px 18px;border-radius:10px;background:#291d17;box-shadow:0 0 0 1px #ffffff12}
+#lrCards .fpBar>div{flex:1;min-width:0}#lrCards .fpBar>div>b{display:block;font:700 22px 'Space Grotesk';color:#fff1dc}#lrCards .fpBar>div>span{font:500 17px 'Space Grotesk';color:#dfcdbb}
+#stage #lrCards#lrCards .fpBar .lcCta{min-width:220px}
+#stage.m #lrCards#lrCards .choosing .pkTile{height:172px}#stage.m #lrCards#lrCards .choosing .pkTile .pkName{bottom:58px}#stage.m #lrCards#lrCards .choosing .pkTile .setLink{top:7px;bottom:auto;left:8px;right:auto;width:64px;height:44px;padding:0;background:#0f0906d9;box-shadow:0 0 0 1px #ffffff1f;border-radius:8px}#stage.m #lrCards#lrCards .choosing .pkTile .pkName b{max-width:none}
+#stage.m #lrCards .fpStep{left:8px;right:8px;bottom:8px;height:44px;grid-template-columns:48px 1fr 48px}#stage.m #lrCards#lrCards .fpStep button{height:44px}#stage.m #lrCards .fpStep b{font-size:20px}#stage.m #lrCards .fpStep svg{width:20px;height:20px}
+#stage.m #lrCards .fpBar{flex:none;margin:0;border-radius:14px 14px 0 0;padding:10px 12px 12px;gap:8px;z-index:5;box-shadow:0 -1px #ffffff1f,0 -10px 24px #0009}
+#stage.m #lrCards .fpBar>div>b{font-size:16px}#stage.m #lrCards .fpBar>div>span{font-size:12.5px;display:block;line-height:1.25}#stage.m #lrCards#lrCards .fpBar .lcCta{min-width:0}
+
 /* one pack: ready to open, choosing, redeeming and flipping */
 #stage:not(.m) #lrCards#lrCards .packFeature{padding-top:4px}
 #stage #lrCards#lrCards[data-look=opening] .lr-opening .stage,#stage #lrCards#lrCards[data-look=sealed] .lr-opening .stage{border-radius:10px}

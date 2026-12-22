@@ -12,7 +12,7 @@ const clips = [
  ['recent','Return to a search','Tap an empty search field to revisit a recent search in this format. Clear removes the history from this browser. Swipe across pool cards to change pages.'],
  ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
  ['pile','Read a pile','Open your Graveyard or Fusion / Extra Deck. Point to cards on web to compare them. On a phone, open one and swipe through the pile.'],
- ['notes','Count cards & take notes','In a computer duel, select your deck for alphabetical counts. Open the duel menu for Match notes. Only you see them. They clear when you leave the match or reload.'],
+ ['notes','Count cards & take notes','In a computer duel, select your deck for alphabetical counts. Press Notes to write match notes (on phones it is in the duel menu). Only you see them. They clear when you leave the match or reload.'],
  ['siding','Notes between games','Select Notes beside Side your deck to check what you wrote during the match. You can add reminders for the next game, too.'],
  ['timer','Check a countdown','Look for turns left on cards like Swords of Revealing Light. Open the card for the full countdown.'],
  ['replay','Watch both hands','In a computer replay on mobile, tap the eye to reveal the other hand. Tap again to hide it. Online replays keep hidden cards private.'],
