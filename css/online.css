@@ -427,3 +427,9 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .onx .o-seat{min-width:0}
 #stage .onx .o-tb .o-ttl{flex:1;min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stage .onx .o-ban,#stage .onx .o-rwname{overflow-wrap:anywhere}
+/* the room's invite list: phones show three at a time and slide sideways for more */
+#onBody .o-invrow { display:flex; gap:8px; margin:-3px -4px -8px; padding:3px 4px 8px; overflow-x:auto; overscroll-behavior-x:contain; touch-action:pan-x pan-y; scrollbar-width:none; }
+#onBody .o-invrow::-webkit-scrollbar { display:none; }
+#onBody .o-invp { flex:0 0 calc((100% - 16px) / 3); min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
+#onBody .o-invp:nth-last-child(n+4):first-child, #onBody .o-invp:nth-last-child(n+4):first-child ~ .o-invp { flex-basis:calc((100% - 24px) / 3.3); }
+#onBody .o-invdot { display:inline-block; width:8px; height:8px; margin-right:5px; border-radius:50%; background:#2f8a5a; vertical-align:1px; }

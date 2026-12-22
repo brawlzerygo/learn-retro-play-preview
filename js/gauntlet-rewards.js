@@ -3,9 +3,9 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=869&b=1797912381';
-import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=869&b=1797912381';
-import { own, has, list, GX_BOARDS } from './owned.js?v=869&b=1797912381';
+import * as RUN from './gauntlet-run.js?v=870';
+import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=870';
+import { own, has, list, GX_BOARDS } from './owned.js?v=870';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },

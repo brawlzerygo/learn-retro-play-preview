@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=869&b=1797912381';
-import { xpRank } from './xp.js?v=869&b=1797912381';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=869&b=1797912381';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=870';
+import { xpRank } from './xp.js?v=870';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=870';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -359,9 +359,16 @@ const playedS = p => p.played || (p.at ? 'Played ' + dayS(p.at) : '');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayS = t => { const d = new Date(t); return isNaN(d) ? '' : MON[d.getMonth()] + ' ' + d.getDate(); };
 const invKey = (p, sty, isz) => `<button type="button" data-a="invite" data-id="${esc(p.uid)}" class="k${ON.invited.has(p.uid) ? ' off' : ''}" style="${sty}">${lu('userplus', 'ic', `width:${isz}px;height:${isz}px`)}${ON.invited.has(p.uid) ? 'Sent' : 'Invite'}</button>`;
-const recentRow = () => `<div class="pn"><div class="pb" style="padding:8px 12px 12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Recent players</span><span class="mono" style="font-size:10px;color:#7a6250">Invite sends this room</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${ON.recent.slice(0, 3).map(r => `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">${frame(r, 34)}<div style="font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r)}</div>${invKey(r, 'height:44px;width:100%;padding:0 6px;font-size:13px;gap:5px', 16)}</div>`).join('')}</div></div></div>`;
-const recentPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Recent players</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends them this room</span></div>
-  ${ON.recent.slice(0, 3).map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
+// the host's invite list: friends online now first, then recent opponents (a player's idea, 2026-12-21). It follows who comes online while the room waits.
+const invTitle = () => { const f = ON.recent.some(r => r.friend), o = ON.recent.some(r => !r.friend); return f && o ? 'Friends and recent' : f ? 'Friends online' : 'Recent players'; };
+const onDot = '<span class="invdot" aria-hidden="true"></span>';
+const recentRow = () => `<div class="pn" data-inv><div class="pb" style="padding:8px 12px 12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">${invTitle()}</span><span class="mono" style="font-size:10px;color:#7a6250">Invite sends this room</span></div><div class="invrow">${ON.recent.map(r => `<div class="invp">${frame(r, 34)}<div style="font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.friend ? onDot : ''}${nm(r)}</div>${invKey(r, 'height:44px;width:100%;padding:0 6px;font-size:13px;gap:5px', 16)}</div>`).join('')}</div></div></div>`;
+const recentPanel = big => `<div class="pn" data-inv><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">${invTitle()}</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends this room</span></div>
+  ${ON.recent.map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${r.friend ? onDot + 'Online' : esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
+// only the list is redrawn, so an open rules dropdown stays open; the whole room redraws when the list appears or empties
+function invPaint() { const h = document.getElementById('onBody'), el = h && h.querySelector('[data-inv]'); if (!el && !recentShown()) return; if (!el || !recentShown()) return paint();
+  const x = el.querySelector('.o-invrow'), left = x ? x.scrollLeft : 0, t = document.createElement('div'); t.innerHTML = pfx(MOB() ? recentRow() : recentPanel(1)); el.replaceWith(t.firstElementChild);
+  const y = h.querySelector('.o-invrow'); if (y) y.scrollLeft = left; }
 const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
 const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${limMode() ? limPool(rulesOf())[1] + (limMode() === 'draft' ? ' draft' : ' sealed') : roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}` : `${d.size} cards`}</div>${big ? `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">${midMatch() ? 'Side deck' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">Edit deck</button>` : ''}</div>` : ''}</div>${big ? '' : `<div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-a="deck" class="k" style="height:40px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:40px;padding:0 12px;font-size:14px">Edit</button>` : ''}</div>`}</div></div>`; };
 /* edit your Main and Side Deck in the room without leaving it (Zack's Start building, 2026-12-13): the deck screen's quick edit opens over the room;
@@ -402,7 +409,7 @@ const readyNote = M => matchLine() + (limMode() && !limRun() ? (meReady() ? `The
 const rulesSheet = () => ON.editRules ? `<div class="dim" data-a="rulesx"></div><div class="sheet" id="onSheet"><div class="grab"></div><div style="padding:10px 16px 24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250">Set by you, the host</span></div>${segs(false)}<button type="button" data-a="rulesx" class="k o" style="width:100%;height:48px;margin-top:12px">Done</button></div></div>` : '';
 function roomH(M) {
   const rec = recentShown();
-  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body" style="bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${limMode() === 'draft' ? 6 : rec ? 8 : 10}px">${codePanel()}
+  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body mscr" style="touch-action:pan-y;overscroll-behavior:contain;bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${limMode() === 'draft' ? 6 : rec ? 8 : 10}px">${codePanel()}
   <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px 10px">${youSeat()}${frSeat()}</div></div>
   ${rec ? recentRow() : ''}${leftPanel()}${rec ? rulesLine() : rulesPhone()}${rulesExtra()}</div>
   <div class="mono note" ${rec ? 'hidden' : ''} style="position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 88px);text-align:center;font-size:11px;color:#d9c8b0;z-index:6">${readyNote(1)}</div>
@@ -517,9 +524,9 @@ function paint() {
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
   h.className = 'onx' + (M ? ' onm' : '');
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
-  const scroll = Array.from(h.querySelectorAll('.o-roomScroll'), el => el.scrollTop);
+  const scroll = Array.from(h.querySelectorAll('.o-roomScroll,.o-mscr'), el => el.scrollTop), invLeft = (h.querySelector('.o-invrow') || {}).scrollLeft || 0;
   h.innerHTML = self.lrBarIn(pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)), !M); frFill(h);
-  h.querySelectorAll('.o-roomScroll').forEach((el, i) => { el.scrollTop = scroll[i] || 0; });
+  h.querySelectorAll('.o-roomScroll,.o-mscr').forEach((el, i) => { el.scrollTop = scroll[i] || 0; }); { const x = h.querySelector('.o-invrow'); if (x) x.scrollLeft = invLeft; }
   if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
@@ -642,7 +649,7 @@ function setRule(k, v) { if (!isHost() || midMatch()) return; const r = { ...rul
    a Battle City sealed deck was refused because its cards "aren't part of the Goat card pool" (R-1891, 2026-12-16) */
 function deckRecheck() { const d = ON.deck; if (d && d.src && API.deckCheck && !midMatch()) d.problem = API.deckCheck(rulesOf().fmt, d, roomNb() || !!d.lim) || null; }
 async function defaultDeck() { if (ON.deck) { roomFresh(); return deckRecheck(); } const fmt = rulesOf().fmt; if (API.defaultDeck) { try { ON.deck = await API.defaultDeck(fmt); } catch (e) {} } deckRecheck(); }
-async function loadRecent() { const N = net(); if (!N || !N.recent) return; try { const L = await N.recent(); ON.recent = Array.isArray(L) ? L : []; if (ON.scr === 'room') paint(); } catch (e) {} }
+async function loadRecent() { const N = net(); if (!N || !N.recent) return; try { const L = await N.recent(), was = JSON.stringify(ON.recent); ON.recent = Array.isArray(L) ? L : []; if (ON.scr === 'room' && JSON.stringify(ON.recent) !== was) invPaint(); } catch (e) {} }
 
 /* ---------- 4-6. In a duel: bars and clocks, quick phrases, dropped, rewind ---------- */
 const PHR = [['gl', 'Good luck'], ['nice', 'Nice'], ['oops', 'Oops'], ['think', 'Thinking...'], ['gg', 'GG']];
@@ -1020,6 +1027,7 @@ export function initOnline(g) {
     if (onScreen() && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => { if (!ON.mm && !document.getElementById('mmBar') && !document.getElementById('mmOv')) return; setTimeout(mmPaint, 0);
     if (e.detail === 'build' && ON.mm) setTimeout(async () => { const d = API.buildDeck && API.buildDeck(); if (d && curScr() === 'build' && mmLocks(d.fmt, d.name) && !(await mmGate(d.fmt, d.name)) && curScr() === 'build' && G.show) G.show('title'); }, 0); });
+  addEventListener('lr:friends', () => { if (ON.scr === 'room' && onScreen()) loadRecent(); });   // a friend came online or left: the invite list follows
   addEventListener('lr:show', e => { if (e.detail === 'online') { if (!G.net && !TESTNET) {} else bindNet(net()); roomBack(); paint(); } else if (G.stage) G.stage.classList.remove('o-nonav'); });
   /* a reload (or a tap on the room's link) while you hold a seat puts you back in it: net.js kept the seat token in this tab, but nothing used it,
      so a reload lost the seat and the link then said "That room is full" (Zack, 2026-12-10). Otherwise a shared link joins right away, as the Join screen
@@ -1047,7 +1055,7 @@ function fakeNet() {
   return { on: (t, f) => { (L[t] = L[t] || []).push(f); }, fire,
     create: async () => { await wait(150); return { code: 'K7Q4PM' }; },
     join: async code => { await wait(150); if (code !== 'K7Q4PM') throw new Error('No room has that code. Check it and try again.'); },
-    setRules() {}, ready() {}, leave() {}, phrase() {}, emote() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => S_RECENT,
+    setRules() {}, ready() {}, leave() {}, phrase() {}, emote() {}, askRewind() {}, answerRewind() {}, rematch() {}, invite: async () => {}, recent: async () => G.friends && G.friends.state.data && G.net && G.net.recent ? G.net.recent() : S_RECENT,
     mmCounts: async f => { await wait(60); return f === 'goat' ? { online: 1284, searching: 41 } : f === 'pc' ? { online: 1284, searching: 63 } : { online: 1284, searching: 63 }; }, mmFind: async () => { await wait(120); return true; }, mmCancel() {}, mmAccept() {}, mmDecline() {} };
 }
 function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }

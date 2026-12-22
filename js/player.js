@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=869&b=1797912381';
-import { BADGES, RANKS, xpRank } from './xp.js?v=869&b=1797912381';
+import { GI } from './xpicons.js?v=870';
+import { BADGES, RANKS, xpRank } from './xp.js?v=870';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -72,6 +72,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const since = (t, up) => { const d = new Date(t); if (isNaN(d)) return ''; const s = MON[d.getMonth()] + ' ' + d.getFullYear(); return up ? s.toUpperCase() : s; };
 const dayS = t => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(); if (d.toDateString() === n.toDateString()) return 'Today'; n.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Yesterday' : MON[d.getMonth()] + ' ' + d.getDate(); };
 const FMT = { goat: 'Goat', edison: 'Edison', pc: 'Perfect Circle', 'perfect-circle': 'Perfect Circle' };
+const FMT_S = { goat: 'Goat', edison: 'Edison', pc: 'PC' };   // where the full name doesn't fit
 const fmtN = f => FMT[String(f || '').toLowerCase()] || (f ? String(f)[0].toUpperCase() + String(f).slice(1) : '');
 // a friend's online dot comes from the Friends socket; anyone else shows none
 const status = d => (d.id && G.friends && d.rel === 'friends' ? G.friends.status(d.id) : 'off');
@@ -109,11 +110,16 @@ const moreKey = (h, on) => `<button type="button" class="k ik ${on ? 'o' : ''}" 
 const acts = (d, h = 50, more = 1) => `<div style="display:flex;gap:10px;width:100%">${addKey(d, h)}${invKey(d, h)}${more ? moreKey(h, PP.menu) : ''}</div>`;
 const menuRows = () => `<button type="button" class="mrow" data-p="copy">${lu('copy', '')}Copy username</button>${signedIn() ? `<button type="button" class="mrow" data-p="report">${lu('flag', '')}Report player</button><button type="button" class="mrow red" data-p="block">${lu('ban', '')}Block</button>` : ''}`;
 
+/* a card opened from a format's leaderboard shows that format's record and deck (a player's ask, 2026-12-21); null everywhere else, and
+   with an older server that doesn't send it */
+const inFmt = (d, f) => f && d.byFmt ? { fmt: f, duels: 0, wins: 0, winRate: 0, deck: null, ...d.byFmt[f] } : null;
+
 /* ---------- the player card (option C): the player as their own trading card ---------- */
 function pcard(w, d, o = {}) {
   const S = st(d), b = o.badges || showB(d), stars = Math.max(1, Math.min(5, (d.stars || 0) + 1)), art = pfpSt(('art' in o ? o.art : (d.card && d.card.art)) || d.pfp), t = o.title || d.title || 'rookie';   // the card's own art, else the profile picture
   const pm = S.playsMost, fav = (d.decks || [])[0];
-  const eff = S.duels ? `Plays <b>${esc(fmtN(pm && pm.fmt))}</b> most (${pm ? pm.winRate : 0}% wins).${fav ? ` Favorite deck: <b>${esc(fav.name)}</b>.` : ''}${S.bestStreak ? ` Best run: ${S.bestStreak} win${S.bestStreak === 1 ? '' : 's'} in a row.` : ''}` : 'No duels yet. Their stats fill in as they play.';
+  const F = inFmt(d, o.fmt);
+  const eff = F ? (F.duels ? `<b>${esc(fmtN(F.fmt))}</b>: ${num(F.wins)} win${F.wins === 1 ? '' : 's'} in ${num(F.duels)} duel${F.duels === 1 ? '' : 's'} (${F.winRate}% wins).${F.deck ? ` Favorite deck: <b>${esc(F.deck.name)}</b>.` : ''}` : `No ${esc(fmtN(F.fmt))} duels yet.`) : S.duels ? `Plays <b>${esc(fmtN(pm && pm.fmt))}</b> most (${pm ? pm.winRate : 0}% wins).${fav ? ` Favorite deck: <b>${esc(fav.name)}</b>.` : ''}${S.bestStreak ? ` Best run: ${S.bestStreak} win${S.bestStreak === 1 ? '' : 's'} in a row.` : ''}` : 'No duels yet. Their stats fill in as they play.';
   return `<div class="pcd ${rv(d)[0]}" style="--w:${w}px"><div class="nb"><b>${esc(d.username)}</b><span class="att" style="font-size:calc(var(--u)*12)">${d.level}</span></div>
   <div class="lvs"><span>${esc(String(d.rank).toUpperCase())}</span><i>${'<u></u>'.repeat(stars)}</i></div>
   <div class="artb"${art ? ` style="${art}"` : ''}>${!art ? `<span class="noart">${lu('prof', '')}</span>` : ''}${o.online ? `<span class="onp"><span class="dot on" style="width:9px;height:9px;border-width:1.5px"></span>ONLINE</span>` : ''}<div class="st"></div></div>
@@ -121,17 +127,17 @@ function pcard(w, d, o = {}) {
   <div class="tx"><div class="tl">[ ${esc(d.rank)} / <span class="rc-${BR(t)}">${esc(BN(t))}</span> ]</div>
     <div class="eff">${eff}</div>
     <div class="bdr">${b.map(k => `<span class="bi bdg ${BR(k)}">${ico(bIcon(k))}</span>`).join('')}${o.slots ? '<span class="bi emp"></span>'.repeat(Math.max(0, 4 - b.length)) : ''}<span class="mono" style="font-size:calc(var(--u)*10);color:#7a6250;align-self:center;margin-left:auto">${nEarned(d)}/${nAll()}</span></div>
-    <div class="ad"><span>WINS/${num(S.wins)}</span><span>DUELS/${num(S.duels)}</span></div></div></div>`;
+    <div class="ad"><span>WINS/${num((F || S).wins)}</span><span>DUELS/${num((F || S).duels)}</span></div></div></div>`;
 }
 
 /* ---------- B: the quick card ---------- */
 function quickBody(d, big) {
-  const S = st(d), P = plays(d), b = showB(d), self = d.rel === 'self';
+  const S = st(d), P = plays(d), b = showB(d), self = d.rel === 'self', F = inFmt(d, Q && Q.fmt), dk = F ? F.deck : (d.decks || [])[0];
   return `<div style="display:flex;align-items:center;gap:14px">${frame(d, big ? 80 : 74)}<div style="flex:1;min-width:0"><div class="pname" style="font-size:22px">${esc(d.username)}</div><div style="font-size:15px;font-weight:700">${ttlH(d.title)}</div>${lvlLine(d, 1)}${onl(d, 1) ? `<div style="margin-top:3px">${onl(d, 1)}</div>` : ''}</div>${self ? '' : moreKey(44, PP.menu)}</div>
-    <div class="st3" style="margin-top:14px">${sbx('Duels', num(S.duels), `${num(S.wins)}-${num(S.losses)}`, 1)}${sbx('Win rate', S.winRate + '%', 'all formats', 1)}${sbx('Plays', esc(P[0]), P[1], 1)}</div>
+    <div class="st3" style="margin-top:14px">${F ? sbx(esc(FMT_S[F.fmt]) + ' duels', num(F.duels), `${num(F.wins)}-${num(F.duels - F.wins)}`, 1) + sbx('Win rate', F.winRate + '%', 'in ' + esc(FMT_S[F.fmt]), 1) + sbx('All formats', S.winRate + '%', `${num(S.duels)} duels`, 1) : sbx('Duels', num(S.duels), `${num(S.wins)}-${num(S.losses)}`, 1) + sbx('Win rate', S.winRate + '%', 'all formats', 1) + sbx('Plays', esc(P[0]), P[1], 1)}</div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span class="cap">Badges</span><span class="mono" style="font-size:11px;color:#7a6250">${nEarned(d)} of ${nAll()}</span></div>
     ${b.length ? `<div class="st4" style="margin-top:8px">${b.map(x => badge(x, 1)).join('')}</div>` : `<div class="mono" style="font-size:12px;color:#7a6250;margin-top:6px">No badges yet.</div>`}
-    ${(d.decks || [])[0] ? `<div style="border-top:2px solid #e2d6c2;margin-top:14px;padding-top:12px">${deckRow(d.decks[0], 'padding:0')}</div>` : ''}
+    ${dk ? `<div style="border-top:2px solid #e2d6c2;margin-top:14px;padding-top:12px">${deckRow(dk, 'padding:0')}</div>` : ''}
     ${self ? `<div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="k o" data-p="mine" style="flex:1;height:50px;font-size:16px">${lu('idcard')}Your player card</button></div>`
       : `<div style="display:flex;gap:10px;margin-top:14px">${addKey(d, 50)}${invKey(d, 50)}</div>`}
     <div style="display:flex;justify-content:center;gap:22px;margin-top:12px">${self ? '' : `<button type="button" class="lnk mono" data-p="mine">PLAYER CARD ›</button>`}<button type="button" class="lnk mono" data-p="full">SEE FULL PROFILE ›</button></div>`;
@@ -186,7 +192,7 @@ function phoneHTML(d) {
     <div class="edtop">${pcard(112, d, { badges: PP.ed.badges, title: PP.ed.title, art: PP.ed.art, slots: 1 })}<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:4px"><span class="cap" style="color:#ffb27a">Live preview</span><div style="color:#f3ead9;font-size:14px;line-height:1.4">Your card changes as you pick. Pick its art, a title and up to 4 badges.</div>${autoLine}</div></div>
     <div class="sheet ed edsh"><div class="grab"></div><div class="scroll edin" style="padding:4px 14px 14px">${edBody(d, 2, 5)}</div></div>`;
   if (V === 'card') { const self = d.rel === 'self', w = Math.max(220, Math.min(318, (G.stage.clientWidth || 390) - 72, Math.floor(((G.stage.clientHeight || 844) - 250) / 1.47)));   // short phones: the card and its keys fit above the tab bar
-    return `${BAR({ title: self ? 'Your card' : 'Player card', back: 'data-p="back"' })}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self })}
+    return `${BAR({ title: self ? 'Your card' : 'Player card', back: 'data-p="back"' })}<div class="body scroll"><div class="cardstage cs">${pcard(w, d, { online: status(d) !== 'off', slots: self, fmt: PP.fmt })}
       ${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:52px;font-size:17px">${lu('pencil')}Edit card</button><div class="mono" style="font-size:11px;color:#b9a688;text-align:center;line-height:1.5">This is what players see when they tap your name.</div>`
         : `${acts(d)}${signedIn() ? '<div class="mono" style="font-size:11px;color:#b9a688;text-align:center">Report and Block are under ···</div>' : ''}`}</div></div>`; }
   const T = PP.tab === 'online' && !mine(d) ? 'overview' : PP.tab, tabs = `<div class="ptabs5">${[['overview', 'Overview'], ['badges', 'Badges'], ...(mine(d) ? [['online', 'Online']] : [])].map(([k, n]) => `<button type="button" class="tk ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>`;
@@ -204,7 +210,7 @@ function webHTML(d) {
     return `<div class="wstripe"></div><div class="wz">${top('Player')}<div class="wdim" style="background:rgba(10,6,4,.7)"></div>
     <div style="position:absolute;left:50%;margin-left:-200px;width:400px;top:74px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:14px">
       <div style="display:flex;width:100%;justify-content:space-between;align-items:center"><span class="cap" style="color:#ffb27a">${self ? 'Your card' : 'Player card'}</span><button type="button" class="k sm" data-p="back" style="height:40px">${lu('x')}Close</button></div>
-      ${pcard(330, d, { online: status(d) !== 'off', slots: self })}${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:50px;font-size:16px">${lu('pencil')}Edit card</button>` : acts(d)}</div>${PP.menu && !self ? webMenu() : ''}</div>`; }
+      ${pcard(330, d, { online: status(d) !== 'off', slots: self, fmt: PP.fmt })}${self ? `<button type="button" class="k o" data-p="edit" style="width:100%;height:50px;font-size:16px">${lu('pencil')}Edit card</button>` : acts(d)}</div>${PP.menu && !self ? webMenu() : ''}</div>`; }
   const T = PP.tab === 'online' && !mine(d) ? 'overview' : PP.tab, left = `<div class="pn"><div class="pb" style="padding:10px 12px">${[['overview', 'Overview'], ['badges', 'Badges'], ...(mine(d) ? [['online', 'Online duels']] : [])].map(([k, n]) => `<button type="button" class="wtab ${T === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div></div>`;
   const right = T === 'badges' ? `<div style="grid-column:1/3">${badgesPanel(d, 1, 1)}</div>`
     : T === 'online' ? `<div>${onlinePanel(d, 1)}</div><div>${decksPanel(d)}</div>`
@@ -269,7 +275,8 @@ function placeQuick(o) {
   if (mp && mk) { const r = mk.getBoundingClientRect(); mp.style.left = Math.min(1270 - 280, (r.right - z.left) / sc - 280) + 'px'; mp.style.top = ((r.bottom - z.top) / sc + 8) + 'px'; }
 }
 async function quickOpen(name, anchor) {
-  if (!name) return; name = String(name); quickClose(); Q = { name, d: null, err: '', anchor, menu: false }; quickPaint();
+  const fmt = (anchor && anchor.closest && anchor.closest('#rkBody') && G.boardFmt && G.boardFmt()) || '';
+  if (!name) return; name = String(name); quickClose(); Q = { name, d: null, err: '', anchor, menu: false, fmt }; quickPaint();
   const j = await fetchP(name); if (!Q || Q.name !== name) return;
   if (j && j.status === 200) Q.d = j; else Q.err = (j && j.error) || "Can't reach the server right now.";
   quickPaint();
@@ -296,7 +303,7 @@ async function act(a, el, quick) {
   if (a === 'ranks') return G.show('ranks');
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
   if (a === 'full') { const n = Q.name, dd = Q.d; quickClose(); return open(n, { data: dd }); }
-  if (a === 'mine') { const dd = Q.d; quickClose(); return open(dd.username, { data: dd, view: 'card' }); }
+  if (a === 'mine') { const dd = Q.d, fmt = Q.fmt; quickClose(); return open(dd.username, { data: dd, view: 'card', fmt }); }
   if (a === 'card') { PP.view = 'card'; PP.menu = false; PP.fresh = 1; return paint(); }
   if (a === 'edit') { PP.ed = edOf(PP.d); PP.view = 'edit'; PP.fresh = 1; return paint(); }
   if (a === 'cancel') { PP.view = PP.edFrom || 'card'; PP.ed = null; return paint(); }
@@ -355,7 +362,7 @@ function back(force) {
 /* open the Player page (or a view of it) for a name. o: { data, view: 'page'|'card'|'edit', crumb } */
 async function open(name, o = {}) {
   const cur = G.cur && G.cur(); if (cur !== 'player') PP.back = cur || 'title';
-  PP.name = name; PP.d = o.data || null; PP.err = ''; PP.view = o.view || 'page'; PP.from = PP.view; PP.edFrom = o.view === 'edit' ? 'card' : PP.view === 'page' ? 'page' : 'card';
+  PP.name = name; PP.fmt = o.fmt || ''; PP.d = o.data || null; PP.err = ''; PP.view = o.view || 'page'; PP.from = PP.view; PP.edFrom = o.view === 'edit' ? 'card' : PP.view === 'page' ? 'page' : 'card';
   if (PP.view === 'edit' && PP.d) PP.ed = edOf(PP.d);
   PP.tab = o.tab==='online' ? 'online' : 'overview'; PP.menu = false; PP.fresh = 1; PP.crumb = o.crumb || ({ ranks: 'Ranks', friends: 'Friends', profile: 'Profile', online: 'Online', title: 'Home' }[PP.back] || 'Home') + (PP.d || name ? ' · ' + (PP.d ? PP.d.username : name) : '');
   G.show('player');

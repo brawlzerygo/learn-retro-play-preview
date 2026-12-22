@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 197.1, date: 'Dec 20, 2026', items: [
+      {"cards":["Duel rooms"],"group":"Online","bug":"On small phones you couldn't reach the lower half of a duel room.","fix":"The room scrolls now.","dc":"Duel rooms scroll on small phones"},
       {"cards":["Usernames"],"group":"Online","bug":"Long usernames ran off the screen in online duel rooms on phones.","fix":"Long names shrink to fit, and end in … if they are still too long.","dc":"Long usernames no longer run off the screen in duel rooms"},
       {"cards":["Phase keys"],"group":"Online","bug":"On phones, the word Battle ran off its key in online duels.","fix":"That extra key is gone online. Tap BP, M2 or EP on the board, or the Phase key, to change phase.","dc":"Online on phones: the Battle key no longer spills over; use BP, M2 and EP on the board"},
       {"cards":["Online clock"],"group":"Online","bug":"Cancelling a play in an online duel gave you extra time on your clock.","fix":"Cancelling leaves your clock alone.","dc":"Online: cancelling a play no longer adds time to your clock"},

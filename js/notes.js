@@ -163,6 +163,8 @@ export const NOTES = [
     { t: 'A new top bar on every menu: your packs, tickets, friends and level are always in view, and Packs opens your card packs from any screen.', shot: '198/top-bar' },
     { t: 'Add several cards to a binder at once, and your sort and filters stay put.', shot: '198/add-cards' },
     { t: 'Rewards after a duel get their own screen, and it stays up until you close it. Random packs spin on a reel before they land.', shot: '198/rewards' },
+    { t: 'Friend rooms: friends who are online now show in the invite list, ahead of recent players.', shot: '198/room-invite' },
+    { t: 'Leaderboards: open a player from the Goat, Edison or Perfect Circle board to see their record and top deck in that format.', shot: '198/ranks-format' },
     { t: 'New quick chat lines in online duels: Good luck!, Good game, Nice play, Thanks!, Sorry!, Oops, One sec and Your move.', noshot: 'same wheel, new words' },
     { t: 'Card rarities now shine in the Graveyard and banished cards.', noshot: 'the same foil already seen on the field, now in the piles' },
     { t: 'Build & Buy: in Deck Builder and My decks, send a Goat or Edison deck to learnretro.com to check prices for the physical cards. Pick the Main, Extra and Side Deck you want.', noshot: 'opens the deck list on learnretro.com' },
