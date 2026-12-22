@@ -135,14 +135,16 @@ export function unlock() { tapped = true; const c = ac(); if (mWant && !mCur && 
    its place, so a new duel starts on the next duel track. Starts only after the first tap where the browser asks for one; own volume
    (Settings > Music) and the master mute. */
 const PL = {
-  menu: ['m3_bgm01hero', 'm3_bgm06adventure1', 'm3_bgm00hero', 'm3_bgm04town0', 'm3_bgm05castle1'],
-  duel: ['m3_bgm07battle1', 'm3_bgm07battle2', 'm3_bgm14chase', 'm3_bgm07battle3', 'm3_bgm07battle4'],
-  tense: ['m3_bgm08boss1', 'm3_bgm08boss2'],
+  // new songs (1.98.1, Zack, 2026-12-22): the Deck Builder has its own two. The m3_ and m2_ files stay one release for open older copies
+  menu: ['m5_menu1', 'm5_menu2', 'm5_menu3'],
+  deck: ['m5_deck1', 'm5_deck2'],
+  duel: ['m5_duel1', 'm5_duel2', 'm5_duel3', 'm5_duel4'],
+  tense: ['m5_low1', 'm5_low2'],
   // the Gauntlet (Zack, 2026-12-15: the 16-bit RPG pack, CC0 by HydroGene): a map and a duel track per stage that build up stage by stage,
   // a boss track per stage, the Card Shop and Arcade, and the run's end. Each file is the pack's intro plus its loop, stitched to 150 s or more
   gmap0: ['g16_map1'], gmap1: ['g16_map2'], gmap2: ['g16_map3'], gduel0: ['g16_duel1'], gduel1: ['g16_duel2'], gduel2: ['g16_duel3'],
   gboss0: ['g16_boss1'], gboss1: ['g16_boss2'], gboss2: ['g16_boss3'], gshop: ['g16_shop'], garcade: ['g16_arcade'], gchamp: ['g16_champ'], gover: ['g16_over'],
-}, MUS = { win: 'm2_win', lose: 'm2_lose' }, mpos = {}, mbuf = {}, mreq = {}, mfail = {}, XF = 3;
+}, MUS = { win: 'm5_win', lose: 'm5_lose' }, mpos = {}, mbuf = {}, mreq = {}, mfail = {}, XF = 3;
 let mvol = 0.5, mOut = null, mWant = null, mCur = null, mLoading = null, mTimer = 0;   // mCur: { name, file, src, g, end, next }
 /* one song at a time, always (Zack, 2026-12-08: "still playing double music PLEASE fix"): LIVE holds every music source this page started.
    A new song fades out anything still in it; a second open copy of the game (an old page the phone kept alive) goes quiet when this
@@ -227,7 +229,7 @@ function mchain(x) {
     mTimer = setTimeout(() => { if (mCur !== x) return; x.src.onended = null; mpos[x.name]++; mCur = y; mlog(y); mprune(); mchain(y); }, Math.max(0, (at - ctx.currentTime) * 1000));
   });
 }
-// music('menu' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
+// music('menu' | 'deck' | 'duel' | 'tense' | null): crossfade to that playlist; 'win' / 'lose' stop the music and play the sting once
 export function music(name, fade = 1) {
   mWant = name;
   // A gesture or screen change can request a song before the startup preload.
