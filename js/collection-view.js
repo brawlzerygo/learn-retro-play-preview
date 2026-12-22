@@ -4,8 +4,8 @@
    keeps what is open.
    Light on purpose: only the open set's small pictures load (assets/sleeves/s, 210 px), the full picture only for the sleeve being previewed, the set list
    is one strip (assets/sleeves/sets.webp), and "In a duel" is a still of your own board (assets/scenes/sleeve-<board>.webp) with the sleeve laid on it. */
-import { sleeveUrl } from './owned.js?v=884&b=1797955721';
-import { SLEEVE_SETS } from './sleeve-set.js?v=884&b=1797955721';
+import { sleeveUrl } from './owned.js?v=885';
+import { SLEEVE_SETS } from './sleeve-set.js?v=885';
 const SMALL_V = 1, BOARD_V = 2;   // raise when tools/make_sleeve_small.py or tools/shot_sleeve_boards.mjs makes new pictures
 export const sleeveSmall = id => (id && sleeveUrl(id) !== 'img/back.webp' ? sleeveUrl(id).replace('assets/sleeves/', 'assets/sleeves/s/').replace('.v2.webp', '.webp').replace(/\?.*$/, '') : 'assets/sleeves/s/back.webp') + '?v=' + SMALL_V;
 const STRIP = ['Starter', 'Gauntlet', ...SLEEVE_SETS.map(s => s[0])];   // the strip's rows, in the order the tool writes them
@@ -42,7 +42,7 @@ export const viewCSS = m => `
   .vw .set b{display:block;font-weight:600;font-size:17px;line-height:1.2}
   .vw .set small{font-size:14px;color:#c9b99f}
   .vw button.set.on{background:#3b281c;border-color:#ff6a2a}
-  .vw .set .dot{margin-left:auto;width:10px;height:10px;border-radius:50%;flex:none}
+  .vw button.set{position:relative}.vw .set b{white-space:nowrap}.vw .set .rch{position:absolute;right:10px;bottom:9px;padding:2px 8px;border-radius:999px;font:700 12px/1.25 'Space Grotesk',sans-serif;font-style:normal;white-space:nowrap}
   .vw .kick{font:700 14px 'Space Mono',monospace;letter-spacing:.04em}
   .vw button.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:62px;border-radius:10px;background:linear-gradient(#ff7a35,#f4581a);font-weight:700;font-size:20px;line-height:1.15;box-shadow:0 4px 0 #9c3208;color:#fff8ee}
   .vw button.btn.dkk{background:#33241a;border:1px solid #5a4333;box-shadow:none}
@@ -85,7 +85,7 @@ const act = (x, PG, tix) => PG.busy ? ['Getting it...', 'tix', 1] : x.eq ? ['In 
 const btn = ([t, i, off], s = '', d = 'data-pe', dark = off, z = 22) => `<button type="button" class="btn${dark ? ' dkk' : ''}" ${d}${off ? ' disabled' : ''} style="${s}">${ic(i, z)}<span>${t}</span></button>`;
 const tag = x => x.eq ? '<span class="tag eq">In use</span>' : x.own ? '' : x.cost ? `<span class="tag">${ic('tix', 13)}${x.cost}</span>` : `<span class="tag" style="padding:0 6px">${ic(x.drop ? 'gift' : 'lock', 14)}</span>`;
 const n = L => L.filter(x => x.own).length;
-const list = (L, on, thumb) => L.map((g, i) => `<button type="button" class="set${i === on ? ' on' : ''}" data-set="${i}" aria-pressed="${i === on}"><span class="fan">${thumb(g)}</span><span style="min-width:0"><b>${esc(g.n)}</b><small>${n(g.it)} of ${g.it.length}</small></span>${g.c ? `<i class="dot" style="background:${g.c}"></i>` : ''}</button>`).join('');
+const list = (L, on, thumb) => L.map((g, i) => `<button type="button" class="set${i === on ? ' on' : ''}" data-set="${i}" aria-pressed="${i === on}"><span class="fan">${thumb(g)}</span><span style="min-width:0"><b>${esc(g.n)}</b><small>${n(g.it)} of ${g.it.length}</small></span>${g.c ? `<i class="rch" style="color:${g.c};background:${g.c}29;box-shadow:inset 0 0 0 1px ${g.c}8c">${g.rn}</i>` : ''}</button>`).join('');
 const chips = (L, on) => `<div class="chips" data-keep="chips">${L.map((g, i) => `<button type="button" class="${i === on ? 'on' : ''}" data-set="${i}" aria-pressed="${i === on}">${esc(g.n)}<small>${n(g.it)}/${g.it.length}</small></button>`).join('')}</div>`;
 const seg = (L, on, d) => `<div class="seg">${L.map(([k, t]) => `<button type="button" class="${k === on ? 'on' : ''}" ${d}="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
 
@@ -93,7 +93,7 @@ function sleeveSets(items) {
   const G = [];
   for (const x of items) { const name = x.set || (x.gx ? 'Gauntlet' : 'Starter'); let g = G.find(q => q.n === name); if (!g) G.push(g = { n: name, it: [] });
     const r = x.r || (x.gx ? 'l' : 'c'); g.it.push({ ...x, r, drop: !!x.set && !x.cost, how: x.gx ? 'Win it in the Gauntlet' : 'Rare drop after a duel' });
-    if (!g.b) { g.b = x.set ? `${RN[r]} · ${x.cost ? x.cost + ' tickets each' : 'found as rare drops'}` : x.gx ? 'Won by beating the Gauntlet' : 'Yours from day one'; if (x.set) g.c = RC[r]; } }
+    if (!g.b) { g.b = x.set ? `${RN[r]} · ${x.cost ? x.cost + ' tickets each' : 'found as rare drops'}` : x.gx ? 'Won by beating the Gauntlet' : 'Yours from day one'; if (x.set) { g.c = RC[r]; g.rn = RN[r]; } } }
   return G;
 }
 function sleeves(C, PG, m) {
