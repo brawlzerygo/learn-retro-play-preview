@@ -1,6 +1,5 @@
-/* Trade screens (Zack, 2026-12-22; drawing: mockups/trade-table/scene.js): dark wood under a warm lamp, each offer on its owner's board. */
-#stage #s-trade .lrTrade{--green:#8ceaae;--w:110px;background:#1d120b;color:#fff1dc;overflow:clip}
-#stage #s-trade .lrTrade .wood{position:absolute;inset:0;background:radial-gradient(ellipse 62% 62% at 58% 46%,#ffb86a2e,#ff9a4a12 45%,#0000 70%),radial-gradient(ellipse 95% 95% at 55% 48%,#0000 48%,#050302d9),url(../assets/mats/wood.webp?v=2&b=1797959867) center/100% 100%}
+/* Trade screens (Zack, 2026-12-22; drawing: mockups/trade-table/scene.js): the day's monsters behind, as on every menu (Zack), and each offer on its owner's board. */
+#stage #s-trade .lrTrade{--green:#8ceaae;--w:110px;background:none;color:#fff1dc;overflow:clip}
 #stage #s-trade .lrTrade .lc-inner{position:relative;isolation:isolate;max-width:none;margin:0}
 #stage #s-trade .lrTrade :is(h2,h3,p){line-height:1.35;margin:0}
 #stage #s-trade .lrTrade p{color:#f3dcc2}
@@ -132,7 +131,7 @@
 #stage #s-trade .lrTrade .hint{color:#ffc39a;text-align:left}
 #stage #s-trade .lrTrade .seat{position:relative;isolation:isolate;overflow:hidden;background:#15100d;box-shadow:0 0 0 1px var(--e),0 14px 28px #000b;justify-content:flex-start}
 #stage #s-trade .lrTrade .seat:before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#0b0706f2 8%,#0b0706b8 38%,#0b070626 72%,#0b070680)}
-#stage #s-trade .lrTrade .seat .art{position:absolute;z-index:-2;inset:0}
+#stage #s-trade .lrTrade .seat .art{position:absolute;z-index:-2;inset:0 0 0 auto;width:52%;-webkit-mask:linear-gradient(90deg,#0000,#000 55%);mask:linear-gradient(90deg,#0000,#000 55%)}
 #stage #s-trade .lrTrade .seat:not(:has(.art)){background:linear-gradient(90deg,#15100d,#2a1e16)}
 #stage #s-trade .lrTrade .seat.off{filter:saturate(.25) brightness(.62)}
 #stage #s-trade .lrTrade .seat>div{flex:1}
@@ -143,8 +142,6 @@
 #stage #s-trade .lrTrade .seat.on .stt{color:var(--green);font-weight:600}
 #stage #s-trade .lrTrade .seat.on .stt:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
 #stage #s-trade .lrTrade .hero{position:absolute;z-index:-1;pointer-events:none;overflow:hidden}
-#stage #s-trade .lrTrade .hero .mat{position:absolute}
-#stage #s-trade .lrTrade .fan>span{position:absolute;transform:rotate(calc(var(--k)*9deg))}
 #stage #s-trade .lrTrade .hero h2,#stage #s-trade .lrTrade .reveal h2{font-weight:700;letter-spacing:-.045em;line-height:.95;text-shadow:0 4px 0 #6a2c0c,0 12px 30px #000c}
 #stage #s-trade .lrTrade .say{position:absolute}
 /* the swap */
@@ -262,12 +259,8 @@
 #stage:not(.m) #s-trade .lrTrade :is(.center,.reveal) .keys{gap:14px;margin-top:14px}#stage:not(.m) #s-trade .lrTrade .center .keys button{min-width:240px;min-height:72px!important;font-size:21px!important}
 #stage:not(.m) #s-trade .lrTrade .past{font-size:20px}#stage:not(.m) #s-trade .lrTrade .past h2{font-size:44px;letter-spacing:-.03em}#stage:not(.m) #s-trade .lrTrade .gone{display:grid;grid-template-columns:1fr 1fr;gap:30px;--w:64px}
 #stage:not(.m) #s-trade .lrTrade .hero{inset:0}
-#stage:not(.m) #s-trade .lrTrade .hero .mat{left:-60px;top:120px;width:980px;bottom:-60px;border-radius:26px;--fd:0deg}
-#stage:not(.m) #s-trade .lrTrade .hero .mon{left:-70px;top:90px;height:640px;width:660px;object-position:left top;filter:drop-shadow(0 20px 30px #000c)}
-#stage:not(.m) #s-trade .lrTrade .hero .mon.soft{left:-20px;top:170px;width:520px;height:520px;filter:none}
-#stage:not(.m) #s-trade .lrTrade .fan{--w:216px}#stage:not(.m) #s-trade .lrTrade .fan>span{left:calc(500px + var(--k)*170px);top:calc(150px + max(var(--k),-1*var(--k))*26px)}
-#stage:not(.m) #s-trade .lrTrade .hero:after{content:'';position:absolute;left:0;top:560px;width:920px;bottom:0;background:linear-gradient(#0a051000,#0a0510e0 45%)}
-#stage:not(.m) #s-trade .lrTrade .say{left:56px;bottom:70px;width:820px;z-index:1}#stage:not(.m) #s-trade .lrTrade .hero h2{font-size:104px}#stage:not(.m) #s-trade .lrTrade .say p{margin-top:28px;font-size:23px;line-height:1.4;width:560px}
+#stage:not(.m) #s-trade .lrTrade .hero .album{position:absolute;left:36px;top:112px;width:880px;height:612px;justify-content:center}#stage:not(.m) #s-trade .lrTrade .hero .album .leather{width:880px}
+#stage:not(.m) #s-trade .lrTrade .say{left:40px;bottom:96px;width:820px;z-index:1}#stage:not(.m) #s-trade .lrTrade .hero h2{font-size:104px}#stage:not(.m) #s-trade .lrTrade .say p{margin-top:28px;font-size:23px;line-height:1.4;width:560px}
 #stage:not(.m) #s-trade .lrTrade .friendBox{margin:38px 12px 0 960px;padding:0 4px 30px}
 #stage:not(.m) #s-trade .lrTrade .friendTop{font-size:26px}
 #stage:not(.m) #s-trade .lrTrade .friendTop button{padding:0 20px}
@@ -370,12 +363,9 @@
 #stage.m #s-trade .lrTrade .tradeFace.big{width:110px;height:110px}
 #stage.m #s-trade .lrTrade .past h2{font-size:26px}#stage.m #s-trade .lrTrade .gone{--w:46px;font-size:14px}
 #stage.m #s-trade .lrTrade .hero{left:0;right:0;top:0;height:280px}
-#stage.m #s-trade .lrTrade .hero .mat{left:-14px;right:-14px;top:58px;height:220px;--fd:0deg}
-#stage.m #s-trade .lrTrade .hero .mon{left:-24px;top:52px;height:220px;width:230px;object-position:left top}#stage.m #s-trade .lrTrade .hero .mon.soft{left:-10px;top:62px;width:190px;height:190px}
-#stage.m #s-trade .lrTrade .fan{--w:88px}#stage.m #s-trade .lrTrade .fan>span{right:calc(98px - var(--k)*70px);top:calc(62px + max(var(--k),-1*var(--k))*8px)}
-#stage.m #s-trade .lrTrade .hero:after{content:'';position:absolute;left:0;right:0;top:140px;height:136px;background:linear-gradient(#0a051000,#0a0510d9 62%)}
-#stage.m #s-trade .lrTrade .say{left:16px;right:16px;top:196px;z-index:1}#stage.m #s-trade .lrTrade .hero h2{font-size:42px}#stage.m #s-trade .lrTrade .say p{margin-top:7px;font-size:15.5px}
-#stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:226px;padding-top:8px}
+#stage.m #s-trade .lrTrade .hero .album{position:absolute;left:12px;right:12px;width:auto;top:62px}#stage.m #s-trade .lrTrade .hero .album .leaf.leaf{grid-template-columns:repeat(4,minmax(0,1fr));padding:9px 10px}#stage.m #s-trade .lrTrade .hero .album .leather{padding:9px 9px 13px 24px}#stage.m #s-trade .lrTrade .hero .album .rings{top:20%;height:58%}
+#stage.m #s-trade .lrTrade .say{left:16px;right:16px;top:214px;z-index:1}#stage.m #s-trade .lrTrade .hero h2{font-size:42px}#stage.m #s-trade .lrTrade .say p{margin-top:7px;font-size:15.5px}
+#stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:240px;padding-top:8px}
 #stage.m #s-trade .lrTrade .friendTop{font-size:17px;padding-left:6px}#stage.m #s-trade .lrTrade .friendTop svg{width:19px;height:19px}
 #stage.m #s-trade .lrTrade .hint{font-size:13.5px;padding-left:6px}
 #stage.m #s-trade .lrTrade .seat{height:88px;border-radius:18px;padding:0 12px;gap:14px;margin-top:9px}
@@ -417,9 +407,9 @@
 #stage.m #s-trade .lrTrade .compact .mine .lines{--w:54px;--cell:76px}#stage.m #s-trade .lrTrade .compact .theirs .lines{--w:48px;--cell:62px;gap:6px 4px}#stage.m #s-trade .lrTrade .compact .mine.lots .lines{--w:48px;--cell:62px;gap:6px 4px}
 #stage.m #s-trade .lrTrade .compare .theirs .mon{height:230px;width:230px}
 #stage.m #s-trade .lrTrade footer{padding:6px 10px}
-#stage.m #s-trade .lrTrade .hero .mat{height:120px}#stage.m #s-trade .lrTrade .hero .mon{height:124px;width:130px;top:46px}#stage.m #s-trade .lrTrade .fan{--w:62px}#stage.m #s-trade .lrTrade .fan>span{right:calc(100px - var(--k)*50px);top:calc(50px + max(var(--k),-1*var(--k))*8px)}
-#stage.m #s-trade .lrTrade .hero:after{top:100px;height:76px}#stage.m #s-trade .lrTrade .say{top:128px}#stage.m #s-trade .lrTrade .hero h2{font-size:32px}#stage.m #s-trade .lrTrade .say p{display:none}
-#stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:118px}#stage.m #s-trade .lrTrade .seat{height:76px;margin-top:8px}
+#stage.m #s-trade .lrTrade .hero .album{top:54px;left:56px;right:56px}#stage.m #s-trade .lrTrade .hero .album .leaf.leaf{padding:6px 8px}
+#stage.m #s-trade .lrTrade .say{top:166px}#stage.m #s-trade .lrTrade .hero h2{font-size:28px}#stage.m #s-trade .lrTrade .say p{display:none}
+#stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:150px}#stage.m #s-trade .lrTrade .seat{height:76px;margin-top:8px}
 #stage.m #s-trade .lrTrade .reveal{--top:104px;--cy:84px}#stage.m #s-trade .lrTrade .reveal h2{display:none}#stage.m #s-trade .lrTrade .got{margin-top:4px;--w:50px}#stage.m #s-trade .lrTrade .got .top{margin:0 110px 50px}#stage.m #s-trade .lrTrade .topName{top:calc(4px + var(--top)*1.458 + 6px)}#stage.m #s-trade .lrTrade .topName small{margin:0}
 #stage.m #s-trade .lrTrade .reveal .keys button,#stage.m #s-trade .lrTrade .reveal .keys .on{min-height:44px!important}#stage.m #s-trade .lrTrade .reveal>p{margin-top:8px}#stage.m #s-trade .lrTrade .tradeFace.big{width:84px;height:84px}
 #stage.m #s-trade .lrTrade .lots{--top:86px}#stage.m #s-trade .lrTrade .lots .got{--w:44px;gap:7px 12px;padding:0 60px}#stage.m #s-trade .lrTrade .lots .got .top{margin:0 80px 46px}#stage.m #s-trade .lrTrade .topName{line-height:1.25}

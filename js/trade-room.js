@@ -1,14 +1,14 @@
-import {marketFilter} from './card-controls.js?v=888&b=1797959867';
-import {finishGrid,hand} from './prints/finish.js?v=888&b=1797959867';
+import {marketFilter} from './card-controls.js?v=889';
+import {finishGrid,hand} from './prints/finish.js?v=889';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=888&b=1797959867';
-import {palette} from './prints/shelf.js?v=888&b=1797959867';
-import {tradeLimit} from './card-rewards.js?v=888&b=1797959867';
-import {catalog,ranks,canonical} from './prints/pool.js?v=888&b=1797959867';
-import {CUTS} from './cut-list.js?v=888&b=1797959867';
+import {album} from './prints/album.js?v=889';
+import {palette} from './prints/shelf.js?v=889';
+import {tradeLimit} from './card-rewards.js?v=889';
+import {catalog,ranks,canonical} from './prints/pool.js?v=889';
+import {CUTS} from './cut-list.js?v=889';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=888&b=1797959867';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=889';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -31,7 +31,7 @@ function slot(k,n,action,i=0,style=''){
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1797959867);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -210,11 +210,17 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   }
   // A friend's picture across their whole row: the art itself, or the art box of the card scan.
   const rowArt=id=>G.pfp?.crop?.(id)?'background-image:url(assets/art/'+ +id+'.webp);background-size:cover;background-position:50% 32%':(G.pfp?.style(id)||'')+';background-size:131% auto;background-position:50% 35%';
+  // The menus' monster background (js/skin.js draws it for the screens in index.html): show the same one here.
+  function backdrop(){
+    const mine=route.querySelector('.menubg'),from=document.querySelector('#s-friends .menubg .xbg')||document.querySelector('.menubg .xbg'),old=mine.querySelector('.xbg');
+    if(from&&old?.dataset.ids!==from.dataset.ids){old?.remove();mine.append(from.cloneNode(true))}
+  }
   function hero(){
-    const m=matOf(G.myBoard?.());
-    let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0])))).slice(0,3)}catch{}
-    if(mine.length===3)mine=[mine[1],mine[0],mine[2]];
-    return '<div class="hero" style="--e:'+m.e+'"><div class="mat" style="'+m.bg+'"></div>'+monster(myPic())+'<div class="fan">'+mine.map((k,i)=>'<span style="--k:'+(i-(mine.length-1)/2)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('')+'</div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
+    // Your own rarest cards in an open binder: two pages on computers, one row on phones.
+    const size=phone()?4:9;
+    let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0]))))}catch{}
+    const leaf=n=>'<section class="leaf">'+Array.from({length:size},(_,i)=>{const k=mine[n*size+i];return '<span class="pocket">'+(k?'<span class="lc-scan" data-hero="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>':'')+'</span>'}).join('')+'</section>';
+    return '<div class="hero"><div class="album" aria-hidden="true" style="--dye:'+(palette[state?.volumes?.[0]?.color||0]||palette[0])+'"><div class="leather"><div class="spread">'+leaf(0)+(phone()?'':leaf(1))+'</div><div class="rings"><i></i><i></i>'+(phone()?'':'<i></i>')+'</div></div></div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
   }
   function review(title,lines,check=false){
     const m=check?mat(check===true):null;
@@ -311,7 +317,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
   function draw(){
     closeFilter?.();closeFilter=null;
     dispose?.();dispose=null;
-    for(const el of dlg.querySelectorAll('.album .lc-scan[data-card]'))pockets.set(el.dataset.card,el);
+    for(const el of dlg.querySelectorAll('.library .album .lc-scan[data-card]'))pockets.set(el.dataset.card,el);
     pages.dispose();
     const old=dlg.querySelector('main')?.scrollTop||0;
     const focus=dlg.querySelector('input:focus')?.selectionStart;
@@ -344,7 +350,8 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const heading={history:'Trade history',edit:'Trade',paused:'Trade',offline:'Trade',ended:'Trade',review:'Review trade',settling:'Trading',swap:'Trading',complete:practiceMode?'Practice complete':'Trade complete'}[screen]||'Trade cards';
     const head='<header>'+self.lrBar({title:heading,back:'data-op="return"',home:'data-op="title"',mid:leaveKey,key:leaveKey||'tickets'})+'</header>';
     const inTable=screen==='edit'&&state;
-    dlg.innerHTML='<div class="wood"></div>'+(sheet?'<div class="shade'+(shown===(detail||'leave')?'':' in')+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(detail?'Card':'Leave this trade?')+'"><i class="grab"></i>'+sheet+'</div></div>':'')+
+    backdrop();
+    dlg.innerHTML=(sheet?'<div class="shade'+(shown===(detail||'leave')?'':' in')+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(detail?'Card':'Leave this trade?')+'"><i class="grab"></i>'+sheet+'</div></div>':'')+
       '<div class="lc-inner"'+(sheet?' inert':'')+'>'+(screen==='lobby'?hero():'')+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice&&!inTable?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
     shown=sheet?detail||'leave':'';
     enter();
@@ -358,7 +365,8 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
         dlg.querySelector('[role=combobox]')?.focus({preventScroll:true});
       });
     }
-    const open=dlg.querySelector('.album');
+    for(const el of dlg.querySelectorAll('.hero .lc-scan')){const c=info(el.dataset.hero);if(c.r)hand(el,c)}
+    const open=dlg.querySelector('.library .album');   // not the one on Choose a friend
     if(open){
       pages.mount(open);
       // The phone's page keys sit beside Ready and follow the binder's own.
