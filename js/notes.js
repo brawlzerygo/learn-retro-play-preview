@@ -151,7 +151,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 198, date: 'Dec 22, 2026', popTitle: 'Trade cards and watch friends duel!', icymi: [], pop: [
+  { v: 198, date: 'Dec 22, 2026', popTitle: 'Trade cards and watch friends duel!', icymi: ['Earn tickets from duels and open card packs', '80 alternate arts to find in the Market'], pop: [
     ['Trade with friends.', 'Go to Collection, then Trade. Show each other your binders, agree on the cards, and you both confirm.'],
     ['Watch a friend\u2019s duel.', 'When a friend is in a duel room, tap Watch on the Friends screen to see it live from their side.'],
     ['108 new sleeves.', 'Go to Collection, then Sleeves. Use tickets for Common, Rare and Epic sleeves.'],
