@@ -155,7 +155,7 @@ export const NOTES = [
     ['Trade with friends.', 'Go to Collection, then Trade. Show each other your binders, agree on the cards, and you both confirm.'],
     ['Watch a friend\u2019s duel.', 'When a friend is in a duel room, tap Watch on the Friends screen to see it live from their side.'],
     ['108 new sleeves.', 'Go to Collection, then Sleeves. Use tickets for Common, Rare and Epic sleeves.'],
-    ['Five new boards.', 'Get them with tickets in Settings. On computers, cards now open in a panel on the left.'],
+    ['Five new boards.', 'Go to Collection, then Boards. Get them with tickets. On computers, cards now open in a panel on the left.'],
   ], items: [
     { t: 'Trade cards with friends in Collection > Trade. Browse each other\u2019s binders, ask for a card, and change the offer until you both agree. Cards move only after both of you confirm.', shot: '198/trade' },
     { t: 'Trading opens 24 hours after you create your account, with up to 5 trades a day. Your starter packs and tickets, and the cards from them, stay with you.', noshot: 'a rule; pictured by the Trade line' },

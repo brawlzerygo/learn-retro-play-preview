@@ -631,3 +631,17 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #four #hp.mob .identity[aria-expanded=true] .uname svg{transform:rotate(180deg)}
 #four #hp.mob .hero .copy>.tag svg{display:none}
 #four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}
+
+/* New boards first, then your boards (2026-12-22) */
+.galleryView .tables:has(section){display:block}
+.galleryView .tset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.galleryView .tables h4{margin:0 0 12px;font:600 20px/1.2 'Space Grotesk';color:#ffd8ae}
+.galleryView .tables section+section{margin-top:26px}
+.galleryView .tables i.price{color:#fff1dc;border-color:#ff9a4d;font-size:15px}
+html.hybrid #stage.m .galleryView{grid-template-rows:42px minmax(0,1fr) 124px 48px}
+.m .galleryView .tables:has(section){display:flex;gap:18px}
+.m .galleryView .tables section{display:flex;flex-direction:column;flex:none}
+.m .galleryView .tables section+section{margin-top:0}
+.m .galleryView .tables h4{position:sticky;left:0;align-self:flex-start;margin:0 0 6px;font-size:14px}
+.m .galleryView .tset{display:flex;gap:8px;flex:1;min-height:0}
+.m .galleryView .tables i.price{font-size:12px}
