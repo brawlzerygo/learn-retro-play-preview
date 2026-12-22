@@ -4,8 +4,8 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=874&b=1797927806';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=874&b=1797927806';   // owned items follow the account (1.95)
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=875';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=875';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -256,8 +256,8 @@ async function ownedSync() {
     const g = await api('/owned'); if (g.status !== 200) return;
     const local = ownedCopy();
     // sleeves bought with a guest's tickets stay with the guest, as their cards do; this account's own purchases are in its Cards state
-    const mine = parse(raw('lr:cards:2:' + st().uid), null)?.sleeves || [];
-    for (const [key, x] of Object.entries(local.items)) if (x.kind === 'sleeve' && x.src === 'tickets' && !mine.includes(x.id) && !g.data?.items?.[key]) delete local.items[key];
+    const cs = parse(raw('lr:cards:2:' + st().uid), null) || {}, mine = { sleeve: cs.sleeves || [], board: cs.boards || [] };
+    for (const [key, x] of Object.entries(local.items)) if (mine[x.kind] && x.src === 'tickets' && !mine[x.kind].includes(x.id) && !g.data?.items?.[key]) delete local.items[key];
     const merged = mergeOwned(local, g.data);
     if (!sameOwned(merged, ownedCopy())) { ownApplying = true; try { replaceOwned(merged); } finally { ownApplying = false; } }
     ownReady = true;

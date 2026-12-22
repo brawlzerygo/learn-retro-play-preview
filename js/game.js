@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=874&b=1797927806';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=874&b=1797927806';
+import {playerGuides} from './playerGuides.js?v=875';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=875';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=874&b=1797927806';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=874&b=1797927806';
-import * as S from './sfx.js?v=874&b=1797927806';
-import * as FX from './fx.js?v=874&b=1797927806';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS } from './boards.js?v=874&b=1797927806';
+import { Table } from './table.js?v=875';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=875';
+import * as S from './sfx.js?v=875';
+import * as FX from './fx.js?v=875';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS } from './boards.js?v=875';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=874&b=1797927806';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=875';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,29 +17,30 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=874&b=1797927806';
-import { paintMenuBg } from './menubg.js?v=874&b=1797927806';
-import { initAccount, account as ACCT } from './account.js?v=874&b=1797927806';
-import * as BFX from './boardfx.js?v=874&b=1797927806';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=874&b=1797927806';
-import { initFriends } from './friends.js?v=874&b=1797927806';
-import { initCollection } from './collection.js?v=874&b=1797927806';
-import { initKari } from './kari.js?v=874&b=1797927806';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=874&b=1797927806';
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=874&b=1797927806';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=874&b=1797927806';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=874&b=1797927806';
-import { initOnline } from './online.js?v=874&b=1797927806';
-import { metaGroup } from './meta.js?v=874&b=1797927806';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=874&b=1797927806';
-import { initWatch } from './watch.js?v=874&b=1797927806';
-import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=874&b=1797927806';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=875';
+import { paintMenuBg } from './menubg.js?v=875';
+import { initAccount, account as ACCT } from './account.js?v=875';
+import * as BFX from './boardfx.js?v=875';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=875';
+import { initFriends } from './friends.js?v=875';
+import { initCollection } from './collection.js?v=875';
+import { initKari } from './kari.js?v=875';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=875';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=875';
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=875';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=875';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=875';
+import { initOnline } from './online.js?v=875';
+import { metaGroup } from './meta.js?v=875';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=875';
+import { initWatch } from './watch.js?v=875';
+import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=875';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=874&b=1797927806';
-import { initGauntlet } from './gauntlet.js?v=874&b=1797927806';
-import * as GRUN from './gauntlet-run.js?v=874&b=1797927806';
-import { initStops, openStop } from './gauntlet-stops.js?v=874&b=1797927806';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=875';
+import { initGauntlet } from './gauntlet.js?v=875';
+import * as GRUN from './gauntlet-run.js?v=875';
+import { initStops, openStop } from './gauntlet-stops.js?v=875';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -335,7 +336,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=874&b=1797927806`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=875`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -365,13 +366,14 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   if (nm) nm.textContent = en ? r.n : t[0];
   S.play('click'); const ins = p.closest('#inspect'); if (ins) fitInspect(ins); }, true);
 const GAUNTLET_ON = true;   /* live with 1.96 (Zack, 2026-12-18: "lets push live!"); preview-only skip buttons stay gated by DEV in gauntlet.js */
-const stockTables = ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark', 'water', 'fire', 'earth', 'wind', 'zombie', 'machine', 'warrior', 'beast', 'paper', ...Object.keys(PIC_BOARDS)];   // the pictured boards are free for now; to lock them, move them to GX_BOARDS (owned.js) with a goal in tableGoals
+const stockTables = ['rewind', 'rune', 'dragon', 'caster', 'fiend', 'light', 'dark', 'water', 'fire', 'earth', 'wind', 'zombie', 'machine', 'warrior', 'beast', 'paper'];   // free for everyone; the 1.98 boards cost tickets (SHOP_BOARDS, sleeve-set.js)
 const tableRewards = new Map(Object.entries(GX_BOARDS).map(([reward, id]) => [id, reward]));
-const tableCatalog = () => GAUNTLET_ON ? stockTables.concat([...tableRewards.keys()]) : stockTables;
-const tableUnlocked = id => stockTables.includes(id) || (GAUNTLET_ON && tableRewards.has(id) && ownHas('board', tableRewards.get(id)));
+const shopTables = Object.keys(SHOP_BOARDS);
+const tableCatalog = () => stockTables.concat(shopTables, GAUNTLET_ON ? [...tableRewards.keys()] : []);
+const tableUnlocked = id => stockTables.includes(id) || (shopTables.includes(id) && ownHas('board', id)) || (GAUNTLET_ON && tableRewards.has(id) && ownHas('board', tableRewards.get(id)));
 const selectedTable = () => {
   const id = matChoice(SET.table);
-  return tableRewards.has(id) && !tableUnlocked(id) ? 'rewind' : id;
+  return (tableRewards.has(id) || shopTables.includes(id)) && !tableUnlocked(id) ? 'rewind' : id;
 };
 const SETROWS = [
   { k: 'speed', name: 'Duel speed', vals: ['relaxed', 'normal', 'fast', 'instant'], lab: v => v, desc: 'How fast cards move, banners play and the computer takes its turn. Relaxed gives you time to follow every play.' },
@@ -448,8 +450,8 @@ function renderSettings() {
 // the board preview (Zack, 2026-11-26: "a preview option in the settings so players can see a preview of the board"): a still of each table,
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
-const previewBoards=new Set([...stockTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=2&b=1797927806':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
+const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=2':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=2`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -546,7 +548,8 @@ const tableGoals = {
 };
 function boardPicker(start) {
   if ($('#bpick')) return;
-  const r = SETROWS.find(x => x.k === 'table'), ids = tableCatalog(); let f = start && ids.includes(start) ? start : selectedTable(); if (!ids.includes(f)) f = 'rewind';   // start: open on that board (the new-board pop-up)
+  const r = SETROWS.find(x => x.k === 'table'), ids = tableCatalog(); let f = start && ids.includes(start) ? start : selectedTable(); if (!ids.includes(f)) f = 'rewind'; let ask = null, busy = false;   // ask: the board whose price was tapped once
+  const tix = () => self.lrCards?.wallet?.()?.tickets || 0, num = n => n.toLocaleString('en-US');   // start: open on that board (the new-board pop-up)
   const d=document.createElement('div')
   d.id='bpick';d.className='galleryView';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Choose your table')
   const original=document.activeElement
@@ -565,11 +568,14 @@ function boardPicker(start) {
     img.onload=()=>{if(id===f&&d.isConnected){preview.querySelector('figure').replaceChildren(img);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})}}
     img.src=source(id)
     preview.querySelector('h3').textContent=r.lab(f)
-    useButton.disabled=!tableUnlocked(f)
-    preview.querySelector('p').textContent=useButton.disabled
+    const cost=tableUnlocked(f)?0:boardPrice(f),short=cost-tix()
+    useButton.disabled=busy||(cost?short>0:!tableUnlocked(f))
+    preview.querySelector('p').textContent=cost
+      ? `${BOARD_INFO[f]||''} Costs ${num(cost)} tickets. You have ${num(tix())}.`
+      : !tableUnlocked(f)
       ? `${tableGoals[f]} in Gauntlet with a starter or drafted deck.`
       : BOARD_INFO[f]||''
-    useButton.textContent=useButton.disabled?'Locked · Gauntlet':f===current?'In use · Done':'Use '+r.lab(f)
+    useButton.textContent=cost?(busy?'Buying...':short>0?`Need ${num(short)} more tickets`:ask===f?`Use ${num(cost)} tickets`:`Buy: ${num(cost)} tickets`):!tableUnlocked(f)?'Locked · Gauntlet':f===current?'In use · Done':'Use '+r.lab(f)
     useButton.classList.toggle('current',f===current)
     for(const b of d.querySelectorAll('[data-b]')){
       const on=b.dataset.b===f
@@ -581,7 +587,7 @@ function boardPicker(start) {
       const label=b.querySelector('span')
       if(locked && !label.querySelector('small')){
         const goal=document.createElement('small')
-        goal.textContent=tableGoals[b.dataset.b]
+        goal.textContent=boardPrice(b.dataset.b)?num(boardPrice(b.dataset.b))+' tickets':tableGoals[b.dataset.b]
         label.append(goal)
       }
       if(!locked)label.querySelector('small')?.remove()
@@ -592,14 +598,25 @@ function boardPicker(start) {
     if(MOBILE)strip.scrollLeft=tile.offsetLeft+(tile.offsetWidth-strip.clientWidth)/2
     else tile.scrollIntoView({block:'nearest',inline:'nearest'})
   }
-  const look=id=>{if(!id||id===f)return;f=id;S.play('hover');draw()}
+  const look=id=>{if(!id||id===f||busy)return;f=id;ask=null;S.play('hover');draw()}
+  // a board that costs tickets: the first tap asks, the second buys, as on the Sleeves page
+  const buy=async()=>{
+    if(busy||tix()<boardPrice(f))return
+    S.play('click')
+    if(ask!==f){ask=f;return draw()}
+    busy=true;draw();let ok=false
+    try{ok=await self.lrCards.buyBoard(f)}catch(e){}
+    busy=false;ask=null
+    if(!ok)toast("Couldn't buy the board. Your tickets are unchanged.")
+    if(d.isConnected)draw()
+  }
   const close=()=>{
    if(d.classList.contains('out'))return
    document.removeEventListener('keydown',key,true)
    d.classList.add('out');d.inert=true
    setTimeout(()=>{d.remove();renderSettings();(original?.isConnected?original:$('#homePrefs .prefOpen'))?.focus({preventScroll:true})},175)
   }
-  const use=()=>{if(!tableUnlocked(f))return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select');const tile=$('#s-coll .cxHome [data-k=boards] img');if(tile)tile.src=prevImg(f,true,false)}close()}
+  const use=()=>{if(!tableUnlocked(f)&&boardPrice(f))return buy();if(!tableUnlocked(f)||busy)return;if(f!==selectedTable()){SET.table=f;saveSet();if(table)rebuildTable();S.play('select');const tile=$('#s-coll .cxHome [data-k=boards] img');if(tile)tile.src=prevImg(f,true,false)}close()}
   const key=e=>{
    e.stopImmediatePropagation()
    const k=e.key
@@ -691,7 +708,7 @@ const MYS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const backOf = p => p === 0 ? sleeveUrl(equipped('sleeve')) : 'img/back.webp';
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=874&b=1797927806';
+import { scanId } from './alternate-art.js?v=875';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -719,7 +736,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=874&b=1797927806' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=875' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -6693,7 +6710,7 @@ async function turnBanner() { S.play('turn'); $('#dial').classList.toggle('op', 
 function renderChain() {
   const el = $('#chainp'); $('#prompt').toggleAttribute('data-chaining', !!D.chain.length); actMarks(); if (!D.chain.length) { if (!el.classList.contains('hidden')) { el.classList.add('hidden'); refitReader(); } return; }
   el.classList.remove('hidden');
-  el.innerHTML = `<div class="ph">Chain · resolves top down</div>` + [...D.chain].reverse().map(L => `<div class="link ${L.p === 0 ? '' : 'op'} ${L.res ? 'res' : ''}" data-id="${L.id}"><div class="no disp">${L.link}</div><div class="card" style="background-image:url(${artUrl(L.id)})"></div><div><div class="t">${esc(L.name)}</div><div class="s">${L.p === 0 ? esc(MENM()) : esc(self.__lrOpp || 'Computer')}${L.res ? ' · resolving' : ''}</div><div class="s2">Activated${(L.targets || []).length ? ' · targets ' + esc(L.targets.map(tName).join(', ')) : ''}</div></div></div>`).join('');
+  el.innerHTML = `<div class="ph">Chain · resolves top down</div><div class="chl">` + [...D.chain].reverse().map(L => `<div class="link ${L.p === 0 ? '' : 'op'} ${L.res ? 'res' : ''}" data-id="${L.id}"><div class="no disp">${L.link}</div><div class="card" style="background-image:url(${artUrl(L.id)})"></div><div><div class="t">${esc(L.name)}</div><div class="s">${L.p === 0 ? esc(MENM()) : esc(self.__lrOpp || 'Computer')}${L.res ? ' · resolving' : ''}</div><div class="s2">Activated${(L.targets || []).length ? ' · targets ' + esc(L.targets.map(tName).join(', ')) : ''}</div></div></div>`).join('') + '</div>';
   refitReader();
 }
 /* ---------- what the computer did, and arrows (a player's asks, Zack approved 2026-12-02; game-design's build spec,
@@ -10942,7 +10959,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797927806 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11166,7 +11183,7 @@ addEventListener('lr:owned', () => { if (table) table.setSleeve(backOf(0), 1, sl
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=874&b=1797927806').then(({install})=>{
+  import('./cards.js?v=875').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up
       rewardsWait:()=>['load','trade'].includes(cur)||(cur==='duel'&&(!D||!D.over||!!D.gx||!!RP))||

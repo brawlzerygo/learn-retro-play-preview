@@ -24,3 +24,13 @@ export function buySleeve(s, id) {
   s.tickets -= cost; s.sleeves = [...(s.sleeves || []), id];
   return true;
 }
+/* The five 1.98 boards cost tickets; every older board stays free or earned (Zack, 2026-12-22: "we can actually make the new boards cost tickets, old
+   ones still available for everyone"). Same rules as a sleeve: the server checks the price. */
+export const SHOP_BOARDS = { temple: 1000, storm: 1000, rift: 1000, hoard: 1000, ritual: 1000 };
+export const boardPrice = id => typeof id === 'string' && Object.hasOwn(SHOP_BOARDS, id) ? SHOP_BOARDS[id] : 0;
+export function buyBoard(s, id) {
+  const cost = boardPrice(id);
+  if (!cost || !(s.tickets >= cost) || s.boards?.includes(id)) return false;
+  s.tickets -= cost; s.boards = [...(s.boards || []), id];
+  return true;
+}

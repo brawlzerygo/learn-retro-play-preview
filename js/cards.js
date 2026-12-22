@@ -1,16 +1,16 @@
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=874&b=1797927806'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=874&b=1797927806';
-import {cardSync} from './card-sync.js?v=874&b=1797927806';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=874&b=1797927806';
-import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=874&b=1797927806';
-import {own} from './owned.js?v=874&b=1797927806';
-import {buySleeve} from './sleeve-set.js?v=874&b=1797927806';
-import {library,reconcile,palette} from './prints/shelf.js?v=874&b=1797927806';
-import {album} from './prints/album.js?v=874&b=1797927806';
-import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=874&b=1797927806';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=874&b=1797927806';
-import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=874&b=1797927806';
+import {artDialog} from './art-dialog.js?v=875'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=875';
+import {cardSync} from './card-sync.js?v=875';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=875';
+import {openingView,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=875';
+import {own} from './owned.js?v=875';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=875';
+import {library,reconcile,palette} from './prints/shelf.js?v=875';
+import {album} from './prints/album.js?v=875';
+import {catalog,canonical,maxRank,ranks} from './prints/pool.js?v=875';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=875';
+import {maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimPack,boosters,inTheme,syncPackXP} from './card-rewards.js?v=875';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -22,6 +22,7 @@ const cache=s=>{
   localStorage.setItem(ownerKey(),JSON.stringify(s));
   updateTickets(s.tickets);
   for(const id of s.sleeves||[])own('sleeve',id,'tickets');   // bought on any device
+  for(const id of s.boards||[])own('board',id,'tickets');
   if(document.querySelector('#s-coll.on .cxHome'))dispatchEvent(new Event('lr:collectionChanged'));
 };
 function store(s){
@@ -134,7 +135,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=874&b=1797927806';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=875';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -312,6 +313,12 @@ export function install(G){
       if(online()){await sync({action:'sleeve',id});return true}
       const s=read();
       if(!buySleeve(s,id))return false;
+      store(s);return true;
+    },
+    async buyBoard(id){
+      if(online()){await sync({action:'board',id});return true}
+      const s=read();
+      if(!buyBoard(s,id))return false;
       store(s);return true;
     },
     wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
