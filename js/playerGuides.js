@@ -40,12 +40,12 @@ const phone = [
  ['#dk3s','Save your deck','Save changes to My decks. Revisions lets you compare previous saves and bring one back into the editor.','deck']
 ];
 const desktop = [
- ['#bView','Find your decks','Build edits your list. Browse Deck lists for a starting point or manage folders in My decks.'],
+ ['#bView','Find your decks','Build edits your list. Browse Deck lists for a starting point or manage folders in My decks. New deck starts an empty one or a copy.'],
  ['#bQ','Search the card pool','Search by name or card text, even with a small typo. Use the nearby filters to narrow the pool.'],
- ['#bDeck [data-tool="add"]','Add from the deck','Open Add card and choose a destination. Click the artwork to read a card or put it in Considering without changing your list.'],
+ ['#dkBar [data-tool="add"]','Add from the deck','Open Add card and choose a destination. Click the artwork to read a card or put it in Considering without changing your list.'],
  ['#bDeck .pc, #bDeck [data-id], #bDeck .dropme','Edit copies','Drag to reorder. Right-click moves a card to or from the Side Deck. Shift + right-click removes one copy. Undo reverses an edit.'],
- ['#bDeck [data-ideas]','Considering','Click here to browse your shortlist. Hold a pool card to add it to Considering or choose a quantity.'],
- ['#bMenu','Deck tools','Open Deck for New deck, Duplicate, Rename and Import. Use Compare decks for two lists or Revisions for earlier saves.'],
+ ['#dkBar [data-dm="practice"]','Practice','Draw a test hand, check your odds or open Considering, your shortlist of cards. Hold a pool card to add it to Considering or choose a quantity.'],
+ ['#bMenu','Deck tools','Deck renames, duplicates or deletes. History compares decks and brings back earlier saves. Share sends, imports and exports a list.'],
  ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']
 ];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;

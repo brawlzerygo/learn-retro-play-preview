@@ -1,0 +1,94 @@
+/* Deck Builder tabs, deck bar, dropdowns and New deck prompt (js/deck-bar.js), drawn from the approved picture play/mockups/deck-bar */
+#stage #s-build :is(.dktabs,#dkBar,.dkpool,.dkdrop,.dktour) :is(button,button *),#stage .ndp *{letter-spacing:normal;text-transform:none}
+#stage :where(.dktabs,#dkBar,.dkpool,.dkdrop) button,#stage button.dktour,#stage .ndp button{appearance:none;margin:0;border:0;background:none;font-family:'Space Grotesk',sans-serif;cursor:pointer;text-shadow:none;-webkit-tap-highlight-color:transparent}
+#stage :is(.dktabs,#dkBar,.dkpool,.dkdrop) button:focus-visible,#stage button.dktour:focus-visible,#stage .ndp button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#stage :is(.dktabs,#dkBar,.dkpool,.dkdrop,.ndp) svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#stage .dkv{stroke-width:2.4!important}
+/* tabs on the top edge of the Your Deck pane, the same place on all four pages */
+#stage:not(.m) #s-build .dktabs{position:absolute;left:562px;top:93px;height:42px;z-index:12;display:flex;gap:5px;align-items:flex-end}
+#stage:not(.m) #s-build .dktabs button{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#0f0a07;color:#c9b59b;font-weight:600;font-size:16px;white-space:nowrap}
+#stage:not(.m) #s-build .dktabs button.on{height:42px;background:#1a130f;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px 0 #ff6a26;cursor:default}
+#stage:not(.m) #s-build .dktabs button.new{color:#ff9a5a;border-color:transparent;background:none;padding:0 14px}
+#stage .dktabs svg{width:17px;height:17px}
+@media(hover:hover){#stage:not(.m) #s-build .dktabs button:not(.on):hover{color:#fff6e6}}
+/* Your Deck: the name, count and state on top, every tool on one bar */
+#stage:not(.m) #s-build.dkbar #bDhead .bdn{flex:1 1 auto!important;max-width:none!important;min-width:0}
+#stage:not(.m) #s-build.dkbar #bDhead>.sp{display:none}
+#stage:not(.m) #s-build.dkbar #bDhead #bName{max-width:400px;margin-right:-9px}
+#stage .mdcount{flex:none;font:700 15px 'Space Mono',monospace;letter-spacing:.12em;color:#ff6a26;white-space:nowrap}
+#stage:not(.m) #s-build.dkbar #bDhead .bready{height:32px;flex:none;margin:0;font-size:12px}
+#stage:not(.m) #s-build #dkBar{position:absolute;left:561px;top:228px;width:858px;height:34px;z-index:5;display:flex;gap:6px;align-items:stretch}
+#stage #dkBar button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 auto;height:34px;padding:0 7px;border-radius:7px;background:linear-gradient(#fbf4e4,#e9dcc3);color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}
+#stage #dkBar svg{width:16px;height:16px}
+#stage #dkBar .dkv{width:12px;height:12px;margin-left:-2px}
+#stage #dkBar button.i{flex:0 0 34px;padding:0;opacity:1}
+#stage #dkBar button.i:disabled{opacity:.45;cursor:default}
+#stage #dkBar button:is(.sv,.dopen),#stage .dkpool button.dopen{background:linear-gradient(#ff7a35,#f0541a);color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}
+#stage #dkBar .sv::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E") center/contain no-repeat}
+#stage :is(#dkBar,.dkpool) button:not(:disabled):active{transform:translateY(1px)}
+/* card pool: search, Filters and Sort on one row, Format and Type under it */
+#stage:not(.m) #s-build.dkbar #bBar{gap:6px;row-gap:8px}
+#stage:not(.m) #s-build.dkbar #bBar .dksearch{height:34px}
+#stage:not(.m) #s-build.dkbar #bBar .inp{height:34px!important;font-size:15px!important;border-radius:7px!important;border-color:#5a3f2d!important;padding-left:34px!important}
+#stage:not(.m) #s-build.dkbar #bBar .dksearch svg{width:16px!important;height:16px!important;left:10px!important}
+#stage:not(.m) #s-build.dkbar #bBar .fltk{height:34px;padding:0 10px;gap:6px;border:0!important;border-radius:7px;background:linear-gradient(#fbf4e4,#e9dcc3)!important;color:#20150e!important;box-shadow:inset 0 -3px 0 #cdbb98!important;font-size:14.5px}
+#stage:not(.m) #s-build.dkbar #bBar .fltk :is(svg,span){color:inherit!important}
+#stage:not(.m) #s-build.dkbar #bBar .fltk svg{width:16px;height:16px}
+#stage:not(.m) #s-build.dkbar #bBar .fltk.on{background:linear-gradient(#ff7a35,#f0541a)!important;color:#fff!important;box-shadow:inset 0 -3px 0 #b83a0c!important}
+#stage:not(.m) #s-build.dkbar #bBar .inp::placeholder{color:#a8967f!important;opacity:1}
+#stage .dkpool{flex:0 0 100%;display:flex;gap:6px}
+#stage .dkpool button{flex:1 1 0;min-width:0;height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:7px;background:linear-gradient(#fbf4e4,#e9dcc3);color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}
+#stage .dkpool small{font:600 13px 'Space Grotesk',sans-serif;color:#7d6851}
+#stage .dkpool .dopen small{color:#ffe3d2}
+#stage .dkpool .dkv{margin-left:auto;width:13px;height:13px}
+#stage:not(.m) #s-build.dkbar #bLgnd{top:300px}
+#stage:not(.m) #s-build.dkbar #bPool{top:336px}
+/* the dropdowns */
+#stage .dkdrop{position:absolute;z-index:65;box-sizing:border-box;min-width:230px;padding:8px;background:#1c120d;border:2px solid #5a3f2d;border-radius:11px;box-shadow:0 14px 34px #000b}
+#stage .dkdrop:has([role=menuitemradio]){min-width:0}
+#stage .dkdrop button{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:38px;padding:0 12px;border-radius:7px;font-weight:600;font-size:16px;color:#f7ecda;white-space:nowrap;text-align:left}
+#stage .dkdrop button[data-a=buildBuy]{padding-block:6px}
+#stage .dkdrop button span{flex:1}
+#stage .dkdrop svg{width:18px;height:18px}
+#stage .dkdrop button.red{color:#f2706a}
+#stage .dkdrop button.sel{background:#38241a}
+#stage .dkdrop button.sel>svg{color:#ff8a52}
+#stage .dkdrop button:focus-visible{outline-offset:-3px}
+#stage .dkdrop hr{border:0;border-top:1px solid #4a3527;margin:6px 4px}
+@media(hover:hover){#stage .dkdrop button:hover{background:#38241a}}
+/* the tour, beside How it works */
+#stage #s-build .kick.dkhow{display:flex;align-items:center;justify-content:space-between}
+#stage #s-build button.dktour{display:flex;align-items:center;gap:5px;height:18px;margin:-9px -6px -9px 0;padding:0;font:600 14px 'Space Grotesk',sans-serif;color:#ff9a5a;position:relative}
+#stage #s-build button.dktour::after{content:"";position:absolute;inset:-12px -8px}
+#stage #s-build button.dktour svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* the empty deck after Start from scratch */
+#stage:not(.m) #s-build #bDeck .dmain2:has(.dkempty){border:1px solid #2e1809;border-radius:10px}
+#stage .dkempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+#stage .dkempty b{font:700 26px 'Space Grotesk',sans-serif}
+#stage .dkempty p{margin:0;font:500 17px 'Space Grotesk',sans-serif;color:#c9b59b}
+#stage .dkempty button{appearance:none;border:0;background:none;padding:10px;margin:-10px;display:flex;align-items:center;gap:6px;font:600 15px 'Space Grotesk',sans-serif;color:#ff9a5a;cursor:pointer}
+#stage .dkempty svg{width:17px;height:17px;fill:none;stroke:currentColor}
+/* New deck prompt */
+#stage#stage#stage .veil.ndv{z-index:80;background:#0b0705cc!important}
+#stage .ndp{position:absolute;z-index:81;left:50%;top:50%;translate:-50% -50%;width:640px;box-sizing:border-box;padding:20px 22px 22px;background:#1c1612;border:1px solid #4a3c31;border-radius:14px;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+#stage .ndp *{box-sizing:border-box}
+#stage .ndp h3{margin:0;font:700 24px 'Space Grotesk',sans-serif;color:#f3ead9}
+#stage .ndp .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+#stage .ndp .hd button{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid #4a3c31;border-radius:8px;color:inherit}
+#stage .ndp .hd svg{width:16px;height:16px;stroke-width:2.4}
+#stage .ndp .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#stage .ndp .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px 18px;border:1.5px solid #5a3f2d;border-radius:12px;background:#261a13;color:inherit;text-align:left}
+#stage .ndp .t em{width:46px;height:46px;margin-bottom:4px;display:grid;place-items:center;border-radius:10px;background:#3b2419;color:#ff8a52}
+#stage .ndp .t em svg{width:23px;height:23px}
+#stage .ndp .t b{font:700 19px 'Space Grotesk',sans-serif}
+#stage .ndp .t p{margin:0;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#d3c3ad}
+@media(hover:hover){#stage .ndp .t:hover{border-color:#ff8a52}}
+#stage.m .ndp.mob{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;border-radius:18px 18px 0 0;padding:22px 16px max(26px,calc(var(--sab,0px) + 14px))}
+#stage.m .ndp.mob .grab{position:absolute;left:50%;top:8px;width:44px;height:5px;margin:0 0 0 -22px;border-radius:3px;background:#5a4535}
+#stage.m .ndp.mob .hd{margin-bottom:12px}
+#stage.m .ndp.mob .hd button{width:44px;height:44px}
+#stage.m .ndp.mob .two{grid-template-columns:minmax(0,1fr);gap:10px}
+#stage.m .ndp.mob .t{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:14px;row-gap:3px;padding:14px}
+#stage.m .ndp.mob .t em{grid-row:1/3;margin:0;align-self:center}
+#stage.m .ndp.mob .t b{font-size:18px}
+#stage.m .ndp.mob .t p{line-height:1.3;margin-bottom:.8px}

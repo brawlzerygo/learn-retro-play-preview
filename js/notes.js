@@ -152,6 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'The Deck Builder is easier to get around: tabs on your deck, one bar for its tools, and a New deck button.', shot: '1981/deck-bar' },
     { t: 'Find 24 Chibi artworks in Alternate Archives or choose Chibi art in Market. Browse All Cards and Market one page at a time.', shot: '1981/chibi' },
     { t: 'Epic and Legendary now focus on iconic and competitive cards. Filter All Cards by Legacy to keep your earlier copies or exchange each eligible copy for another of the same rarity.', shot: '1981/legacy' },
     { t: 'New screens for a win, a loss and a draw: the monster that ended the duel, your prizes, your XP and the next step are all together. Leveling up has its own screen too.', shot: '1981/victory' },
@@ -159,7 +160,7 @@ export const NOTES = [
     { t: 'Watch a friend in any duel: Quick match, duels against the computer and duel rooms. You see their side and their hand. An eye on their screen shows who is watching, and they can turn it off in Settings.', shot: '1981/watch' },
     { t: 'Win with all five pieces of Exodia and they come together in a star.', shot: '1981/exodia' },
     { t: 'Boards, and Rare and Epic sleeves, can now drop after duels.', shot: '1981/board-drop' },
-    { t: 'Give each deck its own look: open a saved deck, then Deck and Deck look. Put your best rarities on every card at once, and pick a sleeve and board just for that deck.', shot: '1981/deck-look' },
+    { t: 'Give each deck its own look: open a saved deck, then Look on computers and tablets, or Deck look in the deck menu on phones. Put your best rarities on every card at once, and pick a sleeve and board just for that deck.', shot: '1981/deck-look2' },
     { t: 'New music in duels and the Deck Builder.', noshot: 'music' },
     { t: 'Volume now starts at 50. If yours was at 100, it moves to 50 once. Change it any time in Settings.', noshot: 'sound' },
     { t: 'Change the volume during a duel: click the speaker on computers and tablets, or open the duel menu on phones.', shot: '1981/volume' },
