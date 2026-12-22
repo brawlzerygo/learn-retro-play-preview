@@ -1,7 +1,7 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=874';
+import {boosters,duelTickets} from './card-rewards.js?v=874&b=1797927697';
 
 const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
 const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
