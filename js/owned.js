@@ -12,12 +12,12 @@ export const GX_BOARDS = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_are
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=875';   // the 1.98 sleeves: names, sets, rarities, prices
+import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=875&b=1797928750';   // the 1.98 sleeves: names, sets, rarities, prices
 export { SET_SLEEVES, SHOP_BOARDS };
 // a sleeve with a second picture for a card lying sideways (a Set monster); the file is already turned to read the right way up there
 const SIDEWAYS = { 'moonlit-sea': 'moonlit-sea-side' };
-export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1` : null;
-export const sleeveUrl = id => SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1` : 'img/back.webp';
+export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1&b=1797928750` : null;
+export const sleeveUrl = id => SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1&b=1797928750` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1797928750` : 'img/back.webp';
 // Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
 /* The preview opens every sleeve and board so they can be looked at (2026-12-22). Only on the preview's own address (or localhost with ?tryall), and
    ?locked there shows what players get. What is worn that way is stored as src 'preview', which counts for nothing anywhere else. */
