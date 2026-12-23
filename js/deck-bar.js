@@ -1,6 +1,6 @@
 /* The Deck Builder's tabs, deck bar, dropdowns and New deck prompt on computers and tablets (approved picture play/mockups/deck-bar, "A: Outlined",
    2026-12-22). The prompt is also the phone's. game.js owns every action; this file only draws and says which one was picked. */
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962&b=1798049432';
 const use = i => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const DOWN = '<svg class="dkv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const TABS = [['build', 'Build'], ['lists', 'Deck lists'], ['mine', 'My decks', 'bMine'], ['favs', 'Favorites', 'bFav']];
