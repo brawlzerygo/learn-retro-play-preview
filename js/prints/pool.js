@@ -19,8 +19,9 @@ export function offerRank(id){
  const base=canonical(id)
  return mythic.has(base)?4:legendary.has(base)?3:epicOnly.has(base)?2:1
 }
-// Market sells every card up to Epic at least (a player's idea, 2026-12-22). Packs, duel drops and set progress keep offerRank.
-export const marketRank=id=>Math.max(2,offerRank(id))
+// Market and the Deck Builder sell every card up to Legendary (Zack, 2026-12-23: pulls are the known and relevant cards, "but any card can be
+// bought as a legendary"). Packs, duel drops and set progress keep offerRank. No card is Legacy any more (legacyCard in card-rewards.js).
+export const marketRank=id=>Math.max(3,offerRank(id))
 export const maxRank=id=>mythic.has(canonical(id))?4:3
 export function catalog(formats,artworks){
  const all=new Map()

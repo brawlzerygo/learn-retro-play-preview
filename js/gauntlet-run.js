@@ -151,15 +151,15 @@ export function swapSide(run, inId, outId) { const s = run.side.indexOf(String(i
 
 /* ---------- Arcade revamp (v1.96; spec gauntlet-gameplay.md section 5, Zack approved 2026-12-13) ----------
    The shared contract between the Arcade screens (duel-simulator, js/gauntlet-arcade.js) and the duel side (sim-builder: using power-ups,
-   curses at duel start, curse badges on the map and the duel intro, Ticket magnet, Power cards past the banlist).
-   run.coins: Arcade Coins. Games pay them, only the Prize Counter takes them, gone at run end, never bought with Tickets.
+   curses at duel start, curse badges on the map and the duel intro, Credit magnet, Power cards past the banlist).
+   run.coins: Arcade Coins. Games pay them, only the Prize Counter takes them, gone at run end, never bought with Credits.
    run.bag: power-up counts { peek, head, short, lp, mull, magnet }. One of each kind may be used per duel.
    run.curses: curses on the NEXT duel only (cleared when that duel ends), from CURSES. A curse can stack once per kind.
    run.power: card ids that skip the banlist (bought at the Prize Counter or aged from an Ultra Rare by the Time Wizard).
    run.streak: the Arcade streak guard, + wins / - losses in a row across every Arcade game. */
 export const POWERUPS = { peek: { t: 'Peek', s: "See your opponent's hand throughout the match", c: 75, i: 'eye' }, head: { t: 'Head start', s: 'Open with 6 cards', c: 60, i: 'layers' },
   short: { t: 'Short hand', s: 'Your opponent opens with 4', c: 75, i: 'layers' }, lp: { t: '+1000 LP', s: 'Start each game with 1000 extra LP', c: 40, i: 'heart' },
-  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 30, i: 'rotate' }, magnet: { t: 'Ticket magnet', s: 'Double Tickets on your next two wins', c: 50, i: 'magnet' } };
+  mull: { t: 'Mulligan', s: 'Redraw your opening hand once', c: 30, i: 'rotate' }, magnet: { t: 'Credit magnet', s: 'Double Credits on your next two wins', c: 50, i: 'magnet' } };
 export const CURSES = { opplp: { t: 'Opponent starts with +1000 LP', s: '+1000 LP' }, opp6: { t: 'Opponent opens with 6', s: '6 cards' },
   me4: { t: 'You open with 4', s: '4 cards' }, theydisc: { t: 'Random discard', s: 'Lose a random card' },
   theypeek: { t: 'Random discard', s: 'Lose a random card' } };   // theypeek is the old Peek curse, kept so a run that rolled it still loads; it now plays as the discard (Zack, 2026-12-16)

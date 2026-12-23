@@ -2408,6 +2408,18 @@ function blindTie(g, me, chosen, scored) {
 function lostNow(g, me, k) { let h; try { h = play(g, me, [k]); rollout(h, me, true); return h.winner === 1 - me; } catch (e) { return false; } finally { if (h) drop(h); } }
 const doomed = sc => sc.length > 1 && sc.every(s => s.v <= -5e6);
 function stayIn(g, me, sc) { if (!doomed(sc)) return sc; const on = sc.filter(s => !lostNow(g, me, s.k)); return on.length ? on : sc; }
+/* AI123 (a player's report R-2330, 2026-12-23, Goat Tournament): with the duel won on board, Raigeki Break's 8 targets all scored as a win and the
+ computer took the first one, its own Don Zaloog, and discarded Chaos Sorcerer the same way. When several picks win, the one that leaves it the best
+ board goes first: the opponent can still stop the win. */
+function wonTie(g, me, sc) {
+  const pr = g.prompt; if (pr.type !== 'pick' || pr.p !== me) return sc;
+  const won = sc.filter(s => s.v > 5e6); if (won.length < 2) return sc;
+  const top = Math.max(...won.map(s => s.v));
+  const at = won.map(s => { let h, b = -Infinity; try { h = play(g, me, [s.k]);
+    for (let i = 0; i < 12 && h.winner == null && h.prompt && h.chain.length && h.prompt.type === 'respond' && h.prompt.opts.some(o => o.key === 'pass'); i++) E().act(h, ['pass']);
+    b = evaluate(h, me); } catch (e) {} finally { if (h) drop(h); } return { s, b }; }).sort((x, y) => y.b - x.b);
+  let n = -1, last = null; for (const x of at) { if (x.b !== last) { n++; last = x.b; } x.s.v = top - n * 0.01; } return sc;
+}
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt; let why = null;
   try {
@@ -2430,7 +2442,7 @@ AI.decide = function (g, me, level = 'intermediate') {
   /* a level that plays its own Damage Step effects (dmgStep) lets the scores judge an attack into a bigger monster: Injection Fairy Lily's
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
   const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupTarget(g, me, k, prep.cands) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)) : cands;
-  let scored = scoreAll(g, me, L, pool.length ? pool : cands);
+  let scored = wonTie(g, me, scoreAll(g, me, L, pool.length ? pool : cands));
   if (doomed(scored)) { const on = stayIn(g, me, scored).map(s => s.k); IGNORE_END = true; try { scored = scoreAll(g, me, L, on); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
   // habit 5: equal scores share one wobble, so a tie goes by habitRank (the way players order plays), not by list order
@@ -2452,7 +2464,7 @@ AI.best = function (g, me, level = 'tournament') {
   const L = levelOf(level);
   const { cands, fixed, must } = prepare(g, me, L);
   if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
-  const raw = scoreAll(g, me, L, cands), on = stayIn(g, me, raw);
+  const raw = wonTie(g, me, scoreAll(g, me, L, cands)), on = stayIn(g, me, raw);
   const sc = raw.map(s => ({ k: s.k, v: on.includes(s) ? s.v : s.v - 1 })).sort((a, b) => b.v - a.v || (L.habits ? habitRank(g, b.k) - habitRank(g, a.k) : 0));
   const keys = fixed ? weakFirst(g, me, sweepFirst(g, me, fixed)) : finish(g, me, L, sc[0] ? habits(g, me, L, sc[0].k, sc) : null);
   const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
@@ -2476,7 +2488,7 @@ AI.scoreMoves = function (g, me, level = 'tournament') {
   // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
   // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake
   const L = levelOf(level); const { cands, fixed } = prepare(g, me, L);
-  const sc = scoreAll(g, me, L, cands), on = stayIn(g, me, sc); for (const s of sc) if (!on.includes(s)) s.v -= 1;   // AI122
+  const sc = wonTie(g, me, scoreAll(g, me, L, cands)), on = stayIn(g, me, sc); for (const s of sc) if (!on.includes(s)) s.v -= 1;   // AI122
   const top = sc.reduce((a, b) => (b.v > a.v ? b : a), sc[0]), pick = fixed || finish(g, me, L, top ? top.k : null);
   for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));

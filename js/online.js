@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=962&b=1798049432';
-import { xpRank } from './xp.js?v=962&b=1798049432';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=962&b=1798049432';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=962&b=1798049432';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962&b=1798049432';
+import { GI } from './xpicons.js?v=964';
+import { xpRank } from './xp.js?v=964';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=964';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=964';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=964';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -935,6 +935,7 @@ function bindNet(N) {
   N.on('start', () => { sideStop(); ON.rematchSent = false; ON.rematchIn = false; if (ON.stale || (ON.match && ON.match.duels.length && !midMatch())) { ON.match = null; unside(); ON.stale = false; }   /* a finished match starts fresh: one record kept growing across rematches, its result rows pushed Rematch and Back off screen (a player's report R-1697, 2026-12-13) */ if (!ON.match) ON.match = { duels: [], fmt: rulesOf().fmt, bo3: rulesOf().match !== 'single', me: meSeat(), them: themSeat() }; keepOn(); if (API.onStart) API.onStart(ON.room); if (ON.mm && ON.mm.st === 'starting') mmStop(); });
   N.on('dropped', o => onlineHud.dropped(o));
   N.on('back', () => onlineHud.back());
+  N.on('taken', () => toast('This duel is open in another tab.'));
   N.on('clock', c => onlineHud.clock(c));
   N.on('phrase', p => onlineHud.phraseIn(p.seat, p.id));
   N.on('rewindAsk', m => onlineHud.rewindSheet('opp', { ask: m.ask || m }));
@@ -1001,7 +1002,7 @@ export function initOnline(g) {
      promises; signed out it opens Join with the code filled in. */
   const code = new URLSearchParams(location.search).get('room'), linkOk = code && /^[A-Za-z0-9]{6}$/.test(code);
   setTimeout(async () => { const n = G.net ? net() : null;
-    if (n && n.resume && await n.resume().catch(() => false)) { bindNet(n); if (!backOn(n.code)) ON.match = null; if (n.relobby) n.relobby(); ON.code = n.code; ON.busy = false; await defaultDeck();   // the seat's deck and match come back with it (R-1745)
+    if (n && n.resume && await n.resume({ onWait: () => toast('Getting you back to your room...') }).catch(() => false)) { bindNet(n); if (!backOn(n.code)) ON.match = null; if (n.relobby) n.relobby(); ON.code = n.code; ON.busy = false; await defaultDeck();   // the seat's deck and match come back with it (R-1745)
       ON.room = ON.room && ON.room.live ? ON.room : { you: n.seat, seats: [false, false], host: null, guest: null, rules: { ...DEF_RULES }, code: n.code };
       // a duel in progress: back onto the board. Its first full state arrives before the deck above is loaded, so the duel's start was
       // skipped and the reload landed in the room (Zack, 2026-12-10: "refreshing browser quit out of room... need to be able to rejoin")

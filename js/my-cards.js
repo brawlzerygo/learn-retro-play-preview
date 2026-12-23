@@ -3,13 +3,13 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=962&b=1798049432';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=962&b=1798049432';
-import { finishGrid, hand } from './prints/finish.js?v=962&b=1798049432';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962&b=1798049432';
-import { ic } from './panes.js?v=962&b=1798049432';
-import { FORMATS, fmtName } from './formats.js?v=962&b=1798049432';
-import { lock } from './pack-trade.js?v=962&b=1798049432';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=964';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=964';
+import { finishGrid, hand } from './prints/finish.js?v=964';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=964';
+import { ic } from './panes.js?v=964';
+import { FORMATS, fmtName } from './formats.js?v=964';
+import { lock } from './pack-trade.js?v=964';
 
 const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMTS = [['all', 'All'], ...FORMATS.map(f => [f, f === 'goat' ? 'GOAT' : fmtName(f)])];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
@@ -135,7 +135,7 @@ export function myCards(X) {
   /* ---------- filters: drop-downs on computers, one button and a sheet on phones ---------- */
   const deckList = none => [...(none ? [[-1, none]] : []), [-2, 'All my decks'], ...decks.map((d, i) => [i, d.name])];
   function filters() {
-    const o = st(); if (owned()) return [['mcRar', 'Rarity', o.rar, RAR], ['mcFmt', 'Format', o.fmt, FMTS], ['mcShow', 'Show', o.show, [['all', 'Everything'], ['original', 'Original art'], ['legacy', 'Legacy'], ['filed', 'In binders'], ['loose', 'Not in a binder']]], ['mcSort', 'Sort', X.sort, [['recent', 'Newest'], ['rare', 'Rarest first'], ['common', 'Common first'], ['name', 'Name A–Z'], ['copies', 'Most copies']]]];
+    const o = st(); if (owned()) return [['mcRar', 'Rarity', o.rar, RAR], ['mcFmt', 'Format', o.fmt, FMTS], ['mcShow', 'Show', o.show, [['all', 'Everything'], ['original', 'Original art'], ['filed', 'In binders'], ['loose', 'Not in a binder']]], ['mcSort', 'Sort', X.sort, [['recent', 'Newest'], ['rare', 'Rarest first'], ['common', 'Common first'], ['name', 'Name A–Z'], ['copies', 'Most copies']]]];
     if (mk.tab === 'up') return [['mcRar', 'Rarity', o.rar, [[-1, 'Next one up'], ...RAR.slice(2)]], ['mcSort', 'Sort', o.sort, [['deck', 'Deck order'], ['price', 'Lowest price'], ['dear', 'Highest price'], ['name', 'Name A–Z']]]];
     return [['mcRar', 'Rarity', o.rar, mk.tab === 'alt' ? RAR.slice(0, 5) : [RAR[0], ...RAR.slice(2)]], ['mcFmt', 'Format', o.fmt, FMTS], ...(mk.tab === 'alt' ? [['mcShow', 'Show', o.show, [['all', 'Everything'], ['chibi', 'Chibi art'], ['owned', 'Owned'], ['locked', 'To unlock']]]] : []), ['mcDeck', 'In deck', o.deck, deckList('Any')], ['mcSort', 'Sort', o.sort, [['played', 'Most played'], ['name', 'Name A–Z']]]];
   }

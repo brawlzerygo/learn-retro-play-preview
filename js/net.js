@@ -45,6 +45,22 @@ export function makeNet(G) {
   const keepX = () => { try { if (N.code && N.token) localStorage.setItem(KEEP_X, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null, at: Date.now() })); else localStorage.removeItem(KEEP_X); } catch (e) {} };
   const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} keepX(); };
   setInterval(() => { if (N.code && N.token && N.ws && !document.hidden) keepX(); }, 4000);
+  /* a player's report (Dec 23, 2026): a page closed by accident and opened again in a new tab within KEEP_LIVE was turned away and never tried
+     again, so the duel was lost. A page that closes now says its seat is free (gone), and a new tab that finds no such note (a crash) waits
+     for the old heartbeat to stop. Null when there is no seat, or when another tab is still playing it. */
+  if (typeof addEventListener === 'function') addEventListener('pagehide', () => { if (!N.code || !N.token || !N.ws) return;
+    try { const x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'); if (x && x.token === N.token) localStorage.setItem(KEEP_X, JSON.stringify({ ...x, at: Date.now(), gone: 1 })); } catch (e) {} });
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  let seatRun = 0;   // a newer room, or leaving, calls off a return still being tried
+  const freeSeat = async (live, onWait) => { let first = null;
+    for (let i = 0; i < 16 && live(); i++) {
+      let x = null; try { x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'); } catch (e) {}
+      const age = x ? Date.now() - (+x.at || 0) : -1; if (!x || !x.code || !x.token || age < 0 || age >= KEEP_MAX) return null;
+      if (x.gone || age > KEEP_LIVE) return x;
+      if (first == null) first = x.at; else if (x.at !== first) return null;
+      if (i === 5 && onWait) onWait();   // past one heartbeat with no beat: the old tab is gone
+      await nap(1000);
+    } return null; };
   /* this browser's random id (the one its computer duels carry) and the game's version, so the room can save the duel for the computer to
      learn from (2026-12-13). Settings > Link my duels off sends no id, the same as computer duels. */
   const pidOf = () => { try { const st = JSON.parse(localStorage.getItem('lrplay:set') || '{}'); if (st.share === false) return null;
@@ -58,20 +74,25 @@ export function makeNet(G) {
   const kick = () => { const w = N.ws; if (!w) return; N.ws = null; try { w.close(4001, 'no answer'); } catch (e) {} lost(); };
   const check = wait => { if (!N.ws || !N.want) return; const t0 = Date.now(); send({ t: 'ping' }); clearTimeout(wakeT); wakeT = setTimeout(() => { if (seenAt < t0) kick(); }, wait); };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden || !N.want || !N.token) return;
+    if (N.taken) { N.taken = false; dropAt = 0; clearTimeout(backT); N.tries = 0; return lost(); }   // the seat went to another tab: the one being looked at takes it
     if (N.ws) return check(4000);
     if (dropAt && Date.now() - dropAt <= 99000) { clearTimeout(backT); N.tries = 0; lost(); } });   // closed while away: try again now, not after the backoff
-  if (typeof addEventListener === 'function') addEventListener('online', () => { if (N.want && N.token && !N.ws) { clearTimeout(backT); N.tries = 0; lost(); } });
+  if (typeof addEventListener === 'function') addEventListener('online', () => { if (N.want && N.token && !N.ws && !N.taken) { clearTimeout(backT); N.tries = 0; lost(); } });
 
-  function open(qs) {
+  function open(qs, live) {
     return new Promise((res, rej) => {
       const ws = new WebSocket(`${WS_API}/ws?${qs}`); let joined = false;
       ws.onmessage = ev => { if (joined && N.ws !== ws) return; seenAt = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.t === 'joined') { N.synced = false; joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
+        if (m.t === 'joined' && live && !live()) { try { ws.close(1000, 'called off'); } catch (e) {} return; }
+        if (m.t === 'joined') { N.taken = false; N.synced = false; joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
           clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - seenAt > 25000) check(10000); }, 15000);   // only a quiet socket is pinged (lean on the Worker)
           if (dropAt) { dropAt = 0; emit('back', { seat: 0 }); }
           res(m); }
         onMsg(m); };
-      ws.onclose = () => { if (!joined) return rej(new Error("Couldn't join that room.")); if (N.ws === ws) lost(); };
+      ws.onclose = e => { if (!joined) return rej(new Error("Couldn't join that room.")); if (N.ws !== ws) return;
+        // 4000: this seat was opened in another tab. Taking it straight back made the two tabs throw each other out for the rest of the duel
+        if (e && e.code === 4000) { clearInterval(pingT); N.ws = null; N.taken = true; return emit('taken', {}); }
+        lost(); };
       ws.onerror = () => {};
     });
   }
@@ -166,18 +187,29 @@ export function makeNet(G) {
       await open(new URLSearchParams({ room: code, lobby: '1' }));
       send({ t: 'hello', ...me() }); Promise.resolve(G.token ? G.token() : null).catch(() => null).then(tok => { if (tok) send({ t: 'hello', ...me(), tok }); });   // signed in: the account, so the game counts XP if (deck) api.deck(deck);
     },
-    async resume() {   // after a reload: the same seat if the room still holds it
+    /* after a reload or a reopened page: the same seat, tried for as long as the room can hold it (99 s). One failed connection used to throw the
+       seat away. It stops when the room is gone, or answers but refuses the seat twice. onWait: called once if this takes more than a moment. */
+    async resume({ onWait } = {}) {
+      const run = ++seatRun, live = () => run === seatRun; let told = false; const wait = () => { if (!told && onWait) { told = true; onWait(); } };
       let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}
-      if (!k) { try { const x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'), age = x ? Date.now() - (+x.at || 0) : -1; if (x && age > KEEP_LIVE && age < KEEP_MAX) k = x; } catch (e) {} }   // after a crash (R-1844)
-      if (!k) return false; N.want = true; N.code = k.code; N.token = k.token; if (k.lobby && !N.lobby) N.lobby = k.lobby;   // the room sends only the board to a seat back mid-duel: who's in it comes from this tab's copy
-      try { await open(new URLSearchParams({ room: k.code, token: k.token })); return true; } catch (e) { N.want = false; N.token = null; keep(); return false; }
+      if (!k) k = await freeSeat(live, wait);   // a new tab: after a close or a crash (R-1844)
+      if (!k || !live()) return false;
+      for (let n = 0, no = 0, end = Date.now() + 99000; ; n++) {
+        if (k.lobby && !N.lobby) N.lobby = k.lobby;   // the room sends only the board to a seat back mid-duel: who's in it comes from this tab's copy
+        try { await open(new URLSearchParams({ room: k.code, token: k.token }), live); N.want = true; return true; } catch (e) {}
+        if (!live()) return false;
+        const i = await fetch(`${ROOM_API}/info?room=${k.code}`).then(r => r.ok ? 1 : r.status === 404 || r.status === 410 ? 0 : 2).catch(() => 2);   // 1 there, 0 gone, 2 can't tell
+        if (!live()) return false; if (i === 1) no++;
+        if (!i || no > 1 || Date.now() > end) { N.want = false; N.code = N.token = null; N.lobby = null; keep(); return false; }
+        if (i === 2) wait(); await nap(Math.min(8000, 1000 * 2 ** n)); if (!live()) return false;
+      }
     },
     relobby() { if (N.lobby) emit('lobby', N.lobby); },
     setRules(rules) { send({ t: 'rules', rules }); },
     deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? ''), ...(api.sleeveOf ? { sleeve: api.sleeveOf(d) || '' } : {})} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
     ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls, o.dg); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
     lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
-    leave(quiet) { if (!quiet) send({ t: 'leave' }); N.want = false; N.wp = null; if (N.wl) { N.wl = null; emit('watchers', null); } clearInterval(pingT); clearTimeout(backT); dropAt = 0;
+    leave(quiet) { seatRun++; if (!quiet) send({ t: 'leave' }); N.want = false; N.taken = false; N.wp = null; if (N.wl) { N.wl = null; emit('watchers', null); } clearInterval(pingT); clearTimeout(backT); dropAt = 0;
       const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.mm = null; N.last = null; N.started = false; keep(); },
     phrase(id) { send({ t: 'phrase', id }); },
     emote(id) { send({ t: 'emote', id }); },
