@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=910&b=1797985820';
-import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=910&b=1797985820';
+import {playerGuides} from './playerGuides.js?v=911';
+import {filterKey as prefsKey,bindRanks as bindPrefs} from './rankSelect.js?v=911';
 /* Learn Retro Play: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=910&b=1797985820';
-import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=910&b=1797985820';
-import * as S from './sfx.js?v=910&b=1797985820';
-import * as FX from './fx.js?v=910&b=1797985820';
-import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=910&b=1797985820';
+import { Table } from './table.js?v=911';
+import { FORMATS as FMTS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor } from './formats.js?v=911';
+import * as S from './sfx.js?v=911';
+import * as FX from './fx.js?v=911';
+import { Board, layoutOf, matChoice, wideZones, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=911';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=910&b=1797985820';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=911';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,37 +17,37 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=910&b=1797985820';
-import { paintMenuBg } from './menubg.js?v=910&b=1797985820';
-import { initAccount, account as ACCT } from './account.js?v=910&b=1797985820';
-import { postDuel } from './post-duel.js?v=910&b=1797985820';
-import * as BFX from './boardfx.js?v=910&b=1797985820';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=910&b=1797985820';
-import { initFriends } from './friends.js?v=910&b=1797985820';
-import { initCollection } from './collection.js?v=910&b=1797985820';
-import { initKari } from './kari.js?v=910&b=1797985820';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=910&b=1797985820';
-import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=910&b=1797985820';
-import { deckLook } from './deck-look.js?v=910&b=1797985820';
-import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=910&b=1797985820';   // Deck look (1.98.1)
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=910&b=1797985820';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=910&b=1797985820';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=910&b=1797985820';
-import { initOnline } from './online.js?v=910&b=1797985820';
-import { metaGroup } from './meta.js?v=910&b=1797985820';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=910&b=1797985820';
-import { packDeck, unpackDeck } from './share-deck.js?v=910&b=1797985820';
-import { initWatch } from './watch.js?v=910&b=1797985820';
-import { makeRelay } from './relay.js?v=910&b=1797985820';
-import * as ENTER from './entrance.js?v=910&b=1797985820';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
-import { tossCoins } from './coin.js?v=910&b=1797985820';
-import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=910&b=1797985820';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=911';
+import { paintMenuBg } from './menubg.js?v=911';
+import { initAccount, account as ACCT } from './account.js?v=911';
+import { postDuel } from './post-duel.js?v=911';
+import * as BFX from './boardfx.js?v=911';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=911';
+import { initFriends } from './friends.js?v=911';
+import { initCollection } from './collection.js?v=911';
+import { initKari } from './kari.js?v=911';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=911';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=911';
+import { deckLook } from './deck-look.js?v=911';
+import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=911';   // Deck look (1.98.1)
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=911';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=911';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=911';
+import { initOnline } from './online.js?v=911';
+import { metaGroup } from './meta.js?v=911';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=911';
+import { packDeck, unpackDeck } from './share-deck.js?v=911';
+import { initWatch } from './watch.js?v=911';
+import { makeRelay } from './relay.js?v=911';
+import * as ENTER from './entrance.js?v=911';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
+import { tossCoins } from './coin.js?v=911';
+import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=911';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=910&b=1797985820';
-import { initGauntlet } from './gauntlet.js?v=910&b=1797985820';
-import * as GRUN from './gauntlet-run.js?v=910&b=1797985820';
-import { initStops, openStop } from './gauntlet-stops.js?v=910&b=1797985820';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=911';
+import { initGauntlet } from './gauntlet.js?v=911';
+import * as GRUN from './gauntlet-run.js?v=911';
+import { initStops, openStop } from './gauntlet-stops.js?v=911';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -354,7 +354,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=910&b=1797985820`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=911`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -470,7 +470,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1797985820':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -764,7 +764,7 @@ const backOf = p => sleeveUrl(p === 0 ? mySleeve() : SEATSLV && SEATSLV[1]);
 const dressTable = () => { $('#ohand').style.setProperty('--opb', `url("${new URL(backOf(1), document.baseURI).href}")`); if (!table) return; table.setSleeve(backOf(0), 1, sleeveSide(mySleeve())); table.setSleeve(backOf(1), -1, sleeveSide(SEATSLV && SEATSLV[1])); };
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=910&b=1797985820';
+import { scanId } from './alternate-art.js?v=911';
 const artUrl0 = id => id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`;
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -792,7 +792,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=910&b=1797985820' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=911' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -2099,7 +2099,7 @@ function listControls(el){
   <div class="listOptions" role="listbox" aria-label="${label}" id="${id}Options" inert></div>
  </div>`;
  el.innerHTML=`<div class="listTools">
-    <label class="listQuery"><svg><use href="#i-search"/></svg><input id="lQ" type="search" placeholder="Search by deck or card name" aria-label="Search by deck or card name" autocomplete="off" enterkeyhint="search"><button type="button" id="lQx" aria-label="Clear search" hidden>×</button></label>
+    <label class="listQuery">${MOBILE?dk3sv('search'):'<svg><use href="#i-search"/></svg>'}<input id="lQ" type="search" placeholder="Search by deck or card name" aria-label="Search by deck or card name" autocomplete="off" enterkeyhint="search"><button type="button" id="lQx" aria-label="Clear search" hidden>×</button></label>
     ${select('listFormat','Format')}${select('listGroup','Category')}
    </div>
    <div class="listSummary"><span role="status"></span>${listPager()}<div class="listSource"></div></div>
@@ -2375,21 +2375,20 @@ function dk3Sheet(html, wire) {
   document.addEventListener('keydown', key, true); v.onclick = done; const draw = () => { p.innerHTML = `<div class="d3grab" aria-hidden="true"></div>${html()}`; }; draw();
   if (typeof sheetSwipe === 'function') sheetSwipe(p, done); wire(p, done, draw); return done;
 }
-// the ⋯ sheet: everything that was in Undo, Redo, Tools and the Deck menu, plus Dark mode and, under Edit deck, the deck's format and No banlist (they were Your deck's Build for until 2026-12-22)
+// the ⋯ sheet: everything that was in Undo, Redo, Tools and the Deck menu, plus Dark mode and, under Edit deck, the deck's banlist (it was in Your deck's Build for until 2026-12-22)
 function dk3More() {
   let page='', reverse=false;
-  const nb=bNB(), sub={format:'manage'};
+  const nb=bNB();
   const groups={
-    manage:['pencil','Edit deck','Rename, format, picture, duplicate, delete',[
-      ['ren','pencil','Rename'],['format','swap','Format',false,`${fmtName(B.fmt)}${nb?', No banlist':''}. Change it${nbCan()?`, or turn the banlist ${nb?'on':'off'}`:''}`],['dup','copy','Duplicate'],['desc','info','Description'],['pic','image','Deck picture'],
+    manage:['pencil','Edit deck','Rename, banlist, picture, duplicate, delete',[
+      ['ren','pencil','Rename'],...(nbCan()?[['nb','swap','Banlist',false,nb?`No banlist. Turn the ${fmtName(B.fmt)} banlist on`:`${fmtName(B.fmt)} banlist. Turn it off`]]:[]),['dup','copy','Duplicate'],['desc','info','Description'],['pic','image','Deck picture'],
       ['clr','eraser','Clear all cards',!(B.deck.main.length||B.deck.extra.length||B.deck.side?.length)],['del','trash','Delete deck']]],
     practice:['chart','Practice','Test hand, hand odds, stats, side practice',[
       ['hand','hand','Test hand'],['odds','chart','Hand odds'],['stats','chart','Deck stats'],['plan','copy','Side practice'],['consider','list','Considering']]],
     historyMenu:['undo','History','Changes, revisions, compare decks',[
       ['changes','list','Changes since save',!MY().some(x=>x.id===B.deck.id)],['history','undo','Revisions'],['compare','copy','Compare decks']]],
     shareMenu:['share','Share',B.sealed?'Import, export':'Share deck, import, export, Build &amp; Buy',[
-      ...(B.sealed?[]:[['share','share','Share deck']]),['imp','up','Import a list'],['exp','down','Export text or .ydk'],...builderBuyItems()]],
-    format:['swap','Format','',[...FMTS.map(x=>['fmt:'+x,!nb&&B.fmt===x?'check':'blank',fmtName(x)]),...(nbCan()?[['fmt:nb',nb?'check':'blank','No banlist']]:[])]]
+      ...(B.sealed?[]:[['share','share','Share deck']]),['imp','up','Import a list'],['exp','down','Export text or .ydk'],...builderBuyItems()]]
   };
   const row=([a,icon,label,disabled],hint='')=>`<button class="d3mi" data-a="${a}" ${disabled?'disabled':''}>${dk3sv(icon)}<span>${label}${hint?`<small>${hint}</small>`:''}</span>${hint?'<i></i>':''}</button>`;
   dk3Sheet(()=>{
@@ -2397,20 +2396,19 @@ function dk3More() {
     return `<div class="deckHub"><div class="d3sh">${page?'<button data-a="back" class="d3mi" aria-label="Back"><i></i></button>':''}<h3>${page?groups[page][1]:'Deck'}</h3><button class="d3ik d3x" data-a="close" aria-label="Close">${dk3sv('x')}</button></div>
     <div class="hubPane ${reverse?'reverse':''}">${page?groups[page][3].map(x=>row(x,x[4])).join(''):`
     ${canUndo()||canRedo()?'<div class="hubHistory">'+row(['undo','undo','Undo',!canUndo()])+row(['redo','redo','Redo',!canRedo()])+'</div>':''}
-    <div class="hubCap">This deck</div>${Object.entries(groups).filter(([key])=>!sub[key]).map(([key,[icon,label,hint]])=>row([key,icon,label],hint)+(key==='manage'&&!B.sealed?row(['look','look','Deck look']):'')).join('')}
+    <div class="hubCap">This deck</div>${Object.entries(groups).map(([key,[icon,label,hint]])=>row([key,icon,label],hint)+(key==='manage'&&!B.sealed?row(['look','look','Deck look']):'')).join('')}
     <div class="hubCap">More</div>${row(['fav','star','Favorites'])}
     <button class="d3mi" data-a="dark" role="switch" aria-checked="${dark}">${dk3sv('moon')}Dark mode<span class="d3sw${dark?' d3on':''}"></span></button>`}</div></div>`;
   },(p,done,draw)=>p.addEventListener('click',e=>{
     const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
     if(a==='back'||Object.prototype.hasOwnProperty.call(groups,a)){
-      const before=p.querySelector('.hubPane').offsetHeight,prev=page;reverse=a==='back';page=reverse?sub[prev]||'':a;S.play('click');draw();p.scrollTop=0;
+      const before=p.querySelector('.hubPane').offsetHeight,prev=page;reverse=a==='back';page=reverse?'':a;S.play('click');draw();p.scrollTop=0;
       const pane=p.querySelector('.hubPane');
       if(pane.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         pane.animate([{height:before+'px'},{height:pane.offsetHeight+'px'}],{duration:205,easing:'ease-out'});
       p.querySelector('[data-a="'+(page&&!reverse?'back':prev)+'"]').focus({preventScroll:true});return
     }
     if (a === 'close') return done();
-    if(a.startsWith('fmt:')){const x=a.slice(4);done();if(x!=='nb'&&x!==B.fmt)return $(`#bFmt [data-f="${x}"]`)?.click();S.play('click');if((x==='nb')!==nb)nbSwitch();return}
     if(a==='compare'){done();return compareSaved()}
     if(a==='consider'){done();return considering()}
     if(['changes','history','plan','odds'].includes(a)){done();return ({changes:()=>compareDeck(MY().find(x=>x.id===B.deck.id),'changes'),history:revisions,plan:sidePractice,odds:oddsTool})[a]()}
@@ -3311,7 +3309,7 @@ function myDecksDialog(f) {
     const inS = mdMatch(s, true), list = mdSort(all.filter(d => (ql ? true : inS(d)) && (!ql || d.name.toLowerCase().includes(ql)||runsCard(d.fmt,d,ql))));
     const lab = ql ? `Matching “${esc(q.trim())}”` : r1 && !mdFoldOf(s) ? `${mdName(r1)} · not in a folder` : mdCrumb(s, true);
     const so = DSORTS.find(x => x[0] === (SEL.dsort || 'played')) || DSORTS[0], sc = p.querySelector('.mdsc'), top = sc ? sc.scrollTop : 0;
-    const head = embedded ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search my decks" aria-label="Search my decks" autocomplete="off" value="${esc(q)}"></div></div>` : `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
+    const head = embedded ? `<div class="mdqs"><div class="dksearch">${MOBILE?dk3sv('search'):'<svg><use href="#i-search"/></svg>'}<input id="mdQ" type="search" placeholder="Search my decks" aria-label="Search my decks" autocomplete="off" value="${esc(q)}"></div></div>` : `<div class="mdph"><button class="mk ic" data-x aria-label="Back"><svg><use href="#i-back"/></svg></button><h3>My decks</h3><button class="mk ic ${srch ? 'on' : ''}" data-q aria-label="Search"><svg><use href="#i-search"/></svg></button></div>
       <div class="mdtabs"><button class="mk" data-mt="pool">Cards</button><button class="mk" data-mt="deck">Your deck</button><button class="mk" data-mt="lists">Lists</button><button class="mk on" data-mt="mine">My decks</button></div>
       ${srch ? `<div class="mdqs"><div class="dksearch"><svg><use href="#i-search"/></svg><input id="mdQ" type="search" placeholder="Search decks" autocomplete="off" value="${esc(q)}"></div></div>` : ''}`;
     /* a folder tap redraws only the list; every deck's picture is one element made once (all of them painted off screen when the panel opens) and
@@ -9707,7 +9705,7 @@ async function pdShow(keys, o = {}) {
 }
 // where the five pieces sit in the winner's hand on screen; the opponent's hand is a row at the top edge
 async function exodiaWin(w) {
-  try { const { exodia, IDS } = await import('./exodia-win.js?v=910&b=1797985820'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
+  try { const { exodia, IDS } = await import('./exodia-win.js?v=911'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
     w.off(); return await exodia({ host: stage, W, H, scale: k, win, still: REDUCED, gone: () => w !== PDW, play: n => S.play(n), word: () => endSting(win), pics: IDS.map(i => (X[i] && X[i].img) || artUrl(i)),
       hand: IDS.map((i, n) => X[i] || (win ? { x: W / 2 + (n - 2) * (MOBILE ? 52 : 130), y: H - (MOBILE ? 90 : 110), w: MOBILE ? 62 : 120, r: (n - 2) * .05 } : { x: W / 2 + (n - 2) * (MOBILE ? 34 : 90), y: MOBILE ? 84 : 60, w: MOBILE ? 38 : 80, r: Math.PI })) });
   } catch (e) { console.error('exodia', e); return null; }
@@ -11272,7 +11270,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1797985820 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11497,7 +11495,7 @@ ACCTG.myBoard = () => selectedTable();   // the mat your offer lies on (js/trade
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), cur: selectedTable(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=910&b=1797985820').then(({install})=>{
+  import('./cards.js?v=911').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,boardName:v=>SETROWS.find(x=>x.k==='table').lab(v).replace(/\u00a0/g,' '),boardGlow:v=>boardGlow(v),
       useBoard(v){if(!tableUnlocked(v))return false;SET.table=v;saveSet()},
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up

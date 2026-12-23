@@ -6,7 +6,7 @@
 #stage .dkv{stroke-width:2.4!important}
 /* tabs on the top edge of the Your Deck pane, the same place on all four pages */
 #stage:not(.m) #s-build .dktabs{position:absolute;left:562px;top:93px;height:42px;z-index:12;display:flex;gap:5px;align-items:flex-end}
-#stage:not(.m) #s-build .dktabs button{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#0f0a07;color:#c9b59b;font-weight:600;font-size:16px;white-space:nowrap}
+#stage:not(.m) #s-build .dktabs button{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#1a130f;color:#c9b59b;font-weight:600;font-size:16px;white-space:nowrap}
 #stage:not(.m) #s-build .dktabs button.on{height:42px;background:#1a130f;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px 0 #ff6a26;cursor:default}
 #stage:not(.m) #s-build .dktabs button.new{color:#ff9a5a;border-color:transparent;background:none;padding:0 14px}
 #stage .dktabs svg{width:17px;height:17px}
@@ -153,3 +153,14 @@ html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow #deckActions{width:44p
 #stage #deckRow button:disabled{color:#7d6c5c}
 #stage #deckRow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 86px)!important}
+
+/* Phones: the search bars on Cards, Lists and My decks are one size, with the same magnifier (2026-12-22) */
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools{margin:0 6px!important}
+@layer listBrowser{html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listQuery{height:40px!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel #lQ::placeholder{color:#8f7a62!important}}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listQuery{border-color:#261b12;background:#fff9eb}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools>.listSelect{height:38px}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 .embeddedDecks .dksearch{gap:8px!important;padding:0 11px!important}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#bListsPanel .listQuery,.embeddedDecks .dksearch)>svg{width:20px!important;height:20px!important;stroke-width:2.2!important;fill:none;stroke-linecap:round}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 #mdQ::placeholder{color:#8f7a62!important}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#dk3 .d3sf,#bListsPanel .listQuery,.embeddedDecks .dksearch)>svg{color:#7a6250;stroke:#7a6250!important}
+html.sk #stage#stage.m:not(.ml) #s-build.dk3 #dk3 .d3sf input::placeholder{color:#8f7a62}
