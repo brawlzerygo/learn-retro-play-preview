@@ -114,7 +114,9 @@
 
 #stage .pz .pz-wl.pz-D{background:#33241b;color:#c9b59b}
 /* ---- Profile ---- */
-#stage .pfp .pz-pfL{left:42px;top:133px;width:480px;height:905px}
+/* the tabs sit on the right pane only, so they never cross the gap between the two */
+#stage .pfp:not(.pzm)>.pz-tb2{left:566px}
+#stage .pfp .pz-pfL{left:42px;top:98px;width:480px;height:940px}
 #stage .pfp:not(.pzm) .pz-pfR{left:546px;top:133px;width:1332px;height:905px}
 #stage .pfp .pz-who{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 24px 20px;text-align:center}
 #stage .pfp .pz-who>b{font-size:29px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}

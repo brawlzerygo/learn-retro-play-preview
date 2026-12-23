@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["New accounts"],"group":"Profile","bug":"XP you earned signed out could stay behind when you made an account.","fix":"It moves to your account right after you sign up.","dc":"XP earned signed out moves over as soon as you make an account"},
       {"cards":["Trading"],"group":"Collection","bug":"If the Trade screen failed to load once, the Trade tile did nothing until you refreshed the game.","fix":"It loads again by itself, and tells you if it can't.","dc":"The Trade tile works again after a failed load"},
       {"cards":["Duel speed"],"group":"Duels","bug":"On computers and tablets, the speed button at the top left opened its menu off the screen, so you couldn't pick a speed.","fix":"The menu opens under the button. Online matches no longer show the button.","dc":"Duel speed: the menu opens on the screen again"},
       {"cards":["Rules check"],"bug":"After Setting a monster, it couldn't say why you can't Summon another.","fix":"It now says you already used your Normal Summon or Set this turn.","dc":"Rules check: after Setting a monster, it explains why you can't Summon another"},

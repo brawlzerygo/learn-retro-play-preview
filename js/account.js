@@ -4,10 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=930&b=1797997366';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=930&b=1797997366';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=930&b=1797997366';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=930&b=1797997366';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=931';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=931';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=931';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=931';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -504,9 +504,9 @@ function importStep(local, again) {
     const n = (k, f) => { const v = local[k]; return v ? f(v) : 0; };
     const decks = n('lrplay:decks', v => v.length), favs = n('lrplay:favs', v => Object.values(v).reduce((a, x) => a + (Array.isArray(x) ? x.length : x ? 1 : 0), 0)), duels = n('lrplay:matches', v => v.length);
     const rows = [['cards', 'Decks', decks ? `${decks} deck${decks > 1 ? 's' : ''}` : ''], ['star', 'Favorites', favs || ''], ['chart', 'Duels and stats', duels ? `${duels} duel${duels > 1 ? 's' : ''}` : ''], ['cog', 'Settings', '']];
-    const d = openDlg(`${head('Bring your decks and stats?', false)}<div class="abd"><p class="amute">This browser has saved progress. Add it to your account so it's on every device.</p>
+    const d = openDlg(`${head(again ? 'Transfer saved progress?' : 'Bring your decks and stats?', false)}<div class="abd"><p class="amute">This browser has saved progress. Add it to your account so it's on every device.</p>
       <div class="alist">${rows.map(([i, a, b]) => `<div class="arow"><i class="tick">${ic('check')}</i>${ic(i)}<span>${a}</span><em>${b}</em></div>`).join('')}</div>
-      <div class="a2">${key('Not now', { d: 'no' })}${key('Bring them in', { pri: 1, d: 'yes', ic: 'cloud' })}</div><p class="amute sm">${again ? 'Added to what your account already has.' : 'Asked once. You can do it later from Profile, Duels.'} Your browser copy stays as it is.</p></div>`, 'import', true);
+      <div class="a2">${key('Not now', { d: 'no' })}${key(again ? 'Transfer' : 'Bring them in', { pri: 1, d: 'yes', ic: 'cloud' })}</div><p class="amute sm">${again ? 'Added to what your account already has. Cards, tickets and packs from before you signed in are not included.' : 'Asked once. You can do it later from Profile, Account. Cards, tickets and packs from before you signed in are not included.'} Your browser copy stays as it is.</p></div>`, 'import', true);
     d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click'); closeDlg(true); res(b.dataset.a === 'yes'); };
   });
 }
@@ -614,7 +614,8 @@ function renderProfile() {
   const signR = (user && user.email ? info('mail', esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••')), 'Only you see this') : '')
     + (isDemo() ? '<!--demo-->' : user ? info(A.provider(user) === 'google' ? 'globe' : 'lock', A.provider(user) === 'google' ? 'Signed in with Google' : 'Signed in with email', '') : '');
   const acct = () => { const a = sect('Sign-in', signR) , b = sect('Username', `<div class="pd"><b class="unm">${esc(name)}</b><p>${renameNote()}</p>${pfBtn('Change username', 'pen', 'rename', 'g')}</div>`),
-    c = sect('Saved to your account', info('list', 'Decks saved', '', nDecks) + info('play', 'Duels recorded', '', all.length) + info('filter', 'Settings', 'On every device you sign in on', 'Synced')),
+    c = sect('Saved to your account', info('list', 'Decks saved', '', nDecks) + info('play', 'Duels recorded', '', all.length) + info('filter', 'Settings', 'On every device you sign in on', 'Synced')
+      + `<div class="pd">${pfBtn('Transfer saved progress', '', 'syncb', 'g')}<p>Adds the decks, favorites and stats this browser had before you signed in.</p></div>`),
     d = sect('Leave', `<div class="pd">${pfBtn('Sign out', 'login', 'signout', 'g')}<p>Your decks and stats stay in your account.</p><button type="button" class="lk red" data-a="delete">Delete my account</button><p>Asks you to type your username first. This can't be undone.</p></div>`);
     return M ? `<div class="nosect">${b}${a}${c}${d}</div>` : `<div class="g2 nosect"><div>${a}${c}</div><div>${b}${d}</div></div>`; };
   const last = F.last.length ? `<div class="pd"><div class="rs">${F.last.map(w => `<span class="${w ? 'W' : 'L'}">${w ? 'W' : 'L'}</span>`).join('')}</div>${F.last20.length >= 5 ? `<p>Win rate over the last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div>` : '';

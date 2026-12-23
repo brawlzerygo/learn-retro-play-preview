@@ -1,11 +1,11 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=930&b=1797997366';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=930&b=1797997366';
+import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=931';
+import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=931';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=930&b=1797997366';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=931';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -15,9 +15,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=930&b=1797997366';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=930&b=1797997366';
-import { PC_ON } from './formats.js?v=930&b=1797997366';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=931';
+import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=931';
+import { PC_ON } from './formats.js?v=931';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -88,7 +88,9 @@ async function call(path, body, method) {
 }
 const pidOf = () => { try { return localStorage.getItem('lrplay:pid') || undefined; } catch (e) { return undefined; } };
 // once per profile on this browser: the guest duels saved from here join the profile, and the picture goes to the boards
-async function joinGuest() {
+let joining = false;
+async function joinGuest() { if (joining) return; joining = true; try { await joinGuestNow(); } finally { joining = false; } }
+async function joinGuestNow() {
   if (!signedIn() || !G.uid) return; const uid = G.uid(); if (!uid) return; const k = 'lrplay:xpg:' + uid;
   try { if (localStorage.getItem(k)) return; } catch (e) { return; }
   const L0 = loadL(), held = (L0.held || []).filter(h => Date.now() - h.at < 29 * 864e5).map(h => ({ duel: h.duel, xk: h.xk }));
@@ -712,6 +714,7 @@ export function initRanks(g) {
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => {
     if(rewardsOwner!==myUid()){rewardsOwner=myUid(); RK.me=null; MEMO.clear()}
     rwFail=0; acctAsked=0; acctTry=0; acctLevel();
+    joinGuest().then(()=>acctLevel()).catch(()=>{});   // right after sign-up: it waited for the next time the game opened, and after an hour the XP was lost (a player's report, 2026-12-22)
   }); setTimeout(acctLevel, 1500);
   addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
 }
