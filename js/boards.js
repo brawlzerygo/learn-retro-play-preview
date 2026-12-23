@@ -11,15 +11,16 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=938&b=1798004066';
+import { ICONS } from './icons.js?v=939';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
 const CW = 0.6, CH = 0.875, ZH = CH + 0.08;
 // SQUARE ZONES MOCK-UP (Zack, 2026-12-16): Monster and Spell/Trap zones are squares as wide as a card is tall, so a Defense card lies at
 // full size; the piles (Field, Extra, GY, Deck, Banished) are PS of a card, in the same rows with the same gap
-const GAP = 0.06; let ZW = CH + 0.08, PITCH = ZW + GAP;
-export const PS = 0.62; const PZW = PS * CW + 0.08, PZH = PS * CH + 0.08;
+let GAP = 0.06, ZW = CH + 0.08, PITCH = ZW + GAP, PS = 0.62, PZW = PS * CW + 0.08, PZH = PS * CH + 0.08, BAN = 0;
+// computers and tablets (Zack, 2026-12-22, drawing: mockups/big-piles): the piles are as big as the cards on the field. Phones never call this
+export function bigPiles() { PS = 1; GAP = 0.04; PITCH = ZW + GAP; PZW = CW + 0.08; PZH = CH + 0.08; BAN = 0.05; TW = 164; }
 // wide zones on desktop (Zack, 2026-12-01: "make the card tiles slightly wider, like the reference, so defense position monsters still appear at
 // regular size"): every zone is as wide as a card lying sideways, the columns spread to match and the mat grows to hold them
 let WIDE = false;
@@ -42,7 +43,7 @@ const grid = (lane, piles, compact = false) => { const M = -(lane + CH / 2), S =
     if (z === 'st') return [(i - 2) * P, S];
     const [c, r] = piles[z], step = compact ? portraitGrid.pileWidth + portraitGrid.gap : PZW + GAP;
     const edge = compact ? 2.5 * P + portraitGrid.gutter : 2 * P + (ZW + GAP) / 2;
-    return [Math.sign(c) * (edge + (Math.abs(c) - 2.5) * step), row[r]];
+    return [Math.sign(c) * (edge + (Math.abs(c) - (c === 3.9 && !compact ? BAN : 0) - 2.5) * step), row[r]];
   };
   if (compact) layout.metrics = portraitGrid;
   else layout.portrait = grid(lane, piles, true);
@@ -530,7 +531,7 @@ const MATERIAL = new Set(['rune', ...Object.keys(THEMES)]), MATIMG = {};
 function matImg(n, b, cb) {
   const m = MATIMG[n] || (MATIMG[n] = { wait: new Map() }); if (m.im) return m.im;
   m.wait.set(b, cb); if (m.busy) return null; m.busy = true;   // one repaint per board, however often it asks
-  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1&b=1798004066`, import.meta.url).href;
+  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1`, import.meta.url).href;
     im.decode().then(() => { m.im = im; const w = [...m.wait]; m.wait.clear(); for (const [q, f] of w) if (!q.T.dead) f(); }, () => { if (again) setTimeout(() => load(false), 1500); else { m.busy = false; m.wait.clear(); } }); };
   load(true); return null;
 }
@@ -793,7 +794,7 @@ export class Board {
     this.mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_R.x1 - MAT_R.x0, MAT_R.y1 - MAT_R.y0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 1 }));
     this.mat.rotation.x = -Math.PI / 2; this.mat.position.copy(B((MAT_R.x0 + MAT_R.x1) / 2, (MAT_R.y0 + MAT_R.y1) / 2, -0.002)); this.mat.renderOrder = -2; this.root.add(this.mat);
     // a raised edge under the mat, so the board is a slab sitting in its world (the diorama feel)
-    const slab = this.slab = this.M.theme ? [7.8, 4.9, this.M.theme.slab] : { arena: [7.8, 4.9, 0x0b0d13], rewind: [7.5, 4.95, 0x1d1613], rune: [7.8, 4.9, 0x15181b] }[id];
+    const slab = this.slab = this.M.theme ? [7.8, 4.9, this.M.theme.slab] : { arena: [7.8, 4.9, 0x0b0d13], rewind: [7.5, 4.95, 0x1d1613], rune: [7.8, 4.9, 0x15181b] }[id]; if (PS === 1) slab[0] = 8.06;   // room for the bigger piles
     if (WIDE) this.slab = slab.slice(), this.slab[0] = 10.4;   // the wide zones need a wider slab
 
     if (!this.M.noSlab) {   // the paper mat lies flat on the table, no slab
@@ -803,7 +804,7 @@ export class Board {
   // a pictured board: one still picture on a floor of its own size, straight from the file (no canvas copy, so it takes less memory)
   picWorld() {
     const T = this.T, V = T.V, wide = !this.phone || V.ox > 0 || !!V.fw || Math.max(screen.width, screen.height) < 740, [x0, x1, y0, y1] = this.phone ? [wide ? -7 : -4, wide ? 7 : 4, -7, 9] : [-7, 7, -4.3, 5.3];   // short phones and upright tablets see further out to the sides
-    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web'}.webp?v=1&b=1798004066`;
+    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web-full'}.webp?v=1`;
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.M.bg), depthWrite: false }), floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     const load = again => new THREE.TextureLoader().load(this.picFile, t => { if (T.dead) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = T.renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; T.wake(); },
@@ -811,7 +812,7 @@ export class Board {
     load(true);
     this.mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_R.x1 - MAT_R.x0, MAT_R.y1 - MAT_R.y0), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 1 }));
     this.mat.rotation.x = -Math.PI / 2; this.mat.position.copy(B((MAT_R.x0 + MAT_R.x1) / 2, (MAT_R.y0 + MAT_R.y1) / 2, -0.002)); this.mat.renderOrder = -2; this.root.add(this.mat);
-    this.slab = [7.8, 4.9, 0];
+    this.slab = [PS === 1 ? 8.06 : 7.8, 4.9, 0];
   }
   // a board with a lit surface: the picture, its glowing lines, then zones cut into it with their marks
   paintMaterial(P, g, SW, SH) {
@@ -839,7 +840,7 @@ export class Board {
   setScore(sc) { const k = JSON.stringify(sc || null); if (k === this._sk) return; this._sk = k; this.score = sc || null; if (this.id === 'rewind' && !this.M.theme) this.paintMat(); }
   pileLabels(P, g, color) {
     g.fillStyle = color;
-    for (const z of this.zones) if (z.zone in PILE_LABEL) { const s = z.side, ly = z.y - s * (z.h / 2 + 0.1); P.text(PILE_LABEL[z.zone], z.x, ly, 0.1, s === 1 ? 0 : Math.PI); }
+    for (const z of this.zones) if (z.zone in PILE_LABEL) { const s = z.side, ly = PS === 1 ? z.y : z.y - s * (z.h / 2 + 0.1); P.text(PILE_LABEL[z.zone], z.x, ly, 0.1, s === 1 ? 0 : Math.PI); }
   }
   paintArena(P, g, SW, SH) {
     // the court: black glass with a fine dot grid, your near edge orange, theirs blue
@@ -1230,7 +1231,7 @@ function stageMask(b) {
   g.fillStyle = '#000060'; for (const z of b.zones) { P.rr(z.x, z.y, z.w - 0.1, z.h - 0.1, 0.02); g.fill(); }
   const t = new THREE.CanvasTexture(P.c); t.colorSpace = THREE.NoColorSpace; return t;
 }
-const TW = 158, TH = 102;   // the feature table's top in art pixels (7.9 x 5.1 board units)
+let TW = 158; const TH = 102;   // the feature table's top in art pixels (7.9 x 5.1 board units)
 const vignette = (P, g, r0, r1, a) => { const vg = g.createRadialGradient(P.X(0), P.Y(0.2), P.U(r0), P.X(0), P.Y(0.2), P.U(r1)); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = vg; g.fillRect(0, 0, P.c.width, P.c.height); };
 const sign = (P, g, s, x, y, size, col) => { g.fillStyle = col; P.text(s, x, y, size); };
 
@@ -1364,19 +1365,19 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1798004066`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
 function bakedBoard(id, o) {
-  const draw = (img, P, g) => { g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, P.c.width, P.c.height); g.restore(); };
+  const draw = (img, P, g, x = 0) => { g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, -P.c.width * x, 0, P.c.width * (1 + 2 * x), P.c.height); g.restore(); };
   return { name: o.name, desc: o.desc, bg: o.bg, slab: 0x3b3644, glow: o.glow, glowCss: '#' + o.glow.toString(16), hot: 0xff7a3a, noSlab: true, under: 0.3,
     light: { sky: 0xffffff, ground: 0x6a6a70, hemi: 1.6, key: 0xffffff, keyI: 1.2 },
     floor(P, g, R, done) { g.fillStyle = o.bg; g.fillRect(0, 0, P.c.width, P.c.height);
       bakedImg(`${id}-floor`).then(img => { if (img) { draw(img, P, g); if (done) done(); } }); },
     props() {},
     paint(b, P, g) {
-      const f = `${o.mat || id}-mat${b.phone ? '-m' : ''}`, put = img => { draw(img, P, g); if (!o.night) stageZones(b, P, g, o.zone);
+      const f = `${o.mat || id}-mat${b.phone ? '-m' : ''}`, put = img => { draw(img, P, g, PS === 1 ? 0.015 : 0); if (!o.night) stageZones(b, P, g, o.zone);
         if (o.night) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,10,44,.5)'; g.fillRect(0, 0, P.c.width, P.c.height); g.globalCompositeOperation = 'overlay'; const X = b.phone ? 2.1 : 3.7; for (const [x, y, r, c] of [[-X, 1.7, 1.9, 'rgba(255,190,90,.95)'], [X, 1.7, 1.9, 'rgba(255,190,90,.95)'], [-X, -1.9, 2.1, 'rgba(255,190,90,1)'], [X, -1.9, 2.1, 'rgba(255,190,90,1)'], [0, 2.7, 2, 'rgba(255,80,190,.8)'], [0, -2.7, 2, 'rgba(80,170,255,.9)']]) radial(P, g, x, y, r, c); g.globalCompositeOperation = 'lighter'; for (const sx of [-1, 1]) for (const y of [1.7, -1.9]) radial(P, g, sx * X, y, 1.5, 'rgba(255,170,70,.2)'); g.globalCompositeOperation = 'source-over'; g.restore(); stageZones(b, P, g, o.zone); } };
       if (b._baked && b._baked[f]) return put(b._baked[f]);
       stageZones(b, P, g, o.zone);   // zones at once; the plaza comes in under them when its picture lands
@@ -1390,7 +1391,7 @@ STAGES.pxlocals1 = bakedBoard('pxlocals1', { name: 'Locals: the park', desc: 'A 
 STAGES.pxregionals1 = bakedBoard('pxregionals1', { name: 'Regionals: the town square', desc: 'Market day in the square.', bg: '#b9b0a0', glow: 0xcfe0ff, zone: Z_BLUE });
 STAGES.pxnationals1 = bakedBoard('pxnationals1', { name: 'Nationals: downtown at night', desc: 'The finals, downtown, under the lights.', bg: '#15131f', glow: 0xffd98a, zone: Z_GOLD });
 // Reward tables appear in the gallery. Stage boards are only used during runs.
-export { GX_BOARDS } from './owned.js?v=938&b=1798004066';
+export { GX_BOARDS } from './owned.js?v=939';
 export const boardGlow = id => { const g = (STAGES[id] || MATS[id] || {}).glow; return '#' + (typeof g === 'number' ? g : 0xffb066).toString(16).padStart(6, '0'); };   // a dropped board shows in its own colour
 export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1'];
 for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };

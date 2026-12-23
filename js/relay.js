@@ -2,7 +2,7 @@
    there is no room to watch until a friend asks: then this opens a small one (play/server/room/relay.js) and sends your own view of the duel to it,
    only while someone is watching. Nothing is polled. What goes out is the board as you see it, never a question, a card you were shown in your Deck,
    or the computer's hand and face-down cards. The friend's side is js/watch.js, the same as for an online duel. */
-import { ROOM_API } from './net.js?v=938&b=1798004066';
+import { ROOM_API } from './net.js?v=939';
 const REMATCH = 180000;   // after a duel ends, watchers wait this long for the next one
 
 const down = c => c && c.pos === 'set' ? { u: c.u, pos: 'set', up: false, ctrl: c.ctrl, owner: c.owner, ...(c.fdAtk ? { fdAtk: true } : {}) } : c;

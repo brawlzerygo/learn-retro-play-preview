@@ -152,6 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'On computers and tablets, the Field, Extra Deck, Graveyard, Deck and Banished zones are now as big as the rest of the field.', shot: '1981/full-zones', has: 'web' },
     { t: 'Ranks has a Player card button that opens your own card.' },
     { t: 'Friends has its own page: see who is online, challenge them, watch their duels, chat and trade from one place.', shot: '1981/friends' },
     { t: 'Ranks, Profile, Online, Practice, Random & Jank, Draft and Sealed have a new look, and so do the pop-ups.', shot: '1981/new-look' },
