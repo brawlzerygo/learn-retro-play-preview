@@ -113,7 +113,7 @@
 
 /* Phones: the web's folder tabs on a pane, the same place on all four pages (approved play/mockups/deck-bar/shots/final-phone, 2026-12-22) */
 html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs{top:calc(var(--dkt) + 62px)!important;left:14px!important;right:14px!important;height:44px!important;padding:0!important;gap:3px!important;align-items:flex-end!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
-html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1 1 auto!important;width:auto!important;min-width:0!important;height:39px!important;padding:0 7px!important;box-sizing:border-box!important;border:1.5px solid #4a3329!important;border-bottom:0!important;border-radius:10px 10px 0 0!important;background:#0f0a07!important;color:#c9b59b!important;box-shadow:none!important;text-shadow:none!important;font:600 13.5px 'Space Grotesk',sans-serif!important;letter-spacing:0!important}
+html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1 1 auto!important;width:auto!important;min-width:0!important;height:39px!important;padding:0 7px!important;box-sizing:border-box!important;border:1.5px solid #6a4838!important;border-bottom:0!important;border-radius:10px 10px 0 0!important;background:#1a130f!important;color:#d9c7ae!important;box-shadow:none!important;text-shadow:none!important;font:600 13.5px 'Space Grotesk',sans-serif!important;letter-spacing:0!important}
 html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{height:44px!important;border-color:#6a4838!important;background:#1a130f!important;color:#fff6e6!important;box-shadow:inset 0 3px 0 #ff6a26!important;font-weight:700!important}
 html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.new{border-color:transparent!important;background:none!important;color:#ff9a5a!important;font-weight:700!important}
 @media(max-width:379px){html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{padding:0 5px!important;font-size:12.5px!important}}
@@ -126,3 +126,30 @@ html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.new{bor
 #stage .xv.dk3s .deckHub .d3mi:not([data-a=back]):has(i){height:58px}
 #stage .xv.dk3s .deckHub [data-a=buildBuy] span svg{width:15px!important;height:15px!important;vertical-align:-2px!important;margin:0 0 0 6px!important}
 #stage .xv.dk3s .deckHub [data-a=buildBuy] small{margin:2px 0 0!important;line-height:normal!important;opacity:.76!important}
+
+/* Phones, Your deck: counts, Add card and the menu in one row; a red line under it only when the deck has a problem (Zack, 2026-12-22) */
+html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow{display:flex!important;align-items:center;gap:7px;height:44px;margin:0!important;padding:0}
+#stage #bDeck .topRow .kinds{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:44px;box-sizing:border-box;border:1.5px solid #3d2a1f;border-radius:10px;background:#0f0a07;overflow:hidden}
+#stage #bDeck .topRow .kinds>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-bottom:3px solid #d98a45;cursor:pointer}
+#stage #bDeck .topRow .kinds>div+div{border-left:1.5px solid #2c1d15;border-bottom-color:#3fae97}
+#stage #bDeck .topRow .kinds>div:last-child{border-bottom-color:#c65a93}
+#stage #bDeck .topRow .kinds b{font:700 16px/17px 'Space Grotesk',sans-serif;color:#fff6e6}
+#stage #bDeck .topRow .kinds i{font:500 11px/13px 'Space Grotesk',sans-serif;color:#c9b59b}
+#stage #bDeck .topRow .kinds .litKind{background:#432111}
+#stage #bDeck .topRow .kinds .litKind :is(b,i){color:#ffa26b}
+html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow :is(#findAdd,#deckActions){height:44px!important;margin:0!important;flex:none}
+html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow #deckActions{width:44px!important}
+#stage#stage #bDeck .d3st.bad{flex:none;display:flex;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1.5px solid #7d3427;border-radius:9px;background:#3a1713;color:#ffc9bb;font:600 14px/1.25 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+#stage#stage #bDeck .d3st.bad svg{width:16px;height:16px;stroke:currentColor;stroke-width:2}
+#stage #dk3 .d3cp b.bad{color:#ff8f7a!important}
+
+/* Phones, Your deck: Test hand, Stats, Share, Undo and Guide stay above the menu bar; the cards end where the row starts (Zack picked B, 2026-12-22) */
+#stage #deckRow{display:none}
+#stage.m #s-build.dk3.deckview:not(.listview,.libraryMode) #deckRow{display:block;position:absolute;left:5px;right:5px;bottom:var(--mtb);z-index:6;box-sizing:border-box;padding:8px 8px 20px;border:1.5px solid #6a4838;border-bottom:0;background:#1a130f;box-shadow:0 -10px 20px #1a130fcc}
+#stage #deckRow>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid #4a3329;border-radius:12px;background:#0f0a07;overflow:hidden}
+#stage #deckRow button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:54px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#f5ead5;font:600 12px/13px 'Space Grotesk',sans-serif;letter-spacing:0;white-space:nowrap}
+#stage #deckRow button+button{border-left:1.5px solid #2c1d15}
+#stage #deckRow button:active{background:#432111}
+#stage #deckRow button:disabled{color:#7d6c5c}
+#stage #deckRow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 86px)!important}

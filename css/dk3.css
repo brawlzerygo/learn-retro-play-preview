@@ -44,14 +44,10 @@ html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs{position:absolute!important;top
 html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1!important;height:32px!important;min-height:0!important;padding:0 6px!important;border-radius:8px!important;border:2px solid transparent!important;transform:none!important;font:700 14px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#d9c8ad!important;background:none!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;white-space:nowrap}
 html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{color:#fff7ec!important;border-color:#1d130c!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08,0 3px 0 #0d0805!important}
 html.m.sk #stage.m:not(.ml) #s-build.dk3 #mbTabs button b{font:700 11px 'Space Mono'!important;opacity:.8;margin:0!important;color:inherit!important}
-/* Your deck: Build for key, legal line, small counts, 8 across */
+/* Your deck: 8 across */
 html.m.sk #stage.m #s-build.dk3 .roster{left:12px!important;right:12px!important;padding-left:0!important;padding-right:0!important;background:none!important;border:0!important;box-shadow:none!important}
 html.m.sk #stage.m #s-build.dk3 #bDeck{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #stage #bDeck .d3yd{position:static;display:flex;flex-direction:column;gap:8px;color:#f3ead9}
-#stage #bDeck .d3bfr{display:flex;align-items:center;gap:8px;min-height:30px}
-#stage #bDeck .d3dd{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;flex:none;border-radius:8px;background:linear-gradient(#3a2a20,#261a12);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #55402f,0 3px 0 #0b0705;color:#f3ead9;font:700 13px 'Space Grotesk',sans-serif}
-#stage #bDeck .d3dd svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#stage #bDeck .d3dd .d3fmtp{height:17px;padding:0 6px;border-radius:9px;font-size:10px}
 #stage #bDeck .d3st{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font:700 11px/1.3 'Space Mono',monospace;letter-spacing:.06em;color:#8fe0a0;text-transform:uppercase}
 #stage #bDeck .d3st.bad{color:#ff8a7a;letter-spacing:.02em}
 #stage #bDeck .d3st svg{width:14px;height:14px;flex:none;stroke:#8fe0a0;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -64,14 +60,6 @@ html.m.sk #stage.m #s-build.dk3 #bDeck{background:none!important;border:0!import
 #stage #bDeck .d3g{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px 4px}
 #stage #bDeck .d3g .x{position:relative;cursor:pointer}
 #stage #bDeck .d3g .x img{display:block;width:100%;aspect-ratio:421/614;object-fit:cover;border-radius:3px;box-shadow:0 2px 0 #0b0705,0 0 0 1px #1d130c}
-/* the Build for menu */
-#stage #dk3bfm .d3bm{min-width:190px;padding:6px;border-radius:12px;background:#f3ecdf;border:2px solid #1d130c;box-shadow:0 5px 0 #0d0805,0 12px 24px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px}
-#stage #dk3bfm .d3bi{display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;border-radius:8px;background:none;font:700 15px 'Space Grotesk',sans-serif;color:#2a1c12;text-align:left}
-#stage #dk3bfm .d3bi.on{background:#e9dfcc}
-#stage #dk3bfm .d3bi svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
-#stage #dk3bfm .d3bi .ck{margin-left:auto;stroke:#f0500f;stroke-width:3}
-html.skdark #stage #dk3bfm .d3bm{background:#2b2019;border-color:#4a3c31}
-html.skdark #stage #dk3bfm .d3bi{color:#f3ead9}html.skdark #stage #dk3bfm .d3bi.on{background:#3d2c20}
 /* the sheets: the ⋯ menu and Filter and sort */
 #stage .dk3v{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 #stage .xv.dk3s{position:absolute;left:0;right:0;bottom:0;background:#f3ecdf;border-top:2px solid #1d130c;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);padding:10px 16px calc(var(--sab,10px) + 20px);color:#2a1c12;overflow:hidden;max-height:calc(100% - var(--dkt) - 10px);overflow-y:auto}

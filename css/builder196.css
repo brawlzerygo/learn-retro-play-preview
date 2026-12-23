@@ -13,7 +13,6 @@ html.sk #stage.m [data-c="#a2hs"]>span:first-child{color:#ff8b4f!important;backg
 #stage.m #bDeck .d3lt2{align-items:center;gap:7px;margin:6px 0 2px}
 #stage.m #bDeck .d3lt2 button{min-height:35px;font:700 11px 'Space Mono',monospace}
 #stage.m #bDeck .d3lt2 span{font-size:10px;letter-spacing:0}
-#stage.m .editTools{margin:9px 0 6px}
 #stage.m #bPool .ppager.top{padding:1px 0;height:42px;min-height:42px;margin:0}
 #stage.m .mdphone .mineTools{margin:10px 0 16px}
 #stage.m .mdphone .mineTools button{font-size:15px;height:43px}
@@ -82,7 +81,6 @@ html.m.sk #stage.m #s-build.dk3 :is(#bDeck,#bPool,#bListsPanel,.mdsc)::-webkit-s
 html.m.sk #stage.m #s-build.dk3 #bDeck .d3yd{width:100%;min-width:0;padding:0 3px 8px;box-sizing:border-box}
 html.m.sk #stage.m #s-build.dk3 #bDeck .d3lt2 button{padding:0 5px}
 html.m.sk #stage.m #s-build.dk3 #bDeck .d3lt2 span{font-size:10px}
-html.m.sk #stage.m #s-build.dk3 #bDeck .editTools{margin:4px 0 4px}
 html.m.sk #stage.m #s-build.dk3 :is(#bListsPanel .lsearch,.embeddedDecks .dksearch){position:relative;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:6px!important;padding:0 8px!important}
 html.m.sk #stage.m:not(.ml) #s-build.dk3 :is(#bListsPanel .lsearch,.embeddedDecks .dksearch)>svg{position:static!important;width:17px!important;height:17px!important;flex:none;transform:none!important;stroke:#70523e!important}
 html.m.sk #stage.m:not(.ml) #s-build.dk3 :is(#bListsPanel .lsearch,.embeddedDecks .dksearch) :is(#lQ,#mdQ){position:static!important;min-width:0!important;flex:1;width:auto!important;padding:0!important;height:100%!important;background:none!important;box-shadow:none!important;border:none!important;color:#2a1c12!important}
@@ -134,7 +132,7 @@ html.m.sk #stage.m #s-build.dk3 #bPool .pc>.skadd:before{content:'';position:abs
 #stage.m #s-build .embeddedDecks .mdfl2 .mdfi.mdsub:not(.haskids).on::after{display:block;transform:rotate(90deg)}
 #stage.m #s-build .embeddedDecks .mdfi:focus-visible{outline:2px solid #ffa76b;outline-offset:-2px}
 #inspectDesk{display:none}
-html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .mainTools #deckActions,#bDeck .d3lt2 button,#bDeck .editTools button,#dk3bf),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks :is(.mineTools button,.mdpr .wk),.toolKey,#cardFinder :is(.cfDone,.cfTools button){
+html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .mainTools #deckActions,#bDeck .d3lt2 button),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks :is(.mineTools button,.mdpr .wk),.toolKey,#cardFinder :is(.cfDone,.cfTools button){
  background:linear-gradient(#39291f,#291d16)!important;color:#f5e6ce!important;border:1px solid #594232!important;box-shadow:inset 0 1px #fff1,0 2px #090605!important;font:700 13px 'Space Grotesk',sans-serif!important;text-transform:none!important;letter-spacing:0!important;border-radius:8px!important;min-height:35px!important;height:35px!important;padding:0 10px!important;cursor:pointer;box-sizing:border-box
 }
 html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .d3lt2 button.on),#cardFinder .cfTools button[aria-pressed=true]{background:#432111!important;color:#ffa26b!important;border-color:#a94f25!important}
@@ -154,7 +152,6 @@ html.m.sk body #stage.m.dk3 #s-build.dk3:not(.libraryMode,.listview) #bDeck{disp
 html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3g{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:5px!important}
 html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .mainTools{margin-block:14px 10px!important}
 html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3lt2{margin:14px 0 10px!important}
-html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .editTools{margin-top:14px!important}
 html.m.sk body #stage.m.dk3 #s-build.dk3:not(.libraryMode,.listview) #inspectDesk{display:block;position:absolute;inset:88px 0 76px auto;width:var(--read);box-sizing:border-box;padding:0 22px;overflow:auto;color:#f6ecda;font:500 15px/1.44 'Space Grotesk'}
 #inspectDesk img{width:100%;max-width:260px;display:block;margin:14px auto;border-radius:7px}
 #inspectDesk h3{font:700 19px 'Space Grotesk';margin:12px 0 5px}
