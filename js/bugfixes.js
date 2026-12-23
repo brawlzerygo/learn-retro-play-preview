@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Deck look"],"group":"Deck Builder","bug":"On phones, swiping through sleeves and boards could stick and shake the panel.","fix":"The rows scroll right away.","dc":"Sleeves and boards in Deck look scroll smoothly on phones"},
       {"cards":["Deck Builder tour"],"group":"Deck Builder","bug":"On phones, some returning players never saw the short tour of the new tabs.","fix":"It opens once, the next time you open the Deck Builder.","dc":"The tour of the new phone tabs now opens for every returning player"},
       {"cards":["Trading"],"group":"Collection","bug":"On phones with a notch, the binder on Trade cards covered the title at the top.","fix":"It sits below the title.","dc":"Trade cards: the binder no longer covers the title on phones with a notch"},
       {"cards":["Titles & badges"],"group":"Collection","bug":"On iPhones, badges you hadn't earned were blank.","fix":"Every badge shows.","dc":"Badges you haven't earned show on iPhones"},

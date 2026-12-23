@@ -190,3 +190,16 @@ html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools]>.dr
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools] .draft .dgroups{overflow-y:auto;overflow-x:hidden;padding-top:4px}
 html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row.fmt-row{margin-bottom:8px!important;padding-bottom:4px!important}
 html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row .fmt{height:300px!important}
+
+/* Phones: a shorter menu bar in the Deck Builder and slimmer rows on Your deck, so the Main Deck and the Extra or Side Deck show at once (Zack, 2026-12-22) */
+html.m.sk.v192 #stage.m:not(.ml)[data-scr=build]{--mtb:calc(50px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}
+html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button{gap:2px!important;font-size:9px!important}
+html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button svg{width:18px!important;height:18px!important}
+html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb{width:40px;height:40px;margin-top:-20px}
+html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb svg{width:20px!important;height:20px!important}
+#stage.m #s-build.dk3.deckview:not(.listview,.libraryMode) #deckRow{padding:5px 8px 13px}
+#stage #deckRow button{height:44px;gap:2px;font-size:11.5px}
+#stage #deckRow svg{width:18px;height:18px}
+html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 66px)!important}
+#stage.m:not(.ml) #bDeck .d3g{grid-template-columns:repeat(var(--dc,8),minmax(0,1fr))}
+html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3lt2,html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .d3lt2{margin:0!important}

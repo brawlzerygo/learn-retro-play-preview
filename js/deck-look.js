@@ -1,8 +1,8 @@
 /* Deck look (1.98.1, a player's ask; approved picture play/mockups/deck-looks look-*): one panel for a saved deck. Its best rarities in one tap, for this
    deck or all of them, with Undo; better pulls straight into decks (off until a player turns it on); and the deck's own sleeve and board, kept on
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has } from './owned.js?v=921&b=1797990219';
-import { sleeveSmall } from './collection-view.js?v=921&b=1797990219';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has } from './owned.js?v=922';
+import { sleeveSmall } from './collection-view.js?v=922';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
@@ -30,8 +30,8 @@ export function deckLook(G) {
   p.innerHTML = `<div class="dlkh"><h3>Deck look</h3><button type="button" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="dlkb">
 <div class="dlks">Card rarities<b data-n></b></div><div class="dlk2"><button type="button" class="p" data-best="one">Best for this deck</button><button type="button" data-best="all">Best for all my decks</button></div>
 <button type="button" class="dlkw" role="switch" data-pulls><span>Use better pulls right away<small>New rarities from packs go straight into your decks.</small></span><i></i></button>
-<div class="dlks">Sleeve<b data-sn></b></div><div class="dlkr sl">${[main, ...ownedSleeves()].map(id => tile('sl', id, id === main ? TICK : `<img loading="lazy" alt="" src="${sleeveSmall(id)}">`, nm(id), false)).join('')}</div>
-<div class="dlks">Board<b data-bn></b></div><div class="dlkr bd">${[main, ...G.boards()].map(id => tile('bd', id, id === main ? TICK : `<img loading="lazy" alt="" src="${G.boardPic(id)}">`, bn(id), false)).join('')}</div></div>`;
+<div class="dlks">Sleeve<b data-sn></b></div><div class="dlkr sl">${[main, ...ownedSleeves()].map(id => tile('sl', id, id === main ? TICK : `<img decoding="async" alt="" src="${sleeveSmall(id)}">`, nm(id), false)).join('')}</div>
+<div class="dlks">Board<b data-bn></b></div><div class="dlkr bd">${[main, ...G.boards()].map(id => tile('bd', id, id === main ? TICK : `<img decoding="async" alt="" src="${G.boardPic(id)}">`, bn(id), false)).join('')}</div></div>`;
   function draw() {
     const n = C ? C.deckUps([d]) : 0, a = C ? C.deckUps(all()) : 0, now = pick(), q = s => p.querySelector(s);
     q('[data-n]').textContent = n ? cards(n, 'can go up') : 'Already at its best';
