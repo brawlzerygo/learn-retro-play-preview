@@ -1,9 +1,9 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=926&b=1797995948'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=927'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=926&b=1797995948';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=927';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,offerRank,price} from './prints/pool.js?v=926&b=1797995948';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=927';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -111,7 +111,7 @@ export function tradeBatch(s,items,decks){
 // Eligibility belongs to the account. Nothing acquired later adds a claim.
 export function legacyCard(k){
   const [face,r]=k.split('.').map(Number);
-  return (r===2||r===3)&&r>offerRank(artBase(face))&&k===face+'.'+r;
+  return (r===2||r===3)&&r>marketRank(artBase(face))&&k===face+'.'+r;
 }
 export function snapshotLegacy(s){
   if(s.legacy1981)return;
@@ -121,7 +121,7 @@ export function exchangeLegacy(s,from,scan,decks){
   if(typeof from!=='string'||!legacyCard(from)||!Number.isSafeInteger(scan)||
      !(s.legacy1981?.[from]>0)||!(tradeLimit(s,from,decks)>0))return false;
   const r=+from.split('.')[1],id=artBase(scan),to=scan+'.'+r;
-  if(canonical(scan)!==scan||offerRank(id)<r||s.owned[to]>=3)return false;
+  if(canonical(scan)!==scan||marketRank(id)<r||s.owned[to]>=3)return false;
   if(s.bound?.owned[from]>0){
     if(!--s.bound.owned[from])delete s.bound.owned[from];
     s.bound.owned[to]=(s.bound.owned[to]||0)+1;
@@ -323,7 +323,7 @@ export function drawPack(s,pool,random,i){
   return true;
 }
 export function buy(s,id,r){
-  if(!Number.isInteger(r)||r<1||r>offerRank(id)||s.tickets<cost(r))return false;
+  if(!Number.isInteger(r)||r<1||r>marketRank(id)||s.tickets<cost(r))return false;
   const key=canonical(id)+'.'+r;
   if((s.owned[key]||0)>=3)return false;
   s.tickets-=cost(r);give(s,key);

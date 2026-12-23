@@ -1,19 +1,19 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=926&b=1797995948'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=926&b=1797995948';
-import {cardSync} from './card-sync.js?v=926&b=1797995948';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=926&b=1797995948';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=926&b=1797995948';
-import {giveUp,own,equip as wearSleeve} from './owned.js?v=926&b=1797995948';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=926&b=1797995948';
-import {gauntletDrop} from './gauntlet-drops.js?v=926&b=1797995948';
-import {myCards} from './my-cards.js?v=926&b=1797995948';
-import {library,reconcile,palette} from './prints/shelf.js?v=926&b=1797995948';
-import {album} from './prints/album.js?v=926&b=1797995948';
-import {catalog,canonical,maxRank,offerRank,ranks} from './prints/pool.js?v=926&b=1797995948';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=926&b=1797995948';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=926&b=1797995948';
+import {artDialog} from './art-dialog.js?v=927'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=927';
+import {cardSync} from './card-sync.js?v=927';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=927';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=927';
+import {giveUp,own,equip as wearSleeve} from './owned.js?v=927';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=927';
+import {gauntletDrop} from './gauntlet-drops.js?v=927';
+import {myCards} from './my-cards.js?v=927';
+import {library,reconcile,palette} from './prints/shelf.js?v=927';
+import {album} from './prints/album.js?v=927';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=927';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=927';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=927';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -162,7 +162,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=926&b=1797995948';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=927';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -762,7 +762,7 @@ function open(G,screen,entry){
     const rows=[];
     for(const c of cardIndex()){
       const id=c.id;
-      if(ids&&!ids.has(id)||format!=='all'&&!c.formats[format]||r>offerRank(id)||artwork!=='all'&&!choices(id))continue;
+      if(ids&&!ids.has(id)||format!=='all'&&!c.formats[format]||r>marketRank(id)||artwork!=='all'&&!choices(id))continue;
       if(terms.length){
         if(!marketNames.has(id))marketNames.set(id,marketName(c.name));
         const name=marketNames.get(id);
@@ -827,14 +827,14 @@ function open(G,screen,entry){
       return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>Trade in one copy?</h2><p>'+label(id,r)+'</p><p>'+n+' owned → '+(n-1)+' remaining</p><p>'+warning+' This cannot be undone. Your playable cards stay available.</p><b>'+s.tickets+' → '+(s.tickets+payout)+' tickets</b>'+btn('confirmTrade','Trade in for '+payout+' tickets','on')+btn('cancel','Cancel')+'</div></div>';
     }
     const unit=alt?artCost(r):cost(r),short=unit-s.tickets;
-    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+(inspectingOwned()?'':'<div class="lc-formats">'+ranks.map((name,i)=>i<=offerRank(id)&&(!alt||i<4)?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>')+'<p style="color:'+colors[r]+'">'+(inspectingOwned()?ranks[r]+' · '+n+' owned · '+esc(source?.name||'Unfiled'):r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
+    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+(inspectingOwned()?'':'<div class="lc-formats">'+ranks.map((name,i)=>i<=marketRank(id)&&(!alt||i<4)?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>')+'<p style="color:'+colors[r]+'">'+(inspectingOwned()?ranks[r]+' · '+n+' owned · '+esc(source?.name||'Unfiled'):r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
       (!inspectingOwned()&&!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
       (s.bound?.owned[detail]?'<small>Account only ×'+s.bound.owned[detail]+'</small>':'')+
       (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?'+((s.tickets-unit<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only. This copy uses starter tickets.':'')+'</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
       ((r||alt)&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
       (trading&&s.legacy1981?.[detail]>0&&legacyCard(detail)?btn('exchange','Exchange for another '+ranks[r],'',!!block):'')+
       (trading?btn('tradeCopy',block?esc(block):'Trade in one · +'+payout+' tickets','tradeCopy',!!block):'')+
-      (!trading&&r<=offerRank(id)&&(r||alt)&&n<3?btn('ask',short>0?unit+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+unit+' tickets',n||short>0?'':'on',short>0):'')+
+      (!trading&&r<=marketRank(id)&&(r||alt)&&n<3?btn('ask',short>0?unit+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+unit+' tickets',n||short>0?'':'on',short>0):'')+
       (n?'<div class="lc-manage"><button data-lib="move">'+(source?'Move to binder':'Add to binder')+'</button>'+(source?'<button data-lib="art">Use as cover</button>':'')+'</div>':'')+
       (tab==='binder'&&source===shelf.active()?'<div class="lc-manage">'+btn('replace','Replace card')+btn('unfile','Remove from binder')+'</div>':'')+
       ((trading&&legacyCard(detail))?'<p>Legacy · Keep your card. Only copies you held before the update can be exchanged.</p>':'<p>Each copy applies to one card in your deck.</p>'))+'</div></div>';
@@ -1218,7 +1218,7 @@ function open(G,screen,entry){
       selectedArt=null;detail=scan+'.'+r;
     }
     if(a==='card'||a==='view'){selectedArt=null;scroll=page.querySelector('main').scrollTop;detail=mcLook()?MC.pick(v):v;if(mcLook())confirm=false}
-    if(a==='rank'){if(inspectingOwned()||+v>offerRank(info(detail).id)||((selectedArt||info(detail).scan!==info(detail).id)&&+v===4))return;detail=detail.split('.')[0]+'.'+v;confirm=false}
+    if(a==='rank'){if(inspectingOwned()||+v>(contents?offerRank:marketRank)(info(detail).id)||((selectedArt||info(detail).scan!==info(detail).id)&&+v===4))return;detail=detail.split('.')[0]+'.'+v;confirm=false}
     if(a==='tradeCopy'&&tab==='owned'&&target===null&&detail&&!tradeBlock(s,detail,G.marketDecks()))confirm='trade';
     if(a==='confirmTrade'&&confirm==='trade'&&detail&&tab==='owned'&&target===null){
       const gain=tradeValue(info(detail).r);

@@ -4,8 +4,8 @@
    keeps what is open.
    Light on purpose: only the open set's small pictures load (assets/sleeves/s, 210 px), the full picture only for the sleeve being previewed, the set list
    is one strip (assets/sleeves/sets.webp), and "In a duel" is a still of your own board (assets/scenes/sleeve-<board>.webp) with the sleeve laid on it. */
-import { sleeveUrl } from './owned.js?v=926&b=1797995948';
-import { SLEEVE_SETS } from './sleeve-set.js?v=926&b=1797995948';
+import { sleeveUrl } from './owned.js?v=927';
+import { SLEEVE_SETS } from './sleeve-set.js?v=927';
 const SMALL_V = 1, BOARD_V = 2;   // raise when tools/make_sleeve_small.py or tools/shot_sleeve_boards.mjs makes new pictures
 export const sleeveSmall = id => (id && sleeveUrl(id) !== 'img/back.webp' ? sleeveUrl(id).replace('assets/sleeves/', 'assets/sleeves/s/').replace('.v2.webp', '.webp').replace(/\?.*$/, '') : 'assets/sleeves/s/back.webp') + '?v=' + SMALL_V;
 const STRIP = ['Starter', 'Gauntlet', ...SLEEVE_SETS.map(s => s[0])];   // the strip's rows, in the order the tool writes them

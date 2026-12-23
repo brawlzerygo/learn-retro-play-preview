@@ -157,6 +157,7 @@ export const NOTES = [
     { t: 'Drafting shows more at once: each card with its full text, a Level chart and every card you picked.', shot: '1981/draft-picks' },
     { t: 'My cards (was All cards) has tabs for your spares and alternate art, and each card shows which of your decks and binders it is in.', shot: '1981/my-cards' },
     { t: 'Market opens on your own decks and shows each card at its next rarity up, with the price. Browse still has every card, most played first.', shot: '1981/market' },
+    { t: 'Every card can now be bought in Epic in Market, alternate art too.', shot: '1981/market-epic' },
     { t: 'Deck look shows every sleeve and board you own on one screen.', shot: '1981/deck-look3' },
     { t: 'New deck lets you pick a format and a banlist first, Standard or No banlist.', shot: '1981/new-deck' },
     { t: 'On phones, your whole deck fits on one screen: the Main Deck with your Extra or Side Deck under it. Deck look is in the row at the bottom, and Test hand is in the Deck menu, under Practice.', shot: '1981/deck-fit', has: 'phone' },

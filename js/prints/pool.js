@@ -10,10 +10,13 @@ const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091]
 export const canonical=id=>alias.get(+id)??+id
 import {legendary,epicOnly} from './rarity-pool.js'
 // Existing inventory, trades and replays keep the historical range.
+// The top rarity a card can be pulled at.
 export function offerRank(id){
  const base=canonical(id)
  return mythic.has(base)?4:legendary.has(base)?3:epicOnly.has(base)?2:1
 }
+// Market sells every card up to Epic at least (a player's idea, 2026-12-22). Packs, duel drops and set progress keep offerRank.
+export const marketRank=id=>Math.max(2,offerRank(id))
 export const maxRank=id=>mythic.has(canonical(id))?4:3
 export function catalog(formats,artworks){
  const all=new Map()

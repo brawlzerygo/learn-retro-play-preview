@@ -3,11 +3,11 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, offerRank, ranks } from './prints/pool.js?v=926&b=1797995948';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=926&b=1797995948';
-import { finishGrid, hand } from './prints/finish.js?v=926&b=1797995948';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=926&b=1797995948';
-import { ic } from './panes.js?v=926&b=1797995948';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=927';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=927';
+import { finishGrid, hand } from './prints/finish.js?v=927';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=927';
+import { ic } from './panes.js?v=927';
 
 const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMT = { goat: 'GOAT', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = [['all', 'All'], ...Object.entries(FMT)];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
@@ -34,7 +34,7 @@ export function myCards(X) {
   const loadDecks = () => { decks = G.marketDecks().sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name)); };
   const has = k => X.s.owned[k] || 0, group = id => choices(id) || [id];
   const best = id => { for (let r = 4; r > 0; r--) if (group(id).some(x => has(canonical(x) === id ? id + '.' + r : x + '.' + r))) return r; return 0; };
-  const nextUp = id => Math.min(offerRank(id), best(id) + 1);
+  const nextUp = id => Math.min(marketRank(id), best(id) + 1);
   const zones = d => [...d.main || [], ...d.extra || [], ...d.side || []].map(canonical), inDecks = id => decks.filter(d => zones(d).includes(id));
   const named = (q, id) => { const n = plain(info(id + '.0').name); return q.split(/\s+/).map(plain).filter(Boolean).every(w => n.includes(w)); };
   const spares = () => { const saved = G.marketDecks(); let n = 0, worth = 0; for (const [k, c] of Object.entries(X.s.owned)) if (c > 1) { const x = Math.max(0, Math.min(tradeLimit(X.s, k, saved), c - 1)); n += x; worth += x * tradeValue(info(k).r); } return { n, worth }; };
@@ -55,12 +55,12 @@ export function myCards(X) {
   function marketRows() {
     const o = st(), out = [];
     if (mk.tab === 'up') {
-      for (const id of new Set(deckOf(o.deck).flatMap(zones))) { if (!X.known(id) || !named(o.q, id)) continue; const b = best(id), r = o.rar < 0 ? b + 1 : o.rar; if (r > offerRank(id) || has(id + '.' + r) >= 3) continue; out.push(id + '.' + r); }
+      for (const id of new Set(deckOf(o.deck).flatMap(zones))) { if (!X.known(id) || !named(o.q, id)) continue; const b = best(id), r = o.rar < 0 ? b + 1 : o.rar; if (r > marketRank(id) || has(id + '.' + r) >= 3) continue; out.push(id + '.' + r); }
       if (o.sort === 'price') out.sort((a, b) => info(a).r - info(b).r); else if (o.sort === 'dear') out.sort((a, b) => info(b).r - info(a).r); else if (o.sort === 'name') out.sort((a, b) => info(a).name.localeCompare(info(b).name));
       return out;
     }
     const only = o.deck === -1 ? null : new Set(deckOf(o.deck).flatMap(zones)), r = o.rar < 0 ? 1 : o.rar;
-    for (const c of X.cards()) { const id = c.id; if (only && !only.has(id) || o.fmt !== 'all' && !c.formats[o.fmt] || r > offerRank(id) || !named(o.q, id)) continue;
+    for (const c of X.cards()) { const id = c.id; if (only && !only.has(id) || o.fmt !== 'all' && !c.formats[o.fmt] || r > marketRank(id) || !named(o.q, id)) continue;
       if (mk.tab === 'all') { if (r) out.push(id + '.' + r); continue; }
       if (r === 4) continue;
       for (const scan of choices(id) || []) { if (canonical(scan) === id || o.show === 'chibi' && !isChibi(scan)) continue; const got = unlocked(X.s, id, scan, r); if (o.show === 'owned' && !got || o.show === 'locked' && got) continue; out.push(scan + '.' + r); } }
@@ -109,13 +109,13 @@ export function myCards(X) {
     if (own) {
       const h = head(`<p class="mc-ln">${chip} You own ${n}${alt ? ' · ' + alt : ''}${bound ? ` · ${bound} account only` : ''}</p>`), pay = tradeValue(r);
       if (X.confirm === 'trade') return h + `<div class="mc-dt"><p class="mc-q"><b>Trade in one copy?</b>${n} owned, ${n - 1} left after. ${n === 1 ? (src ? 'Its pocket in ' + esc(src.name) + ' will be empty. ' : '') + 'This is your last copy.' : 'Your other copies stay in place.'} This can't be undone. You can still play the card.</p>${b('confirmTrade', `Trade in for ${tk(pay)}`, 'mc-o')}${b('cancel', 'Cancel')}<p class="mc-ft">Leaves you ${num(S.tickets + pay)} tickets.</p></div>`;
-      const block = tradeBlock(S, k, G.marketDecks()), up = r < offerRank(id) && !(alt && r >= 3), lg = legacyCard(k) && S.legacy1981?.[k] > 0;
+      const block = tradeBlock(S, k, G.marketDecks()), up = r < marketRank(id) && !(alt && r >= 3), lg = legacyCard(k) && S.legacy1981?.[k] > 0;
       return h + `<div class="mc-dt"><div class="mc-fx"><div><small>In your decks</small><b>${uses.length ? uses.map(d => esc(d.name)).join(', ') : 'None yet'}</b></div><div><small>Binder</small><b>${src ? esc(src.name) : 'None yet'}</b></div></div>${wearKey}
         <div class="mc-two">${file}${b('tradeCopy', `Trade in one ${tk(pay)}`, '', !!block)}${src ? '<button type="button" class="mc-b" data-lib="art">Use as cover</button>' : ''}${lg ? b('exchange', 'Legacy exchange', '', !!block) : ''}</div>
         ${block ? `<p class="mc-ft">${esc(block === 'Unequip this rarity first' ? 'Your decks use this copy. Take it off to trade it in.' : block + '.')}</p>` : ''}${lg ? '<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>' : ''}
         ${up ? `<button type="button" class="mc-lk" data-do="mc:higher">See higher rarities in Market ${ic('chev', 15)}</button>` : ''}</div>`;
     }
-    const price = i => alt ? artCost(i) : cost(i), top = Math.min(offerRank(id), alt ? 3 : 4), unit = price(r), short = unit - S.tickets, free = !r && !alt, starter = S.tickets - unit < S.bound?.tickets || S.bound?.first && S.bound.tickets;
+    const price = i => alt ? artCost(i) : cost(i), top = Math.min(marketRank(id), alt ? 3 : 4), unit = price(r), short = unit - S.tickets, free = !r && !alt, starter = S.tickets - unit < S.bound?.tickets || S.bound?.first && S.bound.tickets;
     const table = `<div class="mc-rl">${ranks.map((t, i) => i > top ? '' : `<button type="button" data-do="rank:${i}" aria-pressed="${i === r}"><u style="--tone:${TONE[i]}"></u><b>${t}</b><span>${!i && !alt ? has(k.split('.')[0] + '.0') ? `Free to play · You own ${has(k.split('.')[0] + '.0')}` : 'Free to play' : has(scan + '.' + i) ? `You own ${has(scan + '.' + i)}` : ''}</span>${!i && !alt ? '' : tk(price(i))}</button>`).join('')}</div>`;
     const h = head(`<p class="mc-ln">${alt ? alt + ' · ' : ''}${one}</p>`);
     if (X.confirm) return h + `<div class="mc-dt"><p class="mc-q"><b>Get one ${ranks[r]} copy?</b>It costs ${num(unit)} tickets and leaves you ${num(S.tickets - unit)}.${starter ? ' This copy uses starter tickets, so it stays on this account.' : ''}</p>${b('buy', 'Confirm unlock', 'mc-o')}${b('cancel', 'Cancel')}</div>`;

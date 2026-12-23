@@ -1,6 +1,6 @@
 import {choices,artScan,unlocked,artCost} from './card-art.js'
-import {ranks,canonical,offerRank} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=926&b=1797995948'
+import {ranks,canonical,marketRank} from './prints/pool.js'
+import {hand} from './prints/finish.js?v=927'
 
 export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
  const group=choices(id),tier=r,artPrice=artCost(tier)
@@ -12,7 +12,7 @@ export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
  const scope=deck===undefined?'Collection default':'Copy '+(index+1)+' · This deck'
  const fallback=deck===undefined?scan:artScan(s,scan,null,0,r)
  const current=(deck===undefined?s.artDefault?.[id]:s.artSlots?.['d'+deck]?.[id]?.[index])??null
- const retired=tier>offerRank(id)
+ const retired=tier>marketRank(id)
  const options=[null,...group.filter(v=>!retired||unlocked(s,id,v,tier))]
  let pick=options.includes(current)?current:null,checking=false,saving=false
  d.innerHTML='<header><strong>'+s.tickets.toLocaleString('en-US')+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header>'+

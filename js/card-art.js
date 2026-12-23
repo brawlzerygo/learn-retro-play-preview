@@ -1,5 +1,5 @@
 // Cosmetic inventory uses scan.rarity. Engine and deck identities stay canonical.
-import {canonical,price,offerRank} from './prints/pool.js'
+import {canonical,price,marketRank} from './prints/pool.js'
 import {scans} from './art-catalog.js'
 const groups=new Map(scans.map(row=>[row[0],row]))
 export const artPool=scans.flatMap(([id,...alts])=>alts.filter(scan=>canonical(scan)!==id).map(scan=>({id,scan})))
@@ -49,7 +49,7 @@ export function changeArt(s,{id,scan,deck,index,purchase,r,total}){
  const paid=bases.has(scan)
  if(paid&&![0,1,2,3].includes(r))return false
  if(purchase===true){
-   if(!paid||r>offerRank(id)||!(s.tickets>=artCost(r))||s.owned[scan+'.'+r]>=3)return false
+   if(!paid||r>marketRank(id)||!(s.tickets>=artCost(r))||s.owned[scan+'.'+r]>=3)return false
    s.tickets-=artCost(r);grantArt(s,scan,r)
  }else if(scan!==null&&!unlocked(s,id,scan,r))return false
  if(deck===undefined){
