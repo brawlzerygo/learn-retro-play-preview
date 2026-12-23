@@ -293,3 +293,67 @@
 #lrCards .multiPull h2{margin:0}
 #lrCards .multiPull .lr-result small{color:#ffbf78}
 #lrCards .packPages.bottom:empty{display:none}
+/* Trade in from the pack results, and Protect this card (mockups/pack-trade, 2026-12-23) */
+#stage #lrCards#lrCards#lrCards .ptT{width:1.1em;height:1.1em;vertical-align:-.2em;margin-right:.3em;color:#ffb21f;fill:none}
+#stage #lrCards#lrCards#lrCards .lr-result{position:relative}
+#stage.m #lrCards#lrCards#lrCards .pkResult .lr-result.big{position:absolute}
+#stage #lrCards#lrCards#lrCards .lr-result .ptP{display:block;width:fit-content;margin:8px auto 0;padding:1px 8px;border-radius:6px;background:#1a130fe0;text-align:center;color:#ffb21f;font:700 15px/1.28 'Space Grotesk',sans-serif;white-space:nowrap}
+#stage #lrCards#lrCards#lrCards .lr-result .ptP.no{color:#d9c6ad}
+#stage #lrCards#lrCards#lrCards .pkRest .lr-result .ptP{font-size:14px;margin-top:6px}
+#stage #lrCards#lrCards#lrCards :is(.lr-result,.bonusArtwork) .ptC{position:absolute;right:-7px;top:-7px;width:28px;height:28px;margin:0;border-radius:50%;background:#ff6a26;color:#fff;display:grid;place-items:center;z-index:9;box-shadow:0 2px 6px #000a}
+#stage #lrCards#lrCards#lrCards .ptC svg{width:17px;height:17px;fill:none}
+#stage #lrCards#lrCards#lrCards .ptC.lk{background:#1a130f;color:#ffb21f;box-shadow:0 0 0 1.5px #6a4838,0 2px 6px #000a}
+#stage #lrCards#lrCards#lrCards .lr-result.pt1 .lc-scan{box-shadow:0 0 0 4px #ff6a26,0 6px 16px #0009!important}
+#stage #lrCards#lrCards#lrCards :is(.lr-result,.present).pt0 .lc-scan,#stage #lrCards#lrCards#lrCards .bonusArtwork.pt0 img{opacity:.4}
+#stage #lrCards#lrCards#lrCards .lr-result :is(b,small)[hidden]{display:none}
+#stage #lrCards#lrCards#lrCards .ptW,#stage #lrCards#lrCards#lrCards .ptW i{font-style:normal}
+#stage #lrCards#lrCards#lrCards .ptW i{color:#ffb21f}
+#stage #lrCards#lrCards#lrCards .bonusArtwork{position:relative;width:auto;height:auto;min-height:44px;margin-bottom:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;text-align:left;font:500 14px/1.3 'Space Grotesk',sans-serif}
+#stage.m #lrCards#lrCards#lrCards .bonusArtwork{width:fit-content;margin-inline:auto}
+#stage #lrCards#lrCards#lrCards .bonusArtwork.pt1 img{box-shadow:0 0 0 3px #ff6a26}
+#stage #lrCards#lrCards#lrCards .bonusArtwork .ptC{left:38px;right:auto}
+#stage #lrCards#lrCards#lrCards .bonusArtwork .ptP{flex:none;margin:0;padding:1px 8px;border-radius:6px;background:#1a130fe0;color:#ffb21f;font:700 15px/1.28 'Space Grotesk',sans-serif;white-space:nowrap}
+#stage #lrCards#lrCards#lrCards :is(.lcActs,.lcDone){position:relative}
+/* what a pick means, on the line above the keys */
+#stage #lrCards#lrCards#lrCards .ptLine{position:absolute;left:0;right:0;bottom:calc(100% + 9px);margin:0;color:#ffd9a0;font:600 17px/1.2 'Space Grotesk',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#stage #lrCards#lrCards#lrCards .lcDone .ptLine{bottom:calc(100% - 11px);text-align:center;font-size:16px}
+/* room for the line above the keys, taken from below them, so the packs stay where they are */
+#stage:not(.m) #lrCards#lrCards#lrCards .lcDone:is(.pt2,:has(.ptLine:not(:empty))){padding-top:19px;padding-bottom:18px}
+#stage.m #lrCards#lrCards#lrCards .ptLine{bottom:calc(100% + 4px);font-size:13px;text-align:center}
+#stage.m #lrCards#lrCards#lrCards .lcDone .ptLine{position:static;flex:none;grid-column:1/-1}
+#stage #lrCards#lrCards#lrCards .ptLine:empty{display:none}
+#stage #lrCards#lrCards#lrCards .ptLock{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:50px;margin-top:10px;padding:0;border-radius:8px;border:1px solid #5a4333;background:#33241a;box-shadow:none;color:#fff1dc;font:700 17px 'Space Grotesk',sans-serif}
+#stage.m #lrCards#lrCards#lrCards .ptLock{height:46px;font-size:15px}
+#stage #lrCards#lrCards#lrCards .ptLock svg{width:19px;height:19px;color:#ffb21f;fill:none}
+#stage #lrCards#lrCards#lrCards .ptLock.on{border-color:#ffb21f;background:#3a2a14}
+#stage #lrCards#lrCards#lrCards .ptNote{margin:8px 0 0;text-align:center;color:#cbb79d;font:500 15px/1.35 'Space Grotesk',sans-serif}
+#stage.m #lrCards#lrCards#lrCards .ptNote{font-size:13px}
+#stage #lrCards#lrCards#lrCards .mc-ct{position:relative}
+#stage #lrCards#lrCards#lrCards .ptB{position:absolute;left:6px;top:6px;width:28px;height:28px;border-radius:50%;background:#1a130f;box-shadow:0 0 0 1.5px #ffb21f;color:#ffb21f;display:grid;place-items:center;z-index:9}
+#stage.m #lrCards#lrCards#lrCards .ptB{width:24px;height:24px}
+#stage #lrCards#lrCards#lrCards .ptB svg{width:60%;height:60%;fill:none}
+#stage #lrCards#lrCards#lrCards .ptRow{flex:none;display:inline-flex;align-items:center;gap:7px;color:#ffb21f;font:700 15px 'Space Grotesk',sans-serif;white-space:nowrap}
+#stage.m #lrCards#lrCards#lrCards .ptRow{font-size:13px}
+#stage #lrCards#lrCards#lrCards .ptRow svg{width:17px;height:17px;fill:none}
+#stage.m #lrCards#lrCards#lrCards .lr-result .ptP{font-size:12px;margin-top:5px;padding:1px 6px}
+#stage.m #lrCards#lrCards#lrCards .pkRest .lr-result .ptP{font-size:11px;margin-top:4px;padding:0 3px}
+#stage.m #lrCards#lrCards#lrCards .pkRest .lr-result .ptP.no{font-size:9.5px;letter-spacing:-.02em;padding:0 1px;margin-inline:-3px;width:auto}
+#stage.m #lrCards#lrCards#lrCards .lr-result .ptC{width:21px;height:21px;right:-5px;top:-5px}
+#stage.m #lrCards#lrCards#lrCards .lr-result .ptC svg{width:13px;height:13px}
+#stage.m #lrCards#lrCards#lrCards .lcActs.pt3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stage.m #lrCards#lrCards#lrCards .lcDone.pt3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}
+#stage.m #lrCards#lrCards#lrCards .pt3 button{padding:0 4px;white-space:nowrap}
+#stage.m #lrCards#lrCards#lrCards :is(.lcActs,.lcDone).pt2{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px}
+#stage.m #lrCards#lrCards#lrCards .pt2 button{grid-column:auto;padding:0 13px;white-space:nowrap}
+#stage.m #lrCards#lrCards#lrCards .pt2 .lcCta{padding:0 6px;font-size:15px;height:48px}
+#stage.m #lrCards#lrCards#lrCards .lcDone.pt2 .lcCta{height:52px}
+#stage.m #lrCards#lrCards#lrCards .pt2 .lcCta.long{font-size:13px}
+@media(max-height:740px){#stage.m #lrCards#lrCards#lrCards .lcActs.pt2 .lcCta{height:46px}}
+@media(max-height:640px){#stage.m #lrCards#lrCards#lrCards .lcActs.pt2 .lcCta{height:44px}#stage.m #lrCards#lrCards#lrCards .lcActs .ptLine{bottom:calc(100% - 3px);font-size:12px}}
+@media(max-height:640px){#stage.m #lrCards#lrCards#lrCards .lcActs:is(.pt2,:has(.ptLine:not(:empty))){margin-top:26px}#stage.m #lrCards#lrCards#lrCards .lcActs .ptLine{bottom:calc(100% + 4px)}}
+#stage.m #lrCards#lrCards#lrCards .bonusArtwork .ptC{left:43px;top:-8px;width:21px;height:21px}
+#stage.m #lrCards#lrCards#lrCards .bonusArtwork .ptC svg{width:13px;height:13px}
+#stage.m #lrCards#lrCards#lrCards .bonusArtwork{gap:16px}
+#stage.m #lrCards#lrCards#lrCards .lcFive .lr-result .ptP.no{font-size:9.5px;letter-spacing:-.02em;padding:1px 3px}
+/* the shortest phones, after a trade: the card and its name move up a little, so both rows of keys stay clear of the bottom bar */
+@media(max-height:640px){#stage.m #lrCards#lrCards#lrCards .lcLast:has(.pt3 .ptLine:not(:empty)) .stage{margin-top:4px}#stage.m #lrCards#lrCards#lrCards .lcLast .pt3:has(.ptLine:not(:empty)){margin-top:22px}#stage.m #lrCards#lrCards#lrCards .lcLast:has(.pt3 .ptLine:not(:empty)) .lcInfo{margin-top:2px}}

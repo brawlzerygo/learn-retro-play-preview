@@ -1,11 +1,11 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=952&b=1798010665';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=952&b=1798010665';
+import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=962';
+import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=962';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=952&b=1798010665';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=962';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -15,9 +15,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=952&b=1798010665';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=952&b=1798010665';
-import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=952&b=1798010665';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=962';
+import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=962';
+import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=962';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -115,6 +115,15 @@ self.lrGuestXP = () => (loadL().held || []).length ? loadL().total || 0 : 0;
 // d: the duel's facts (js/game.js xpFacts). Returns a handle the game gives the saved duel's id to (claim) once the save answers.
 // online games (1.93): the room server counts the XP and each seat gets its share with the result; the top bar and Profile catch up
 self.lrXpGot = r => { if (!r || r.total == null) return; setSrv(r.total, r.off); const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges); };
+/* one missed request used to end it, with "this XP wasn't added", though the server counts a duel it has the next time the game opens (R-2315,
+   Dec 23). Asked again after 2 s and 6 s when there was no answer; the server counts a duel once, so asking twice adds nothing twice. */
+const noAnswer = r => !r || r.status === 429 || r.status >= 500;
+const linked = () => { try { return (JSON.parse(localStorage.getItem('lrplay:set')) || {}).share !== false; } catch (e) { return true; } };   // Link my duels off: the server can't tell the duel is theirs later
+async function claimTry(body) {
+  const t0 = Date.now(); let r = await call('/xp/claim', body);
+  for (const ms of [2000, 6000]) { if (!noAnswer(r) || Date.now() - t0 > 20000) break; await new Promise(f => setTimeout(f, ms)); r = await call('/xp/claim', body); }
+  return r;
+}
 export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp, totalAfter): the Gauntlet adds each duel's XP to its run (v1.96)
   if (!host && !onXp) return { claim() {} };
   const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
@@ -142,8 +151,8 @@ export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp,
       // a guest: roll the held amount from the saved duel's id (what the server will count if a profile is made here) and keep the key
       if (!signed) { guestStreak(d); if (duelId) { const g = xpFor(d, ctx, +String(duelId).replace(/^D-/, '') - 1000); localHeld(duelId, xk, g.xp, at); paint(host, d, g, before, ''); } return; }
       if (!duelId) { paint(host, d, est, before, 'offline'); return; }
-      const r = await call('/xp/claim', { duel: duelId, pid: pidOf(), xk, nb: 1, day: dayStr() });
-      if (!r || r.status !== 200) { paint(host, d, est, before, 'offline'); return; }
+      const r = await claimTry({ duel: duelId, pid: pidOf(), xk, nb: 1, day: dayStr() });
+      if (!r || r.status !== 200) { paint(host, d, est, before, noAnswer(r) && linked() ? 'late' : 'offline'); return; }
       const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges);
       const c = (r.claimed || [])[0]; RK.me=null; MEMO.clear(); setSrv(r.total, r.off); acctPaint();   // the top right's "Lv N" and Profile's strip show the new total right away (they waited for the next sign-in event: a player's report, R-1739, 2026-12-13)
       if (c) paint(host, d, c, r.total - c.xp, ''); else paint(host, d, est, before, '');
@@ -370,10 +379,10 @@ document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Esc
 self.lrXpShow = r => { const c = r && (r.claimed || [])[0]; return c && r.total != null ? xpModel({ level: '' }, c, r.total - (c.xp || 0), '') : null; };   // an online duel's XP, as the room sent it
 // what the post-duel screen shows: the XP, the level before and after, new badges, and where the XP came from (the Duel review keeps that list)
 function xpModel(d, r, before, state) {
-  const n = state === 'offline' ? 0 : r.xp || 0, from = xpLevel(before || 0), to = xpLevel((before || 0) + n), L = (r.lines || []).map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
+  const miss = state === 'offline' || state === 'late', n = miss ? 0 : r.xp || 0, from = xpLevel(before || 0), to = xpLevel((before || 0) + n), L = (r.lines || []).map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
   if (r.mult && r.mult !== 1 && r.xp) L.splice((r.lines || []).findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
-  return { guest: !signedIn(), n, from, to, lines: L, why: state === 'offline' ? "Couldn't reach your profile, so this XP wasn't added" : r.why && !/turn 5/.test(r.why) ? r.why : '',
-    badges: state === 'offline' ? [] : (r.badges || []).filter(id => BADGEV[id]).map(id => ({ kind: 'badge', name: BNAME[id], note: 'New badge', svg: ico(BADGEV[id][0]) })) };
+  return { guest: !signedIn(), n, from, to, lines: L, why: state === 'late' ? 'XP arrives next time you play' : state === 'offline' ? "This XP wasn't added" : r.why && !/turn 5/.test(r.why) ? r.why : '',
+    badges: miss ? [] : (r.badges || []).filter(id => BADGEV[id]).map(id => ({ kind: 'badge', name: BNAME[id], note: 'New badge', svg: ico(BADGEV[id][0]) })) };
 }
 function paint(host, d, r, before, state) {
   if (host) { host.hidden = true; host.innerHTML = ''; }
@@ -399,7 +408,7 @@ function paint(host, d, r, before, state) {
   const nextRank=RANKS.find(([,from])=>from>b.level);
   const cap = up ? `<div class="xv-cap"  style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
   const bdg = (r.badges || []).filter(id => BADGEV[id]).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
-  const note = state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why && !/turn 5/.test(r.why) ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : ''   /* no turn-5 line on the card (Zack, 2026-12-08: "remove the losses before turn 5 text") */;
+  const note = state === 'late' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">No connection. This duel's XP arrives the next time you open the game.</div>` : state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why && !/turn 5/.test(r.why) ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : ''   /* no turn-5 line on the card (Zack, 2026-12-08: "remove the losses before turn 5 text") */;
   o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
     <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span> XP</div></div>
     <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${L.map(([x, y], i) => `<div class="xv-how xva" style="--i:${i + 1.5}"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how xva" style="--i:${L.length + 1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span></b></div></div></div>

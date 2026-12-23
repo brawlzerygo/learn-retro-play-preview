@@ -3,8 +3,8 @@
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show.
    Everything owned is on one screen (Zack, 2026-12-22: "should be able to view all yours on one screen and select"; pictures pick-web, pick-phone):
    the tiles take the biggest size that still shows them all; at the smallest size the grid scrolls down. Phones have Sleeves, Boards and Rarities tabs. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=952&b=1798010665';
-import { sleeveSmall } from './collection-view.js?v=952&b=1798010665';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=962';
+import { sleeveSmall } from './collection-view.js?v=962';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
@@ -42,7 +42,7 @@ export function deckLook(G) {
     return `<button type="button" data-${kind}="${id === main ? '' : G.esc(id)}"${id === main ? ' data-main' : ''} aria-pressed="false" aria-label="${G.esc(n)}" title="${G.esc(n)}">${id === main ? '<b>My main</b>' : `<span><img decoding="async" alt="" src="${kind === 'sl' ? sleeveSmall(id) : G.boardPic(id)}"></span>`}${TICK}</button>`; }).join('');
   const grid = kind => `<div class="dlkg ${kind}" data-g="${kind}">${tiles(kind)}</div>`, cap = (t, n) => `<div class="dlks">${t}<em>${n}</em></div>`;
   const pv = '<div class="dlkp"><div class="bg"></div><img alt=""><div><p><small>Sleeve</small><b data-sn></b></p><p><small>Board</small><b data-bn></b></p></div></div>';
-  const best = '<button type="button" data-best="all">Best for all my decks</button><button type="button" class="p" data-best="one">Best for this deck</button>', pulls = t => `<button type="button" class="dlkw" role="switch" data-pulls><span>Use better pulls right away${t}</span><i></i></button>`;
+  const best = '<button type="button" data-best="all">Highest rarities for all my decks</button><button type="button" class="p" data-best="one">Highest rarities for this deck</button>', pulls = t => `<button type="button" class="dlkw" role="switch" data-pulls><span>Use better pulls right away${t}</span><i></i></button>`;
   p.innerHTML = `<div class="dlkh"><h3>Deck look</h3><button type="button" data-x aria-label="Close">${CROSS}</button></div>` + (M
     ? `${pv}<div class="dlktb" role="tablist">${[['sl', 'Sleeves', sls.length + 1], ['bd', 'Boards', bds.length + 1], ['ra', 'Rarities', '']].map(([k, t, n]) => `<button type="button" role="tab" data-t="${k}">${t}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>
 <div class="dlkx">${grid('sl')}${grid('bd')}<div class="dlkra" data-g="ra">${cap('Card rarities', '')}<strong data-n></strong><div class="dlk2">${best}</div>${pulls('<small>New rarities from packs go straight into your decks.</small>')}</div></div>`

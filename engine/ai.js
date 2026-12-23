@@ -2401,6 +2401,13 @@ function blindTie(g, me, chosen, scored) {
   const ties = scored.filter(s => s.v === score.v && blind(s.k));
   return ties.length > 1 ? ties[Math.floor(Math.random() * ties.length)].k : chosen;
 }
+/* AI122: a play that ends the duel in a loss on the spot is never picked while another choice keeps it going (a player's report R-2323, 2026-12-23,
+ Goat Tournament). Every line looked lost, so decide scored them as boards (IGNORE_END), and Ring of Destruction on its own 4200 ATK monster at
+ 3000 LP beat passing: the monster was gone from the player's side and the lost duel cost nothing. The opponent can still miss an attack.
+ A draw isn't a loss: it scores 0 and wins over every lost line before this is asked. */
+function lostNow(g, me, k) { let h; try { h = play(g, me, [k]); rollout(h, me, true); return h.winner === 1 - me; } catch (e) { return false; } finally { if (h) drop(h); } }
+const doomed = sc => sc.length > 1 && sc.every(s => s.v <= -5e6);
+function stayIn(g, me, sc) { if (!doomed(sc)) return sc; const on = sc.filter(s => !lostNow(g, me, s.k)); return on.length ? on : sc; }
 AI.decide = function (g, me, level = 'intermediate') {
   const L = levelOf(level), pr = g.prompt; let why = null;
   try {
@@ -2416,7 +2423,7 @@ AI.decide = function (g, me, level = 'intermediate') {
     if (!k && pr.type === 'respond' && Math.random() < 0.6) k = ['pass'];
     if (!k && pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) k = act[Math.floor(Math.random() * act.length)]; }
     if (!k) k = cands[Math.floor(Math.random() * cands.length)];
-    if (!selfHarm(g, me, L, cands, k)) return (why.k = k);
+    if (!selfHarm(g, me, L, cands, k) && !(cands.length > 1 && lostNow(g, me, k) && cands.some(x => x !== k && !lostNow(g, me, x)))) return (why.k = k);
     why = null;   // a slip that only hurts itself isn't a mistake a player makes: think this one through instead
   }
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response
@@ -2424,7 +2431,7 @@ AI.decide = function (g, me, level = 'intermediate') {
    attack on Vorse Raider looked like a throw-away attack and was struck off before her 3000 ATK boost was counted (rubric E-RES-6) */
   const pool = L.dmgStep ? prep.cands.filter(k => !pointlessAttackPos(g, me, k) && !negatedAct(g, me, k) && !dupTarget(g, me, k, prep.cands) && !selfFlipBack(g, me, k) && !wipeFirst(g, me, k) && !freeReviveDoomed(g, me, k) && !dupFieldCard(g, me, k) && !ownEndToll(g, me, k)) : cands;
   let scored = scoreAll(g, me, L, pool.length ? pool : cands);
-  if (scored.length > 1 && scored.every(s => s.v <= -5e6)) { IGNORE_END = true; try { scored = scoreAll(g, me, L, pool.length ? pool : cands); } finally { IGNORE_END = false; } }
+  if (doomed(scored)) { const on = stayIn(g, me, scored).map(s => s.k); IGNORE_END = true; try { scored = scoreAll(g, me, L, on); } finally { IGNORE_END = false; } }
   let best = null, bestV = -Infinity;
   // habit 5: equal scores share one wobble, so a tie goes by habitRank (the way players order plays), not by list order
   const wob = new Map(), wobOf = v => { if (!wob.has(v)) wob.set(v, (Math.random() - 0.5) * L.noise); return wob.get(v); }; // exact ties only (auditor)
@@ -2445,7 +2452,8 @@ AI.best = function (g, me, level = 'tournament') {
   const L = levelOf(level);
   const { cands, fixed, must } = prepare(g, me, L);
   if (cands.length === 1) return { keys: cands[0], scores: null, must: false };
-  const sc = scoreAll(g, me, L, cands).map(s => ({ k: s.k, v: s.v })).sort((a, b) => b.v - a.v || (L.habits ? habitRank(g, b.k) - habitRank(g, a.k) : 0));
+  const raw = scoreAll(g, me, L, cands), on = stayIn(g, me, raw);
+  const sc = raw.map(s => ({ k: s.k, v: on.includes(s) ? s.v : s.v - 1 })).sort((a, b) => b.v - a.v || (L.habits ? habitRank(g, b.k) - habitRank(g, a.k) : 0));
   const keys = fixed ? weakFirst(g, me, sweepFirst(g, me, fixed)) : finish(g, me, L, sc[0] ? habits(g, me, L, sc[0].k, sc) : null);
   const i = sc.findIndex(s => s.k.join() === keys.join()); if (i > 0) sc.unshift(sc.splice(i, 1)[0]); // the chosen move first
   return { keys, scores: sc, must: !!must };
@@ -2468,7 +2476,7 @@ AI.scoreMoves = function (g, me, level = 'tournament') {
   // the same path as AI.best (2026-11-30): the move AI.best would hint always scores at least as high as every other, so the
   // post-match review never calls a must-do play (stay alive, chain it or lose it, take the win) a mistake
   const L = levelOf(level); const { cands, fixed } = prepare(g, me, L);
-  const sc = scoreAll(g, me, L, cands);
+  const sc = scoreAll(g, me, L, cands), on = stayIn(g, me, sc); for (const s of sc) if (!on.includes(s)) s.v -= 1;   // AI122
   const top = sc.reduce((a, b) => (b.v > a.v ? b : a), sc[0]), pick = fixed || finish(g, me, L, top ? top.k : null);
   for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));

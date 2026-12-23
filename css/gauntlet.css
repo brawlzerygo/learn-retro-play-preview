@@ -1141,3 +1141,7 @@
 #stage.m #s-gauntlet [data-own-tools]{grid-template-columns:minmax(0,1fr) auto;gap:7px}
 #stage.m #s-gauntlet [data-own-filter]{grid-column:1/-1}
 #stage.m #s-gauntlet [data-own-menu]{font-size:16px;min-height:42px}
+
+/* cards that open the card reader on a tap */
+#stage [data-rd]{cursor:pointer}
+#stage [data-rd]:focus-visible{outline:3px solid #ff6a1f;outline-offset:2px}

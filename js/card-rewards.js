@@ -1,10 +1,10 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=952&b=1798010665'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=962'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=952&b=1798010665';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=962';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {fmtOn} from './formats.js?v=952&b=1798010665';
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=952&b=1798010665';
+import {fmtOn} from './formats.js?v=962';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=962';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -70,6 +70,7 @@ const really=(s,k)=>(s.real||s.owned)[k];
 export function tradeBlock(s,k,decks=[],n=really(s,k)){
   const [face,r]=k.split('.').map(Number),id=artBase(face);
   if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(face)+'.'+r||face!==id&&r===4)return 'Unavailable';
+  if(s.protect?.[k])return 'Protected';
   if(!r&&face===id)return '';
   if(n===1&&s.wear[id]===r&&canonical(artScan(s,id,null,0,r))===face)return 'Unequip this rarity first';
   for(const d of decks){
@@ -149,6 +150,7 @@ export function removeCopies(s,items){
     }
     if(left)continue;
     delete s.owned[k];
+    if(s.protect)delete s.protect[k];
     removed.add(k);
     if(face!==id&&!hasArt(s,face)){
       if(s.artDefault?.[id]===face)delete s.artDefault[id];
@@ -164,6 +166,32 @@ export function removeCopies(s,items){
   }
 }
 export const tradeCopy=(s,k,decks)=>tradeBatch(s,new Map([[k,1]]),decks);
+/* Protect this card (a player's idea, 2026-12-23): every copy of one card in one rarity and art. A protected card can't be traded in or
+   offered to a friend (tradeBlock). Only this changes the list, so a save from an older copy of the game leaves it alone. */
+export function protectCard(s,k,on){
+  if(typeof k!=='string'||!/^\d{1,10}\.[0-4]$/.test(k)||typeof on!=='boolean')return false;
+  if(!on){if(s.protect){delete s.protect[k];if(!Object.keys(s.protect).length)delete s.protect}return true}
+  if(!(really(s,k)>0))return false;
+  (s.protect??={})[k]=1;
+  return true;
+}
+/* Trade in from the pack results (a player's idea, 2026-12-23). A pull is named by its place in the pack; the bonus artwork of a single
+   pack comes last. Each one is marked once it is paid, and the mark is saved with the pack, so no pull pays twice. */
+export const packPulls=s=>[...s.pending||[],...(s.pending&&s.pendingArt?[{...s.pendingArt,k:s.pendingArt.scan+'.1'}]:[])];
+export function tradePulls(s,picks,decks){
+  if(!s.pending||!Array.isArray(picks)||!picks.length||picks.length>60||new Set(picks).size!==picks.length)return false;
+  const pulls=packPulls(s),items=new Map();
+  for(const i of picks){
+    const p=Number.isInteger(i)&&pulls[i];
+    if(!p||p.t||p.extra)return false;
+    items.set(p.k,(items.get(p.k)||0)+1);
+  }
+  if(!tradeBatch(s,items,decks))return false;
+  s.pending=s.pending.map((p,i)=>picks.includes(i)?{...p,t:1}:p);
+  if(picks.includes(s.pending.length))s.pendingArt={...s.pendingArt,t:1};   // a copy: the list of artworks is shared
+  s.revealStep=6;
+  return true;
+}
 export const packXP=500;
 // Start at the current milestone. Reopening or a stale XP response cannot pay it twice.
 export function syncPackXP(s,total){

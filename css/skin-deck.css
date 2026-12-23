@@ -411,3 +411,15 @@ html:where(.skdark).m.sk #stage.m #s-results#s-results.skd2 .res-btns::after{bac
 
 /* Use the same center as the coin panel (408 + 986 / 2). */
 html.sk #stage:not(.m) #s-load.skd2 .tossbox { left:901px;top:710px }
+
+/* Change deck (Zack, 2026-12-23): the bar over the opponent panel on computers, and the left tab on phones; values from game-design's drawing */
+html.sk .skdk .chgbar{position:absolute;left:1210px;top:128px;width:670px;height:88px;box-sizing:border-box;border:2px solid #6a4838;border-radius:16px;background:#1a130f;display:flex;align-items:center;gap:18px;padding:0 16px 0 10px;font-family:'Space Grotesk',sans-serif;color:#fff6e6;z-index:3}
+html.sk .skdk .chgbar i{width:92px;height:64px;border-radius:9px;background-position:50% 35%!important;background-size:cover!important;flex:none}
+html.sk .skdk .chgbar span{flex:1;min-width:0}
+html.sk .skdk .chgbar small{display:block;font:700 14px/1.2 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#ffb21f}
+html.sk .skdk .chgbar b{display:block;font-size:26px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.sk .skdk .chgbar button{flex:none;height:52px;padding:0 24px;border-radius:11px;border:0;background:linear-gradient(#fffaf0,#efe2cb);box-shadow:0 4px 0 #0c0806;font:700 19px 'Space Grotesk',sans-serif;color:#2a1c12;cursor:pointer}
+html.sk .skdk .chgbar button:active{transform:translateY(2px);box-shadow:0 2px 0 #0c0806}
+html.hybrid.sk #stage#stage:not(.m) #s-deck#s-deck.skd3 .skdk .tv.pick.chg{top:232px!important;height:calc(638px + var(--room,0px))!important;min-height:0!important}
+html.m.sk #stage#stage.m #s-deck#s-deck.skd3 #mdTabs button .chg small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fff6e6!important}
+html.m.sk #stage#stage.m #s-deck#s-deck.skd3 #mdTabs button .chg b{color:#ff8a4c!important}

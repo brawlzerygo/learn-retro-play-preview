@@ -2,9 +2,9 @@
    Only about a dozen Gauntlet items can drop, so a player who has them all used to get nothing. Now that drop is a 1.98 sleeve or board they
    don't own, and the final boss has a 1 in 4 chance of a Legendary sleeve in place of its drop, from the first run. Beginner runs get neither.
    The accounts Worker rolls it for a signed-in player (server/cards.js), because these sleeves can't be claimed by a browser; guests roll here. */
-import {GX_POOL,GX_BOSS,gxCan,gxFloor,gxWeights} from './xp.js?v=952&b=1798010665';
-import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=952&b=1798010665';
-import {dropPack} from './card-rewards.js?v=952&b=1798010665';
+import {GX_POOL,GX_BOSS,gxCan,gxFloor,gxWeights} from './xp.js?v=962';
+import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=962';
+import {dropPack} from './card-rewards.js?v=962';
 export const FINAL_LEGEND=1/4;
 const KEEP=200;   // answers kept on the account, so a retry gets the same one
 /* what a drop depends on, from the boss duel itself. The boss plays one level above the run (gauntlet-run.js levelOf), so a Beginner run's bosses
@@ -31,6 +31,17 @@ export function gauntletDrop(s,key,ctx,left,random){
   s.gx=Object.fromEntries([...kept,[key,got]]);
   return got;
 }
+/* Badge styles could be won but never seen or used, so each one a player has becomes something they can use (Zack, 2026-12-23): a Gauntlet title of
+   the same rarity they don't have, else a card pack. Titles won for a certain run aren't handed out. items: the player's owned items (js/owned.js);
+   have: titles this browser knows of that may not have reached the account. The answer is kept in s.gxs, so a style is only ever swapped once */
+export function swapStyles(s,items,random,have=[]){
+  const own=new Set([...Object.values(items||{}).filter(x=>x?.kind==='title').map(x=>String(x.id)),...have]);
+  for(const id of stylesLeft(s,items)){
+    const L=Object.keys(GX_POOL).filter(t=>GX_POOL[t][0]==='title'&&GX_POOL[t][2]===GX_POOL[id][2]&&!GX_POOL[t][3]&&!GX_POOL[t][4]&&!own.has(t));
+    (s.gxs??={})[id]=L.length?{title:L[Math.floor(random()*L.length)]}:{pack:dropPack(s,random)};
+  }
+}
+export const stylesLeft=(s,items)=>Object.keys(GX_POOL).filter(id=>GX_POOL[id][0]==='style'&&items?.['badge:'+id]?.src==='gauntlet'&&!s.gxs?.[id]);
 function spare(s,ctx,random){
   let r='r';
   if(!ctx.own){

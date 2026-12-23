@@ -151,7 +151,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  { v: 199, date: 'Dec 24, 2026', popTitle: '3 new formats are here!', icymi: ['Trade cards and sleeves with friends', 'Friends, Ranks, Profile and the Deck Builder have a new look'], pop: [
+  { v: 199, date: 'Dec 23, 2026', popTitle: '3 new formats are here!', icymi: ['Trade cards and sleeves with friends', 'Friends, Ranks, Profile and the Deck Builder have a new look'], pop: [
     ['Tengu, REDU and HAT.', 'September 2011, October 2012 and July 2014, each with its own cards, banlist and decks to duel with right away.'],
     ['Xyz Monsters.', 'Xyz Summon in all three. They sit in your Extra Deck, with the materials under them.'],
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
@@ -163,10 +163,17 @@ export const NOTES = [
     { t: 'Four new packs: Tengu Icons, REDU Icons, HAT Icons and Xyz Rising. 18 cards from the new formats can be Mythic.', shot: '199/packs' },
     { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal' },
   ] },
-  { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+  { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [
+    { t: 'Trade in cards right after you open a pack. Tap Trade in, pick the cards you don\'t want, and the tickets are yours.', shot: '1981/pack-trade' },
+    { t: 'Protect a card in My cards, and it can\'t be traded in or traded away by mistake.', shot: '1981/protect-card' },
+    { t: 'Deck look: the buttons now say Highest rarities for this deck and for all my decks.', noshot: 'new words on the same buttons' },
+    { t: 'Online shows how many players are online.', noshot: 'a word on the same line' },
     { t: 'On computers and tablets, the Field, Extra Deck, Graveyard, Deck and Banished zones are now as big as the rest of the field.', shot: '1981/full-zones', has: 'web' },
+    { t: 'Change your deck right from the opponent screen.', shot: '1981/change-deck' },
+    { t: 'Setting a default deck now tells you it will be picked for you in duels.', noshot: 'a message, no new screen' },
+    { t: 'Tap a card in a Gauntlet theme, on the Gauntlet\'s Make room screen, or on a finished Draft or Random deck to read it.', shot: '1981/card-read' },
     { t: 'Ranks has a Player card button that opens your own card.', shot: '1981/player-card' },
-    { t: 'Friends has its own page: see who is online, challenge them, watch their duels, chat and trade from one place.', shot: '1981/friends' },
+    { t: 'Friends has its own page: see who is online, challenge them, watch their duels and trade from one place.', shot: '1981/friends2' },
     { t: 'Ranks, Profile, Online, Practice, Random & Jank, Draft and Sealed have a new look, and so do the pop-ups.', shot: '1981/new-look' },
     { t: 'Drafting shows more at once: each card with its full text, a Level chart and every card you picked.', shot: '1981/draft-picks' },
     { t: 'My cards (was All cards) has tabs for your spares and alternate art, and each card shows which of your decks and binders it is in.', shot: '1981/my-cards' },

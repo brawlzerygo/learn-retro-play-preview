@@ -4,10 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=952&b=1798010665';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=952&b=1798010665';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=952&b=1798010665';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=952&b=1798010665';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=962';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=962';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=962';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=962';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -156,10 +156,18 @@ async function rewardRequest(uid,path,body) {
     }
   } finally {clearTimeout(timer)}
 }
+/* some networks and browser add-ons let GET and POST through and drop PUT, which is how the save and the owned items are sent: a PUT that
+   fails is sent once more as a POST, and once that works this visit keeps to POST (R-1988, Dec 23). If the PUT did land and only its answer
+   was lost, the POST gets a 409 like any older copy, and push() merges. */
+let noPut = false;
 async function api(path, method = 'GET', body, keepalive, session) {
   const tok = path.startsWith('/username') ? null : session?.token || await auth.currentUser.getIdToken(path === '/me' && method === 'POST');
   const json = body ? JSON.stringify(body) : undefined;   // keepalive (sending as the page closes) only fits under the browser's 64 KB cap; a bigger save goes the normal way
-  const r = await fetch(API + path, { method, signal:session?.signal, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
+  const send = m => fetch(API + path, { method: m, signal:session?.signal, keepalive: !!keepalive && (!json || json.length < 60000), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: json });
+  let r;
+  if (method !== 'PUT') r = await send(method);
+  else if (noPut) r = await send('POST');
+  else try { r = await send('PUT'); } catch (e) { if (keepalive) throw e; r = await send('POST'); noPut = r.ok; }
   const j = await r.json().catch(() => ({})); j.status = r.status; if (r.status === 403 && j.banned === true) { try { const pid = localStorage.getItem('lrplay:pid'); if (pid && tok) await Promise.race([fetch(API + '/reports/mine', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) }), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} lockOut('uid'); } return j;   // the call tells the server which browser this is, so it's refused from now on too
 }
 
@@ -208,7 +216,9 @@ function merge(base, add, addWins) {
     if (decks.some(x => sameDeck(x, d))) continue;
     // the same deck (same id) changed on one side, e.g. moved into a sub folder: one deck, never a "(2)" copy (a player's report, 2026-12-16)
     const at = d.id ? decks.findIndex(x => x.id === d.id && x.fmt === d.fmt) : -1;
-    if (at >= 0) { if (addWins || (d.updated || 0) > (decks[at].updated || 0)) decks[at] = { ...d, name: decks[at].name === d.name ? d.name : baseName(decks[at].name, d.name) }; continue; }
+    // The newer save of a deck wins, whichever side has it; on a tie (a folder move) this browser's when addWins. A tab or device left open with an old
+    // copy used to put it back over the newer deck the next time it saved anything at all (a player's report, 2026-12-23)
+    if (at >= 0) { const by = (d.updated || 0) - (decks[at].updated || 0); if (by > 0 || (addWins && !by)) decks[at] = { ...d, name: decks[at].name === d.name ? d.name : baseName(decks[at].name, d.name) }; continue; }
     let name = d.name, n = 2; while (decks.some(x => x.name === name && x.fmt === d.fmt)) name = `${d.name} (${n++})`;
     decks.push({ ...d, name });
   }
@@ -254,19 +264,23 @@ Storage.prototype.removeItem = function (k) { removeItem.call(this, k); if (this
 /* marked even before the profile has loaded: a deck saved then was left unmarked, and the account's copy overwrote it when it loaded (R-1526, Dec 11) */
 /* signed out by the device, not by the player (no user at start-up, or a sign-out seen from elsewhere): edits made then still count as this
    account's, so the next sign-in keeps them instead of laying the account's older copy over them (R-1988, Dec 21) */
-function dirty() { const s = st(); if (!s.uid && !s.was) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+function dirty() { const s = st(); if (!s.uid && !s.was) return; setSt({ ...s, dirty: 1, edit: (s.edit || 0) + 1 }); if (!profile) return; pushFails = 0; clearTimeout(pushT); pushT = setTimeout(push, 2500); }
+/* a save that never got through (offline, a busy server) is sent again by itself: 30 s later, then a minute, up to 5 minutes. It used to wait for
+   the player's next change, so the last change before closing could stay on this device only (R-1988, Dec 23) */
+let pushFails = 0;
+function pushAgain() { clearTimeout(pushT); pushT = setTimeout(push, Math.min(30000 * 2 ** pushFails++, 300000)); }
 async function push(tries = 0, leaving) {
   const s = st(); if (!s.uid || !profile || !auth || !auth.currentUser) return;
   clearTimeout(pushT);
   const r = await api('/save', 'PUT', { data: collect(), rev }, leaving).catch(() => null);
-  if (!r) return;   // offline: still marked dirty, written next time
+  if (!r || r.status === 429 || r.status >= 500) return leaving ? undefined : pushAgain();   // still marked dirty, so a reload sends it too
   // A previous PUT can complete after a second edit or even after signing out.
   const now = st();
   if (now.uid !== s.uid || auth?.currentUser?.uid !== s.uid) return;
   if (r.status === 200) {
     if (r.rev < now.rev) return;
     rev = r.rev;
-    setSt({ ...now, rev, dirty: now.edit === s.edit ? 0 : now.dirty });
+    setSt({ ...now, rev, dirty: now.edit === s.edit ? 0 : now.dirty }); pushFails = 0;
     return;
   }
   if (r.status === 409 && tries < 3) { const g = await api('/save');
@@ -942,19 +956,43 @@ export async function initAccount(g) {
       } catch (e) { console.warn('account', e); return G.toast(errText(e)); } } }
   if (demoOn()) { try { if (await demoStart()) return; } catch (e) { console.warn('preview account', e); if (st().uid === DEMOUID || !st().uid) return; } }
   if (!st().uid && !st().was) return;   // signed out by the device (s.was): try the saved sign-in again (R-1988)
-  try {   // signed in before: check the sign-in is still good and bring this device up to date
-    await loadAuth(); watch();
-    const u = auth.test ? auth.currentUser : await new Promise(r => { const off = FB.onAuthStateChanged(auth, x => { off(); r(x); }); });
-    if (!u) { if (st().uid) setSt({ ...st(), uid: null, was: st().uid }); paint(); return; }
-    user = u;
-    // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
-    // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
-    const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
-      sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); };
-    try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
-    const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return;
-    profile = me.profile; founderKeep(); paint(); rpLoad(true); await loadSave(false); ownedSync();
-  } catch (e) { console.warn('account', e); }
+  startCheck();
+}
+/* Signed in before: check the sign-in is still good and bring this device up to date. One failed request here (a phone waking up, a busy
+   server) used to leave saving off for the whole visit: the game looked signed in and duels counted, but no deck, setting or stat reached
+   the account (R-1988, Dec 23). So it tries again until it gets an answer: after 5 s, 15 s, 45 s, then every
+   2 minutes, and at once when the connection or the tab comes back. */
+let checkT = 0, checkN = 0, checking = false, checked = false;
+const CHECK_WAIT = [5000, 15000, 45000];
+async function startCheck() {
+  if (checking || checked) return;
+  if (profile || (!st().uid && !st().was)) { checked = true; return; }   // signed in or out by hand meanwhile
+  checking = true; clearTimeout(checkT); let done = false;
+  try { done = await checkAccount(); } catch (e) { console.warn('account', e); }
+  checking = false;
+  if (done) { checked = true; return; }
+  checkT = setTimeout(startCheck, CHECK_WAIT[checkN++] || 120000);
+}
+addEventListener('online', () => { if (checkT) startCheck(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && checkT) startCheck(); });
+// true: answered (in, out or deleted); false or an error: no answer yet
+async function checkAccount() {
+  await loadAuth(); watch();
+  const u = auth.test ? auth.currentUser : await new Promise(r => { const off = FB.onAuthStateChanged(auth, x => { off(); r(x); }); });
+  if (profile) return true;
+  if (!u) { if (st().uid) setSt({ ...st(), uid: null, was: st().uid }); paint(); return true; }
+  user = u;
+  // the account may have been deleted on another device (a player's report, 2026-12-03: deleted on the web, still signed in on the
+  // phone): a fresh token fails for a deleted user, and the profile is gone either way, so sign this device out too
+  const gone = async () => { try { await A.signOut(); } catch (e) {} restore(parse(raw(BACKUP), null)); put(BACKUP, null); ownedRestore(); setSt(null); user = profile = null;
+    sessionStorage.setItem('acct:toast', 'That account was deleted, so you were signed out'); location.reload(); return true; };
+  try { await u.getIdToken(true); } catch (e) { if (/user-not-found|user-disabled|user-token-expired|invalid-user-token/.test((e && e.code) || '')) return gone(); throw e; }
+  const me = await api('/me'); if (me.status === 404 && me.needsProfile) return gone(); if (me.status !== 200) return false;
+  if (profile || (!st().uid && !st().was)) return true;
+  profile = me.profile; founderKeep(); paint(); rpLoad(true);
+  // the save has to load before anything is written over it: until it does, this counts as no answer
+  try { await loadSave(false); } catch (e) { profile = null; throw e; }
+  ownedSync(); return true;
 }
 export const account = { st, flushOwned: () => ownReady ? ownedPush() : ownedSync(),
   cards(uid,body){

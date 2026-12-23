@@ -3,12 +3,13 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=952&b=1798010665';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=952&b=1798010665';
-import { finishGrid, hand } from './prints/finish.js?v=952&b=1798010665';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=952&b=1798010665';
-import { ic } from './panes.js?v=952&b=1798010665';
-import { FORMATS, fmtName } from './formats.js?v=952&b=1798010665';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=962';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=962';
+import { finishGrid, hand } from './prints/finish.js?v=962';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962';
+import { ic } from './panes.js?v=962';
+import { FORMATS, fmtName } from './formats.js?v=962';
+import { lock } from './pack-trade.js?v=962';
 
 const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMTS = [['all', 'All'], ...FORMATS.map(f => [f, f === 'goat' ? 'GOAT' : fmtName(f)])];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
@@ -44,7 +45,7 @@ export function myCards(X) {
   function ownedRows() {
     const S = X.s, o = mine, alpha = (a, b) => info(a).name.localeCompare(info(b).name, 'en', { numeric: true, sensitivity: 'base', ignorePunctuation: true }) || info(b).r - info(a).r;
     const keys = [...new Set([...(S.recent || []), ...Object.keys(S.owned)])].filter(k => { if (!(has(k) > 0)) return false; const c = info(k), alt = c.scan !== c.id;
-      return (o.tab !== 'spares' || has(k) > 1) && (o.tab !== 'alt' || alt) && (o.rar < 0 || c.r === o.rar) && (o.fmt === 'all' || X.formats(c.id)[o.fmt]) && named(o.q, c.id)
+      return (o.tab !== 'spares' || has(k) > 1 && !X.s.protect?.[k]) && (o.tab !== 'alt' || alt) && (o.rar < 0 || c.r === o.rar) && (o.fmt === 'all' || X.formats(c.id)[o.fmt]) && named(o.q, c.id)
         && (o.show === 'all' || (o.show === 'original' ? !alt : o.show === 'legacy' ? legacyCard(k) : o.show === 'filed' ? !!X.filed(k) : !X.filed(k))); });
     const by = { rare: (a, b) => info(b).r - info(a).r || alpha(a, b), common: (a, b) => info(a).r - info(b).r || alpha(a, b), name: alpha, copies: (a, b) => has(b) - has(a) || alpha(a, b) }[X.sort]; if (by) keys.sort(by);
     // the same card's other rarities and arts sit right after it, rarest first in Newest and Name order
@@ -71,9 +72,9 @@ export function myCards(X) {
   const altNo = c => c.scan === c.id ? '' : 'Alt ' + group(c.id).indexOf(c.scan);
   function tile(k) {
     const c = info(k), n = has(k), alt = altNo(c), name = esc(c.name); let sub, right, aria;
-    if (owned()) { sub = (legacyCard(k) ? 'Legacy ' : '') + ranks[c.r]; right = '×' + n; aria = `${name}${alt ? ', ' + alt : ''}, ${sub}, ${n} ${n === 1 ? 'copy' : 'copies'}`; }
+    if (owned()) { sub = (legacyCard(k) ? 'Legacy ' : '') + ranks[c.r]; right = '×' + n; aria = `${name}${alt ? ', ' + alt : ''}, ${sub}, ${n} ${n === 1 ? 'copy' : 'copies'}${X.s.protect?.[k] ? ', protected' : ''}`; }
     else { const p = alt ? artCost(c.r) : cost(c.r), from = mk.tab === 'all' && mk.all.rar < 0; sub = alt || (from ? 'From' : ranks[c.r]); right = alt && n ? '×' + n : tk(p); aria = `${name}, ${alt ? alt + ', ' : ''}${from ? 'from ' : ranks[c.r] + ', '}${alt && n ? n + ' owned' : p + ' tickets'}`; if (from) sub = '<em>From</em>'; }
-    return `<button type="button" class="mc-ct" data-do="card:${k}" aria-label="${aria}">${X.thumb(c.id, c.r, c.scan)}<b>${name}</b><span class="mc-m"><span style="--tone:${TONE[c.r]}">${sub}</span><i>${right}</i></span></button>`;
+    return `<button type="button" class="mc-ct" data-do="card:${k}" aria-label="${aria}">${X.thumb(c.id, c.r, c.scan)}<b>${name}</b><span class="mc-m"><span style="--tone:${TONE[c.r]}">${sub}</span><i>${right}</i></span>${owned() && X.s.protect?.[k] ? `<span class="ptB">${lock()}</span>` : ''}</button>`;
   }
   const same = (a, b) => a && b && (owned() || mk.tab === 'alt' ? a.split('.')[0] === b.split('.')[0] && (!owned() || a === b) : a.split('.')[0] === b.split('.')[0]);
   const none = () => { const o = st(), filtered = o.q || o.rar >= 0 || (o.fmt && o.fmt !== 'all') || (o.show && o.show !== 'all') || (o.deck >= 0 && mk.tab !== 'up');
@@ -110,10 +111,11 @@ export function myCards(X) {
     if (own) {
       const h = head(`<p class="mc-ln">${chip} You own ${n}${alt ? ' · ' + alt : ''}${bound ? ` · ${bound} account only` : ''}</p>`), pay = tradeValue(r);
       if (X.confirm === 'trade') return h + `<div class="mc-dt"><p class="mc-q"><b>Trade in one copy?</b>${n} owned, ${n - 1} left after. ${n === 1 ? (src ? 'Its pocket in ' + esc(src.name) + ' will be empty. ' : '') + 'This is your last copy.' : 'Your other copies stay in place.'} This can't be undone. You can still play the card.</p>${b('confirmTrade', `Trade in for ${tk(pay)}`, 'mc-o')}${b('cancel', 'Cancel')}<p class="mc-ft">Leaves you ${num(S.tickets + pay)} tickets.</p></div>`;
-      const block = tradeBlock(S, k, G.marketDecks()), up = r < marketRank(id) && !(alt && r >= 3), lg = legacyCard(k) && S.legacy1981?.[k] > 0;
+      const block = tradeBlock(S, k, G.marketDecks()), up = r < marketRank(id) && !(alt && r >= 3), lg = legacyCard(k) && S.legacy1981?.[k] > 0, safe = !!S.protect?.[k];
       return h + `<div class="mc-dt"><div class="mc-fx"><div><small>In your decks</small><b>${uses.length ? uses.slice(0, 2).map(d => esc(d.name)).join(', ') + (uses.length > 2 ? ` and ${uses.length - 2} more` : '') : 'None yet'}</b></div><div><small>Binder</small><b>${src ? esc(src.name) : 'None yet'}</b></div></div>${wearKey}
         <div class="mc-two">${file}${b('tradeCopy', `Trade in one ${tk(pay)}`, '', !!block)}${src ? '<button type="button" class="mc-b" data-lib="art">Use as cover</button>' : ''}${lg ? b('exchange', 'Legacy exchange', '', !!block) : ''}</div>
-        ${block ? `<p class="mc-ft">${esc(block === 'Unequip this rarity first' ? 'Your decks use this copy. Take it off to trade it in.' : block + '.')}</p>` : ''}${lg ? '<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>' : ''}
+        ${n ? `<button type="button" class="ptLock${safe ? ' on' : ''}" data-do="protect" aria-pressed="${safe}">${lock()}<span>${safe ? 'Protected' : 'Protect this card'}</span></button><p class="ptNote">${safe ? "It can't be traded in or traded away." : 'Stops you from trading it away by mistake.'}</p>` : ''}
+        ${block && !safe ? `<p class="mc-ft">${esc(block === 'Unequip this rarity first' ? 'Your decks use this copy. Take it off to trade it in.' : block + '.')}</p>` : ''}${lg ? '<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>' : ''}
         ${up ? `<button type="button" class="mc-lk" data-do="mc:higher">See higher rarities in Market ${ic('chev', 15)}</button>` : ''}</div>`;
     }
     const price = i => alt ? artCost(i) : cost(i), top = Math.min(marketRank(id), alt ? 3 : 4), unit = price(r), short = unit - S.tickets, free = !r && !alt, starter = S.tickets - unit < S.bound?.tickets || S.bound?.first && S.bound.tickets;
@@ -171,6 +173,12 @@ export function myCards(X) {
   }
   return {
     html, mount: top => list(top), side, page: cardPage, shine, shut, get sheet() { return sheet; }, stop() { release?.(); release = null; },
+    // Protect this card: its lock, the spares and its page change; the list stays where it is
+    locked(k) {
+      const t = $(`.mc-ct[data-do="card:${k}"]`), n = spares().n, on = !!X.s.protect?.[k];
+      if (t) { t.querySelector('.ptB')?.remove(); if (on) t.insertAdjacentHTML('beforeend', `<span class="ptB">${lock()}</span>`); }
+      const l = $('.mc-line'), c = $('[data-do="mc:tab.spares"] em'); if (l) l.innerHTML = line(); if (c) c.textContent = num(n);
+    },
     clear() { kept.clear(); dismissRanks(); },
     find(q) { const o = st(); o.q = q; o.page = 0; list(); },
     show() { mine.tab = 'all'; Object.assign(mine, { q: '', rar: -1, fmt: 'all', show: 'all', page: 0 }); last = null; },

@@ -109,7 +109,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const lvl = document.documentElement.hasAttribute('data-dkon') ? '' : txt(q('#mdFoot .lvls button.on'));   // online room: no computer, so no level key
     let html, state;
     if (m) {
-      const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick the opponent's deck" : 'Pick your deck';
+      const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick their deck" : 'Pick your deck';
       s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
       /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
       const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', tengu:'Tengu', redu:'REDU', hat:'HAT', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
@@ -136,14 +136,16 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
         const rpo = !!(mys && mys.matches('[data-rprow]')), name = sel ? txt(sel.querySelector('.nm')) : mys ? txt(mys.querySelector('.nm')) : 'Pick a deck', tier = sel ? txt(sel.querySelector('.tags .tg')).toUpperCase() : '';
         const line = sel ? (txt(sel.querySelector('.vchip span')) ? txt(sel.querySelector('.vchip span')) + ' · ' : '') + txt(sel.querySelector('.pl')) : rpo ? mys.dataset.line : mys ? txt(mys.querySelector('.mute')) : 'Pick a tape from the shelf to see its cards here.';
         const art = sel ? sel.querySelector('.strip').getAttribute('style') : rpo ? '' : mys ? mys.querySelector('.strip').getAttribute('style') + ';background-size:cover;background-position:center' : '', canList = !!(lb && !lb.hidden && lb.querySelector('[data-list]'));
-        const seat = x => x === live ? `<span class="tbSeat on">${esc(x.lab)}</span>` : x.st === 'locked' ? `<button type="button" data-c="#dkCols .dcol[data-side=${x.sd}] [data-chg]" title="${esc(x.lab)}: ${esc(x.name)}. Change this deck"><i style="${x.art}"></i><span>${esc(x.name)}</span><u>Change</u></button>` : `<span class="tbSeat">${esc(x.lab)}</span>`;
+        /* your deck is locked in and the opponent is being picked: a bar over the panel names your deck, with Change deck on it (game-design's drawing, Zack's "Add it", 2026-12-23) */
+        const bar = live === cpu && you.st === 'locked';
+        const seat = x => x === live ? `<span class="tbSeat on">${esc(x.lab)}</span>` : x.st === 'locked' && !bar ? `<button type="button" data-c="#dkCols .dcol[data-side=${x.sd}] [data-chg]" title="${esc(x.lab)}: ${esc(x.name)}. Change this deck"><i style="${x.art}"></i><span>${esc(x.name)}</span><u>Change</u></button>` : `<span class="tbSeat">${esc(x.lab)}</span>`;
         state = JSON.stringify(['w', mTx, title, acct, fs, you, cpu, lab, dkey, name, tier, line, art, key, canList, ids.length]);
-        html = () => head.replace('<!--seats-->', `<span class="tbSeg tbSeats">${seat(you)}${document.documentElement.hasAttribute('data-dkon') ? '' : seat(cpu)}</span>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: 'pick', inner: `
+        html = () => head.replace('<!--seats-->', `<span class="tbSeg tbSeats">${seat(you)}${document.documentElement.hasAttribute('data-dkon') ? '' : seat(cpu)}</span>`) + tv(1210, 128, 670, 790, { ctl: 'bottom', grow: 1, bi: 20, si: 34, bg: 'background:#17110d', cls: bar ? 'pick chg' : 'pick', inner: `
           <div class="osd" style="left:22px;top:16px;font-size:17px">${lab}</div><div class="osd" style="right:22px;top:16px;font-size:17px;color:#ffb21f">${esc(tier)}</div>
           <div class="nm" style="position:absolute;left:24px;right:24px;top:52px;z-index:2;font-size:${name.length > 24 ? 28 : 38}px;font-weight:700">${esc(name)}</div>
           ${ids.length ? `<div class="grid"${canList ? ' data-c="#lockBar [data-list]" title="See the full list"' : ''}>${ids.map(id => `<div style="background-image:url(${scan(id)})"></div>`).join('')}</div>` : art ? `<div class="face"${canList ? ' data-c="#lockBar [data-list]"' : ''} style="${art}"></div>` : `<div class="face none">${ic(rpo ? 'layers' : 'cards')}</div>`}
           <div class="line"><span>${esc(line)}</span>${canList ? ` <u data-c="#lockBar [data-list]">See the full list</u>` : ''}</div>
-          <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="position:absolute;z-index:2;left:24px;right:24px;bottom:24px;height:58px;justify-content:center;font-size:20px">${esc(key.t)}</div>` });
+          <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="position:absolute;z-index:2;left:24px;right:24px;bottom:24px;height:58px;justify-content:center;font-size:20px">${esc(key.t)}</div>` }) + (bar ? `<div class="chgbar"><i style="${you.art}"></i><span><small>Your deck</small><b>${esc(you.name)}</b></span><button type="button" data-c="#dkCols .dcol[data-side=you] [data-chg]" aria-label="Change deck: ${esc(you.name)}">Change deck</button></div>` : '');
       }
     }
     if (d.dataset.state !== state) {

@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=952&b=1798010665';
-import { xpRank } from './xp.js?v=952&b=1798010665';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=952&b=1798010665';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=952&b=1798010665';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=952&b=1798010665';
+import { GI } from './xpicons.js?v=962';
+import { xpRank } from './xp.js?v=962';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=962';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=962';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=962';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -140,7 +140,7 @@ const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards
 // how many are searching for the exact setup picked (format, match length, banlist): the queue's own count per setup when it sends one (by['<bo>:<nb>']),
 // else the format's total as before (an older queue)
 const mmSetupN = (c, bo, nb) => !c ? 0 : c.by && typeof c.by === 'object' ? +c.by[(+bo === 3 ? 3 : 1) + ':' + (nb ? 1 : 0)] || 0 : c.searching || 0;
-const countsH = f => { const c = MM.cnt[f]; return `<span class="fst on cnt${c ? '' : ' hid'}" data-mmc><i></i>${c ? `${num(c.online)} online · ${num(mmSetupN(c, mmBo(), mmNb()))} searching` : '0'}</span>`; };
+const countsH = f => { const c = MM.cnt[f]; return `<span class="fst on cnt${c ? '' : ' hid'}" data-mmc><i></i>${c ? `${num(c.online)} online` : '0'}</span>`; };
 /* ---------- the Online pages in the dark pane look (approved 2026-12-22: play/mockups/refresh, shots online-2 and RM) ---------- */
 const mini = (id, k = '') => `<span class="mc ${k}"${id ? ` style="background-image:url(${IMG(id)})"` : ''}></span>`;
 const B = (cls, a, inner, off, more = '') => `<button type="button" class="b ${cls}" data-a="${a}"${off ? ' disabled' : ''} ${more}>${inner}</button>`;
@@ -166,7 +166,7 @@ function homeH(M) {
 }
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
-const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:calc(50% - 210px);bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
+const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:calc(50% - 210px);bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span>${m.online ? ` · ${num(m.online)} online` : ''}</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
 const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nmH(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
@@ -207,7 +207,7 @@ function mmPaint() {
   const compact = curScr() === 'duel' && !ON.room;
   const bar = !!m && m.st === 'search' && !want && (!duel || compact) && !build; let b = document.getElementById('mmBar');
   { const stg = G.stage || document.getElementById('stage'); if (stg) stg.classList.toggle('mmbar', bar && !compact); }   // phones: scrolling screens leave room under their last row so the bar never covers it (R-1655, 2026-12-12)
-  if (!bar) { if (b) b.remove(); } else { b = mmHost('mmBar'); const k = [m.fmt, m.searching, M, compact].join('|'); if (b.dataset.k !== k || !b.firstChild) { b.dataset.k = k; b.innerHTML = compact ? '<div class="searchClock" role="timer">Searching · <span data-mmt>'+mmss(mmElapsed())+'</span></div>' : pfx(sbarH(M)); } }   // redrawn only when its words change, so it doesn't slide in again on every screen
+  if (!bar) { if (b) b.remove(); } else { b = mmHost('mmBar'); const k = [m.fmt, m.online, M, compact].join('|'); if (b.dataset.k !== k || !b.firstChild) { b.dataset.k = k; b.innerHTML = compact ? '<div class="searchClock" role="timer">Searching · <span data-mmt>'+mmss(mmElapsed())+'</span></div>' : pfx(sbarH(M)); } }   // redrawn only when its words change, so it doesn't slide in again on every screen
   // Reserve space in the opponent header on phones, even with long deck names.
   const who = document.getElementById('whoOp');
   const clock = document.getElementById('mmPhoneClock');
