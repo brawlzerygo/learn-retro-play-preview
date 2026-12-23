@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=965&b=1798057072';
+import { scanId } from './alternate-art.js?v=966';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -118,8 +118,9 @@ export class Table {
     this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
     this.sx = opts.shift || 0;   // computers: the board sits this many stage pixels right of center, beside the card pane. The camera does it, so picks and project() follow
     // the light board (a player's report R-1267, Dec 5: a phone kept dropping the board's graphics and then refused new ones): after a drop
-    // on a phone the board comes back at 1x sharpness with no shadows, edge smoothing or extra texture filtering, a fraction of the memory
-    this.lite = !!opts.lite; if (this.lite) this.V.dpr = 1;
+    // on a phone the board comes back with no shadows, edge smoothing or extra texture filtering, a fraction of the memory. Phones keep the
+    // usual 1.5x sharpness (1x on a 3x screen read as a blurred field: a player's report, Dec 23, 2026); 1x only if the light board drops too (lite 2)
+    this.lite = !!opts.lite; if (this.lite) this.V.dpr = opts.phone && +opts.lite !== 2 ? Math.min(this.V.dpr, 1.5) : 1;
     const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
     this.GPAD = 0.16;   // how far the card glow reaches past the card
     this.DEF_S = 1;
@@ -294,7 +295,7 @@ export class Table {
   }
   ndc(x, y) { const V = this.V; this.ptr.set((x - V.ox) / V.w * 2 - 1, -((y - V.oy) / V.h) * 2 + 1); }
   project(v) { const p = v.clone().project(this.camera), V = this.V; return { x: V.ox + (p.x + 1) / 2 * V.w, y: V.oy + (1 - p.y) / 2 * V.h }; }
-  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o); if (resize) { this.renderer.setSize(this.V.w, this.V.h, false); this.camera.aspect = this.V.w / (this.V.fh || this.V.h); this.camera.updateProjectionMatrix(); } this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
+  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o, { dpr: this.V.dpr }); if (resize) { this.renderer.setSize(this.V.w, this.V.h, false); this.camera.aspect = this.V.w / (this.V.fh || this.V.h); this.camera.updateProjectionMatrix(); } this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
   cardScreen(u, edge = 0) { const c = this.cards.get(u); if (!c) return null; const v = c.g.position.clone(); if (edge) v.add(new THREE.Vector3(0, 0, edge * (c.def ? this.CW : this.CH) / 2)); return this.project(v); }
 
   /* ---------- tweens ---------- */

@@ -28,7 +28,7 @@ html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:n
 
 /* Keep the actual image underneath, even when canvas readback is lost. */
 .studyPrint.scanFinish{z-index:1}
-.studyPrint.scanFinish .ghostScan{position:absolute;inset:0;background-size:100% 100%;clip-path:inset(17.92% 11.4% 29.15%);filter:grayscale(1) contrast(1.12) brightness(1.12)}
+.studyPrint.scanFinish .ghostScan{position:absolute;inset:0;background-size:100% 100%;clip-path:inset(17.92% 11.4% 29.15%);filter:grayscale(1) contrast(1.18)}
 /* The rarity border: a gradient with the middle cut out. iPhone Safari draws nothing for a gradient border-image (Zack, 2026-12-22) */
 .studyPrint.scanFinish::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#26212c,var(--tone) 19%,#fff 26%,var(--tone) 35%,#282537 52%,var(--tone) 75%,#fff 82%,var(--tone));clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,3.33% 2.28%,96.67% 2.28%,96.67% 97.72%,3.33% 97.72%,3.33% 2.28%);pointer-events:none}
 .studyPrint.scanFinish[data-finish="3"]::after{background:linear-gradient(145deg,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8)}
@@ -36,7 +36,10 @@ html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:n
 .studyPrint.scanFinish[data-finish="1"] i{background:linear-gradient(135deg,#00dcc44a,#87fcff12,#48dafa4a)}
 .studyPrint.scanFinish[data-finish="2"] i{background:repeating-linear-gradient(55deg,#d4aaff0f 0 1px,transparent 1px 8px),linear-gradient(135deg,#a34afc28,#8324ed2e,#a64aff28)}
 .studyPrint.scanFinish[data-finish="3"] i{background:linear-gradient(135deg,#ff4d9e40,#ffffff0d,#60dcff40)}
-.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(135deg,#ffffff38,transparent,#ffffff30)}
+/* Mythic: the art as white as the painted card's (js/prints/finish.js tint 4; it had dropped to a third of that in lists on Dec 20), with an icy shimmer
+   lying on it and an icy light crossing it (Zack, 2026-12-23) */
+.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(125deg,#a8e4ff59,#c8efff26 18%,transparent 36%,#ffffff99 48%,#a8e4ff73 56%,transparent 74%,#a8e4ff59),linear-gradient(135deg,#ffffffae,#dadada72,#fafafabb)}
+.studyPrint.scanFinish[data-finish="4"] i:before{background:linear-gradient(115deg,transparent 32%,#a8e4ff80 41%,#fff 47%,#fff 51%,#8fdcffb3 56%,transparent 68%);opacity:.95}
 /* the opened Graveyard and banished list: a copy keeps its finish, and only cards on screen move */
 #dlist .card[data-finish]{position:relative;overflow:hidden}
 #dlist .foilPaused .studyPrint i::before,#dlist .foilPaused .studyPrint i::after{animation-play-state:paused}

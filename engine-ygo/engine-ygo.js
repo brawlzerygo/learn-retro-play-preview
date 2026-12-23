@@ -183,6 +183,36 @@ Card.RegisterEffect=function(c,e,...)
   return lrReg(c,e,...)
 end
 `;
+/* revision 14, Edison and the formats built on it (a player's report, R-2343, 2026-12-23): a monster that stops Special Summons and loses a
+   battle keeps stopping them through Substep 5, so Tragoedia can't be activated by that battle's damage; it stops in Substep 6 (Edison rulings of
+   Fossil Dyna Pachycephalo, Koa'ki Meiru Drago, Vanity's Fiend and Ruler, Archlord Kristya, Jowgen and the Barrier Statues). The core turns
+   a monster's continuous effects off as soon as it is marked destroyed, and it answers Substeps 5 and 6 in one window here. So each such lock
+   gets a stand-in for each player that applies only while its monster is marked, and only to an effect set off by battle damage (Substep 5).
+   Effects of Substep 6 (after damage calculation, flipped by the battle) are free of it, as before. Guard battle-lock.mjs. */
+const EDISON_LUA14 = `
+LR_REV14=true   -- card scripts that changed with revision 14 look at this (Black Rose Dragon, R-2349)
+local lrReg=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  local r=lrReg(c,e,...)
+  if e:GetCode()==EFFECT_CANNOT_SPECIAL_SUMMON and e:GetType()&EFFECT_TYPE_FIELD~=0 and e:GetRange()&LOCATION_MZONE~=0 and e:IsHasProperty(EFFECT_FLAG_PLAYER_TARGET) then
+    local s,o=e:GetTargetRange() local cond,tg=e:GetCondition(),e:GetTarget()
+    for p=0,1 do
+      local t=Effect.CreateEffect(c) t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON) t:SetProperty(EFFECT_FLAG_PLAYER_TARGET) t:SetTargetRange(1,0)
+      t:SetCondition(function()
+        if not c:IsStatus(STATUS_BATTLE_DESTROYED) or not c:IsLocation(LOCATION_MZONE) or not c:IsFaceup() or c:IsDisabled() then return false end
+        if (c:IsControler(p) and s or o)==0 then return false end
+        return not cond or cond(e)
+      end)
+      t:SetTarget(function(_,sc,sump,st,pos,top,se,...)
+        if not se or se:GetCode()~=EVENT_BATTLE_DAMAGE then return false end
+        return not tg or tg(e,sc,sump,st,pos,top,se,...)
+      end)
+      Duel.RegisterEffect(t,p)
+    end
+  end
+  return r
+end
+`;
 const GOAT_LUA = `
 -- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
 -- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
@@ -316,6 +346,7 @@ E.newDuel = function (cfg) {
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
   if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
+  if (!GOATLIKE() && g.yv >= 14) LIB.loadScript(g.h, 'edison-rules-14.lua', EDISON_LUA14);   // a Special Summon lock that loses a battle holds through Substep 5 (R-2343)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });

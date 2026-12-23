@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=965&b=1798057072';
-import { xpRank } from './xp.js?v=965&b=1798057072';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=965&b=1798057072';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=965&b=1798057072';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=965&b=1798057072';
+import { GI } from './xpicons.js?v=966';
+import { xpRank } from './xp.js?v=966';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=966';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=966';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=966';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -563,7 +563,7 @@ async function act(a, el) {
     catch (err) { ON.busy = false; ON.joinErr = (err && err.message) || "Couldn't join that room."; return paint(); } }
   if (a === 'copy') { try { await navigator.clipboard.writeText(R().code || ''); toast('Room code copied.'); } catch (e) { toast('Room code: ' + (R().code || '')); } return; }
   if (a === 'share') { const url = location.origin + location.pathname + '?room=' + encodeURIComponent(R().code || '');
-    try { if (navigator.share) await navigator.share({ title: 'Learn Retro Play', text: 'Duel me in my room: ' + R().code + (roomNb() ? ' (No banlist)' : ''), url }); else { await navigator.clipboard.writeText(url); toast('Room link copied.'); } } catch (e) {} return; }
+    try { if (navigator.share) await navigator.share({ title: 'Learn Retro', text: 'Duel me in my room: ' + R().code + (roomNb() ? ' (No banlist)' : ''), url }); else { await navigator.clipboard.writeText(url); toast('Room link copied.'); } } catch (e) {} return; }
   if (a === 'deck' && midMatch()) { if (!API.sideDeck || !ON.deck || !ON.deck.src) return toast('In a best of three you keep your deck until the match ends.');
     const m = ON.match, w = m.duels.filter(d => d.won).length, l = m.duels.filter(d => d.won === false).length, base = ON.deck;
     const r = await API.sideDeck(rulesOf().fmt, base.src, { game: m.duels.length + 1, score: [w, l], them: nm(themSeat()) }); if (!r) return paint();

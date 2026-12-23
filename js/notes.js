@@ -43,7 +43,7 @@ export const N194 = { v: 195, date: 'Dec 13, 2026',   // shown as 1.95 (Zack, 20
     { t: 'Collection: a new home tile with everything you have earned. Sleeves, Titles, Badges and Rewards each have their own shelf, where you see what you own, how to earn the rest, and equip it. Binders and Challenges are coming soon.', shot: '195/collection' },
     { t: 'Card sleeves: pick Blue-Eyes, Dark Magician or Red-Eyes in Collection, Sleeves, and your face-down cards and Deck wear it in duels.', shot: '195/sleeves' },
     { t: 'Friends moved: open it from the Online screen or your Profile.' },
-    { t: 'Invite a friend: share Learn Retro Play from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
+    { t: 'Invite a friend: share Learn Retro from Home, the footer on a computer, or the results screen after a win.', shot: '195/invite' },
     { t: 'You pick the Spell & Trap zone for a monster equipped by Relinquished or Thousand-Eyes Restrict.' },
     { t: 'A negated equip Spell, like Snatch Steal, no longer takes control or equips.' },
     { t: 'My decks: folders with sub folders can be folded away. Tap the arrow on a folder to hide or show its sub folders, or tap Folders to fold the whole list. Show folder on Pick your deck works the same way.', shot: '803/deck-subfolders' },
@@ -488,7 +488,7 @@ export const NOTES = [
   ] },
   { v: 182, date: 'Nov 29, 2026', items: [
     'Phones: a new home screen with a big Duel button on the day\'s monster art, and Continue to rematch your last setup in one tap.',
-    'Phones: the new app icon when you add Learn Retro Play to your home screen, and a slimmer work in progress note.',
+    'Phones: the new app icon when you add Learn Retro to your home screen, and a slimmer work in progress note.',
     'Picking a deck now shows a check with the deck and whose it is, and tapping a picked deck again unselects it.',
     'On phones, the Back button no longer covers the screen title, and Duel sits across the bottom.',
     'You can now activate cards in the Draw Phase, like Trap Dustshoot.',

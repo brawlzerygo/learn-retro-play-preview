@@ -1,4 +1,4 @@
-# Learn Retro Play (preview)
+# Learn Retro (preview)
 
 Duel the computer in classic Yu-Gi-Oh! formats, Edison and Goat. A free game from [Learn Retro](https://learnretro.com).
 
