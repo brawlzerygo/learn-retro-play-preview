@@ -2,7 +2,11 @@
 export const mythic = new Set([
   89631139,46986414,38033121,74677422,33396948,77585513,72989439,63519819,
   70095154,40044918,9411399,56570271,65192027,27346636,57774843,69031175,
-  9748752,44508094,73580471,50321796,55144522,44095762,19613556,73915051
+  9748752,44508094,73580471,50321796,55144522,44095762,19613556,73915051,
+  // Tengu, REDU and HAT, 6 each (Zack, 2026-12-21). They only exist in the Collection once their format is on
+  52687916,84013237,76774528,90953320,10028593,10802915,
+  54719828,56840427,80117527,78156759,25341652,64332231,
+  48739166,46772449,22110647,85103922,91812341,54447022
 ])
 export const ranks=['Common','Rare','Epic','Legendary','Mythic']
 export const price=[0,75,200,500,1250]
@@ -20,7 +24,8 @@ export const marketRank=id=>Math.max(2,offerRank(id))
 export const maxRank=id=>mythic.has(canonical(id))?4:3
 export function catalog(formats,artworks){
  const all=new Map()
- for(const f of ['edison','pc','goat']){
+ for(const f of ['edison','pc','goat','tengu','redu','hat']){
+  if(!formats[f])continue
   for(const card of formats[f].cards){
    const id=canonical(card.id)
    if(id>=501000000&&id<=501000003)continue

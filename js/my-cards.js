@@ -3,13 +3,14 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=940&b=1798006112';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=940&b=1798006112';
-import { finishGrid, hand } from './prints/finish.js?v=940&b=1798006112';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=940&b=1798006112';
-import { ic } from './panes.js?v=940&b=1798006112';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=950';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=950';
+import { finishGrid, hand } from './prints/finish.js?v=950';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=950';
+import { ic } from './panes.js?v=950';
+import { FORMATS, fmtName } from './formats.js?v=950';
 
-const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMT = { goat: 'GOAT', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = [['all', 'All'], ...Object.entries(FMT)];
+const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMTS = [['all', 'All'], ...FORMATS.map(f => [f, f === 'goat' ? 'GOAT' : fmtName(f)])];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
 const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
 const num = n => n.toLocaleString('en-US'), tk = n => `<span class="mc-tk">${TK}${num(n)}</span>`, plain = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');

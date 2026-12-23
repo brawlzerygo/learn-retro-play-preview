@@ -1,10 +1,10 @@
 // What a duel earned: a panel that stays until the player closes it, and the pack reel for a random drop.
 // Blueprint: mockups/cards-look (Zack, 2026-12-21: "a, pack reel, A animation should be longer", "player should close it out").
 // The accounts service has already picked the pack. The reel only shows it.
-import {boosters,duelTickets} from './card-rewards.js?v=940&b=1798006112';
+import {boosters,packOn,duelTickets} from './card-rewards.js?v=950';
 import {artBase} from './card-art.js';
-import {hand} from './prints/finish.js?v=940&b=1798006112';
-import {SET_SLEEVES,SHOP_BOARDS} from './sleeve-set.js?v=940&b=1798006112';
+import {hand} from './prints/finish.js?v=950';
+import {SET_SLEEVES,SHOP_BOARDS} from './sleeve-set.js?v=950';
 
 const LEAD=250,SPIN=6800,ROLL=7600;   // lead-in, roll, and when the reveal starts
 const FROM=5,LAND=49,STOPS=136;      // the roll passes 44 packs
@@ -16,7 +16,7 @@ const roll=(()=>{
   const all=sum[STOPS];
   return sum.map((x,i)=>({offset:i/STOPS,left:1-x/all,smear:Math.max(0,Math.min(1,(speed(i/STOPS)/all*STOPS/(SPIN/1000)*(LAND-FROM)-5)/8))}));
 })();
-const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49aff'];
+const tones=['#ff9a4a','#5fb4ff','#b08cff','#5fdf95','#ff6b74','#d992ee','#c49aff','#a996ff','#ff7da0','#4fd3e6','#ffc04d'];
 // a dropped sleeve (1.98) travels as its id, a pack as its number; the rarity colors are the Collection's
 // and a dropped card as its scan and rarity ('46986414.3'). Mythic is the icy white of a Mythic card (Zack, 2026-12-22).
 const RARITY={r:['Rare','#5fd1c4'],e:['Epic','#c89afa'],l:['Legendary','#ffcf3f'],m:['Mythic','#c8efff']},ODDS={r:'About 1 in 50 duels',e:'About 1 in 75 duels',board:'About 1 in 150 duels',l:'About 1 in 100 duels',m:'About 1 in 1,000 duels',2:'About 1 in 40 duels',3:'About 1 in 150 duels'};
@@ -25,7 +25,8 @@ const rarity=d=>isBoard(d)?'e':isCard(d)?(d.endsWith('3')?'l':'e'):SET_SLEEVES[d
 const isGrand=d=>isCard(d)||(isSleeve(d)&&'lm'.includes(rarity(d)));   // Rare and Epic sleeves and boards use the pack's reveal (1.98.1)
 // a Legendary or Mythic sleeve has its own entrance: a mystery sleeve lands, builds up, and turns over (ms)
 const TURN=1750,GRAND=3100;
-const order=[0,3,4,5,1,2,6];
+const order=[0,3,4,5,7,8,9,1,2,10,6].filter(packOn),kinds=order.length;
+const step=[3,2,5].find(n=>kinds%n);   // neighbours differ and every pack shows before one repeats
 const next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 const LEVELS={beginner:'Beginner',intermediate:'Intermediate',advanced:'Advanced',tournament:'Tournament',online:'Online'};
 
@@ -68,7 +69,7 @@ export function rewardsScreen({G,ticketIcon,number}){
   // Packs whose card has an art-only crop use it, as in the mock-up; artSrc alone gives the whole card for some.
   const src=(i,small)=>{const id=boosters[i].art,u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===id)?'assets/art/'+id+'.webp':u};
   const art=(i,small)=>esc(new URL(src(i,small),document.baseURI).href);
-  const slv=d=>isBoard(d)?'assets/gallery/'+boardId(d)+'-web.jpg?v=3&b=1798006112':isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1&b=1798006112',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
+  const slv=d=>isBoard(d)?'assets/gallery/'+boardId(d)+'-web.jpg?v=3':isCard(d)?'img/'+parseInt(d)+'.webp':'assets/sleeves/'+d+'.webp?v=1',tone=d=>special(d)?RARITY[rarity(d)][1]:tones[d];
   const cardName=d=>G.cardName?.(artBase(parseInt(d)))||'Card';
   const dropName=d=>isBoard(d)?G.boardName(boardId(d))+' board':isCard(d)?RARITY[rarity(d)][0]+' '+cardName(d):isSleeve(d)?SET_SLEEVES[d][0]+' sleeve':boosters[d].name+' pack';
   const foil=(i,small=true,cls='')=>special(i)?'<span class="drPack drSleeve '+(isBoard(i)?'drBoard ':'')+cls+'" style="--e:'+tone(i)+';background-image:url('+esc(new URL(slv(i),document.baseURI).href)+')"></span>':'<span class="drPack '+cls+'" style="--e:'+boosters[i].col+';background-image:url('+art(i,small)+')"></span>';
@@ -78,11 +79,11 @@ export function rewardsScreen({G,ticketIcon,number}){
 
   // The packs smeared sideways, drawn once from the same art: a quarter of the width is plenty once it is blurred.
   function smeared(imgs,seq,w,g,sigma){
-    const st=w+g,h=w*42/26,q=.25,W=Math.round(7*st*q),H=Math.round(h);
+    const st=w+g,h=w*42/26,q=.25,W=Math.round(kinds*st*q),H=Math.round(h);
     const canvas=(cw,ch)=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle='#0b0604';x.fillRect(0,0,cw,ch);return [c,x]};
     const [sharp,s]=canvas(W,H),logo=imgs.logo;
-    s.save();s.scale(W/(7*st),1);
-    for(let i=0;i<7;i++){
+    s.save();s.scale(W/(kinds*st),1);
+    for(let i=0;i<kinds;i++){
       const x=i*st,m=imgs[seq[i]];
       s.fillStyle=boosters[seq[i]].col;s.fillRect(x,0,w,h);
       if(m?.naturalWidth){
@@ -102,7 +103,7 @@ export function rewardsScreen({G,ticketIcon,number}){
       const share=Math.exp(-.5*(d/(sigma*q))**2);total+=share;b.globalAlpha=share/total;
       b.drawImage(sharp,d,0);b.drawImage(sharp,d+(d<0?W:-W),0);
     }
-    const [strip,t]=canvas(Math.round(W*seq.length/7),H);
+    const [strip,t]=canvas(Math.round(W*seq.length/kinds),H);
     for(let x=0;x<strip.width;x+=W)t.drawImage(soft,x,0);
     strip.style.cssText='width:'+seq.length*st+'px;height:'+h+'px';
     return strip;
@@ -159,7 +160,7 @@ export function rewardsScreen({G,ticketIcon,number}){
     }
     // A board (1.98.1; Zack OK'd the drawing 2026-12-22, mockups/post-duel shots2/4): its own table picture on its own colours.
     function boardDrop(){
-      const id=boardId(drops[0]),pic='assets/gallery/'+id+(phone?'-phone':'-web')+'.jpg?v=3&b=1798006112',g=G.boardGlow(id),quiet=still();
+      const id=boardId(drops[0]),pic='assets/gallery/'+id+(phone?'-phone':'-web')+'.jpg?v=3',g=G.boardGlow(id),quiet=still();
       el.style.setProperty('--g',g);el.style.setProperty('--pic','url('+new URL(pic,document.baseURI).href+')');
       el.innerHTML='<div class="drBd'+(quiet?'':' go')+'"><i class="drBdBg"></i><i class="drBdRays"></i>'+
         Array.from({length:phone?18:40},(_,k)=>'<i class="drBdEm" style="left:'+(k*61.8%100).toFixed(1)+'%;top:'+(k*38.2%100).toFixed(1)+'%;width:'+(4+k*7%6)+'px;height:'+(4+k*7%6)+'px"></i>').join('')+
@@ -193,10 +194,10 @@ export function rewardsScreen({G,ticketIcon,number}){
       timer=setTimeout(done,GRAND);
     }
     function reel(imgs){
-      const n=54,land=LAND,at=Math.max(0,order.indexOf(drops[0])),shift=((at-land*3)%7+7)%7;
+      const n=54,land=LAND,at=Math.max(0,order.indexOf(drops[0])),shift=((at-land*step)%kinds+kinds)%kinds;
       const w=phone?132:214,g=phone?18:34,H=G.stage.clientHeight,W=G.stage.clientWidth;
       const cy=phone?410+(H-844)/2:560,end=W/2-land*(w+g)-w/2;
-      const seq=Array.from({length:n},(_,i)=>order[(i*3+shift)%7]);
+      const seq=Array.from({length:n},(_,i)=>order[(i*step+shift)%kinds]);
       el.style.setProperty('--rw',w+'px');el.style.setProperty('--rg',g+'px');el.style.setProperty('--ry',Math.max(phone?212:560,cy)+'px');
       el.innerHTML='<div class="drVeil"></div><div class="drReel" data-dr="skip"><div class="drBar up"></div><div class="drBar dn"></div>'+
         '<div class="drTrack"><div class="drStrip">'+seq.map((i,n)=>n===land&&special(drops[0])?hidden(drops[0]):foil(i)).join('')+'</div><div class="drSmear"></div><i></i></div>'+

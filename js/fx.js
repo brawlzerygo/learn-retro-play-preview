@@ -147,8 +147,8 @@ export async function summon(u, id, how, p) {
   /* the big cut-in (a player's report, 2026-12-03: it covered the board on phones for a Level 3 Test Tiger): by default only Synchro, Fusion,
      Ritual and Tribute Summons and Special Summons of Level 7+ or 2500+ ATK; Settings > Summon cut-ins can show every summon or none */
   const bigMon = (+r0.lv || 0) >= 7 || (+r0.atk || 0) >= 2500;
-  const big = CUT === 'off' ? false : CUT === 'all' ? ['synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how) : ['synchro', 'fusion', 'ritual', 'tribute'].includes(how) || (how === 'special' && bigMon);
-  const label = { normal: 'Normal Summon', tribute: 'Tribute Summon', special: 'Special Summon', synchro: 'Synchro Summon', fusion: 'Fusion Summon', ritual: 'Ritual Summon', flip: 'Flip Summon', gemini: 'Gemini Summon' }[how] || 'Summon';
+  const big = CUT === 'off' ? false : CUT === 'all' ? ['xyz', 'synchro', 'fusion', 'ritual', 'special', 'tribute'].includes(how) : ['xyz', 'synchro', 'fusion', 'ritual', 'tribute'].includes(how) || (how === 'special' && bigMon);
+  const label = { normal: 'Normal Summon', tribute: 'Tribute Summon', special: 'Special Summon', xyz: 'Xyz Summon', synchro: 'Synchro Summon', fusion: 'Fusion Summon', ritual: 'Ritual Summon', flip: 'Flip Summon', gemini: 'Gemini Summon' }[how] || 'Summon';
   if (STYLE === 'a') {   // a lower-third with the card art, and a ring on the card
     const d = el(`l3 ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${label}</span><b>${name}</b></div>`, `--c:${col}`); kill(d, 2200);
     if (pt) kill(el('ring', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 900);
@@ -167,7 +167,7 @@ export async function summon(u, id, how, p) {
          the name and stats, and the monster's art-only crop filling the right side (top of the plate on phones) and fading into the cream */
       const r = rec(fmt(), id) || {}, crop = (self.TILE_ART && self.TILE_ART.includes(+id)) || (self.CUT_ART && self.CUT_ART.includes(+id));
       const art = crop ? `background:url(assets/art/${id}.webp) 50% 30%/cover no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`;
-      const stats = r.atk != null ? `ATK ${r.atk} · DEF ${r.def ?? '?'}${r.lv ? ` · Level ${r.lv}` : ''}` : '';
+      const stats = r.atk != null ? `ATK ${r.atk} · DEF ${r.def ?? '?'}${r.lv ? ` · ${r.k === 'xyz' ? 'Rank' : 'Level'} ${r.lv}` : ''}` : '';
       const d = el(`cutin2 ${p ? 'op' : ''}`, `<div class="c2"><div class="c2a" style="${art}"></div><i class="c2s"></i><div class="c2t"><span>${p ? (self.__lrOpp || 'Computer') + ' · ' : ''}${label}</span><b>${name}</b>${stats ? `<small>${stats}</small>` : ''}</div></div>`); kill(d, 1900); fitName(d.querySelector('.c2t b'));
       await sleep(1450); release(700); letterbox(false); return sleep(250);
     }
@@ -180,7 +180,7 @@ export async function summon(u, id, how, p) {
   }
   // Arcade: a stamp and a speed-line burst in the card's color
   if (pt) { kill(el('lines', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 700); kill(el('stamp', `${big ? label.split(' ')[0] + ' summon!' : 'Summon!'}`, `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1300); }
-  if (how === 'synchro' || how === 'fusion') confetti(pt, col);
+  if (how === 'xyz' || how === 'synchro' || how === 'fusion') confetti(pt, col);
   return sleep(big ? 420 : 160);
 }
 

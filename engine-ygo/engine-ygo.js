@@ -20,6 +20,8 @@ let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
 // Perfect Circle ('pc', Jan 2008) plays the Goat rules: MODE_GOAT, GOAT_LUA and the Goat-era card versions (PERFECT_CIRCLE_RULES.md;
 // game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
 const GOATLIKE = () => FMT === 'goat' || FMT === 'pc';
+const NOPRIO = () => FMT === 'redu' || FMT === 'hat';
+const XYZ = () => FMT === 'tengu' || FMT === 'redu' || FMT === 'hat';   // the formats with Xyz Monsters
 const Y = () => root.YGO_DATA;
 const LOC = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64, OVERLAY: 128 };
 const POS = { FUA: 1, FDA: 2, FUD: 4, FDD: 8 };
@@ -28,7 +30,9 @@ const TYPE = { MONSTER: 0x1, SPELL: 0x2, TRAP: 0x4, NORMAL: 0x10, EFFECT: 0x20, 
 const PH = { 1: 'draw', 2: 'standby', 4: 'main1', 8: 'battle', 16: 'battle', 32: 'battle', 64: 'battle', 128: 'battle', 256: 'main2', 512: 'end' };
 const PHNAME = { draw: 'Draw Phase', standby: 'Standby Phase', main1: 'Main Phase 1', battle: 'Battle Phase', main2: 'Main Phase 2', end: 'End Phase' };
 // the core's "select" hints (system strings), the ones a prompt needs
-const HINTMSG = { 19209662758913: 'Choose a card to discard', /* Ice Barrier discard costs (Brionac, Trishula...) use aux.Stringid(CARD_REVEALER_ICEBARRIER,1); unmapped it read "Choose a card" and a player took Brionac's second discard for a Deck search (R-1200, 2026-12-04) */
+// a script's own instruction (aux.Stringid: the card id times 2^20 plus the line), like Pineapple Blast's "Select the monster(s) to not destroy"
+const cardHint = h => { const n = Number(h); return n >= 2 ** 20 ? ((Y().S || {})[Math.floor(n / 2 ** 20)] || [])[n % 2 ** 20] || '' : ''; };
+const HINTMSG = { 573: 'Add to hand', 574: 'Send to the Graveyard', 1213: 'Yes', 1214: 'No', 19209662758913: 'Choose a card to discard', /* Ice Barrier discard costs (Brionac, Trishula...) use aux.Stringid(CARD_REVEALER_ICEBARRIER,1); unmapped it read "Choose a card" and a player took Brionac's second discard for a Deck search (R-1200, 2026-12-04) */
   500: 'Choose a monster to Tribute', 501: 'Choose a card to discard', 502: 'Choose a card to destroy', 503: 'Choose a card to banish',
   504: 'Choose a card to send to the GY', 505: 'Choose a card to return to the hand', 506: 'Choose a card to add to your hand', 507: 'Choose a card to return to the Deck',
   508: 'Choose a monster to Normal Summon', 509: 'Choose a monster to Special Summon', 510: 'Choose a card to Set', 511: 'Choose a Fusion Material',
@@ -83,20 +87,36 @@ E.onField = c => !!c && (c.zone === 'm' || c.zone === 'st' || c.zone === 'fz');
 const stat = v => v == null ? null : Math.max(0, v | 0);
 E.atk = (g, c) => c && c.zone === 'm' && c.atk != null ? c.atk : Math.max(0, parseInt((D(c) || {}).atk, 10) || 0);
 E.def = (g, c) => c && c.zone === 'm' && c.def != null ? c.def : Math.max(0, parseInt((D(c) || {}).def, 10) || 0);
-E.lv = c => (D(c) || {}).lv || 0;
+E.lv = c => { const d = D(c); return d?.k === 'xyz' ? 0 : XYZ() && c?.zone === 'm' && c.pos !== 'set' && c.currentLevel != null ? c.currentLevel : d?.lv || 0; };
+E.rank = c => { const d = D(c); return d?.k === 'xyz' ? d.lv : 0; };
 E.scripted = n => { const d = BYNAME.get(n); if (!d) return false; if (d.k === 'normal' || d.k === 'token') return true; const S = (root.YGO_SCRIPTS || {})[FMT] || {}; const nc = ydata(+d.id) ? +d.id : byNameCode(d); const gv = Y().goatVer[d.id] || Y().goatVer[nc], y = ydata(nc), al = y && y.alias; return !!(nc && (S[`c${nc}.lua`] || (al && S[`c${al}.lua`]) || (gv && S[`c${gv}.lua`]))); };
 
 /* ---------- the core and its memory ---------- */
 // any call into the core may write memory: ZT (everything from ZT up is known zero) is then unknown again
 /* Edison rules written in Lua, loaded into every Edison duel from revision 3 (edisonformat.net rules compendium, 2026-12-01).
    It runs after utility.lua and before any card is created, so it can replace shared helpers every card script uses. */
+// REDU and HAT, after EDISON_LUA: a Spirit monster whose End Phase return has its activation negated (Light and Darkness Dragon) activates
+// it again (rulings archive, HAT; found by the HAT card tests, 2026-12-21)
+const LATER_LUA = `
+local spiritTarget=Spirit.MandatoryReturnTarget
+Spirit.MandatoryReturnTarget=function(e,tp,eg,ep,ev,re,r,rp,chk)
+  if chk==0 then return spiritTarget(e,tp,eg,ep,ev,re,r,rp,chk) end
+  spiritTarget(e,tp,eg,ep,ev,re,r,rp,chk)
+  local c=e:GetHandler()
+  local e1=Effect.CreateEffect(c) e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) e1:SetCode(EVENT_CHAIN_NEGATED)
+  e1:SetOperation(function(_,_,_,_,_,ne)
+    if ne==e and c:IsLocation(LOCATION_MZONE) and c:IsFaceup() then c:RegisterFlagEffect(FLAG_SPIRIT_RETURN,RESETS_STANDARD_PHASE_END,0,1) end
+  end)
+  e1:SetReset(RESET_CHAIN) Duel.RegisterEffect(e1,tp)
+end
+`;
 const EDISON_LUA = `
 -- Paying Life Points: you can't pay a cost that would leave you at 0 (no Brain Control at 800 LP)
 local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_LPCOST_CHANGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,1)
 e:SetValue(function(e,re,rp,val) if val>=Duel.GetLP(rp) then return Duel.GetLP(rp)+1 end return val end) Duel.RegisterEffect(e,0)
 -- Union Monsters: one Union per monster and summoned from the Spell/Trap Zone in Attack Position (the old Union rules); only six
 -- Unions also protect from card effects, the rest only from battle; no "destroy this card instead" when the Union is destroyed too
-local EFFECT_UNIONS={[67159705]=true,[23265594]=true,[42940404]=true,[78349103]=true,[31768112]=true,[65685470]=true}
+local EFFECT_UNIONS={[67159705]=true,[23265594]=true,[42940404]=true,[78349103]=true,[31768112]=true,[65685470]=true,[47228077]=true,[84313685]=true}
 local addUnion=Auxiliary.AddUnionProcedure
 Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
   return addUnion(c,f,true,not EFFECT_UNIONS[c:GetOriginalCode()])
@@ -258,7 +278,8 @@ E.newDuel = function (cfg) {
    (Plaguespreader Zombie after Vorse Raider), but not when the summon started a chain or something triggered off it, and not after a
    chain resolves (that's Goat's rule). The core's TCG flag offers it after every empty-chain moment; SELECT_CHAIN below keeps only
    the moment right after a summon (g.ipOk). Goat keeps its own rule (MODE_GOAT: after a summon or a chain, a face-up monster's) */
-  if (!GOATLIKE() && g.yv >= 3) mode |= 0x400000000n;   // DUEL_TCG_FAST_EFFECT_IGNITION (not named in the WASM binding)
+  // REDU (October 2012) and HAT (July 2014) have no ignition priority: the TCG dropped it in April 2012 (reduformat.net/rulings)
+  if (!GOATLIKE() && !NOPRIO() && g.yv >= 3) mode |= 0x400000000n;   // DUEL_TCG_FAST_EFFECT_IGNITION (not named in the WASM binding)
   /* revision 3 also takes the Edison rules compendium's other core rules (edisonformat.net/rules/compendium, 2026-12-01):
    Zero-ATK monsters (0 ATK battling 0 ATK destroys both), Changing Control (you can change the position of a monster you didn't
    summon this turn), Damage Substeps (one chain only from damage calculation on), SEGOC and Early Trigger (what happened first
@@ -266,6 +287,8 @@ E.newDuel = function (cfg) {
   // (TRIGGER_WHEN_PRIVATE_KNOWLEDGE was tried for the Trigger Locations page and reverted: it changed hand triggers like Battle Fader,
   // Dandylion and Gorz; Fortune Lady Light's bounce case is handled in its own Edison script)
   if (!GOATLIKE() && g.yv >= 3) mode |= 0x10000000n | 0x80000000n | 0x40000000n | 0x200000000n;   // ZERO_ATK_DESTROYED, CAN_REPOS_IF_NON_SUMPLAYER, SINGLE_CHAIN_IN_DAMAGE_SUBSTEP, TCG_SEGOC_FIRSTTRIGGER
+  // Opt in only for the local Toronto core. See tools/tengu/core.patch.
+  if (FMT === 'tengu') mode |= 0x2000000000n;
   if (board && !(start && start.phase === 'draw')) mode &= ~MOD.OcgDuelMode.FIRST_TURN_DRAW;
   // cfg.lp: starting Life Points (4000 duels, I-1294, 2026-12-06; added by duel-simulator for game-engine to review). A preset board's own lp still wins below.
   const LP0 = cfg.lp > 0 ? cfg.lp | 0 : 8000; for (const q of g.p) q.lp = LP0;
@@ -288,6 +311,7 @@ E.newDuel = function (cfg) {
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
   if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
   if (!GOATLIKE() && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
+  if (NOPRIO()) LIB.loadScript(g.h, 'later-rules.lua', LATER_LUA);
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
   if (GOATLIKE() && g.yv >= 4) LIB.loadScript(g.h, 'goat-rules.lua', GOAT_LUA);   // Goat rules in Lua (GOAT_LUA above)
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
@@ -306,7 +330,7 @@ E.newDuel = function (cfg) {
     if (start && start.fromDeck) {   // practice: every placed card comes out of its side's Deck or Extra Deck when that pile holds it
       const placed = [...(b.hand || []), ...(b.gy || []), ...(b.ban || []), ...(b.m || []), ...(b.st || []), b.fz].filter(Boolean);
       for (const x of placed) { const nm0 = typeof x === 'string' ? x : x.n, code = codeFor(byName(nm0)), d = BYNAME.get(nm0) || {};
-        const pile = ['synchro', 'fusion'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
+        const pile = ['synchro', 'fusion', 'xyz'].includes(d.k) ? extraCodes : main, i = pile.indexOf(code);
         if (i >= 0) pile.splice(i, 1); else g.setupAny.push({ p, n: nm0 }); } }
     // yv 6: each player gets their own shuffle (before, the float product rounded away p*97 and mirror matches dealt both Decks in the same order: a player's report, R-1236, 2026-12-05)
     /* cfg.shuf = [n0, n1]: the Gauntlet's Mulligan (v1.96, game-engine 2026-12-13): a seat that redrew its opening hand n times gets a
@@ -389,7 +413,7 @@ E.checkSetup = cfg => {
     if ((b.m || []).filter(Boolean).length > 5) out.push(`${who(p)} side has more than 5 monsters.`);
     if ((b.st || []).filter(Boolean).length > 5) out.push(`${who(p)} side has more than 5 Spell and Trap Cards.`);
     if (b.lp != null && !(b.lp > 0)) out.push(`${who(p)} Life Points must be above 0.`);
-    for (const x of [...(b.hand || []), ...(b.deckTop || [])]) { const d = BYNAME.get(nm(x)) || {}; if (['synchro', 'fusion'].includes(d.k)) out.push(`${d.n} is an Extra Deck monster, so it can't be in ${p === 0 ? 'your' : "the computer's"} hand or Deck.`); }
+    for (const x of [...(b.hand || []), ...(b.deckTop || [])]) { const d = BYNAME.get(nm(x)) || {}; if (['synchro', 'fusion', 'xyz'].includes(d.k)) out.push(`${d.n} is an Extra Deck monster, so it can't be in ${p === 0 ? 'your' : "the computer's"} hand or Deck.`); }
     const add = n => { if (n) count.set(n, (count.get(n) || 0) + 1); };
     const byId = id => (BYID.get(String(id)) || {}).n;
     if (cfg.start && cfg.start.fromDeck) { [...dk.main, ...(dk.extra || [])].forEach(id => add(byId(id))); for (const a of g0Any(cfg, p)) add(a); }
@@ -400,7 +424,7 @@ E.checkSetup = cfg => {
 // the placed cards a side's Deck doesn't hold (they add copies), for the copy-limit check
 function g0Any(cfg, p) { const b = cfg.board[p] || {}, dk = cfg.decks[p], main = dk.main.map(String), ex = (dk.extra || []).map(String), any = [];
   for (const x of [...(b.hand || []), ...(b.gy || []), ...(b.ban || []), ...(b.m || []), ...(b.st || []), b.fz].filter(Boolean)) { const n = typeof x === 'string' ? x : x.n, d = BYNAME.get(n) || {};
-    const pile = ['synchro', 'fusion'].includes(d.k) ? ex : main, i = pile.indexOf(String(d.id)); if (i >= 0) pile.splice(i, 1); else any.push(n); }
+    const pile = ['synchro', 'fusion', 'xyz'].includes(d.k) ? ex : main, i = pile.indexOf(String(d.id)); if (i >= 0) pile.splice(i, 1); else any.push(n); }
   return any; }
 /* ---------- reading the core ---------- */
 const QF = 1 | 2 | 4 | 256 | 512 | 16384 | 131072 | 262144 | 524288;   // code, position, alias (current name), attack, defense, equip card, counters, owner, status
@@ -409,7 +433,7 @@ const QF = 1 | 2 | 4 | 256 | 512 | 16384 | 131072 | 262144 | 524288;   // code, 
 const nameAs = (r, c) => { const n = r.alias && r.alias !== r.code ? Y().N[r.alias] : null; if (n && n !== E.name(c)) c.nameAs = n; else delete c.nameAs; };
 const fromHandOrDeck = m => !!(m.selects && m.selects.length) && m.selects.every(x => x.location === LOC.HAND || x.location === LOC.DECK
   || (x.location === LOC.SZONE && (x.position & (POS.FDD | POS.FDA))));   // a Set Spell or Trap is never an ignition (Pineapple Blast)
-function q(g, p, loc) { return LIB.duelQueryLocation(g.h, { controller: coreOf(g, p), location: loc, flags: QF }); }
+function q(g, p, loc) { return LIB.duelQueryLocation(g.h, { controller: coreOf(g, p), location: loc, flags: XYZ() && loc === LOC.MZONE ? QF | MOD.OcgQueryFlags.LEVEL | MOD.OcgQueryFlags.OVERLAY_CARD : QF }); }
 /* a face-down monster reports pos 'set' whatever its Battle Position (the game draws and offers Flip Summons from that); a face-down
  Attack Position one (Darkness Approaches: "flip it face-down, but do not change its battle position") also carries c.fdAtk = true,
  set in sync from YGOPro's own position (edison-engine, 2026-12-01; every format since: it only reports the position, game-engine). It can't attack, is flipped face-up in Attack Position when attacked
@@ -431,6 +455,20 @@ function sync(g, first) {
       const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
+    // The core reports attached materials separately from ordinary monster zones.
+    if (XYZ()) N.m.forEach((host, i) => {
+      if (!host) return;
+      host.currentLevel = mz[i].level;
+      if (!mz[i].overlayCards?.length) { delete host.materials; return; }
+      const old = host.materials || [];
+      host.materials = mz[i].overlayCards.map((code, j) => {
+        const material = take(code, 'material', p, j, old[j]);
+        material.zone = 'material';
+        material.ctrl = p;
+        material.pos = 'up';
+        return material;
+      });
+    });
     const sz = q(g, p, LOC.SZONE); N.st = [0, 1, 2, 3, 4].map(i => { const r = sz[i]; if (!r || !r.code) return null; const c = take(r.code, 'st', p, i, P.st[i]); if (c.zone !== 'st') c.turnIn = g.turnNo; c.zone = 'st'; c.ctrl = p; c.pos = posOf(r.position, 'st'); delete c.fdAtk; if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); if (r.equipCard && r.equipCard.location === LOC.MZONE) c.eqAt = { p: seatOf(g, r.equipCard.controller), i: r.equipCard.sequence }; else delete c.eqAt;   // the monster an Equip Spell or Snatch Steal is attached to, for the game's equip marker (R-1707, 2026-12-13; display only)
       return c; });
     const f = sz[5]; N.fz = f && f.code ? (() => { const c = take(f.code, 'fz', p, 5, P.fz); c.zone = 'fz'; c.ctrl = p; c.pos = posOf(f.position, 'fz'); c.ctr = ctrs(f.counters); c.ctrNames = ctrNames(c); return c; })() : null;
@@ -489,14 +527,22 @@ function timers(g, tick) {
 // the core library's query keys each counter by its count and stores the type as the value (it reads the two halves swapped): turned
 // back to { type: count } here (R-1223, 2026-12-05: Skilled White Magician showed 1 Spell Counter after 3 Spells)
 function ctrs(list) { if (!list) return undefined; const o = {}; if (Array.isArray(list)) { for (const x of list) o[x.type != null ? x.type : 'c'] = x.count; } else for (const k in list) if (+k && list[k]) o[list[k]] = (o[list[k]] || 0) + +k; return Object.keys(o).length ? o : undefined; }
+// On an Xyz Summon the core attaches cards before moving the host from Extra.
+function overlayHost(g,l) {
+  // When the host leaves, the core names its new zone for subsequent material moves.
+  return findAt(g, {controller:l.controller, location:l.location, sequence:l.sequence});
+}
 function findAt(g, l) {   // the card at a location the core names
   if (!l) return null; const p = seatOf(g, l.controller), P = g.p[p];
+  // The WASM binding strips the overlay bit and gives slot zero a numeric index.
+  if (XYZ() && l.overlay_sequence != null)
+    return overlayHost(g,l)?.materials?.[l.overlay_sequence] || null;
   if (l.location === LOC.MZONE) return P.m[l.sequence] || null;
   if (l.location === LOC.SZONE) return l.sequence === 5 ? P.fz : P.st[l.sequence] || null;
   const z = { [LOC.DECK]: 'deck', [LOC.HAND]: 'hand', [LOC.GRAVE]: 'gy', [LOC.REMOVED]: 'ban', [LOC.EXTRA]: 'extra' }[l.location];
   return z ? P[z][l.sequence] || null : null;
 }
-const zoneName = l => !l ? null : l.location === LOC.MZONE ? 'm' : l.location === LOC.SZONE ? (l.sequence === 5 ? 'fz' : 'st') : ({ 1: 'deck', 2: 'hand', 16: 'gy', 32: 'ban', 64: 'extra' })[l.location] || null;
+const zoneName = l => !l || (XYZ() && l.overlay_sequence != null) ? null : l.location === LOC.MZONE ? 'm' : l.location === LOC.SZONE ? (l.sequence === 5 ? 'fz' : 'st') : ({ 1: 'deck', 2: 'hand', 16: 'gy', 32: 'ban', 64: 'extra' })[l.location] || null;
 /* Empty search (Zack OK'd, 2026-12-02; design by game-design, mockups in play/mockups/coming-up/): a card whose text takes a card
  from its controller's Deck or Graveyard (add it, Special Summon it, send it, banish it) that resolves without anything leaving that
  zone found no valid card. The game is told (event 'nofind'); for the seat in cfg.ftfSeat (the player) the duel also pauses on a single
@@ -745,12 +791,25 @@ function apply(g, m) {
       if (!GOATLIKE() && g.yv >= 3 && g.phase === 'end' && fz === 'hand' && tz === 'gy' && (m.reason & 0x400)) g.eotD = true;
       if (!c) { c = newCard(g, m.card, to ? seatOf(g, to.controller) : 0); }
       const prevCtrl = c.ctrl;
+      if (XYZ() && from?.overlay_sequence != null) {
+        const host = overlayHost(g,from);
+        if (host?.materials?.[from.overlay_sequence] === c) {
+          host.materials.splice(from.overlay_sequence,1);
+          if (!host.materials.length) delete host.materials;
+        }
+      }
       if (g.yv === 10 && (fz === 'm' || fz === 'st' || fz === 'fz')) { c.leftCtrl = prevCtrl; c.leftAt = g.history.length; }   // revision 10 (R-1920): who controlled it as it left, for its trigger's log line
       // take it out of where it was, put it where it goes (sync() checks this against the core right after)
       if (fz) { const P = g.p[seatOf(g, from.controller)]; if (fz === 'm' || fz === 'st') { const i = P[fz].indexOf(c); if (i >= 0) P[fz][i] = null; } else if (fz === 'fz') { if (P.fz === c) P.fz = null; } else { const i = P[fz].indexOf(c); if (i >= 0) P[fz].splice(i, 1); } }
-      if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz; if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
+      if (tz) { const p = seatOf(g, to.controller), P = g.p[p]; c.ctrl = p; c.zone = tz;
+        if (tz === 'm' || tz === 'st') { P[tz][to.sequence] = c; c.turnIn = g.turnNo; } else if (tz === 'fz') P.fz = c; else P[tz].splice(Math.min(to.sequence, P[tz].length), 0, c);
         c.pos = posOf(to.position, tz) || (tz === 'gy' || tz === 'ban' ? 'up' : null); if (tz !== 'm' && tz !== 'st' && tz !== 'fz') c.owner = p; }
-      else c.zone = 'gone';
+      else if (XYZ() && to?.overlay_sequence != null) {
+        const host = overlayHost(g,to);
+        c.zone = 'material';
+        c.pos = 'up';
+        if (host) (host.materials ??= [])[to.overlay_sequence] = c;
+      } else c.zone = 'gone';
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
       const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);
@@ -775,8 +834,8 @@ function apply(g, m) {
       break; }
     case 'SUMMONING': case 'SPSUMMONING': case 'FLIPSUMMONING': {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
-      const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : 'special'; if (how === 'normal') g.ns[p]++; g.lastSumHow = how; if (c) fx(g, { k: 'summon', c: pref(c), how });
-      log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
+      const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : XYZ() && c?.materials?.length && E.rank(c) ? 'xyz' : 'special'; if (how === 'normal') g.ns[p]++; g.lastSumHow = how; if (c) fx(g, { k: 'summon', c: pref(c), how });
+      log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : how === 'xyz' ? 'Xyz Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
       if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c;
       g.ipOk = p === g.tp && (!g.chain.length
         /* revision 8 (2026-12-11, a player's report R-1543): a summon made by the resolving Chain Link 1, the last thing that happens before the chain
@@ -832,6 +891,10 @@ function apply(g, m) {
       /* a draw where both players can't draw (both Decks run out on one effect, Card Destruction) has no loser to name: it crashed here
        in a random Goat duel, 2026-12-02 (game-engine) */
       if (m.reason === 2) g.why = g.winner >= 0 ? `${PN(g, 1 - g.winner)} couldn't draw` : "Neither player could draw"; log(g, g.why + '.'); break; }
+    // Once a verified hand is shuffled, later hidden returns must stay anonymous.
+    case 'SHUFFLE_HAND':
+      if (XYZ() && g.revealed) for (const c of g.p[seatOf(g, m.player)].hand) g.revealed.delete(c);
+      break;
     case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
@@ -883,7 +946,7 @@ function surface(g, m) {
       const A = MOD.SelectIdleCMDAction, out = [];
       m.summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const lv = lvNow(g, l, c); out.push({ key: 'ns:' + c.u, u: c.u, kind: 'ns', label: c.zone === 'm' ? 'Gemini Summon (no Tribute)' : lv >= 5 && g.p[seatOf(g, m.player)].m.filter(Boolean).length >= (lv >= 7 ? 2 : 1) && !/Normal Summon(ed)?(\/Set| or Set)? (this card )?without Tribut/i.test(PTXT(D(c))) ? 'Tribute Summon' : 'Normal Summon' }); /* a Gemini already on the field is summoned again with the Normal Summon and needs no Tribute (a player's report, 2026-12-10: Il Blud read Tribute Summon) */ /* a card that can be Normal Summoned without Tributing, or too few monsters to Tribute, reads Normal Summon (a player's report R-1356, 2026-12-07: Fusilier Dragon read Tribute Summon with one monster out, so he Set it instead) */ /* no monster of yours to Tribute: it can only be a summon without Tributes (Blackwing - Sirocco the Dawn, a marketing screenshot 2026-12-01) */ add('ns:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SUMMON, index: i }); });
       m.monster_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'set:' + c.u, u: c.u, kind: 'set', label: 'Set face-down' }); add('set:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_MONSTER_SET, index: i }); });
-      m.special_summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const syn = c.zone === 'extra' && (D(c) || {}).k === 'synchro'; const k = (syn ? 'syn:' : 'sp:') + c.u; out.push({ key: k, u: c.u, kind: syn ? 'syn' : 'sp', label: syn ? 'Synchro Summon' : 'Special Summon' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPECIAL_SUMMON, index: i }); });
+      m.special_summons.forEach((l, i) => { const c = by(g, l); if (!c) return; const syn = c.zone === 'extra' && (D(c) || {}).k === 'synchro'; const k = (syn ? 'syn:' : 'sp:') + c.u; out.push({ key: k, u: c.u, kind: syn ? 'syn' : 'sp', label: syn ? 'Synchro Summon' : XYZ() && c.zone === 'extra' && D(c)?.k === 'xyz' ? 'Xyz Summon' : 'Special Summon' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPECIAL_SUMMON, index: i }); });
       m.pos_changes.forEach((l, i) => { const c = by(g, l); if (!c) return; const flip = c.pos === 'set'; const k = (flip ? 'flip:' : 'pos:') + c.u; out.push({ key: k, u: c.u, kind: flip ? 'flip' : 'pos', label: flip ? 'Flip Summon' : c.pos === 'atk' ? 'Change to Defense' : 'Change to Attack' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_POS_CHANGE, index: i }); });
       m.activates.forEach((l, i) => { const c = by(g, l); if (!c) return; const k = `a:${c.u}:${i}`; out.push({ key: k, u: c.u, kind: 'act', label: desc(l.code, l.description) || 'Activate' }); add(k, { type: RT.SELECT_IDLECMD, action: A.SELECT_ACTIVATE, index: i }); });
       m.spell_sets.forEach((l, i) => { const c = by(g, l); if (!c) return; out.push({ key: 'setst:' + c.u, u: c.u, kind: 'setst', label: 'Set' }); add('setst:' + c.u, { type: RT.SELECT_IDLECMD, action: A.SELECT_SPELL_SET, index: i }); });
@@ -973,7 +1036,7 @@ function surface(g, m) {
           if (/^Gladiator Beast .*: Special Summon$/.test(o.label)) o.label+=' (optional)';
           if (o.label==='Gladiator Beast Octavius: Discard or Return') o.label+=' (required)';
         }
-        const text = tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
+        const text = XYZ() && g.phase==='end' && m.forced && out.some(o=>o.label.endsWith('Return control')) ? 'Choose which End Phase effect to resolve first.' : tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
           : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
@@ -1010,11 +1073,18 @@ function surface(g, m) {
       // which summon a Normal Summon or Set uses (YGOPro asks "Option 1" = the regular one, or an extra one like Swap Frog's or Brain
       // Research Lab's): the extra one goes first, as the rulings say, so the regular one stays open for any monster (2026-12-01)
       // which summon a Normal Summon or Set uses (YGOPro's "1" is the regular one; the other is an extra one like Swap Frog's): asked in plain words
+      // an option written on the summoned card itself (Gilford the Lightning's 3 Tributes, Worm King's 1) isn't an extra Normal Summon: show the card's own
+      // words, or players took the usual 2-Tribute Summon and lost the effect (card-pool, 2026-12-22). Guard in tests/edison-dt1.mjs.
+      const sid = g.summoning && String((findU(g, g.summoning) || {}).id || ''), own = o => String(o) !== '1' && !!sid && String(BigInt(o) >> 20n) === sid;
+      if (g.yv >= 2 && g.summoning && m.options.some(o => String(o) === '1') && m.options.some(own)) { m.options.forEach((o, i) => { if (String(o) === '1') out[i].label = 'The usual way, with the Tributes its Level needs'; else if (!own(o)) out[i].label = 'Use the extra Normal Summon'; else if (/^Option/.test(out[i].label)) out[i].label = 'Summon it by its own effect'; });
+        return ask(g, p, 'choose', 'How do you want to Summon or Set it?', out); }
       if (g.yv >= 2 && g.summoning && m.options.some(o => String(o) === '1')) { m.options.forEach((o, i) => { if (String(o) === '1') out[i].label = 'Use your regular Normal Summon'; else out[i].label = 'Use the extra Normal Summon' + ((out[i].label.match(/\((.+)\)/) || [])[1] ? ` (${out[i].label.match(/\((.+)\)/)[1]})` : ''); });
         return ask(g, p, 'choose', 'Which Normal Summon does this use?', out); }
       // a coin call (Heads/Tails are system strings 60 and 61; they read "Option 1 / Option 2" before, seen replaying a player's report R-1039, 2026-12-01)
       if (m.options.length === 2 && m.options.every(o => [60, 61].includes(Number(o)))) return ask(g, p, 'choose', 'Call the coin toss', out);
       if (out.length === 1) return g.sel.map.get('c0');
+      // Yes / No (system strings 1213 and 1214): the card's own question is in the hint just before it
+      if (m.options.every(o => [1213, 1214].includes(Number(o)))) return ask(g, p, 'choose', (g.selHint && desc(0, g.selHint)) || 'Yes or no?', out);
       if (m.options.every(o => [70, 71, 72].includes(Number(o)))) return ask(g, p, 'choose', 'Declare a card type', out);
       return ask(g, p, 'choose', 'Choose an effect', out); }
     case 'SELECT_POSITION': {
@@ -1062,7 +1132,7 @@ function surface(g, m) {
       const hint = g.selHint; const mine = cards.every(c => c && c.ctrl === p);
       const isCost = mine && COST_HINTS.has(hint) && !g.costDone;
       g.sel.multi = { t, m, opts };
-      const txt = (HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : 'Choose') + (t === 'SELECT_TRIBUTE' && g.trib2 ? ` (${m.min} Tributes needed; some cards count as 2)` : '');
+      const txt = XYZ() && list.length && list.every(l => l.overlay_sequence != null) ? 'Choose Xyz material' : (HINTMSG[hint] ? HINTMSG[hint].replace(/a (card|monster)/, (min > 1 || max > 1) ? `${max === min ? min : 'up to ' + max} cards` : 'a $1') : (XYZ() && cardHint(hint)) || 'Choose') + (t === 'SELECT_TRIBUTE' && g.trib2 ? ` (${m.min} Tributes needed; some cards count as 2)` : '');
       /* a pick the core lets you back out of (choosing Tributes, an Equip Spell's target while activating it) carries cancel: true, and
        ['cancel'] answers it (players' reports R-1098 and R-1102, 2026-12-03: no way to back out). It is not one of the opts, so the
        computer and the hint never pick it */
@@ -1206,7 +1276,7 @@ E.act = function (g, keys, pz) {
      controller, and YGOPro's CHAINING message names only the controller (a player's report R-1359, 2026-12-08: "You activated Royal
      Oppression" each time the computer paid 800 LP to use the player's own copy) */
   { const a = /^a:(\d+):/.exec(keys[0] || ''); g.lastAct = a ? { p: pr.p, u: +a[1] } : pr.type === 'yesno' && keys[0] === 'y' && pr.trigU ? { p: pr.p, u: pr.trigU } : null; }   // a trigger answered yes: the player asked activates it (R-1920: a stolen monster's trigger)
-  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' && /^(ns|set):/.test(keys[0] || '');
+  g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summoning = pr.type === 'idle' ? +((/^(?:ns|set):(\d+)/.exec(keys[0] || '') || [])[1] || 0) : 0;
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
     const i = /^s\d+$/.test(keys[0] || '') ? +keys[0].slice(1) : -1; if (!pr.opts.some(o => o.key === keys[0])) bad(`Bad answer ${JSON.stringify(keys)} to ${pr.type}: ${pr.text}`);
@@ -1258,7 +1328,7 @@ E.act = function (g, keys, pz) {
 /* ---------- copies ---------- */
 // tl and chg are counted in place: a copy gets its own. chg (Wave-Motion Cannon's damage badge) was shared, so every computer lookahead
 // through the player's Standby Phase added 1000 to the real card: the badge read 116000 (a player's report R-1804, 2026-12-14). Guard in goat-reports.mjs
-const cloneCard = c => c && ({ ...c, ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined, chg: c.chg ? { ...c.chg } : undefined, gw: c.gw ? { ...c.gw } : undefined });
+const cloneCard = c => c && ({ ...c, ...(c.materials ? {materials:c.materials.map(cloneCard)} : {}), ctr: c.ctr ? { ...c.ctr } : undefined, tl: c.tl ? { ...c.tl } : undefined, chg: c.chg ? { ...c.chg } : undefined, gw: c.gw ? { ...c.gw } : undefined });
 E.clone = function (g) {
   if (ACTIVE === g && g.dirty) save(g);
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };

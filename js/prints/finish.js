@@ -267,7 +267,7 @@ export function finishGrid(grid,retained=new Map()){
    el.classList.add('foilPaused')
    motion.observe(el)
    if(restore(el)){observer.observe(el);continue}
-   // Only 24 Mythics exist. Keep their small canvases mounted for this grid.
+   // Few Mythics exist (24, or 42 with Tengu, REDU and HAT). Keep their small canvases mounted for this grid.
    if(el.dataset.finish==='4'){
      const img=el.querySelector('img')
      img.loading='eager'

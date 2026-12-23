@@ -4000,6 +4000,10 @@ html.sk #stage.m .pn.dlg.cfdlg.anndlg.anndlg .btns .gb{flex:1;min-height:0!impor
 #stage .nbmode.w.stk .sl{display:flex}
 #stage .nbmode.w.stk .sl button{flex:1;justify-content:center}
 #stage .nbmode.w .sl button{display:inline-flex;align-items:center;gap:6px}
+/* seven options once Tengu, REDU and HAT are on: two rows, so No banlist is never cut off */
+#stage:not(.m) #s-build .nbmode.w.stk .sl:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(4,1fr);height:auto}
+#stage:not(.m) #s-build .nbmode.w.stk .sl:has(button:nth-child(6)) button{padding-left:4px;padding-right:4px;white-space:nowrap;height:30px}
+#stage:not(.m) #s-build .nbmode.w.stk .sl:has(button:nth-child(6)) button:last-child{grid-column:span 2}
 #stage.m .nbmode.m{display:flex;align-items:center;gap:10px;background:#211a15;border:1px solid #4a3c31;border-radius:10px;padding:8px 10px;margin:0 0 10px}
 #stage.m .nbmode.m .nbk{flex:1;display:flex;gap:6px}
 #stage.m .nbmode.m .gb{flex:1;justify-content:center;display:inline-flex;align-items:center;gap:6px;height:38px;font-size:15px}

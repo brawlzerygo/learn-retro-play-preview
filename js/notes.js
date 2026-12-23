@@ -151,9 +151,21 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  { v: 199, date: 'Dec 24, 2026', popTitle: '3 new formats are here!', icymi: ['Trade cards and sleeves with friends', 'Friends, Ranks, Profile and the Deck Builder have a new look'], pop: [
+    ['Tengu, REDU and HAT.', 'September 2011, October 2012 and July 2014, each with its own cards, banlist and decks to duel with right away.'],
+    ['Xyz Monsters.', 'Xyz Summon in all three. They sit in your Extra Deck, with the materials under them.'],
+    ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
+    ['4 new packs and 18 new Mythics.', 'Tengu Icons, REDU Icons, HAT Icons and Xyz Rising, in Collection, then Packs.'],
+  ], items: [
+    { t: 'Three new formats: Tengu (September 2011), REDU (October 2012) and HAT (July 2014). Each has its own cards, banlist, deck lists and leaderboards.', shot: '199/formats' },
+    { t: 'Xyz Summoning, in Tengu, REDU and HAT. Open an Xyz Monster to see its materials.', shot: '199/xyz' },
+    { t: 'Play the new formats everywhere: against the computer, Online, in Draft, Sealed, Practice and the Gauntlet.', shot: '199/online' },
+    { t: 'Four new packs: Tengu Icons, REDU Icons, HAT Icons and Xyz Rising. 18 cards from the new formats can be Mythic.', shot: '199/packs' },
+    { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal' },
+  ] },
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
     { t: 'On computers and tablets, the Field, Extra Deck, Graveyard, Deck and Banished zones are now as big as the rest of the field.', shot: '1981/full-zones', has: 'web' },
-    { t: 'Ranks has a Player card button that opens your own card.' },
+    { t: 'Ranks has a Player card button that opens your own card.', shot: '1981/player-card' },
     { t: 'Friends has its own page: see who is online, challenge them, watch their duels, chat and trade from one place.', shot: '1981/friends' },
     { t: 'Ranks, Profile, Online, Practice, Random & Jank, Draft and Sealed have a new look, and so do the pop-ups.', shot: '1981/new-look' },
     { t: 'Drafting shows more at once: each card with its full text, a Level chart and every card you picked.', shot: '1981/draft-picks' },

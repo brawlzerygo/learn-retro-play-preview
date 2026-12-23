@@ -21,7 +21,8 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=940&b=1798006112';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=950';   // Kari's first-time line for Trade a card
+const PACK_ART = { goat: 72989439, edison: 73580471, pc: 47297616, tengu: 15341821, redu: 81122844, hat: 85103922 };   // the picture on a format's pack
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
 
@@ -480,7 +481,7 @@ SCR.prize = () => { const a = A(), offer = powerOffer(), c = COINS();
     side: arcSide(), go: key('Back to the Arcade', 'back', '', 'arc:lobby') }; };
 function prizeBuy(i) { const a = A(), id = powerOffer()[i]; if (id == null || a.bought.includes(i) || !R().spendCoins(RUN, R().POWER_COST)) return draw();
   a.bought.push(i); const r = rc(id);
-  if (r && (r.k === 'synchro' || r.k === 'fusion')) { RUN.deck.extra = RUN.deck.extra || []; RUN.deck.extra.push(String(id)); }   // a Synchro or Fusion Power card goes to the Extra Deck (Zack, 2026-12-13: "edisons power cards can be synchro staples")
+  if (r && (E.isExtraK ? E.isExtraK(r) : ['xyz','synchro','fusion'].includes(r.k))) { RUN.deck.extra = RUN.deck.extra || []; RUN.deck.extra.push(String(id)); }   // a Synchro or Fusion Power card goes to the Extra Deck (Zack, 2026-12-13: "edisons power cards can be synchro staples")
   else R().addCard(RUN, id);
   R().addPower(RUN, id); keep(); E.sfx('win'); draw(); }
 function upBuy(k) { const p = prizes()[k]; if (!p || !R().spendCoins(RUN, p.c)) return draw(); if(k==='core') RUN.coreCredit=(RUN.coreCredit||0)+1; else R().addPowerup(RUN, k); keep(); E.sfx('place'); draw(); }
@@ -538,7 +539,7 @@ function packScr() { const cards = packCards(), p = packSt(), left = cards.filte
   const actions = saveAll ? `<div class="sb-packchoices">${saveAll}${done}</div>` : done;
   return { title: paid ? 'Your pack' : 'Free pack', crumb: 'CARD SHOP',
     main: `<div class="sb-ph"><span class="sb-pic">${I(paid ? 'pack' : 'gift')}</span><div><b>${paid ? 'Your pack' : 'Free pack'}</b><span>${esc(core)} · ${cards.length} cards, all yours</span></div><span class="sb-free">${I('check')}Opened</span></div>
-      <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
+      <div class="sb-packrow">${PH() ? '' : `<div class="sb-foil"><div class="sb-tear"></div><div class="sb-band">LEARN RETRO</div><div class="sb-fart" style="background-image:url(${ART(PACK_ART[F()] || 47297616)})"></div><div class="sb-fname">${esc(core)}</div><div class="sb-fcode">LR-${F().toUpperCase()}-CORE</div></div>`}
         <div class="sb-pulls">${cards.map((c, i) => `<div class="sb-pull ${RAR[c.r][1]}">${cd(c.id)}<div class="sb-si"><b>${esc(nm(c.id))}</b>${rar(c.r)}</div>${p.in.includes(i) ? `<button class="k sm dis" disabled>${I('check')}In your deck</button>` : `<button class="k sm" data-a="swapin:${i}">${I('swap')}Swap in</button>`}</div>`).join('')}</div></div>
       <div class="sb-note">${I('deck')}<span>${note}</span></div>
       ${PH() ? '' : `<div class="sb-foot"><span>Swap in takes you to the cut step for that card.</span>${actions}</div>`}`,
@@ -548,7 +549,7 @@ function packScr() { const cards = packCards(), p = packSt(), left = cards.filte
    Ultra Rare). Tap anywhere after to see the pack screen; Skip any time. Once per pack (packSt().fx), off under reduced motion. Transform and opacity only. ---- */
 function packFx() {
   const p = packSt(), sec = document.getElementById('s-gstop'); if (p.fx || !sec || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  p.fx = 1; keep(); const cards = packCards(), core = `${E.fmtName(F())} Core`, ph = PH(), art = ART(F() === 'goat' ? 72989439 : F() === 'edison' ? 73580471 : 47297616);
+  p.fx = 1; keep(); const cards = packCards(), core = `${E.fmtName(F())} Core`, ph = PH(), art = ART(PACK_ART[F()] || 47297616);
   const o = document.createElement('div'); o.className = 'sbpo' + (ph ? ' ph' : '');
   o.innerHTML = `<div class="po-dim"></div><button class="po-skip">Skip</button>
     <div class="po-pack"><div class="po-top"><div class="po-crimp"></div></div><div class="po-body"><div class="po-band">LEARN RETRO</div><div class="po-art" style="background-image:url(${art})"></div><div class="po-name">${core}</div><div class="po-code">LR-${F().toUpperCase()}-CORE</div><div class="po-shine"></div></div></div>

@@ -26,6 +26,12 @@ load('../engine-ygo/data.js?v=' + V, '../engine-ygo/scripts-edison.js?v=' + V, '
 // or the Deck Builder asks for them (the getter below), so a player who never picks Perfect Circle never downloads them.
 load('../data/pc.js?v=' + V, '../engine-ygo/keys-pc.js?v=' + V);
 self.YGO_SCRIPTS = self.YGO_SCRIPTS || {}; if (!self.YGO_SCRIPTS.pc) self.YGO_SCRIPTS.pc = null;
+// later formats load only when their switch is on (js/formats.js sends fx=tengu)
+const FX = ((/[?&]fx=([a-z,]+)/.exec(self.location.search) || [])[1] || '').split(','), TENGU = FX.includes('tengu'), NEWER = ['tengu','redu','hat'].filter(f => FX.includes(f));
+for (const f of NEWER) {
+  load('../data/'+f+'.js?v='+V,'../engine-ygo/keys-'+f+'.js?v='+V);
+  self.YGO_SCRIPTS[f]=null;
+}
 self.EdisonEngine = self.EdisonEngineYGO;
 load('../engine/ai.js?v=' + V);
 /* Leaner duels (Zack, 2026-12-05: "make the game run leaner and lighter so crashes are limited"): each format's card scripts are several MB
@@ -35,12 +41,23 @@ const dropScripts = {};
 for (const f of Object.keys(self.YGO_SCRIPTS || {})) { let val = self.YGO_SCRIPTS[f];
   Object.defineProperty(self.YGO_SCRIPTS, f, { configurable: true, enumerable: true, get() { if (!val) load('../engine-ygo/scripts-' + f + '.js?v=' + V); return val; }, set(x) { val = x; } });
   dropScripts[f] = () => { val = null; }; }
-const onlyScripts = f => { for (const k in dropScripts) if (k !== f) dropScripts[k](); };
+const onlyScripts = f => {
+  // Compose before releasing Edison, otherwise switching into Tengu reloads its base.
+  if (NEWER.includes(f)) void self.YGO_SCRIPTS[f];
+  for (const k in dropScripts) if (k !== f) dropScripts[k](); };
 const E = self.EdisonEngine, AI = self.EdisonAI;
 // YGOPro's core is WebAssembly: loaded once before the first message is handled
 // (tests in node pass their own loader as self.ygoBoot). Without the switch nothing waits: messages are handled at once, as before.
 let BOOTED = !YGO;
-const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(mod => mod.default({ sync: true }).then(lib => E.boot(lib, mod)))).then(() => { BOOTED = true; });
+const BOOT = !YGO ? null : (self.ygoBoot ? self.ygoBoot(E) : import('../engine-ygo/ocgcore/dist/index.js').then(async mod => {
+  const opts={sync:true};
+  if (TENGU) {
+    const res=await fetch('../engine-ygo/tengu.wasm?v='+V);
+    if(!res.ok) throw Error('Tengu core unavailable');
+    opts.wasmBinary=await res.arrayBuffer();
+  }
+  E.boot(await mod.default(opts),mod);
+})).then(() => { BOOTED = true; });
 
 const AIT = /[?&]aitime\b/.test(self.location.search);   // testing only: time each computer decision (?aitime on the page)
 /* The review runs on its own worker (Daniel's video, 2026-12-03: "click it here and then wait, like, two seconds and then click here"):
@@ -138,6 +155,7 @@ function fieldCard(c) {
   if (!c) return null;
   const up = c.pos !== 'set', o = { u: c.u, pos: c.pos, up, ctrl: c.ctrl, owner: c.owner };
   if (up || c.ctrl === ME) o.id = cid(c);
+  if (up && c.materials?.length) o.materials=c.materials.map(x=>({id:cid(x),name:E.name(x),u:x.u}));
   // a Trap monster in a Monster Zone (Embodiment of Apophis, Metal Reflect Slime) shows its ATK/DEF like any monster (a player's report, 2026-12-01)
   if (up && E.data(c) && (c.zone === 'm' || !['spell', 'trap'].includes(E.data(c).k))) { o.atk = E.atk(g, c); o.def = E.def(g, c); o.name = E.name(c); }
   if (c.eqAt) { const t = g.p[c.eqAt.p] && g.p[c.eqAt.p].m[c.eqAt.i]; if (t) o.eq = t.u; }   // the monster this Equip Spell is attached to (R-1707, 2026-12-13): public info
@@ -216,12 +234,13 @@ function promptFor0() {
   let pr = pr0; if (tut) { if (tutWhat() !== 'you') return null; const k = tutKey(pr0, tut.steps[tut.i]); pr = { ...pr0, opts: pr0.opts.filter(o => o.key === k), min: Math.min(pr0.min || 1, 1), max: 1 }; }
   const all = [...g.p[0].hand, ...g.p[1].hand, ...g.p[0].deck, ...g.p[0].extra, ...g.p[0].gy, ...g.p[0].ban, ...g.p[1].gy, ...g.p[1].ban,
     ...g.p[0].m, ...g.p[0].st, g.p[0].fz, ...g.p[1].m, ...g.p[1].st, g.p[1].fz].filter(Boolean);
+  if (NEWER.includes(fmt)) for (const P of g.p) for(const c of P.m) if(c?.materials) all.push(...c.materials);
   const byU = new Map(all.map(c => [c.u, c]));
   return { type: pr.type, text: pr.text, min: pr.min, max: pr.max, hint: pr.hint || null, oneAtATime: !!pr.oneAtATime, last: !!pr.last, unpick: (pr.unpick || []).map(o => { const c = byU.get(o.u); return { key: o.key, label: o.label, u: o.u, ...(c ? { id: cid(c), zone: c.zone, owner: c.owner } : {}) }; }), cancel: !!pr.cancel, back: !!pr.back, trig: !!pr.trig, tstep: !!pr.tstep,   /* backing out of a pick (R-1098, R-1102, 2026-12-03): the game shows Cancel */
     opts: pr.opts.map(o => { const c = o.u != null ? byU.get(o.u) : null; const r = { key: o.key, label: o.label, kind: o.kind || null, u: o.u != null ? o.u : null, t: o.t != null ? o.t : null, ...(o.spot ? { spot: o.spot } : {}) };   // spot: a zone to light (Special Summon zone pick)
       // an effect that lets you look at the opponent's hand names those cards (the engine's label): show their art too
       const revealed = c && pr.type === 'pick' && c.zone === 'hand' && c.owner === 1 && o.label === E.name(c);
-      if (c && (seen(c) || revealed || c.zone === 'deck' && c.owner === 0)) { r.id = cid(c); r.zone = c.zone; r.owner = c.owner; r.ctrl = c.ctrl; } else if (c) { r.zone = c.zone; r.owner = c.owner; r.ctrl = c.ctrl; }
+      if (c && (c.zone==='material' || seen(c) || revealed || c.zone === 'deck' && c.owner === 0)) { r.id = cid(c); r.zone = c.zone; r.owner = c.owner; r.ctrl = c.ctrl; } else if (c) { r.zone = c.zone; r.owner = c.owner; r.ctrl = c.ctrl; }
       return r; }),
     // a declared name (Mind Crush, Prohibition): every name in the pool, the client shows a search box; a private reveal (Celfon): the cards' art
     declare: !!pr.declare, suggested: pr.suggested || 0,
@@ -662,7 +681,7 @@ function handle(m) {
       const fmtInfo = f => { const K = self.YGO_KEYS && self.YGO_KEYS[f];
         if (K && dropScripts[f]) self.YGO_SCRIPTS[f] = K;
         try { const decks = readiness(f); return { decks, scripted: CARDS(f).filter(c => E.scripted(c.n)).map(c => String(c.id)) }; } finally { if (K && dropScripts[f]) dropScripts[f](); } };
-      self.postMessage({ type: 'ready', formats: { goat: fmtInfo('goat'), pc: fmtInfo('pc'), edison: fmtInfo('edison') }, tokens: self.TOKEN_ART });
+      self.postMessage({ type: 'ready', formats: { goat: fmtInfo('goat'), pc: fmtInfo('pc'), edison: fmtInfo('edison'), ...Object.fromEntries(NEWER.map(f => [f, fmtInfo(f)])) }, tokens: self.TOKEN_ART });
     } else if (m.type === 'start') {
       fmt = m.format; level = m.level || 'intermediate'; lvv = m.replay ? (m.replay.lvv || null) : (m.lvv || null); lite = !!m.lite; if (AI.setTimeCap) AI.setTimeCap(lite ? 10000 : 0); noReview = !!m.noReview; frozen = !!m.preview; showCpu = !!m.showCpu;
       onlyScripts(fmt); E.init(CARDS(fmt), { format: fmt });

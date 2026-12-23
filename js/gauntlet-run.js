@@ -178,7 +178,7 @@ export function streakAdd(run, won) { const s = run.streak || 0; run.streak = wo
 
 // One starter line per Edison run. Preserve opened/saved lists and leave Arcade power cards as prizes.
 export function edisonExtra(run, { playable, LIMIT, rec }) {
-  if (run.fmt !== 'edison' || run.start === 'own' || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
+  if (!['edison','tengu','redu','hat'].includes(run.fmt) || run.start === 'own' || run.cut || run.match || run.inDuel != null || run.deck.main.length < MAIN) return false;
   const extra = run.deck.extra || (run.deck.extra = []);
   if (extra.length && !run.extraKit && ['starter','sealed'].includes(run.start)) return false;
   const held = new Set([...run.deck.main, ...extra, ...run.side, ...run.binder].map(String));
@@ -188,6 +188,8 @@ export function edisonExtra(run, { playable, LIMIT, rec }) {
   const picks = run.extraKit ? [] : [29071332,43385557,97204936,80108118];
   // Count physical copies, including a second material with the same name.
   const materials = [...run.deck.main,...run.side,...run.binder].map(id => rec(run.fmt,id)).filter(Boolean);
+  if(['tengu','redu','hat'].includes(run.fmt)) for(const [lv,id] of [[2,10002346],[3,69610924],[4,84013237]])
+    if(materials.filter(c=>+c.lv===lv).length>=2)picks.unshift(id);
   const glads = materials.filter(r => r.n.startsWith('Gladiator Beast '));
   if (glads.length >= 2 && glads.some(r => r.n === 'Gladiator Beast Bestiari')) picks.unshift(48156348);
   if (glads.length >= 3 && glads.some(r => r.n === 'Gladiator Beast Laquari')) picks.push(27346636);

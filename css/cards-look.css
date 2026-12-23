@@ -227,7 +227,7 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage.m #lrCards#lrCards .pkMore{height:38px;padding:0 0 0 1px}
 #stage.m #lrCards#lrCards .pkMore .lcLab{padding:0}
 #stage.m #lrCards#lrCards .pkMore button{padding:0 0 0 20px;margin:-4px 0}
-#stage #lrCards#lrCards .packLine{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10.3px}
+#stage #lrCards#lrCards .packLine{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--rail,7),minmax(0,1fr));gap:10.3px}
 #stage #lrCards#lrCards .pkTile{height:362px;min-width:0;background:linear-gradient(0deg,#110a06 6%,#140a07b0 45%,color-mix(in srgb,var(--ink) 40%,transparent)),var(--art) center 20%/cover #291d17}
 #stage #lrCards#lrCards .pkTile .packOffer{appearance:none;position:absolute;inset:0;min-height:0;padding:0;border:0;border-radius:10px;background:none;box-shadow:none;display:block;color:#fff1dc;overflow:visible}
 #stage #lrCards#lrCards .pkTile .pkFoil{--w:120px;position:absolute;left:calc(50% - 60px);top:20px;transform:rotate(-4deg)}

@@ -1,9 +1,10 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=940&b=1798006112'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=950'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=940&b=1798006112';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=950';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=940&b=1798006112';
+import {fmtOn} from './formats.js?v=950';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=950';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -237,12 +238,20 @@ export const boosters=[
   {name:'GOAT Icons',art:72989439,col:'#207750',price:125,desc:'GOAT favorites',ids:goatIcons},
   {name:'PC Icons',art:40044918,col:'#ad343a',price:125,desc:'Perfect Circle favorites',ids:pcIcons},
   {name:'Edison Icons',art:65192027,col:'#80518f',price:125,desc:'Edison favorites',ids:edisonIcons},
-  {name:'Alternate Archives',art:46986415,col:'#654590',price:200,desc:'One guaranteed alternate art',ids:new Set(artPool.map(a=>a.id)),archives:true}
+  {name:'Alternate Archives',art:46986415,col:'#654590',price:200,desc:'One guaranteed alternate art',ids:new Set(artPool.map(a=>a.id)),archives:true},
+  // Saved packs are counted by their place in this list: add new ones at the end, never reorder. `fmts`: the pack exists only while one of
+  // these formats is on (js/formats.js). Every pack needs a Mythic, or a Mythic pull has nothing to give.
+  {name:'Tengu Icons',art:52687916,col:'#5d4bb0',price:125,desc:'Tengu favorites',ids:tenguIcons,fmts:['tengu']},
+  {name:'REDU Icons',art:56840427,col:'#a32c52',price:125,desc:'REDU favorites',ids:reduIcons,fmts:['redu']},
+  {name:'HAT Icons',art:48739166,col:'#0e6f7f',price:125,desc:'HAT favorites',ids:hatIcons,fmts:['hat']},
+  {name:'Xyz Rising',art:84013237,col:'#8a6416',price:125,desc:'Xyz monsters',match:c=>c.k==='xyz',fmts:['tengu','redu','hat']}
 ];
+export const packOn=i=>!!boosters[i]&&(!boosters[i].fmts||boosters[i].fmts.some(fmtOn));
+export const packsOn=()=>[...boosters.keys()].filter(packOn);
 export const countPacks=(s,i)=>i===0?s.packs:s.boosters?.[i]||0;
-export const totalPacks=s=>boosters.reduce((n,_,i)=>n+countPacks(s,i),0);
+export const totalPacks=s=>packsOn().reduce((n,i)=>n+countPacks(s,i),0);
 export function dropPack(s,random){
-  const i=Math.floor(random()*boosters.length);
+  const on=packsOn(),i=on[Math.floor(random()*on.length)];   // never a pack of a format that is still off
   setCount(s,i,countPacks(s,i)+1);
   return i;
 }
@@ -257,7 +266,7 @@ export function wildcard(roll){
   return pct<foilOdds.mythic?4:pct<foilOdds.mythic+foilOdds.legendary?3:pct<100-foilOdds.rare?2:1;
 }
 export function claimPack(s,i){
-  if(!Number.isInteger(i)||!boosters[i]||!Number.isSafeInteger(s.freeChoices)||s.freeChoices<1)return false;
+  if(!Number.isInteger(i)||!packOn(i)||!Number.isSafeInteger(s.freeChoices)||s.freeChoices<1)return false;
   s.freeChoices--;
   setCount(s,i,countPacks(s,i)+1);
   return true;
@@ -265,13 +274,13 @@ export function claimPack(s,i){
 // Several free packs in one claim: picks is [[set, how many], ...]. All of them or none (I-1985, 2026-12-22).
 export function claimMix(s,picks){
   if(!Array.isArray(picks)||!picks.length||picks.length>boosters.length||!Number.isSafeInteger(s.freeChoices))return false;
-  if(!picks.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&boosters[p[0]]&&Number.isSafeInteger(p[1])&&p[1]>0))return false;
+  if(!picks.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&packOn(p[0])&&Number.isSafeInteger(p[1])&&p[1]>0))return false;
   if(new Set(picks.map(p=>p[0])).size!==picks.length||picks.reduce((n,p)=>n+p[1],0)>s.freeChoices)return false;
   for(const [i,n] of picks){s.freeChoices-=n;setCount(s,i,countPacks(s,i)+n)}
   return true;
 }
 export function buyPack(s,i){
-  if(!Number.isInteger(i)||!boosters[i]||!(s.tickets>=boosters[i].price))return false;
+  if(!Number.isInteger(i)||!packOn(i)||!(s.tickets>=boosters[i].price))return false;
   s.tickets-=boosters[i].price;
   setCount(s,i,countPacks(s,i)+1);
   return true;
@@ -287,7 +296,7 @@ export function openPack(s,ids,random=Math.random,i=0,catalog){
   return drawPack(s,pool,random,i);
 }
 export function drawPack(s,pool,random,i){
-  if(!boosters[i]||!countPacks(s,i)||s.pending||pool.length<5)return false;
+  if(!packOn(i)||!countPacks(s,i)||s.pending||pool.length<5)return false;
   const archives=boosters[i].archives;
   const eligible=archives?[]:bonusOptions(s,pool,i);
   const roll=random();
