@@ -177,9 +177,13 @@ function view() {
 function zoneIndex(c) { const P = g.p[c.ctrl]; if (c.zone === 'm') return P.m.indexOf(c); if (c.zone === 'st') return P.st.indexOf(c); return -1; }
 
 /* ---------- live events from the engine hooks, snapshotted at the moment they happen ---------- */
+/* the turn as the board shows it. A Practice duel can start on turn 5 (g.turnAdd): its events carried the engine's own count, 1, so the board
+   saw the turn change on every play and played the turn banner and its sound each time (two players' reports, 2026-12-22). tt: whose turn it
+   is, since a shifted number no longer says it by odd and even */
+const turnTag = n => n > 0 && g && g.turnAdd ? { turn: n + g.turnAdd, tt: n % 2 === 1 ? g.swap : 1 - g.swap } : { turn: n };
 const hooks = {
   ev(gg, ev) {
-    const t = ev.type, base = { type: t, turn: ev.turn, phase: ev.phase };
+    const t = ev.type, base = { type: t, ...turnTag(ev.turn), phase: ev.phase };
     if (t === 'move') {
       // a card added from the Deck or Extra Deck to the hand by an effect (a search) is shown to both players; draws stay hidden
       // (a player's report, 2026-11-30: the computer's Manju of the Ten Thousand Hands added a card and nothing showed on screen)
@@ -202,7 +206,7 @@ const hooks = {
   },
   note(gg, n) {
     const L = n.L;
-    if (n.type === 'chain') buf.push({ type: 'chain', turn: g.turnNo, link: g.chain.length, u: L.c.u, id: cid(L.c), p: L.p, name: E.name(L.c), targets: (L.t || []).filter(Boolean).map(x => x.u) });
+    if (n.type === 'chain') buf.push({ type: 'chain', ...turnTag(g.turnNo), link: g.chain.length, u: L.c.u, id: cid(L.c), p: L.p, name: E.name(L.c), targets: (L.t || []).filter(Boolean).map(x => x.u) });
     if (n.type === 'resolve') buf.push({ type: 'resolve', link: g.chain.length + 1, u: L.c.u, negated: !!L.negated });
   },
 };
@@ -569,7 +573,7 @@ function reviewSoon() {
   setTimeout(() => { try { const d = pending.shift(); if (d) reviewOne(d); } catch (e) { console.error('review', e); } reviewBusy = false; if (pending.length && g && g.prompt && g.prompt.p === 0) reviewSoon(); }, lite ? 600 : 40);
 }
 function logTurn(ev) { // per-turn tallies for the summary's turning points
-  const t = ev.turn; if (!t) return; let L = turnLog.get(t); if (!L) { L = { turn: t, tp: g.tp, dmg: [0, 0], lost: [0, 0], acts: [[], []], summons: [[], []] }; turnLog.set(t, L); }
+  const t = ev.turn - ((g && g.turnAdd) || 0); if (!t) return; /* the engine's own count, like the curve */ let L = turnLog.get(t); if (!L) { L = { turn: t, tp: g.tp, dmg: [0, 0], lost: [0, 0], acts: [[], []], summons: [[], []] }; turnLog.set(t, L); }
   if (ev.type === 'damage') L.dmg[ev.p] += ev.n;
   if (ev.type === 'move' && ev.destroyed && ['m', 'st', 'fz'].includes(ev.from)) L.lost[ev.prevCtrl != null ? ev.prevCtrl : ev.owner]++;
   if (ev.type === 'chain') L.acts[ev.p].push(ev.name);
