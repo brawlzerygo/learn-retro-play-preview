@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=950&b=1798008891';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=951';   // Kari's first-time line for Trade a card
 const PACK_ART = { goat: 72989439, edison: 73580471, pc: 47297616, tengu: 15341821, redu: 81122844, hat: 85103922 };   // the picture on a format's pack
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
