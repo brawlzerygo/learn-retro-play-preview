@@ -519,3 +519,8 @@
 #stage .rfp.pzm .pz-prr{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px}
 #stage .rfp.pzm .pz-prr .pz-bx{font-size:14px;padding:12px}
 #stage .rfp.pzm :is(.pz-prn,.pz-prb>.pz-lv){padding-left:12px;padding-right:12px}
+/* Shared packs with a friend: whose pick it is, on the pane */
+#stage#stage#stage .pz .pz-pane .limsh{background:#0f0a07!important;border:1.5px solid #4a3329!important;border-radius:10px!important;box-shadow:none!important;color:#fff6e6!important}
+#stage#stage#stage .pz .pz-pane .limsh b{color:#fff6e6!important;white-space:normal!important;overflow:visible!important}
+#stage#stage#stage .pz .pz-pane .limsh small{color:#c9b59b!important;white-space:normal!important}
+#stage .pz .pz-dop.pz-gone .pz-dtx{margin-top:60px}
