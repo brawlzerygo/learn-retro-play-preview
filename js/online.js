@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=967&b=1798066717';
-import { xpRank } from './xp.js?v=967&b=1798066717';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=967&b=1798066717';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=967&b=1798066717';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=967&b=1798066717';
+import { GI } from './xpicons.js?v=968';
+import { xpRank } from './xp.js?v=968';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=968';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=968';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=968';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;

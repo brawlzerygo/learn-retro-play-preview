@@ -38,7 +38,7 @@ export function bindRanks(host,commit){
   const width=Math.min(innerWidth-16,Math.max(rect.width,desktop?176:152));
   popup.style.cssText=`width:${width}px;left:${Math.max(8,Math.min(innerWidth-width-8,rect.left))}px;${up?'bottom':'top'}:${(up?innerHeight-rect.top:rect.bottom)+5}px;max-height:${Math.max(80,up?rect.top-13:available)}px;font-size:${desktop?Math.max(14,Math.min(20,20*scale)):14}px;transform-origin:${up?'bottom':'top'}`;
   shield.className='rankShield';
-  document.body.append(shield,popup);
+  (host.closest('dialog[open]')||document.body).append(shield,popup);   // an open dialog covers the page, so its list goes inside it
   // Leave the other filters and header tabs directly tappable.
   const holes=[...host.querySelectorAll('[data-filter-key],[data-rksw],[data-side]')].map(x=>x.getBoundingClientRect());
   shield.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+holes.map(r=>`${r.left}px ${r.top}px,${r.right}px ${r.top}px,${r.right}px ${r.bottom}px,${r.left}px ${r.bottom}px,${r.left}px ${r.top}px,0 0`).join(',')+')';
@@ -66,6 +66,7 @@ export function bindRanks(host,commit){
   }
   opened={anchor,popup,shield,events,move};point(rows.findIndex(r=>r.getAttribute('aria-selected')==='true'));
   listen(popup,'click',e=>choose(e.target.closest('[data-choice]')));
+  listen(popup,'mousedown',e=>e.preventDefault());   // in a dialog the press would move focus and close the list before the click
   listen(shield,'click',dismissRanks);
   listen(window,'resize',dismissRanks);listen(window,'blur',dismissRanks);listen(window,'lr:show',dismissRanks);
   listen(document,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dismissRanks()}else if(e.key==='Tab')dismissRanks()},true);
