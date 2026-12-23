@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Deck Builder tour"],"group":"Deck Builder","bug":"On phones, some returning players never saw the short tour of the new tabs.","fix":"It opens once, the next time you open the Deck Builder.","dc":"The tour of the new phone tabs now opens for every returning player"},
       {"cards":["Trading"],"group":"Collection","bug":"On phones with a notch, the binder on Trade cards covered the title at the top.","fix":"It sits below the title.","dc":"Trade cards: the binder no longer covers the title on phones with a notch"},
       {"cards":["Titles & badges"],"group":"Collection","bug":"On iPhones, badges you hadn't earned were blank.","fix":"Every badge shows.","dc":"Badges you haven't earned show on iPhones"},
       {"cards":["Trading"],"group":"Collection","bug":"On phones, a 9-card offer hid some of its cards, cards showed behind the bottom buttons, and opening the other collection scrolled the offers away.","fix":"Every card shows, the buttons have their own bar, and the page stays where it is.","dc":"Trading on phones shows every offered card, and the page no longer jumps when you switch collections"},
