@@ -341,8 +341,9 @@
 #stage.m #s-trade .lrTrade .past h2{font-size:26px}#stage.m #s-trade .lrTrade .gone{--w:46px;font-size:14px}
 /* the title bar grows with the notch (--sat), so the binder starts lower by the same amount */
 #stage.m #s-trade .lrTrade .hero{left:0;right:0;top:calc(var(--sat,10px) - 4px);height:280px}
-#stage.m #s-trade .lrTrade .hero .front{--sp:24px;--co:24px;left:10px;right:14px;top:58px;height:216px}#stage.m #s-trade .lrTrade .front:after{inset:7px 7px 7px calc(var(--sp) + 6px);border-width:1px;border-radius:9px}#stage.m #s-trade .lrTrade .hero .mon{left:-16px;top:4px;height:180px;width:190px;object-position:left top}#stage.m #s-trade .lrTrade .hero .mon.soft{left:0;top:10px;width:150px;height:150px}#stage.m #s-trade .lrTrade .fan{--w:74px}#stage.m #s-trade .lrTrade .fan>span{left:calc(50% - 22px + var(--k)*62px);top:calc(16px + max(var(--k),-1*var(--k))*8px)}
-#stage.m #s-trade .lrTrade .say{left:52px;right:24px;top:202px;z-index:1}#stage.m #s-trade .lrTrade .hero h2{font-size:38px}#stage.m #s-trade .lrTrade .say p{margin-top:5px;font-size:14px}
+/* a closed binder is taller than it is wide, with the words beside it (Zack, 2026-12-22: "the binder should not be that wide") */
+#stage.m #s-trade .lrTrade .hero .front{--sp:20px;--co:22px;left:14px;width:172px;top:60px;height:214px}#stage.m #s-trade .lrTrade .front>.art:after{display:none}#stage.m #s-trade .lrTrade .front:after{inset:7px 7px 7px calc(var(--sp) + 6px);border-width:1px;border-radius:9px}#stage.m #s-trade .lrTrade .hero .mon{left:-16px;top:4px;height:200px;width:176px;object-position:left top}#stage.m #s-trade .lrTrade .hero .mon.soft{left:0;top:10px;width:150px;height:150px}#stage.m #s-trade .lrTrade .fan{--w:62px}#stage.m #s-trade .lrTrade .fan>span{left:calc(50% - 21px + var(--k)*35px);top:calc(98px + max(var(--k),-1*var(--k))*6px)}
+#stage.m #s-trade .lrTrade .say{left:210px;right:12px;top:60px;height:214px;display:flex;flex-direction:column;justify-content:center;z-index:1}#stage.m #s-trade .lrTrade .hero h2{font-size:38px}#stage.m #s-trade .lrTrade .say p{margin-top:14px;font-size:15px;line-height:1.35}
 #stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:240px;padding-top:8px}
 #stage.m #s-trade .lrTrade .friendTop{font-size:17px;padding-left:6px}#stage.m #s-trade .lrTrade .friendTop svg{width:19px;height:19px}
 #stage.m #s-trade .lrTrade .hint{font-size:13.5px;padding-left:6px}
@@ -437,8 +438,8 @@
 #stage.m #s-trade .lrTrade footer [data-op=edit]:not(.go){min-height:44px!important}
 #stage.m #s-trade .lrTrade .swap{--w:96px;--fy:170px}
 #stage.m #s-trade .lrTrade .compare .theirs .mon{height:230px;width:230px}
-#stage.m #s-trade .lrTrade .hero .front{top:54px;height:142px}#stage.m #s-trade .lrTrade .hero .mon{height:128px;width:130px}#stage.m #s-trade .lrTrade .fan{--w:52px}#stage.m #s-trade .lrTrade .fan>span{left:calc(50% - 14px + var(--k)*48px);top:calc(13px + max(var(--k),-1*var(--k))*6px)}
-#stage.m #s-trade .lrTrade .say{top:150px}#stage.m #s-trade .lrTrade .hero h2{font-size:30px}#stage.m #s-trade .lrTrade .say p{display:none}
+#stage.m #s-trade .lrTrade .hero .front{--sp:16px;--co:18px;top:56px;width:112px;height:138px}#stage.m #s-trade .lrTrade .hero .mon{height:128px;width:120px}#stage.m #s-trade .lrTrade .fan{--w:40px}#stage.m #s-trade .lrTrade .fan>span{left:calc(50% - 13px + var(--k)*22px);top:calc(64px + max(var(--k),-1*var(--k))*4px)}
+#stage.m #s-trade .lrTrade .say{left:148px;top:56px;height:138px}#stage.m #s-trade .lrTrade .hero h2{font-size:30px}#stage.m #s-trade .lrTrade .say p{margin-top:9px;font-size:14px}
 #stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:150px}#stage.m #s-trade .lrTrade .seat{height:76px;margin-top:8px}
 #stage.m #s-trade .lrTrade .reveal{--top:104px;--cy:84px}#stage.m #s-trade .lrTrade .reveal h2{display:none}#stage.m #s-trade .lrTrade .got{margin-top:4px;--w:50px}#stage.m #s-trade .lrTrade .got .top{margin:0 110px 50px}#stage.m #s-trade .lrTrade .topName{top:calc(4px + var(--top)*1.458 + 6px)}#stage.m #s-trade .lrTrade .topName small{margin:0}
 #stage.m #s-trade .lrTrade .reveal .keys button,#stage.m #s-trade .lrTrade .reveal .keys .on{min-height:44px!important}#stage.m #s-trade .lrTrade .reveal>p{margin-top:8px}#stage.m #s-trade .lrTrade .tradeFace.big{width:84px;height:84px}
