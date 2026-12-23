@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Trading"],"group":"Collection","bug":"On phones with a notch, the binder on Trade cards covered the title at the top.","fix":"It sits below the title."},
       {"cards":["Titles & badges"],"group":"Collection","bug":"On iPhones, badges you hadn't earned were blank.","fix":"Every badge shows."},
       {"cards":["Trading"],"group":"Collection","bug":"On phones, a 9-card offer hid some of its cards, cards showed behind the bottom buttons, and opening the other collection scrolled the offers away.","fix":"Every card shows, the buttons have their own bar, and the page stays where it is."},
       {"cards":["Trading"],"group":"Collection","bug":"Switching between List view and Card view could show Confirm trade before you had seen every card.","fix":"You see every card first."},

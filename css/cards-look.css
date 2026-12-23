@@ -80,7 +80,7 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 /* The Market has four filters: two by two. */
 #stage.m #lrCards#lrCards .lcPick:has(.deckSelect){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;flex:0 0 100%;overflow:visible}
 #stage.m #lrCards#lrCards .finishFilter{width:auto}
-#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .marketOptions{max-height:min(60vh,calc(100vh - 330px - var(--sat,0px)))}
+#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .marketOptions{max-height:min(60vh,calc(var(--sh,100vh) - 330px - var(--sat,0px)))}
 #stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .finishFilter,#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .finishFilter>button{width:100%}
 #stage.m #lrCards#lrCards .finishFilter>button{height:44px;padding:0 11px;font-size:14px;width:auto}
 #stage.m #lrCards#lrCards .finishFilter .marketOptions{right:auto;left:0;width:max-content;min-width:100%;max-width:290px;font-size:15px}

@@ -339,7 +339,8 @@
 #stage.m #s-trade .lrTrade .center{gap:16px}#stage.m #s-trade .lrTrade .center h2{font-size:28px}#stage.m #s-trade .lrTrade .center p{max-width:300px}#stage.m #s-trade .lrTrade .center .keys{gap:9px;width:100%}#stage.m #s-trade .lrTrade .center .keys button{flex:1;min-height:50px!important;max-width:190px}
 #stage.m #s-trade .lrTrade .tradeFace.big{width:110px;height:110px}
 #stage.m #s-trade .lrTrade .past h2{font-size:26px}#stage.m #s-trade .lrTrade .gone{--w:46px;font-size:14px}
-#stage.m #s-trade .lrTrade .hero{left:0;right:0;top:0;height:280px}
+/* the title bar grows with the notch (--sat), so the binder starts lower by the same amount */
+#stage.m #s-trade .lrTrade .hero{left:0;right:0;top:calc(var(--sat,10px) - 4px);height:280px}
 #stage.m #s-trade .lrTrade .hero .front{--sp:24px;--co:24px;left:10px;right:14px;top:58px;height:216px}#stage.m #s-trade .lrTrade .front:after{inset:7px 7px 7px calc(var(--sp) + 6px);border-width:1px;border-radius:9px}#stage.m #s-trade .lrTrade .hero .mon{left:-16px;top:4px;height:180px;width:190px;object-position:left top}#stage.m #s-trade .lrTrade .hero .mon.soft{left:0;top:10px;width:150px;height:150px}#stage.m #s-trade .lrTrade .fan{--w:74px}#stage.m #s-trade .lrTrade .fan>span{left:calc(50% - 22px + var(--k)*62px);top:calc(16px + max(var(--k),-1*var(--k))*8px)}
 #stage.m #s-trade .lrTrade .say{left:52px;right:24px;top:202px;z-index:1}#stage.m #s-trade .lrTrade .hero h2{font-size:38px}#stage.m #s-trade .lrTrade .say p{margin-top:5px;font-size:14px}
 #stage.m #s-trade .lrTrade[data-phase=lobby] main{margin-top:240px;padding-top:8px}
@@ -363,10 +364,10 @@
 #stage.m #s-trade .lrTrade .reveal>p{font-size:13.5px;margin:14px auto 0;max-width:320px}
 #stage.m #s-trade .lrTrade .reveal .keys{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:auto;padding-top:14px}#stage.m #s-trade .lrTrade .reveal .keys button{min-height:48px!important;font-size:16px!important}#stage.m #s-trade .lrTrade .reveal .keys .on{grid-column:1/-1;order:-1;min-height:52px!important;font-size:18px!important}
 #stage.m #s-trade .lrTrade .reveal .keys:not(:has([data-op=mycards])) .on{grid-column:auto;order:0}#stage.m #s-trade .lrTrade .lots .got{--w:66px;gap:9px 14px}#stage.m #s-trade .lrTrade .lots{--top:140px}#stage.m #s-trade .lrTrade[data-phase=complete] .tbTtl{font-size:18px}
-/* The offers: all nine cards in one row each, the swap medal between them. */
+/* The offers: all nine cards in one row each, the swap medal between them. The phone screen is 390 wide and scaled to fit, so sizes come from the box (cqw), never vw. */
 #stage.m #s-trade .lrTrade .table{display:flex;flex-direction:column;gap:12px}
 #stage.m #s-trade .lrTrade .desk{display:flex;flex-direction:column;gap:7px;position:relative}
-#stage.m #s-trade .lrTrade .box{height:auto;border-radius:12px;--fd:270deg;padding:7px 9px 9px;overflow:hidden}
+#stage.m #s-trade .lrTrade .box{container-type:inline-size;height:auto;border-radius:12px;--fd:270deg;padding:7px 9px 9px;overflow:hidden}
 #stage.m #s-trade .lrTrade .box .tradeFace{display:none}
 #stage.m #s-trade .lrTrade .box .mon,#stage.m #s-trade .lrTrade .box.mine .mon{opacity:.5;height:88px;width:120px;top:-4px;right:-8px;object-position:right center}
 #stage.m #s-trade .lrTrade .box.mine .mon{transform:scaleX(-1);object-position:left center}
@@ -374,7 +375,7 @@
 #stage.m #s-trade .lrTrade .box .nm{position:relative;height:24px;gap:8px;margin:0 0 5px;font-size:16px}
 #stage.m #s-trade .lrTrade .box .nm b{max-width:100%}
 #stage.m #s-trade .lrTrade .box .ready{padding:2px 7px;border-radius:6px;font-size:12px;gap:3px}
-#stage.m #s-trade .lrTrade .rail{--w:calc((100vw - 38px - 32px)/9);position:relative;display:grid;grid-template-columns:repeat(9,var(--w));gap:0 4px;align-items:center;min-height:calc(var(--w)*1.46)}
+#stage.m #s-trade .lrTrade .rail{--w:calc((100cqw - 32px)/9);position:relative;display:grid;grid-template-columns:repeat(9,var(--w));gap:0 4px;align-items:center;min-height:calc(var(--w)*1.46)}
 #stage.m #s-trade .lrTrade .box .slot.slot{width:var(--w);margin:0;transform:none}
 #stage.m #s-trade .lrTrade .box .slot.add{display:grid;place-items:center;height:calc(var(--w)*1.46);border-radius:5px}
 #stage.m #s-trade .lrTrade .box .slot.add svg{width:18px;height:18px}
@@ -424,7 +425,7 @@
 #stage.m #s-trade .lrTrade .box .nm b{max-width:56px}
 #stage.m #s-trade .lrTrade .box .ready{padding:0 4px;font-size:11px}
 #stage.m #s-trade .lrTrade .box .ready svg{display:none}
-#stage.m #s-trade .lrTrade .rail{--w:calc((100vw - 96px - 24px)/9);gap:0 3px}
+#stage.m #s-trade .lrTrade .rail{--w:28.3px;gap:0 3px}
 #stage.m #s-trade .lrTrade .box .mon.mon{opacity:.25;height:70px}
 #stage.m #s-trade .lrTrade .desk .medal{display:none}
 #stage.m #s-trade .lrTrade .library nav button{min-height:40px!important}
