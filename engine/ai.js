@@ -1248,7 +1248,18 @@ function lowAtkDefense(g, pr) {
   const n = pr.text.replace(/: which position\?$/, '');
   // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
   const P = g.p[pr.p], c = [...P.m, ...P.gy, ...P.hand, ...P.ban, ...P.deck, ...P.extra].find(x => x && E().data(x) && E().data(x).n === n);
-  return !!(c && (E().atk(g, c) || 0) < LOW_ATK);
+  if (!c || (E().atk(g, c) || 0) >= LOW_ATK) return false;
+  return !/\bATK\b/.test(E().data(c).tx || '') || atkOnceOut(g, pr, c) < LOW_ATK;
+}
+/* AI124 (a player's report, Discord 2026-12-23: Chimeratech Overdragon went to Defense Position with 14400 ATK against 800 LP). The position is
+ asked before the Summon, when a monster that sets its own ATK still reads 0 or "?". For a card whose text mentions ATK, play the Summon out in a
+ copy and read the ATK it really has. */
+let ATK_OUT = false;
+function atkOnceOut(g, pr, c) {
+  const a = pr.opts.find(o => o.label === 'Attack Position'); if (!a || ATK_OUT) return 0;
+  let h = null; const drew = DREW; ATK_OUT = true;
+  try { h = play(g, pr.p, [[a.key]]); rollout(h, pr.p, true); const x = h.p[pr.p].m.find(x => x && x.u === c.u); return x ? E().atk(h, x) || 0 : 0; }
+  catch (e) { return 0; } finally { ATK_OUT = false; DREW = drew; if (h) drop(h); }
 }
 /* Live cards are never paid as a cost (2026-11-30, a player's report from Instagram, Goat: the computer discarded Pot of Greed for
  Tribute to the Doomed). A card I could activate at my last free action this turn (LIVE: a Spell like Pot of Greed, or a hand
