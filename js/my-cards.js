@@ -3,11 +3,11 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=939';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=939';
-import { finishGrid, hand } from './prints/finish.js?v=939';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=939';
-import { ic } from './panes.js?v=939';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=939&b=1798005874';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=939&b=1798005874';
+import { finishGrid, hand } from './prints/finish.js?v=939&b=1798005874';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=939&b=1798005874';
+import { ic } from './panes.js?v=939&b=1798005874';
 
 const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMT = { goat: 'GOAT', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = [['all', 'All'], ...Object.entries(FMT)];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';

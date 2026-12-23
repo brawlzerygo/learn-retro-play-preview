@@ -2,7 +2,7 @@
    profile's flags on the accounts server. It is set by hand there: no request can set it, and nothing here names the account. The server sends
    fdr: 1 with that player's public name data. This file is shared by the game and the accounts Worker, so the unlocks come out the same on both. */
 import { artBase, artPool, rankCount, unlocked } from './card-art.js';
-import { marketRank } from './prints/pool.js?v=939';
+import { marketRank } from './prints/pool.js?v=939&b=1798005874';
 export const isFounder = flags => /(?:^| )fdr(?: |$)/.test(flags || '');
 /* Every card, three copies in every rarity it comes in, and every alternate art. Worked out from the mark and never saved: s.real keeps what the
    account really has, and only those copies can be traded, traded in or counted (card-rewards.js). */
