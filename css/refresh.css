@@ -19,6 +19,9 @@
 #stage .pz .pz-setb{padding:14px 22px 14px}
 #stage .pz .pz-setb .pz-b{width:100%;height:44px}
 #stage .pz.pzm .pz-setb{padding:12px}
+/* Ranks: Player card under the level header (mockups/ranks-card) */
+#stage .pz .pz-pck{padding:18px 22px}#stage .pz .pz-pck .pz-b{height:48px;gap:10px}#stage .rkp .pz-pck+.pz-b3{padding-top:0!important}
+#stage .pz.pzm .pz-pck{padding:16px 12px 14px}#stage .pz.pzm .pz-pck .pz-b{height:44px}
 #stage .pz .pz-cpr{display:flex;justify-content:space-between;align-items:center;padding-right:22px}
 #stage .pz.pzm .pz-cpr{padding-right:12px}
 #stage .pz .pz-cp{white-space:nowrap}

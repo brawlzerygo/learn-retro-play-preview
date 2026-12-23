@@ -4,10 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=937&b=1798003845';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=937&b=1798003845';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=937&b=1798003845';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=937&b=1798003845';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=938';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=938';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=938';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=938';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -650,7 +650,7 @@ function renderProfile() {
   else if (pfTab === 'account') body = pz(acct());
   else if (pfTab === 'duels') body = pz(duelsHd + find + `<div class="gap2"></div>` + duelList(30));
   else if (M) body = pz((guest ? `<div class="dh me1">${av(66)}<div class="wh"><b>Playing as a guest</b><p>${CTA}</p></div></div><div class="two2">${pfBtn('Create account', '', 'signup', 'g o')}${pfBtn('Sign in', '', 'signin', 'g')}</div>`
-      : `<div class="dh me1">${av(74)}<div class="wh"><b>${lrFdr.name(fp, esc(name))}</b>${title ? '<!--ttl-->' : ''}<span class="lv">${lvS}</span>${lv ? bar(lv.into / lv.need * 100) : ''}<span class="lv">${xpS}</span></div></div><div class="two2">${pfBtn('Edit profile', 'pen', 'edit', 'g')}${pfBtn('Share card', 'share', 'pcard', 'g')}</div>`)
+      : `<div class="dh me1">${av(74)}<div class="wh"><b>${lrFdr.name(fp, esc(name))}</b>${title ? '<!--ttl-->' : ''}<span class="lv">${lvS}</span>${lv ? bar(lv.into / lv.need * 100) : ''}<span class="lv">${xpS}</span></div></div><div class="two2">${pfBtn('Edit profile', 'pen', 'edit', 'g')}${pfBtn('Player card', 'idcard', 'pcard', 'g')}</div>`)
       + `<div class="s6">${tile(F.n, 'Duels')}${tile(`${F.wins}-${F.losses}`, 'Won-lost')}${tile(pctS(F.wins, F.rec), 'Win rate')}</div>`
       + cap(guest ? 'More' : 'Your account') + (guest ? '' : pfRow('trophy', 'Rewards', 'Titles and badges', 'data-t="rewards"') + pfRow('login', 'Account', 'Username, sign-in and sign out', 'data-t="account"')) + pfRow('monitor', 'Settings', 'Sound, duels and tables', 'data-t="settings"')
       + `<div class="sect"></div><div class="fl2">${fmtDd}</div><div class="ln">${scope}</div>` + sect('By format', fmtT) + sect('By computer level', lvlT) + sect('Top decks', deckT)).replace('<!--ttl-->', title);
@@ -659,7 +659,7 @@ function renderProfile() {
   const lit = M && ['rewards', 'account'].includes(pfTab) ? 'overview' : pfTab, tb = pz(tabBar(T.filter(x => MYREP || x[0] !== 'reports'), lit, 't'));
   // computers: you across the top, then one box with every tab
   const side = M ? '' : pz(`<div class="pfh">${av(104)}<div class="pfn"><b>${guest ? 'Playing as a guest' : lrFdr.name(fp, esc(name))}</b><!--ttl-->${guest ? `<p>${CTA}</p>` : ''}</div>${guest ? '' : `<div class="pfx"><div><span class="lv">${lvS || since2}</span><span class="lv">${xpS}</span></div>${lv ? bar(lv.into / lv.need * 100) : ''}</div>`}
-      <div class="pfb">${guest ? pfBtn('Create account', '', 'signup', 'g o') + pfBtn('Sign in', '', 'signin', 'g') : pfBtn('Edit profile', 'pen', 'edit', 'g') + pfBtn('Share player card', 'share', 'pcard', 'g')}</div></div>`).replace('<!--ttl-->', title);
+      <div class="pfb">${guest ? pfBtn('Create account', '', 'signup', 'g o') + pfBtn('Sign in', '', 'signin', 'g') : pfBtn('Edit profile', 'pen', 'edit', 'g') + pfBtn('Player card', 'idcard', 'pcard', 'g')}</div></div>`).replace('<!--ttl-->', title);
   const ed = PF.edit && !guest ? pz(`<div class="dim" data-a="editx"></div><div class="${M ? 'sh2' : 'fpop pfe'}" id="pfEdit">${M ? '<div class="grab"></div>' : ''}<div class="hh"><h3>Edit profile</h3>${M ? '' : `<button type="button" class="b i" data-a="editx" aria-label="Close">${pic('x')}</button>`}</div>${pfRow('user', 'Picture', 'Choose a monster', 'data-a="pfp"')}${pfRow('pen', 'Username', esc(name), 'data-a="rename"')}${G.titleSheet ? pfRow('trophy', 'Title', 'Shown under your name', 'data-a="title"') : ''}</div>`) : '';
   const key0 = pfTab + '|' + pfFmt, old = host.querySelector('.pz-pfR .pz-scr'), keep = PF.last === key0 && old ? old.scrollTop : 0; PF.last = key0;
   if (G.statsPark) G.statsPark();
