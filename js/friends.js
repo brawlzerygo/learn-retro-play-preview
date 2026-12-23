@@ -2,28 +2,29 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=928&b=1797996560';
-import { xpRank } from './xp.js?v=928&b=1797996560';
-import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=928&b=1797996560';
+import { GI } from './xpicons.js?v=930';
+import { xpRank } from './xp.js?v=930';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=930';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=928&b=1797996560'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=930').catch(()=>import('./trade-room.js?v=930&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
     pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
     friends:()=>{needFriends();return (FR.data?.friends||[]).map(p=>({id:p.id,name:p.name,level:p.level,pfp:p.pfp,s:stOf(p),e:{r1:'#d9cbb4',r2:'#5fc4b8',r3:'#b28ae8',r4:'#ffcf3f'}[(RANKV[xpRank(p.level||1)]||['r1'])[0]]}))}
-  }));
+  })).catch(e=>{trades=null;throw e});   // a failed load is tried again on the next tap (the Trade tile stayed dead until a refresh, 2026-12-22)
 }
 const needFriends=async()=>{if(!TEST&&signedIn()&&!FR.data&&!FR.loading)await load()};
-const tradePeople=()=>trades?.then(t=>t.people());   // the trade screen's list follows who is online
+const tradePeople=()=>trades?.then(t=>t.people()).catch(()=>{});   // the trade screen's list follows who is online
 async function tradeOpen(id){
   quickClose();FR.menu=null;
-  if(signedIn()&&(!FR.data||FR.err))await load();   // try again after a failed load
-  return (await tradeUI()).open(id);
+  if(signedIn()&&(!FR.data||FR.err))await Promise.race([load(),new Promise(ok=>setTimeout(ok,1500))]);   // try again after a failed load; a slow list fills in on the trade screen
+  let ui;try{ui=await tradeUI()}catch{return G.toast('Trade could not load. Refresh the game and try again.')}
+  return ui.open(id);
 }
 const FR = { cw: {}, tab: 'friends', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, sel: {}, sheet: null, det: null, busy: new Set(), loading: false, err: '' };
 let TEST = null;   // testing only (__lr.friends.test): fixed lists, no server
@@ -470,7 +471,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=928&b=1797996560'),import('../mockups/trade-rooms/practice.js?v=928&b=1797996560')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=930'),import('../mockups/trade-rooms/practice.js?v=930')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { FR.tab = tab || 'friends'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeList, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
