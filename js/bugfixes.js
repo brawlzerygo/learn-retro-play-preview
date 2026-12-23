@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["The Gauntlet"],"group":"Duels","bug":"Bosses could drop badge styles (Chrome, Neon, Holo, Prism and Void), which no screen shows or lets you use.","fix":"They no longer drop, so you get another reward instead. Ones you already won stay on your account.","dc":"The Gauntlet: bosses no longer drop badge styles, which couldn't be used"},
       {"cards":["Duel menu"],"group":"Duels","bug":"On computers, the Concede game button's text ran over the button next to it in a best of three.","fix":"The label is shorter and fits.","dc":"Best of three: the Concede game button's text no longer overlaps"},
       {"cards":["Duel review"],"group":"Duels","bug":"After a duel, Duel review opened the old results screen, with no way back.","fix":"It's its own page now, and Back returns to the screen after the duel.","dc":"Duel review: Back returns to the screen after the duel"},
       {"cards":["The Gauntlet"],"group":"Duels","bug":"On computers, the Start with this deck button was off the screen or hidden, so you couldn't start a run with your own deck or a starter deck.","fix":"The button is back beside the deck's name.","dc":"The Gauntlet: you can pick a deck and start a run on computers again"},

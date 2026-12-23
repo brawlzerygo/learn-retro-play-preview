@@ -146,7 +146,7 @@ function gxWeights(ctx) {
   return Object.fromEntries(GX_RAR.map((r, i) => [r, i < lo ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
 }
 function gxCan(id, ctx) {
-  const it = GX_POOL[id]; if (!it || it[4]) return false; const w = it[3] || {};
+  const it = GX_POOL[id]; if (!it || it[4] || it[0] === 'style') return false; const w = it[3] || {};   // badge styles stay out of the drops until a screen shows them (Zack, 2026-12-23); ones already won are kept
   return (!w.ev || w.ev === ctx.ev) && (!w.fmt || w.fmt === ctx.fmt) && (!w.hc || !!ctx.hc) && (!w.adv || !!ctx.adv) && (!w.bo3 || !!ctx.bo3);
 }
 // one drop from two random numbers in [0, 1) (the game rolls them with crypto): { id, rar, rolled } or null when nothing is left
