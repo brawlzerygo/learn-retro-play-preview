@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Draft","Sealed"],"group":"Menus","bug":"On computers, the names of the Edison pools sat behind the footer.","fix":"Every pool shows in full.","dc":"On computers, every Draft and Sealed pool shows in full."},
+      {"cards":["Menus"],"group":"Menus","bug":"Boards, Draft, Sealed, Ranks, Lists and other pages could open partway down.","fix":"They open at the top. Back returns to where you were."},
+      {"cards":["Phone menus"],"group":"Menus","bug":"Back scrolled away on Draft, Sealed, Collection and Pick a format, and Home's text ran through the name bar.","fix":"The top bar stays in place and nothing shows through it."},
+      {"cards":["Phone menus"],"group":"Menus","bug":"Titles & badges, Synchro Surge and Alternate Archives were cut off.","fix":"The full names show."},
       {"cards":["Victory screen"],"group":"Menus","bug":"After a duel, Packs and the other buttons in the top bar did nothing. Only tickets and Friends worked.","fix":"Every button in the bar works.","dc":"After a duel, every button in the top bar works."},
       {"cards":["Card rarities"],"group":"Collection","bug":"On iPhones, cards had no rarity border.","fix":"Every rarity shows its border in binders, trades and duels."},
       {"cards":["Friends"],"group":"Menus","bug":"On computers, the Add friend button covered your username.","fix":"Add friend sits above it."},

@@ -34,9 +34,10 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
      ready-made markup; o.sub (phones): a small line under the title */
   self.lrBar = (o = {}) => {
     const d = now(), back = `<button type="button" class="tbk ic" title="Back" aria-label="Back" ${o.back || 'data-tb="back"'}>${u('back')}</button>`, home = `<button type="button" class="tbk ic" title="Home" aria-label="Home" ${o.home || 'data-tb="home"'}>${u('home')}</button>`;
-    const ttl = `<span class="tbTtl" role="heading" aria-level="1">${esc(o.title || '')}</span>`;
+    const long = phone() && o.key === 'tickets' && String(o.title || '').length > 13;   // a long title beside the tickets is drawn a little smaller, so it never cuts off
+    const ttl = `<span class="tbTtl${long ? ' lng' : ''}" role="heading" aria-level="1">${esc(o.title || '')}</span>`;
     if (phone()) { const k = o.key === undefined ? 'moon' : o.key;
-      return `<div class="tbar tbph${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}</span><span class="tbMid">${ttl}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><span class="tbR">${k === 'moon' ? key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode') : k === 'cap' ? key('cap', 'cap', 'Tutorial duel') : k === 'tickets' ? `<span class="tbg">${tix(d)}</span>` : k || ''}</span></div>`; }
+      return `<div class="tbar tbph${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}</span><span class="tbMid">${ttl}${o.sub ? `<small>${String(o.sub).length > 28 ? esc(o.sub).replace(/ · (?!.* · )/, '<br>') : esc(o.sub)}</small>` : ''}</span><span class="tbR">${k === 'moon' ? key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode') : k === 'cap' ? key('cap', 'cap', 'Tutorial duel') : k === 'tickets' ? `<span class="tbg">${tix(d)}</span>` : k || ''}</span></div>`; }
     return `<div class="tbar${o.cls ? ' ' + o.cls : ''}"><span class="tbL">${back}${home}<button type="button" class="tbLv" data-tb="me" title="${esc(d.name)}" aria-label="${esc(d.name)}, level ${d.level}">${face(d)}<b data-n="lv">${d.level}</b>${mail(d)}</button><button type="button" class="tbk or" data-tb="me" data-n="sign"${hid(!d.s)}>Sign in</button><span class="tbg">${packs(d)}${tix(d)}</span></span>
       <span class="tbMid">${ttl}${o.mid || ''}</span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
   // screens that prefix their class names (Friends, Online, player pages): a marker in their markup becomes the bar, outside their zoomed frame on the web

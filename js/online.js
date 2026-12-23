@@ -8,9 +8,9 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=913&b=1797986431';
-import { xpRank } from './xp.js?v=913&b=1797986431';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=913&b=1797986431';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=914';
+import { xpRank } from './xp.js?v=914';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=914';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -527,7 +527,7 @@ function paint() {
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
   const scroll = Array.from(h.querySelectorAll('.o-roomScroll,.o-mscr'), el => el.scrollTop), invLeft = (h.querySelector('.o-invrow') || {}).scrollLeft || 0;
   h.innerHTML = self.lrBarIn(pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)), !M); frFill(h);
-  h.querySelectorAll('.o-roomScroll,.o-mscr').forEach((el, i) => { el.scrollTop = scroll[i] || 0; }); { const x = h.querySelector('.o-invrow'); if (x) x.scrollLeft = invLeft; }
+  if (paint.scr === ON.scr) h.querySelectorAll('.o-roomScroll,.o-mscr').forEach((el, i) => { el.scrollTop = scroll[i] || 0; }); paint.scr = ON.scr;   /* another page (a new room after Online) starts at the top */ { const x = h.querySelector('.o-invrow'); if (x) x.scrollLeft = invLeft; }
   if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
