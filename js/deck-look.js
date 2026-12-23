@@ -1,8 +1,8 @@
 /* Deck look (1.98.1, a player's ask; approved picture play/mockups/deck-looks look-*): one panel for a saved deck. Its best rarities in one tap, for this
    deck or all of them, with Undo; better pulls straight into decks (off until a player turns it on); and the deck's own sleeve and board, kept on
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has } from './owned.js?v=912';
-import { sleeveSmall } from './collection-view.js?v=912';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has } from './owned.js?v=912&b=1797986163';
+import { sleeveSmall } from './collection-view.js?v=912&b=1797986163';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
