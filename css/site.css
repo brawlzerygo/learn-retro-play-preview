@@ -4897,3 +4897,4 @@ html.sk #stage:not(.m) #s-sealed.skrun[data-step=open]:has(.limroom) .prow{top:7
 #stage.m .shx .tdf{padding-bottom:20px}#stage.m .shx .tbtn{flex:1;height:48px;justify-content:center;white-space:nowrap}
 /* no orange line on top of these two (retired; the approved pictures say to leave it off) */
 html.sk body #stage#stage#stage .pn.dlg.tdlg.shx:not(.relnotes)::before,#stage#stage .tdlg.shx::after{display:none!important}
+#stage.m .cfdlg.anndlg .annicyl li{white-space:normal}   /* phones: a long "In case you missed it" line wraps instead of being cut off */

@@ -126,6 +126,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
+  const G6POS = { match: { goat: '50% 4%', pc: '50% 62%', edison: '50% 58%', tengu: '50% 58%', redu: '50% 40%', hat: '50% 72%' },
+    format: { goat: '50% 0%', pc: '50% 38%', edison: '50% 30%', tengu: '50% 30%', redu: '50% 45%', hat: '50% 45%' } };   // where each picture sits in the six-tile grid
   const SCREENS = { 's-mode': '#modeRow', 's-format': '.fmt-row', 's-match': '#matchRow' };
   function draw(id) {
     const s = document.getElementById(id); if (!s) return;
@@ -137,19 +139,21 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const m = M(), n = tiles.length, H = s.clientHeight || 844;
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
     const list = tiles.map((t, i) => { const tg = (t.querySelector('.tg')?.textContent || '').trim(), soon = t.classList.contains('lock');
-      return { t: t.querySelector('h3')?.textContent || '', sub: t.querySelector('p')?.textContent || '', art: t.querySelector('.art')?.style.backgroundImage || '', soon, pill: soon || /^\d*$/.test(tg) ? '' : tg.toUpperCase(), on: t.classList.contains('sel'), i: id === 's-match' && i === 1 ? 3 : i }; });
+      return { t: t.querySelector('h3')?.textContent || '', sub: t.querySelector('p')?.textContent || '', art: t.querySelector('.art')?.style.backgroundImage || '', soon, f: t.dataset.fmt, pill: soon || /^\d*$/.test(tg) ? '' : tg.toUpperCase(), on: t.classList.contains('sel'), i: id === 's-match' && i === 1 ? 3 : i }; });
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const title = s.querySelector(':scope > .htitle')?.textContent || '';
     const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, !!skFr()]);
     if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
-    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), h = m ? Math.min(250, Math.floor((H - 204 - (n - 1) * 12) / n)) : (n > 3 ? 520 : 620), fz = m ? 20 : n > 3 ? 28 : 40;
-    const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${w}px;height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}'></div>${t.pill ? `<div class="pill">${esc(t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
-      <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
-    d.innerHTML = m ? `${self.lrBar({ title })}<div class="col">${cases}</div>`
+    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), rh = Math.floor((H - 204 - (n - 1) * 12) / n), fz = m ? 20 : n > 3 ? 28 : 40;
+    // Pick a format on short phones: when a full-width row would be under 90px tall, two columns with the date and deck count on each tile
+    const g6 = !m && id === 's-format' && n > 4, two = m && id === 's-format' && rh < 90, nr = Math.ceil(n / 2), h = two ? Math.min(190, Math.floor((H - 156 - (nr - 1) * 10) / nr)) : m ? Math.min(250, rh) : (n > 3 ? 520 : 620);
+    const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${two ? 'auto' : w + 'px'};height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}${g6 ? `;background-position:${G6POS.format[t.f] || 'center'}` : ''}'></div>${t.pill ? `<div class="pill">${esc(two ? t.pill.replace(' READY', '') : t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
+      <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${two ? `<small>${esc(self.__lrFmtWhen?.[t.f] || '')}</small>` : t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
+    d.innerHTML = m ? `${self.lrBar({ title })}<div class="col${two ? ' fm2' : ''}">${cases}</div>`
       : `${self.lrBar({ title })}
-        <div class="body" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
+        <div class="body${g6 ? ' g6' : ''}" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
   }
   // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
   const POS = { 89631139: '50% 21%', 20932152: '50% 22%', 46986414: '50% 6%', 70781052: '50% 4%', 27288416: '50% 62%', 73580471: '50% 22%', 73915051: '50% 12%', 44508094: '50% 14%' };
@@ -183,14 +187,14 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     } else {
       const q = chipEl && chipEl.classList.contains('q');
       const chip = chipEl ? `<div class="chip91" style="display:inline-flex;align-items:center;gap:${m ? 8 : 12}px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:${m ? '5px 6px 5px 8px' : '7px 8px 7px 12px'};box-shadow:0 5px 0 #150d08;text-align:left"><span style="display:grid;place-items:center;width:${m ? 28 : 34}px;height:${m ? 28 : 34}px;border-radius:7px;background:${q ? RAP : STD};color:#fff7ec;border:2px solid #2a1c12">${sv(q ? 'zap' : 'swords', m ? 16 : 20)}</span><span><small style="display:block;font:700 ${m ? 8 : 10}px 'Space Mono';letter-spacing:.16em;opacity:.7">MODE</small><b style="font-size:${m ? 13 : 17}px">${esc(txt(chipEl, '.nc-t b'))}</b></span><div class="k sm" data-c="#modeChip [data-chg]" style="height:${m ? 32 : 38}px;font-size:${m ? 12 : 14}px;margin-left:${m ? 4 : 10}px">Change</div></div>` : '';
-      const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:${!m && nT > 4 ? 'none' : 1};justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
-      const nT = alt.querySelectorAll('.gg-t').length;   // over 4 formats, the two buttons stack so their words fit
-      const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;${!m && nT > 4 ? 'flex-direction:column;' : ''}gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase() }]);
+      const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
+      const nT = alt.querySelectorAll('.gg-t').length, g6 = !m && nT > 4;   // 5 or 6 formats on web: three on top, three below (Zack, 2026-12-23; .g6 in console196.css)
+      const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase(), ...(g6 && { pos: G6POS.match[t.querySelector('.gg-k')?.dataset.f] }) }]);
       if (!tiles.length) { d.remove(); skC(s, 'skd', false); return; }
       const tw = nT > 2 ? Math.floor((1800 - 36 * (nT - 1)) / nT) : 884;   // three formats since Perfect Circle (v1.95): 576 px each from x 60, as drawn
       const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28 - 16) / 2))) : 680;
       body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
-        : `<div class="body" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, tw, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
+        : `<div class="body${g6 ? ' g6' : ''}" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, tw, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
       right = !m && chipEl ? `<span class="tbChip">${sv(q ? 'zap' : 'swords', 18)}<span>${esc(txt(chipEl, '.nc-t b'))}</span><button type="button" data-c="#modeChip [data-chg]">Change</button></span>` : '';
     }
     d.innerHTML = m ? `${self.lrBar({ title, key: id === 's-mode' ? 'cap' : 'moon' })}${body}`

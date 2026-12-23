@@ -1,8 +1,8 @@
 // The formats after Edison (Tengu, REDU, HAT): their data, card scans, rulings and the read order with Xyz materials.
-import '../data/tengu.js?v=951&b=1798009787';
-import '../data/redu.js?v=951&b=1798009787';
-import '../data/hat.js?v=951&b=1798009787';
-import {NEW_FORMATS} from './formats.js?v=951&b=1798009787';
+import '../data/tengu.js?v=952';
+import '../data/redu.js?v=952';
+import '../data/hat.js?v=952';
+import {NEW_FORMATS} from './formats.js?v=952';
 if(NEW_FORMATS.length){
   const scans=Object.assign({},...NEW_FORMATS.map(f=>self[f.toUpperCase()+'_SCANS']||{}));
   self.tenguFace=id=>scans[id] ? 'img/'+scans[id]+'.webp' : null;

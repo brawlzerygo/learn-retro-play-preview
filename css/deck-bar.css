@@ -201,3 +201,8 @@ html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel 
 html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 66px)!important}
 #stage.m:not(.ml) #bDeck .d3g{grid-template-columns:repeat(var(--dc,8),minmax(0,1fr))}
 html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3lt2,html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .d3lt2{margin:0!important}
+/* Pick a format on short phones: two columns (skin.js draw) */
+html.sk #stage.m:not(.ml) #s-format>.skh .col.fm2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+html.sk #stage.m:not(.ml) #s-format .fm2 .case{margin:0!important}
+html.sk #stage.m:not(.ml) #s-format .fm2 .case .lab{padding:5px 9px 6px!important}
+html.sk #stage.m:not(.ml) #s-format .fm2 .case .pill{display:block!important}
