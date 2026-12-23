@@ -44,17 +44,21 @@ export function openDrop({ host, stage, scale, b, rows, on, pick }) {
 
 /* New deck: which format, then from scratch or from a deck. No format is picked for you, so the two ways to start stay dimmed until one is
    (Zack, 2026-12-22). A window on computers, a sheet from the bottom on phones. Resolves to { how: 'scratch' | 'copy', fmt } or null */
-export function newDeckPrompt({ stage, formats, phone, phoneSheet }) {
+/* `into` is the folder open in My decks on phones ({ root, folder }): one more row, on by default, that puts the new deck in it. A folder belongs to
+   one format, so the row turns off when another format is picked. */
+export function newDeckPrompt({ stage, formats, phone, phoneSheet, into }) {
   return new Promise(res => {
     const v = document.createElement('div'); v.className = 'veil ndv'; const p = document.createElement('div'); p.className = 'ndp' + (phone ? ' mob' : ''); p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', 'New deck');
     const t = (a, i, h, d) => `<button type="button" class="t" data-n="${a}" disabled><em>${use(i)}</em><b>${h}</b><p>${d}</p></button>`;
-    p.innerHTML = `<div class="hd"><h3>New deck</h3><button type="button" data-n="" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="ndl" id="ndFmt">Which format?</div><div class="ndf" role="radiogroup" aria-labelledby="ndFmt">${formats.map(([k, n]) => `<button type="button" role="radio" aria-checked="false" data-nf="${k}">${n}</button>`).join('')}</div><div class="two">${t('scratch', 'plus', 'Start from scratch', 'An empty deck.')}${t('copy', 'copy', 'Start from a deck', 'Copy one of yours or a prebuilt one, then change it.')}</div>`;
+    p.innerHTML = `<div class="hd"><h3>New deck</h3><button type="button" data-n="" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="ndl" id="ndFmt">Which format?</div><div class="ndf" role="radiogroup" aria-labelledby="ndFmt">${formats.map(([k, n]) => `<button type="button" role="radio" aria-checked="false" data-nf="${k}">${n}</button>`).join('')}</div>${into ? `<button type="button" class="ndi" role="switch" aria-checked="true" data-into>${use('folder')}<span><b></b><small></small></span><i></i></button>` : ''}<div class="two">${t('scratch', 'plus', 'Start from scratch', 'An empty deck.')}${t('copy', 'copy', 'Start from a deck', 'Copy one of yours or a prebuilt one, then change it.')}</div>`;
     const back = document.activeElement; stage.append(v, p); let out = false, fmt = null;
-    const done = a => { if (out) return; out = true; document.removeEventListener('keydown', key, true); v.remove(); p.remove(); if (!a && back && back.isConnected) back.focus({ preventScroll: true }); res(typeof a === 'string' && a && fmt ? { how: a, fmt } : null); };
+    const done = a => { if (out) return; out = true; document.removeEventListener('keydown', key, true); v.remove(); p.remove(); if (!a && back && back.isConnected) back.focus({ preventScroll: true }); res(typeof a === 'string' && a && fmt ? { how: a, fmt, folder: into && into.root === fmt && p.querySelector('[data-into]').getAttribute('aria-checked') === 'true' ? into.folder : undefined } : null); };
+    if (into) { p.querySelector('.ndi b').textContent = `Put it in ${into.folder}`; p.querySelector('.ndi small').textContent = `${(formats.find(x => x[0] === into.root) || [])[1]} folder`; }
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(); } else if (e.key === 'Tab') { const f = [...p.querySelectorAll('button:not(:disabled)')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } };
     document.addEventListener('keydown', key, true); v.onclick = () => done(); if (phone) phoneSheet(p, () => done());
-    p.addEventListener('click', e => { const b = e.target.closest('[data-n]'), x = e.target.closest('[data-nf]'); if (b) return done(b.dataset.n); if (!x) return;
+    p.addEventListener('click', e => { const b = e.target.closest('[data-n]'), x = e.target.closest('[data-nf]'), i = e.target.closest('[data-into]'); if (b) return done(b.dataset.n); if (i) return i.setAttribute('aria-checked', String(i.getAttribute('aria-checked') !== 'true')); if (!x) return;
       fmt = x.dataset.nf; p.querySelectorAll('[data-nf]').forEach(o => o.setAttribute('aria-checked', String(o === x))); p.querySelectorAll('.t').forEach(o => { o.disabled = false; });
+      if (into) p.querySelector('[data-into]').disabled = fmt !== into.root;
       p.querySelector('[data-n=scratch] p').textContent = `An empty ${x.textContent} deck.`; });
     if (!phone) p.querySelector('[data-nf]').focus({ preventScroll: true });
   });

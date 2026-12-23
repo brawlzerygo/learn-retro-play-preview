@@ -152,6 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'On phones, New deck is now a tab on every Deck Builder page, and the deck menu is shorter: Edit deck, Practice, History and Share.', shot: '1981/deck-tabs', has: 'phone' },
     { t: 'The Deck Builder is easier to get around: tabs on your deck, one bar for its tools, and a New deck button.', shot: '1981/deck-bar2' },
     { t: 'Find 24 Chibi artworks in Alternate Archives or choose Chibi art in Market. Browse All Cards and Market one page at a time.', shot: '1981/chibi' },
     { t: 'Epic and Legendary now focus on iconic and competitive cards. Filter All Cards by Legacy to keep your earlier copies or exchange each eligible copy for another of the same rarity.', shot: '1981/legacy' },

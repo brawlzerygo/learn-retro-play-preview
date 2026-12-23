@@ -7,7 +7,7 @@ const clips = [
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
  ['shortlist','Hold to add or consider','Hold a card or its + in the pool. Choose a legal quantity for your deck or Side Deck, or save the idea to Considering. Find that grid next to Fusion or Extra and Side on your phone.'],
  ['replace','Replace one copy','Open a card in your deck and choose Replace. Search for a legal replacement in the same section. The deck size stays the same.'],
- ['compare','Compare saved decks','On your phone, open the three dots in Your deck, then History & comparison. On web, open History. Choose Compare decks and pick two lists in this format. Plus and minus show changes from the first to the second.'],
+ ['compare','Compare saved decks','On your phone, open the three dots in Your deck, then History. On web, open History on the deck bar. Choose Compare decks and pick two lists in this format. Plus and minus show changes from the first to the second.'],
  ['undo','Undo an edit','After removing, moving or replacing a card, tap Undo in the message. The deck toolbar also keeps an Undo button. Below 40, the count shows how many more cards you need.'],
  ['recent','Return to a search','Tap an empty search field to revisit a recent search in this format. Clear removes the history from this browser. Swipe across pool cards to change pages.'],
  ['hand','Sort & read your hand','On a phone, tap the hand tool to sort, then again to shuffle. Hold a card still to read it. Swipe across the details to read the next card.'],
@@ -30,11 +30,11 @@ const home = [
  ['#hp .dest:nth-child(4)','Collection','View the cards you’ve collected. You can replay these guides in Settings → Help & language.']
 ];
 const phone = [
- ['#mbTabs','Four tabs','Browse Cards, edit Your deck, explore Lists or organize folders in My decks.'],
+ ['#mbTabs','Find your decks','Browse Cards, edit Your deck, explore Lists or organize folders in My decks. New deck starts an empty one or a copy.'],
  ['#dk3q','Find a card','Search by name or card text. Small typos are OK. Use the filters beside search to narrow the pool. Tap + for one copy. Hold for quantities or Considering.','pool'],
  ['.poolDest','Choose where cards go','Set Add to before tapping +. Use the second menu for card types. The star shows favorites and Available hides cards at their copy limit.','pool'],
  ['#findAdd','Add without leaving','Tap Add card to search right here. Pick Main, Fusion or Extra, or Side. Tap the artwork to read a card or save it to Considering.','deck'],
- ['#deckActions','Deck options moved here','Tap Manage deck to rename or duplicate. Import from Library & sharing. Open History & comparison for revisions and saved deck comparisons.','deck'],
+ ['#deckActions','Deck menu','Edit deck renames, duplicates or deletes. Practice has test hands and odds. History has revisions and comparisons. Share sends, imports and exports.','deck'],
  ['.d3yd .d3g[data-zone=main] .x, .d3yd .dropme, .mainTools','Arrange your deck','Drag to reorder. Tap a card to replace it, adjust copies or move it to Side.','deck'],
  ['#bDeck [data-ideas]','Considering','Open your shortlist beside Side. Tap + to search for ideas. They stay separate from your playable cards.','deck'],
  ['#dk3s','Save your deck','Save changes to My decks. Revisions lets you compare previous saves and bring one back into the editor.','deck']
@@ -48,12 +48,17 @@ const desktop = [
  ['#bMenu','Deck tools','Deck renames, duplicates or deletes. History compares decks and brings back earlier saves. Share sends, imports and exports a list.'],
  ['#bSave','Save your changes','Save updates My decks. Restoring a revision brings it into the editor so you can review it before saving.']
 ];
-// Once, on computers and tablets, for players who knew the builder before its tabs and deck bar (Zack, 2026-12-22)
+// Once, for players who knew the builder before its tabs and deck bar (Zack, 2026-12-22)
 const newBuilder = [
  ['#bView','Your deck has tabs now','Build is where you edit your deck. Deck lists, My decks and Favorites sit right beside it.'],
  ['#bView [data-newdeck]','New deck','Pick a format first. Then start from scratch, or copy one of your decks or a prebuilt one.'],
  ['#dkBar','Every deck tool on one bar','The old Deck menu is split up. Deck renames, duplicates and deletes. Practice has test hands and odds. History has earlier saves. Share imports and exports. Undo and Save are at the end.'],
  ['.dkpool [data-dd=fmt]','Format and card type','These are dropdowns now. Pick the format you’re building for here, and the card type beside it.']
+];
+const newPhone = [
+ ['#mbTabs','Your deck has tabs now','Cards, Your deck, Lists and My decks are where they were. The open page is the raised tab.'],
+ ['#mbTabs [data-newdeck]','New deck','Tap it from any page. Pick a format, then start from scratch, or copy one of your decks or a prebuilt one.'],
+ ['#deckActions','A shorter Deck menu','Edit deck, Practice, History and Share each open their own list. Favorites and dark mode are at the bottom.','deck']
 ];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;
 function find(selector){
@@ -176,7 +181,7 @@ export function playerGuides(api,start='hub'){
   api.seen(which);origin=fresh?'NEW':deck?'DECK BUILDER':'HOME';
   const tab=api.tab();
   if(deck&&api.mobile&&['deck','pool','lists'].includes(tab))restore=()=>{if(api.screen()==='build'&&tab!==api.tab())api.switchTab(tab)};
-  steps=(fresh?newBuilder:deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
+  steps=(fresh?api.mobile?newPhone:newBuilder:deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
   step(0);
  }
  function go(action){

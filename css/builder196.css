@@ -170,10 +170,10 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bListsPanel .lgrid{grid-template-colum
 #stage.m.dk3 .xv.dk3s{max-width:480px!important;margin-inline:auto}
 }
 :root{--lr-dark:linear-gradient(#39291f,#281c15);--lr-orange:linear-gradient(#ff813e,#ef5516);--lr-edge:#594232;--lr-paper:#fff2df;--lr-font:700 13px 'Space Grotesk',sans-serif}
-html.m.sk body #stage.m :is(#pfBody .pfxt button,#rkBody .mr-sl button,#rkBody .tabs5 button,#rkBody .pseg button,#s-build #mbTabs button,.xv .tabs5 button,.xv .xv-k.xv-d,.xv .xv-k.xv-o,#pfBody .akey,#pfBody .pseg button,#s-build .lhead button:not(#lQx)){
+html.m.sk body #stage.m :is(#pfBody .pfxt button,#rkBody .mr-sl button,#rkBody .tabs5 button,#rkBody .pseg button,#s-build:not(.dk3) #mbTabs button,.xv .tabs5 button,.xv .xv-k.xv-d,.xv .xv-k.xv-o,#pfBody .akey,#pfBody .pseg button,#s-build .lhead button:not(#lQx)){
  font:var(--lr-font)!important;border-radius:8px!important;background:var(--lr-dark)!important;border:1px solid var(--lr-edge)!important;box-shadow:0 2px #0f0905,inset 0 1px #fff1!important;color:#f3e5cf!important;text-shadow:none!important;letter-spacing:normal!important
 }
-html.m.sk body #stage.m :is(#pfBody .pfxt button,#rkBody .mr-sl button,#rkBody .tabs5 button,#rkBody .pseg button,#s-build #mbTabs button,.xv .tabs5 button,.xv .xv-k,#pfBody .akey,#pfBody .pseg button,#s-build .lhead button):is(.mr-on,.xv-o,.on,.pri),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks .mdsc :is(.mineTools button.pri,.mdpr button.wk.pri){
+html.m.sk body #stage.m :is(#pfBody .pfxt button,#rkBody .mr-sl button,#rkBody .tabs5 button,#rkBody .pseg button,#s-build:not(.dk3) #mbTabs button,.xv .tabs5 button,.xv .xv-k,#pfBody .akey,#pfBody .pseg button,#s-build .lhead button):is(.mr-on,.xv-o,.on,.pri),html.m.sk body #stage.m #s-build.dk3 .embeddedDecks .mdsc :is(.mineTools button.pri,.mdpr button.wk.pri){
  color:var(--lr-paper)!important;background:var(--lr-orange)!important;border-color:#ff864a!important;box-shadow:0 2px #aa370b,inset 0 1px #ffb47d!important
 }
 html.m.sk body #stage.m #s-build.dk3 .embeddedDecks .mdpr button.wk.ic{padding:0!important}
@@ -289,10 +289,10 @@ html.m.sk #stage.m #s-build.dk3 #bPool .pc .skadd svg{pointer-events:none}
 }
 /* Keep legacy high-specificity skin overrides from recoloring selected controls. */
 @layer builderControls{
- html.sk #stage.m :is(#bListsPanel .lhead :is(.lfmt,.ltiers) .gb,#pfBody .pseg button,#rkBody .mr-sl button,#pfBody .pfxt button,#mbTabs button,.xv .tabs5 button){
+ html.sk #stage.m :is(#bListsPanel .lhead :is(.lfmt,.ltiers) .gb,#pfBody .pseg button,#rkBody .mr-sl button,#pfBody .pfxt button,#s-build:not(.dk3) #mbTabs button,.xv .tabs5 button){
   font:var(--lr-font)!important;border-radius:8px!important;background:var(--lr-dark)!important;border:1px solid var(--lr-edge)!important;box-shadow:0 2px #100904,inset 0 1px #fff1!important;color:#f8e9d9!important;text-shadow:none!important
  }
- html.sk #stage.m :is(#bListsPanel .lhead :is(.lfmt,.ltiers) .gb,#pfBody .pseg button,#rkBody .mr-sl button,#pfBody .pfxt button,#mbTabs button,.xv .tabs5 button):is(.pri,.on,.mr-on,.xv-o){
+ html.sk #stage.m :is(#bListsPanel .lhead :is(.lfmt,.ltiers) .gb,#pfBody .pseg button,#rkBody .mr-sl button,#pfBody .pfxt button,#s-build:not(.dk3) #mbTabs button,.xv .tabs5 button):is(.pri,.on,.mr-on,.xv-o){
   color:var(--lr-paper)!important;background:var(--lr-orange)!important;border-color:#ff924a!important;box-shadow:0 2px #a8390e,inset 0 1px #ffba87!important
  }
 }
