@@ -68,11 +68,11 @@ const REVIEWER = /[?&]reviewer\b/.test(self.location.search);
 let RV = null, rvId = 0, rvFail = false, finishing = false, revGen = 0; const inflight = new Map();   // testing only: time each computer decision (?aitime on the page)
 let g = null, fmt = null, level = 'intermediate', lvv = null, buf = [], logAt = 0, setup = null;
 let rp = null;
-/* online replays (Rewatch, Zack's card 2026-12-16: "a rewatch option for online duels like the one for computer duels"): ME is the seat the
-   replay is watched from. Everything that decides what you may see reads ME, and with ME = 1 every message is flipped (flipSeat, as js/net.js
-   does for a live online duel) so the game still draws you at the bottom. HIDE: an online replay keeps the opponent's hand and Set cards hidden
-   unless the duel revealed them, in the board, the move list and the reveal panel. Computer replays keep ME = 0 and are unchanged. */
-let ME = 0, HIDE = false, PEEK = false, OPPW = 'the computer';   // PEEK: one of the two players asked to see the opponent's hand in their own finished online duel
+/* online replays (Rewatch, 2026-12-16): ME is the seat the replay is watched from. Everything that decides what you may see reads ME, and with
+   ME = 1 every message is flipped (flipSeat, as js/net.js does for a live online duel) so the game still draws you at the bottom. An online
+   replay shows everything, like a computer one (Zack, 2026-12-23: "we should allow full duel analysis post duel, we shouldnt limit replays");
+   the server hands it out only to its two players, and only after the match is over. */
+let ME = 0, OPPW = 'the computer';
 const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
 function flipSeat(o) { const f = x => { if (Array.isArray(x)) return x.map(f); if (!x || typeof x !== 'object') return x; const r = {};
   for (const k in x) { const v = x[k];
@@ -182,7 +182,7 @@ function view() {
     upcoming: (() => { try { return E.upcoming ? E.upcoming(g).slice(0, 2) : []; } catch (e) { return []; } })(),
     p: g.p.map((P, i) => ({
       lp: P.lp, name: P.name, deckName: P.deckName,
-      hand: (pub => P.hand.map((c, k) => i === ME || (rp && rp.reveal && (!HIDE || PEEK)) || showCpu || (setup && setup.peek && setup.peek[0]) || pub[k] ? { u: c.u, id: cid(c), ...(i !== ME && pub[k] ? { pub: 1 } : {}) } : { u: c.u }))(i !== ME && E.handPublic ? E.handPublic(g, i) : []),   // The Eye of Truth keeps the computer's hand revealed (R-1718)
+      hand: (pub => P.hand.map((c, k) => i === ME || (rp && rp.reveal) || showCpu || (setup && setup.peek && setup.peek[0]) || pub[k] ? { u: c.u, id: cid(c), ...(i !== ME && pub[k] ? { pub: 1 } : {}) } : { u: c.u }))(i !== ME && E.handPublic ? E.handPublic(g, i) : []),   // The Eye of Truth keeps the computer's hand revealed (R-1718)
       deck: P.deck.length, ...(flip && P.deck.length ? { deckTop: cid(P.deck[P.deck.length - 1]) } : {}),
       extra: i === ME ? P.extra.map(c => ({ u: c.u, id: cid(c) })) : P.extra.map(c => ({ u: c.u })),
       gy: P.gy.map(c => ({ u: c.u, id: cid(c) })), ban: P.ban.map(c => ({ u: c.u, id: cid(c) })),
@@ -280,11 +280,7 @@ function moveText(h, keys) {
   const pr = h.prompt, k = keys[0], o = pr.opts.find(x => x.key === k); if (!o) return null;
   if (['pass', 'end', 'endbp', 'bp', 'n', 'no'].includes(k) && pr.type !== 'pick') return null;
   const all = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).filter(Boolean);
-  // an online replay names the other player's card only if it's out in the open once the move is made (moveList swaps the marker back)
-  const nm = u => { const c = u != null ? all.find(x => x.u === u) : null; if (!c) return '';
-    if (HIDE && (c.owner !== ME || c.pos === 'set')) return '\u0001' + u + '\u0002';
-    return E.name(c); };
-  if (HIDE && pr.p !== ME && /\bSet\b|face-down/i.test(String(o.label))) return { text: /monster/i.test(String(o.label)) ? 'Set a monster' : 'Set a card' };
+  const nm = u => { const c = u != null ? all.find(x => x.u === u) : null; return c ? E.name(c) : ''; };
   if (pr.type === 'pick') return { join: true, text: keys.map(x => { const q = pr.opts.find(y => y.key === x); return q ? (nm(q.u) || q.label) : ''; }).filter(Boolean).join(', ') };
   if (pr.type === 'yesno') { const q = String(pr.text || '').replace(/\?$/, '').trim(); return q && q.length < 80 ? { text: q } : { join: true, text: 'yes' }; }
   if (pr.type === 'choose') return { join: true, text: String(o.label) };
@@ -294,24 +290,8 @@ function moveText(h, keys) {
   if (pr.type === 'respond') t = 'Chain: ' + t.replace(/^Activate /, '');
   return { text: t.slice(0, 90) };
 }
-let rpEnd = null, publicLog = null;
-// A download must never contain free-form prompts, private choices or replay setup.
-function logPublicAction(h, pr, keys, at, lp) {
-  const player = p => p === ME ? 'You' : 'Opponent';
-  const o = pr.opts.find(x => x.key === keys[0]);
-  const verb = ({ns:'Summon', sp:'Special summon', atk:'Attack with', act:'Activate',
-    flip:'Flip', pos:'Change position of', set:'Set', setst:'Set'})[o?.kind];
-  const when = 'Turn ' + at.turn + ' · ' + at.phase + ' · ';
-  if (verb) {
-    const c = o.u == null || verb === 'Set' ? null :
-      h.p.flatMap(P => [...P.m,...P.st,P.fz,...P.gy]).find(x => x && x.u === o.u);
-    publicLog.push(when + player(at.p) + ' · ' + verb + ' ' + (pub(c) ? E.name(c) : 'a card'));
-  }
-  for (const p of [0,1]) if (lp[p] !== h.p[p].lp)
-    publicLog.push(when + player(p) + ' · LP ' + lp[p] + ' → ' + h.p[p].lp);
-}
+let rpEnd = null;
 function moveList() {
-  publicLog = HIDE ? ["Duel started"] : null;
   const h = E.newDuel({ ...g.cfg, quiet: true }), out = [];
   for (let i = 0; i < rp.h.length && h.prompt; i++) {
     const pr = h.prompt, keys = rp.h[i], lp = [h.p[0].lp, h.p[1].lp], at = { p: pr.p, turn: h.turnNo, phase: h.phase };
@@ -320,9 +300,6 @@ function moveList() {
     if (w && w.join && last && last.p === at.p && last.turn === at.turn) { last.text += (last.joined ? ', ' : ': ') + w.text; last.joined = true; last.to = i + 1; }
     else if (w && !w.join) out.push({ i, to: i + 1, ...at, text: w.text });
     try { E.act(h, keys, rp.pz[i] || undefined); } catch (e) { rpEnd = { broken: true }; return []; }
-    if (HIDE) logPublicAction(h, pr, keys, at, lp);
-    if (HIDE) for (const x of out.slice(-2)) if (x.text.includes('\u0001')) x.text = x.text.replace(/\u0001(\d+)\u0002/g, (_, u) => { const c = h.p.flatMap(P => [...P.hand, ...P.extra, ...P.m, ...P.st, P.fz, ...P.gy, ...P.ban, ...P.deck]).find(y => y && y.u === +u);
-      return c && (pub(c) || mine(c) && c.owner === ME) ? E.name(c) : 'a card'; });
     const L = out[out.length - 1]; if (L) { for (const p of [0, 1]) { const d = lp[p] - h.p[p].lp; if (d > 0) (L.dmg = L.dmg || []).push([p, d]); } L.to = Math.max(L.to, i + 1); }
   }
   rpEnd = { turn: h.turnNo, winner: h.winner, done: !h.prompt || h.winner != null, lp: [h.p[0].lp, h.p[1].lp] };
@@ -343,7 +320,7 @@ function post() {
   self.postMessage({ type: 'update', loop, events: buf, view: vw, prompt: over || rp ? null : promptFor0(), over, ...(say != null ? { tutSay: say } : {}), log: newLog(), undo: !over && canUndo(), endWin: !over && !!endWinOk(), toks, resume });
   buf = [];
   if (rp) { const nm = c => c ? E.name(c) + (c.pos === 'set' ? ' (set)' : '') : null; const pr = g.prompt;
-    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: HIDE && !PEEK ? [] : g.p[1 - ME].hand.map(nm), cpuSet: HIDE && !PEEK ? [] : g.p[1 - ME].st.concat(g.p[1 - ME].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: HIDE && !PEEK ? [] : g.p[1 - ME].st.concat(g.p[1 - ME].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
+    self.postMessage({ type: 'rpl', i: rp.i, total: rp.h.length, turn: g.turnNo, phase: g.phase, cpuHand: g.p[1 - ME].hand.map(nm), cpuSet: g.p[1 - ME].st.concat(g.p[1 - ME].m).filter(c => c && c.pos === 'set').map(nm), cpuSetIds: g.p[1 - ME].st.concat(g.p[1 - ME].m).filter(c => c && c.pos === 'set').map(c => cid(c)),
       next: rp.i < rp.h.length && pr ? { p: pr.p, text: pr.text || pr.type, pick: rp.h[rp.i].map(k => { const o = pr.opts.find(x => x.key === k) || { label: k }; const c = o.u != null ? g.p.flatMap(P => [...P.hand, ...P.m, ...P.st, P.fz, ...P.gy, ...P.extra, ...P.ban]).find(x => x && x.u === o.u) : null; return o.label + (c && !o.label.includes(E.name(c)) ? ' ' + E.name(c) : ''); }).join(', ') } : null, over: !!over });
     return; }
   if (noReview) return;   // quick tests skip the post-match review
@@ -695,7 +672,7 @@ function handle(m) {
       rvFail = false; rvTries = 0;
       buf = []; logAt = 0; pending = []; reviewed = []; turnLog = new Map(); curve = []; acts0 = 0; tokSent = new Set(); inflight.clear(); finishing = false;
       rp = m.replay ? { h: m.replay.history, pz: m.replay.pzs || [], i: 0, reveal: !!m.replay.reveal } : null;
-      ME = m.replay && m.replay.you === 1 ? 1 : 0; HIDE = !!(m.replay && m.replay.online); PEEK = false; OPPW = HIDE ? ((m.replay.names || [])[1 - ME] || 'your opponent') : 'the computer'; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
+      ME = m.replay && m.replay.you === 1 ? 1 : 0; OPPW = m.replay && m.replay.online ? ((m.replay.names || [])[1 - ME] || 'your opponent') : 'the computer'; marks = []; undos = 0; markInfo = []; markSnap = []; endWin = null; aiWhy = []; told = [];
       if (m.resume) {   // a saved duel picked up again: rebuilt from its seed and moves (as Undo does), then play goes on
         const R = m.resume; setup = { ...R.setup }; level = setup.level || level; lvv = setup.lvv || null; undos = R.undos || 0; aiWhy = Array.isArray(R.aiWhy) ? R.aiWhy.filter(x => x && x.at < R.history.length) : []; told = Array.isArray(R.told) ? R.told.slice(-50) : [];
         g = E.newDuel({ loops: m.loops === true, decks: setup.decks, seed: setup.seed, first: setup.first, names: ['You', 'Computer'], askPos: true, standbyWin: setup.standbyWin, drawWin: setup.drawWin, ssZone: setup.ssZone != null ? setup.ssZone : undefined, cz: !!setup.cz, yv: setup.yv || 1, board: setup.board || undefined, ...(setup.lp ? { lp: setup.lp } : {}), ...(setup.start ? { start: setup.start } : {}), ...(setup.nofind ? { nofind: true, ftfSeat: 0 } : {}), ...twistCfg(setup) });
@@ -727,10 +704,10 @@ function handle(m) {
       const lp = (m.replay ? m.replay.lp : m.lp) === 4000 ? 4000 : 0;
       // the Gauntlet's twists (v1.96): each seat's own Life Points and opening hand; saved with the duel so it replays the same
       const tw0 = m.replay || m, twist = { ...(Array.isArray(tw0.lpp) ? { lpp: tw0.lpp.map(x => +x || 0) } : {}), ...(Array.isArray(tw0.hand0) ? { hand0: tw0.hand0.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.peek) ? { peek: tw0.peek.map(x => x ? 1 : 0) } : {}), ...(Array.isArray(tw0.shuf) ? { shuf: tw0.shuf.map(x => +x | 0) } : {}), ...(Array.isArray(tw0.disc) ? { disc: tw0.disc.map(x => +x | 0) } : {}) };
-      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: HIDE ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, cz: !!(m.replay && m.replay.cz), yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}), ...(m.loops === true && !m.replay && !m.tutorial && E.loopFind ? { loops: true } : {}) });   // board: a preset position (the ?demo recordings); loops: the engine notes your answers so a loop can be repeated (Hotfix v856)
+      g = E.newDuel({ decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, names: m.replay && m.replay.online ? [0, 1].map(i => i === ME ? 'You' : (m.replay.names || [])[i] || 'Opponent') : ['You', 'Computer'], askPos: true, standbyWin, drawWin, ssZone, cz: !!(m.replay && m.replay.cz), yv, board: m.board || undefined, ...(lp ? { lp } : {}), ...twistCfg(twist), ...(m.start ? { start: m.start } : {}), ...(nofind ? { nofind: true, ftfSeat: 0 } : {}), ...(m.loops === true && !m.replay && !m.tutorial && E.loopFind ? { loops: true } : {}) });   // board: a preset position (the ?demo recordings); loops: the engine notes your answers so a loop can be repeated (Hotfix v856)
       setup = { format: fmt, level, decks: [deck(m.you), deck(m.cpu)], seed: m.seed, first: m.first || 0, board: m.board || null, ...(m.start ? { start: m.start, practice: true } : {}), standbyWin, drawWin, ...(lp ? { lp } : {}), ...twist, ...(ssZone === 0 ? { ssZone } : {}), ...(m.replay && m.replay.cz ? { cz: true } : {}), yv, ...(nofind ? { nofind: true } : {}), ...(lvv ? { lvv } : {}), ...(m.rule ? { rule: m.rule } : {}), ...(YGO ? { engine: 'ygo' } : {}) };   // rule: 'nobanlist' (No Banlist, v1.92)   // engine: which rules played it (a YGOPro duel replays only on YGOPro)
       // Dedicated export worker. Use the same setup, zone choices and version as Watch.
-      if (m.exportLog && rp && !HIDE) {
+      if (m.exportLog && rp) {
         for (let i=0; i<rp.h.length; i++) {
           if (!g.prompt) throw Error('Replay ended before the final move');
           E.act(g,rp.h[i],rp.pz[i] || undefined);
@@ -743,13 +720,13 @@ function handle(m) {
       // a practice board (m.start) appears at once from the view, without dealing every placed card (it took about 25 s on Relaxed)
       mullWait = !!(m.mull && !m.replay && !m.start && !tut); if (mullWait) setup.mull = 1;   // Mulligan power-up: hold the duel until you keep or redraw
       if (!m.start) for (const p of [0, 1]) for (const c of g.p[p].hand) buf.unshift({ type: 'move', u: c.u, id: p === ME ? cid(c) : null, from: 'deck', to: 'hand', owner: p, ctrl: p, reason: 'deal', zi: -1 });
-      if (!m.onlineLog) { post(); runComputer(); }
+      post(); runComputer();
       if (rp) { let moves = []; rpEnd = null; try { moves = moveList(); } catch (e) { console.error('moves', e); rpEnd = { broken: true }; }
         // the check (1.89): a saved duel is only shown if replaying it ends the way it really ended (same turn, same winner, or a give-up
         // with no winner yet). A duel from an older engine revision can drift; it's refused rather than shown wrong
         const x = m.replay.expect, e2 = rpEnd || {}; let ok = !e2.broken;
         if (ok && x) { if (x.turn && e2.turn !== x.turn) ok = false; else if (x.winner != null && e2.winner !== x.winner && !(e2.winner == null && /gave up|quit|restart/i.test(x.why || ''))) ok = false; }
-        self.postMessage({ type: 'rmoves', moves: m.onlineLog ? [] : moves, ok, end: e2, publicLog: ok && HIDE ? publicLog : null }); }
+        self.postMessage({ type: 'rmoves', moves, ok, end: e2 }); }
     } else if (m.type === 'seek') {
       // replays (1.89): jump to a move. The duel is rebuilt from its seed up to move n, with no animations, and the board redrawn as it is there
       if (!rp || !g) return; const n = Math.max(0, Math.min(rp.h.length, m.to | 0));
@@ -758,8 +735,8 @@ function handle(m) {
       const vw = view(); self.postMessage({ type: 'update', events: [], view: vw, prompt: null, over: null, log: [], reset: true, rewound: true, fullLog: true, toks: tokenDefs(vw, []) });
       buf = []; post();
     } else if (m.type === 'reveal') {
-      // replays: Show both hands (for study) puts the computer's hand and Set cards face up
-      if (!rp || !g) return; rp.reveal = !!m.on; PEEK = HIDE && rp.reveal && !!m.own; if (HIDE && !m.own) rp.reveal = false; post();
+      // replays: Show both hands (for study) puts the other side's hand and Set cards face up
+      if (!rp || !g) return; rp.reveal = !!m.on; post();
     } else if (m.type === 'rewindList') {
       // Rewind (a player's request, 2026-12-01: "go back to a chosen point and play on"): every play you made, newest last
       self.postMessage({ type: 'rewindList', points: markInfo.map((x, i) => ({ i, ...x })) });
@@ -887,7 +864,7 @@ function handle(m) {
       if (g.prompt.p === 0) { const vw = view(); self.postMessage({ type: 'sync', view: vw, prompt: promptFor0(), undo: canUndo(), endWin: !!endWinOk(), toks: tokenDefs(vw, []) }); return; }
       if (syncKick !== g.history.length) { syncKick = g.history.length; runComputer(); }
     } else if (m.type === 'deckSummary') {
-      if (!g || rp || HIDE || ME !== 0 || g.winner != null) return;
+      if (!g || rp || ME !== 0 || g.winner != null) return;
       const counts = new Map();
       for (const c of g.p[0].deck) counts.set(c.id,(counts.get(c.id)||0)+1);
       self.postMessage({type:'deckSummary',request:m.request,cards:[...counts].sort(([a],[b])=>String(a).localeCompare(String(b)))});
