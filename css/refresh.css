@@ -114,19 +114,41 @@
 
 #stage .pz .pz-wl.pz-D{background:#33241b;color:#c9b59b}
 /* ---- Profile ---- */
-/* the tabs sit on the right pane only, so they never cross the gap between the two */
-#stage .pfp:not(.pzm)>.pz-tb2{left:566px}
-#stage .pfp .pz-pfL{left:42px;top:98px;width:480px;height:940px}
-#stage .pfp:not(.pzm) .pz-pfR{left:546px;top:133px;width:1332px;height:905px}
-#stage .pfp .pz-who{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 24px 20px;text-align:center}
-#stage .pfp .pz-who>b{font-size:29px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
-#stage .pfp .pz-who>p{font-size:15.5px;line-height:1.45;color:#c9b59b}
-#stage .pfp .pz-who .pz-fbar{width:100%;margin-top:6px}
+/* computers: you across the top with no box, then one box with every tab (approved 2026-12-22, play/mockups/profile-one) */
+#stage .pfp:not(.pzm)>.pz-tb2{left:62px;top:222px}
+#stage .pfp:not(.pzm) .pz-pfR{left:42px;top:262px;width:1836px;height:776px}
+#stage .pfp .pz-pfh{position:absolute;left:42px;top:98px;width:1836px;height:112px;display:flex;align-items:center;gap:22px}
 #stage .pfp .pz-avk{border-radius:50%;flex:none;display:block}
-#stage .pfp .pz-wk{display:grid;gap:10px;padding:0 24px 20px}
+#stage .pfp .pz-pfn{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:0;max-width:760px}
+#stage .pfp .pz-pfn>b{font-size:32px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stage .pfp .pz-pfn>p{font-size:15.5px;line-height:1.45;color:#c9b59b}
+#stage .pfp .pz-pfx{width:380px;margin-left:34px;display:grid;gap:9px;flex:none}
+#stage .pfp .pz-pfx>div:first-child{display:flex;justify-content:space-between}
+#stage .pfp .pz-pfx .pz-lv{font-size:14px;color:#e8d8c2}
+#stage .pfp .pz-pfb{margin-left:auto;display:flex;gap:10px;flex:none}
+#stage .pfp .pz-pfb .pz-b{padding:0 20px}
+/* Account: two matching lists */
+#stage .pfp .pz-acg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:22px;align-items:start}
+#stage .pfp .pz-acd{background:#0f0a07;border:1.5px solid #3d2a1f;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+#stage .pfp .pz-acd .pz-cp{padding:16px 20px 10px}
+#stage .pfp .pz-acr{display:flex;align-items:center;gap:14px;min-height:76px;padding:10px 20px;border-top:1px solid #33241b;flex:1}
+#stage .pfp .pz-acr>svg{flex:none}
+#stage .pfp .pz-act{flex:1;min-width:0;display:grid;gap:4px}
+#stage .pfp .pz-act b{font-size:19px;overflow-wrap:anywhere}
+#stage .pfp .pz-acs{font-size:15px;color:#c9b59b;line-height:1.35}
+#stage .pfp .pz-acr em{font:700 17px 'Space Mono';color:#fff6e6}
+#stage .pfp .pz-acr .pz-b{height:42px;min-width:168px;flex:none}
+#stage .pfp .pz-acr .pz-acx{background:none;color:#ff9a5a;box-shadow:inset 0 0 0 1.5px #7a3a20}
+#stage .pfp.pzm .pz-acg{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px 12px 90px}
+#stage .pfp.pzm .pz-acd .pz-cp{padding:14px 14px 8px}
+#stage .pfp.pzm .pz-acr{padding:10px 14px;min-height:64px;gap:11px}
+#stage .pfp.pzm .pz-acr>svg{display:none}
+#stage .pfp.pzm .pz-act b{font-size:16.5px}
+#stage .pfp.pzm .pz-acs{font-size:13.5px}
+#stage .pfp.pzm .pz-acr .pz-b{min-width:92px;height:44px;padding:0 12px;font-size:14.5px}
 #stage .pfp .pz-b.pz-g{flex:none}
-#stage .pfp .pz-ins2{padding:0 22px 16px}
-#stage .pfp .pz-ins2 p{font-size:16px;line-height:1.45;color:#e8d8c2;padding:6px 0}
+#stage .pfp .pz-ins2{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;padding:0 22px 18px}
+#stage .pfp .pz-ins2 p{background:#0f0a07;border:1.5px solid #3d2a1f;border-radius:11px;padding:13px 16px;font-size:16px;line-height:1.4;color:#e8d8c2}
 #stage .pfp .pz-fl{display:flex;gap:10px;align-items:center;padding:18px 22px}
 #stage .pfp .pz-fl .pz-sw{width:330px;margin-right:auto}
 #stage .pfp .pz-fl .pz-dd{width:210px;flex:none}
@@ -162,7 +184,6 @@
 #stage .pfp .pz-pd{padding:0 22px 18px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 #stage .pfp .pz-pd p{font-size:14.5px;line-height:1.45;color:#a8967f}
 #stage .pfp .pz-pd .pz-b.pz-g{width:100%}
-#stage .pfp .pz-unm{font-size:24px;overflow-wrap:anywhere}
 #stage .pfp .pz-red{color:#f2706a}
 #stage .pfp button.pz-go{width:100%;text-align:left}
 #stage .pfp .pz-cv{color:#ff9a5a;display:flex}
@@ -188,6 +209,7 @@
 /* my reports */
 #stage .pfp .mrweb{display:grid;grid-template-columns:470px minmax(0,1fr);position:absolute;inset:0}
 #stage .pfp .mrweb>div:first-child{overflow-y:auto;border-right:1px solid #33241b;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .pfp .mrweb.mr0>div:first-child{border-right:0}
 #stage .pfp .mrhd{display:flex;align-items:center;gap:12px;padding:18px 22px}
 #stage .pfp .mrhd .pz-sg{flex:1}
 #stage .pfp .mrnew,#stage .pfp .mrk{font:700 11.5px 'Space Mono',monospace;color:#ff9a5a}
@@ -241,8 +263,6 @@
 #stage .pfp.pzm .pz-t9{grid-template-columns:repeat(3,minmax(0,1fr))}
 #stage .pfp.pzm .pz-g2{grid-template-columns:minmax(0,1fr)}
 #stage .pfp.pzm .pz-g2.pz-mt{margin-top:12px}
-#stage .pfp.pzm .pz-ins2{padding:0 12px 12px}
-#stage .pfp.pzm .pz-ins2 p{font-size:15px}
 #stage .pfp.pzm .pz-tw2{padding:0 12px 12px}
 #stage .pfp.pzm td{padding-right:10px}
 #stage .pfp.pzm td:first-child{max-width:0;width:99%}

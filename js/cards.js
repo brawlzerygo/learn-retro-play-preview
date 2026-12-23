@@ -1,19 +1,19 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=931&b=1797997824'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=931&b=1797997824';
-import {cardSync} from './card-sync.js?v=931&b=1797997824';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=931&b=1797997824';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=931&b=1797997824';
-import {giveUp,own,equip as wearSleeve} from './owned.js?v=931&b=1797997824';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=931&b=1797997824';
-import {gauntletDrop} from './gauntlet-drops.js?v=931&b=1797997824';
-import {myCards} from './my-cards.js?v=931&b=1797997824';
-import {library,reconcile,palette} from './prints/shelf.js?v=931&b=1797997824';
-import {album} from './prints/album.js?v=931&b=1797997824';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=931&b=1797997824';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=931&b=1797997824';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=931&b=1797997824';
+import {artDialog} from './art-dialog.js?v=933'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=933';
+import {cardSync} from './card-sync.js?v=933';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=933';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=933';
+import {giveUp,own,equip as wearSleeve} from './owned.js?v=933';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=933';
+import {gauntletDrop} from './gauntlet-drops.js?v=933';
+import {myCards} from './my-cards.js?v=933';
+import {library,reconcile,palette} from './prints/shelf.js?v=933';
+import {album} from './prints/album.js?v=933';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=933';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=933';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=933';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -162,7 +162,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=931&b=1797997824';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=933';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -386,6 +386,22 @@ export function install(G){
       return (await sync({action:'gauntlet',duel,ev})).gx?.[key]||null;
     },
     signedIn:online,
+    // What this browser earned signed out, and moving it to the account (once per account; the server marks it account-only).
+    guest(){
+      try{
+        const s=JSON.parse(localStorage.getItem('lr:cards:2:guest')||'null'),gift=initial(true);if(!s)return null;
+        const n=Object.values(s.owned||{}).reduce((a,b)=>a+b,0),packs=totalPacks(s)+(s.freeChoices||0),more=(s.sleeves||[]).length+(s.boards||[]).length;
+        return n||more||s.tickets!==gift.tickets||packs!==gift.packs?{cards:n,packs,tickets:s.tickets||0,more}:null;   // an untouched gift is nothing to move
+      }catch{return null}
+    },
+    async moveGuest(){
+      const g=JSON.parse(localStorage.getItem('lr:cards:2:guest')||'null');if(!g||!online())return false;
+      if((await sync({action:'sync'})).guestIn)return false;
+      const {owned,tickets,packs,boosters,freeChoices,sleeves,boards,legacy1981,volumes}=g;
+      const send=v=>sync({action:'guest',state:{owned,tickets,packs,boosters,freeChoices,sleeves,boards,legacy1981,volumes:v}});
+      await send(JSON.stringify(volumes||[]).length<200000?volumes:[]);
+      return true;
+    },
     peek:read,   // the last saved collection, no request (the trade screen's three cards)
     wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
     summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},
