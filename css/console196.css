@@ -664,3 +664,18 @@ html.hybrid #stage.m .galleryView{grid-template-rows:42px 232px minmax(0,1fr) 48
 .m .galleryView .tables i,.m .galleryView .tables i.price{font-size:11px;top:5px;right:5px;padding:2px 6px}
 @media (max-height:699px){html.hybrid #stage.m .galleryView{grid-template-rows:42px 118px minmax(0,1fr) 48px}
 .m .galleryView .tablePreview{flex-direction:row;align-items:center}.m .galleryView .tablePreview figure{height:100%;flex:0 0 46%}.m .galleryView .tablePreview p{font-size:13px}}
+/* phones: a board on the whole screen, from the picker's preview */
+.m .galleryView .tablePreview{position:relative}
+.m .galleryView .bfull{position:absolute;top:8px;right:8px;width:44px;height:44px;min-width:44px;background:#1a110ce6;border-color:#a9774d}
+.m .galleryView .bfull svg{width:20px;height:20px}
+.m .galleryView .boardFull{position:absolute;inset:0;z-index:5;background:#0b0705;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.m .galleryView .boardFull img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:none}
+.m .galleryView .boardFull button{width:44px;height:44px;min-width:44px;background:#1a110cf2;border-color:#a9774d}
+.m .galleryView .boardFull [data-shut]{position:absolute;left:12px;top:calc(var(--sat,0px) + 8px);box-shadow:0 4px 14px #000a}
+.m .galleryView .boardFull .bname{position:absolute;left:50%;bottom:calc(var(--sab,0px) + 12px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px;background:#1a110cf2;border:1px solid #a9774d;border-radius:14px;box-shadow:0 6px 20px #000c}
+.m .galleryView .boardFull .bname b{min-width:150px;text-align:center;font:700 17px 'Space Grotesk';white-space:nowrap}
+.m .galleryView .boardFull .bname button{border:0;background:#34231a}
+.m .galleryView .boardFull .fwd{transform:scaleX(-1)}
+.m .galleryView .boardFull.bare :is(.bname,[data-shut]){visibility:hidden}
+@media (max-height:699px){.m .galleryView .boardFull img{object-fit:contain}}
+.m .galleryView .boardFull [data-shut]:focus{outline:none}
