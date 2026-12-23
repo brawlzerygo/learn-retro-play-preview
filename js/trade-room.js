@@ -1,16 +1,16 @@
-import {marketFilter} from './card-controls.js?v=918&b=1797989155';
-import {finishGrid,hand} from './prints/finish.js?v=918&b=1797989155';
+import {marketFilter} from './card-controls.js?v=919';
+import {finishGrid,hand} from './prints/finish.js?v=919';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=918&b=1797989155';
-import {palette} from './prints/shelf.js?v=918&b=1797989155';
-import {tradeLimit} from './card-rewards.js?v=918&b=1797989155';
-import {catalog,ranks,canonical} from './prints/pool.js?v=918&b=1797989155';
-import {CUTS} from './cut-list.js?v=918&b=1797989155';
-import {GX_SLEEVE_R} from './sleeve-set.js?v=918&b=1797989155';
-import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=918&b=1797989155';
+import {album} from './prints/album.js?v=919';
+import {palette} from './prints/shelf.js?v=919';
+import {tradeLimit} from './card-rewards.js?v=919';
+import {catalog,ranks,canonical} from './prints/pool.js?v=919';
+import {CUTS} from './cut-list.js?v=919';
+import {GX_SLEEVE_R} from './sleeve-set.js?v=919';
+import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=919';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=918&b=1797989155';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=919';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -43,7 +43,7 @@ function slot(k,n,action,i=0,style=''){
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1797989155);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -214,8 +214,9 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     if(history)return '<div class="past"><h2>Recent trades</h2><p>Your last 30 trades. Open one to check the cards or report a problem.</p>'+history.map(r=>'<details data-receipt="'+esc(r.id)+'" '+(expanded.includes(r.id)?'open':'')+'><summary>'+esc(r.name)+' · '+esc(r.date)+' UTC</summary><div class="gone">'+review('You gave',r.gave)+review('You got',r.got)+'</div><small>'+esc(r.id)+'</small>'+btn('report:'+r.id,'Report trade')+'</details>').join('')+(history.length?'':'<p>No trades yet.</p>')+btn('home','Back')+'</div>';
     const order={on:0,duel:1,off:2},people=friends().map(p=>({...p,s:p.s||'on'})).sort((a,b)=>order[a.s]-order[b.s]),on=people.filter(p=>p.s==='on').length;
     const state={on:'Online',duel:'In a duel',off:'Offline'};
-    return '<div class="friendBox">'+(signed()?'<div class="friendTop"><b>Friends <em>'+on+' online</em></b>'+btn('history',ico('history')+'Trade history')+'</div>'+
-      '<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>'+
+    const left='<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>',past=btn('history',ico('history')+'Trade history');
+    // Phones: one panel on top holds the binder, the trades left and Trade history; the friends follow.
+    return (phone()?hero(signed()?left+past:''):'')+'<div class="friendBox">'+(signed()?'<div class="friendTop"><b>Friends <em>'+on+' online</em></b>'+(phone()?'</div>':past+'</div>'+left)+
       people.map(p=>'<div class="row seat '+p.s+'" style="--e:'+(p.e||'#d9cbb4')+'">'+(p.pfp?'<i class="art" style="'+rowArt(p.pfp)+'"></i>':'')+'<span class="who">'+avatar(p.id)+'<b class="lvl">'+(p.level||1)+'</b></span><div><b>'+esc(p.name)+'</b><small class="stt">'+state[p.s]+'</small></div>'+
         (p.s==='on'?btn('invite:'+p.id,phone()?'Invite':'Invite to trade',true,loading||eligible===false):'')+'</div>').join('')+
       (!people.length?'<p>Add friends to trade with them.</p>':!on?'<p>No friends online right now.</p>':''):'<p class="alone">Sign in to trade with friends.</p>')+'</div>';
@@ -227,11 +228,11 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const mine=route.querySelector('.menubg'),from=document.querySelector('#s-friends .menubg .xbg')||document.querySelector('.menubg .xbg'),old=mine.querySelector('.xbg');
     if(from&&old?.dataset.ids!==from.dataset.ids){old?.remove();mine.append(from.cloneNode(true))}
   }
-  function hero(){
+  function hero(more=''){
     // The front of a binder with your profile monster and your three rarest cards on it.
     let mine=[];try{mine=best(Object.keys(state?.owned||window.lrCards?.peek?.()?.owned||{}).filter(k=>pool.get(artBase(+k.split('.')[0])))).slice(0,3)}catch{}
     if(mine.length===3)mine=[mine[1],mine[0],mine[2]];
-    return '<div class="hero"><div class="front"><div class="art">'+monster(myPic())+'</div><div class="fan">'+mine.map((k,i)=>'<span style="--k:'+(i-(mine.length-1)/2)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('')+'</div><u></u><u></u></div><div class="say"><h2>Choose a friend</h2><p>'+(phone()?'':'You choose which cards they can see. ')+'Nothing is traded until you both confirm.</p></div></div>';
+    return '<div class="hero"><div class="front"><div class="art">'+monster(myPic())+'</div><div class="fan">'+mine.map((k,i)=>'<span style="--k:'+(i-(mine.length-1)/2)+'">'+scanFace(info(k).scan,info(k).r)+'</span>').join('')+'</div><u></u><u></u></div><div class="say"><h2>Choose a friend</h2>'+(phone()?more:'<p>You choose which cards they can see.</p>')+'</div></div>';
   }
   function review(title,lines,check=false){
     const m=check?mat(check===true):null;
@@ -371,7 +372,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const inTable=screen==='edit'&&state;
     backdrop();
     dlg.innerHTML=(sheet?'<div class="shade'+(shown===(detail||'leave')?'':' in')+'"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(detail?'Card':'Leave this trade?')+'"><i class="grab"></i>'+sheet+'</div></div>':'')+
-      '<div class="lc-inner"'+(sheet?' inert':'')+'>'+(screen==='lobby'?hero():'')+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice&&!inTable?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
+      '<div class="lc-inner"'+(sheet?' inert':'')+'>'+(screen==='lobby'&&!phone()?hero():'')+head+'<main>'+body+'</main><footer aria-live="polite">'+(notice&&!inTable?'<span>'+esc(notice)+'</span>':'')+footer+'</footer></div>';
     shown=sheet?detail||'leave':'';
     enter();
     const panel=dlg.querySelector('.sheet');
