@@ -1,11 +1,11 @@
-import {filterKey} from './rankSelect.js?v=922&b=1797990554';
+import {ddKey} from './rankSelect.js?v=923';
 /* The meta report: which decks players use against the computer and how they do (Ranks > Decks; Zack picked option A, the ranked list,
    2026-12-09: play/mockups/meta-report/index.html?s=A and &m=1). vs Players (online duels) and the Cards view: global stats, Hotfix v856.
    The numbers come from the report Worker's GET /meta (server/report-worker.js, table meta_counts): counters bumped when a duel is saved,
    cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
    prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
 
-import { PC_ON } from './formats.js?v=922&b=1797990554';   // Perfect Circle's deck reports open with 1.94
+import { PC_ON } from './formats.js?v=923';   // Perfect Circle's deck reports open with 1.94
 let G = null;
 const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
   who: 'me', mine: new Map(), mbusy: new Set(),
@@ -156,15 +156,15 @@ const wrBar = w => { const d = Math.min(14, Math.abs(w - 50)) / 14 * 50; return 
 const groupNote = `Custom decks count too: each one is grouped with the prebuilt deck it shares the most cards with. Builds that match none closely go in <b>Other</b>.`;
 function sliders(mob) {
   return {
-    f:filterKey('f','Format',MS.f,FMTS.map(k=>[k,k==='goat'?'GOAT':FMTN[k]])),
-    t:filterKey('t','Opponent',MS.mode,[['cpu','vs Computer'],['pvp','vs Players']]),
-    r:filterKey('r','Time range',MS.days,[[7,'Last 7 days'],[30,'Last 30 days']]),
-    w:filterKey('w','Show',MS.who,MS.view==='cards'||pvp()?[['all','All players']]:[['me','Me'],['all','All players']]),
-    v:filterKey('v','View',MS.view,[['decks','Decks'],['cards','Cards']])
+    f:ddKey('f','Format',MS.f,FMTS.map(k=>[k,k==='goat'?'GOAT':FMTN[k]])),
+    t:ddKey('t','Opponent',MS.mode,[['cpu','vs Computer'],['pvp','vs Players']]),
+    r:ddKey('r','Time range',MS.days,[[7,'Last 7 days'],[30,'Last 30 days']]),
+    w:ddKey('w','Show',MS.who,MS.view==='cards'||pvp()?[['all','All players']]:[['me','Me'],['all','All players']]),
+    v:ddKey('v','View',MS.view,[['decks','Decks'],['cards','Cards']])
   }
 }
-const lvSel=()=>filterKey('lv','Computer level',MS.level,[['all','All levels'],...LVN]);
-const sortSel=()=>filterKey('sort','Sort by',MS.sort,[['share',MS.view==='cards'?'In decks':'Play share'],['wr','Win rate']]);
+const lvSel=()=>ddKey('lv','Computer level',MS.level,[['all','All levels'],...LVN]);
+const sortSel=()=>ddKey('sort','Sort by',MS.sort,[['share',MS.view==='cards'?'In decks':'Play share'],['wr','Win rate']]);
 const msg = (t, sub) => `<div class="mr-msg"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
 const stateMsg = V => V.state === 'loading' ? msg('Loading…') : V.state === 'err' ? msg(V.me ? 'Couldn’t load your duels.' : 'Couldn’t load the meta report.', 'Check your connection and try again.')
   : V.state === 'out' ? `<div class="mr-msg"><b>Sign in to see your deck stats</b><span>Your duels against the computer are saved to your account. Sign in and this shows the decks you play most and how you do with each.</span><button class="mr-k mr-ko" data-mr="signin">${SIGNIN}Sign in</button></div>`
@@ -286,8 +286,6 @@ function phone(V) {
 
 /* ---------- the Ranks screen calls these ---------- */
 export function metaInit(g) { G = g; addEventListener('lr:acct', () => { MS.mine.clear(); if (MS.who === 'me' && MS.redraw) MS.redraw(); }); }   // signing in or out redraws Me
-// the Leaderboard | Decks switch at the top of Ranks
-export const metaSwitch = (pane, mob) => `<div class="mr mr-sw${mob ? ' mr-swm' : ''}"><div class="mr-sl${mob ? ' mr-full' : ''}"><button class="${pane !== 'decks' ? 'mr-on' : ''}" data-rksw="lb">Leaderboard</button><button class="${pane === 'decks' ? 'mr-on' : ''}" data-rksw="decks">Decks</button></div></div>`;
 // a fresh look each time the Decks tab is opened (the Worker and the browser cache each answer for an hour)
 export function metaOpen(redraw) {
   MS.redraw = redraw; MS.data.clear(); MS.mine.clear(); MS.cards.clear(); MS.pick = null; MS.cpick = null; MS.all = false;

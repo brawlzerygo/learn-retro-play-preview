@@ -152,6 +152,10 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'Friends has its own page: see who is online, challenge them, watch their duels, chat and trade from one place.', shot: '1981/friends' },
+    { t: 'Ranks, Profile, Online, Practice, Random & Jank, Draft and Sealed have a new look, and so do the pop-ups..', shot: '1981/new-look' },
+    { t: 'Drafting shows more at once: each card with its full text, a Level chart and every card you picked.', shot: '1981/draft-picks' },
+    { t: 'New deck lets you pick a format and a banlist first, Standard or No banlist.', shot: '1981/new-deck' },
     { t: 'On phones, your whole deck fits on one screen: the Main Deck with your Extra or Side Deck under it. Deck look is in the row at the bottom, and Test hand is in the Deck menu, under Practice.', shot: '1981/deck-fit', has: 'phone' },
     { t: 'See any board on your whole phone screen before you pick it: in Boards, tap the picture, then swipe to the next one.', shot: '1981/board-full', has: 'phone' },
     { t: 'Trading on phones shows both offers in full, all nine cards at once. Packs, Sleeves, Titles and Market fit on the screen with no sideways scrolling.', shot: '1981/trade-phone', has: 'phone' },

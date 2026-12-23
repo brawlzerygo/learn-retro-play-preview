@@ -178,3 +178,63 @@
 #stage .frk.fm .frkl{display:none}
 #stage .frk.fm .frcnt{height:22px;font-size:12px;padding:0 7px}
 #stage .frk.fm .frrq{min-width:20px;height:20px;font-size:11px;top:-8px;right:-8px}
+
+/* ---- the Friends page and the top bar's dropdown in the dark pane look (approved 2026-12-22, play/mockups/friends2; shared pieces in css/panes.css) ---- */
+#stage .pz .pz-cp .pz-hot{background:#f0541a;color:#fff}
+#stage .frp .pz-scr>.pz-cp{position:sticky;top:0;z-index:1;background:#1a130f}
+#stage .frp .pz-mew{position:absolute;right:22px;top:12px;z-index:2;background:#1a130f;padding-left:14px}
+#stage .frp .pz-me b{overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#stage .pz .pz-nopic{display:grid;place-items:center;color:#a8967f}
+#stage .frp .pz-adds{padding-top:62px}
+#stage .frp .pz-find{padding:0 22px}
+#stage .frp .pz-say{padding:18px 22px;font-size:15.5px;color:#c9b59b}
+#stage .frp .pz-rel{padding-right:12px}
+#stage .pz .pz-fd [hidden],#stage .pz .pz-b[hidden]{display:none}
+#stage .frp .pz-sent{display:flex;align-items:center;gap:13px;margin-top:12px;padding:11px 10px 11px 14px;border-radius:10px;background:#18271d;border:1.5px solid #2c5a41;color:#bff0d2}
+#stage .frp .pz-sent>div{flex:1;min-width:0}
+#stage .frp .pz-sent b{display:block;font-size:16px;color:#fff6e6}
+#stage .frp .pz-sent span{font-size:14px;color:#c9b59b}
+#stage .frp .pz-nv{font-size:17px!important;font-weight:600;color:#c9b59b}
+#stage .pz .pz-rs .pz-D{background:#33241b;color:#c9b59b}
+#stage .pz .pz-b.pz-g:disabled{opacity:.6}
+#stage .frp .pz-ft button{font-family:'Space Grotesk',sans-serif}
+#stage .frp .pz-catch{position:absolute;inset:0;z-index:7}
+#stage .frp .pz-mpop{position:absolute;z-index:9;min-width:270px;padding:8px;background:#1c120d;border:2px solid #5a3f2d;border-radius:11px;box-shadow:0 14px 34px #000b}
+#stage .frp .pz-mr{display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:0 12px;border-radius:7px;font:600 16px 'Space Grotesk',sans-serif;color:#f7ecda;text-align:left;white-space:nowrap}
+#stage .frp .pz-mr span{flex:1}
+#stage .frp .pz-mr i{font:400 12px 'Space Mono',monospace;color:#a8967f}
+#stage .frp .pz-mr.pz-red{color:#f2706a}
+@media(hover:hover){#stage .frp .pz-mr:hover{background:#38241a}}
+#stage .frp .pz-ask{position:absolute;z-index:9;left:50%;top:50%;translate:-50% -50%;width:480px;padding:22px 24px 24px;background:#1a130f;border:2px solid #6a4838;border-radius:14px;box-shadow:0 22px 60px #000c}
+#stage .frp .pz-bh{display:block;font-size:24px;overflow:hidden;text-overflow:ellipsis}
+#stage .frp .pz-ask p{font-size:16px;line-height:1.45;color:#c9b59b;margin:10px 0 20px}
+#stage .frp.pzm .pz-ask{width:auto;left:16px;right:16px;translate:0 -50%;padding:18px}
+#stage .frp.pzm .pz-ask p{font-size:15px}
+#stage .frp.pzm .pz-find{padding:14px 12px 0}
+#stage .frp.pzm .pz-adds{padding-top:0}
+#stage .frp.pzm .pz-say{padding:16px 14px 4px}
+#stage .frp.pzm .pz-mybox{margin:18px 12px;padding:0 9px 0 15px;min-height:58px;border:2px solid #5a3f2d;border-radius:10px;background:#0f0a07;display:flex;align-items:center}
+#stage .frp.pzm .pz-me{width:100%}
+#stage .frp.pzm .pz-me b{flex:1;min-width:0}
+#stage .frp.pzm .pz-mrs{padding:20px 14px calc(18px + var(--sab,0px))}
+#stage .frp.pzm .pz-mrs .pz-dh{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid #33241b}
+#stage .frp.pzm .pz-mrs .pz-dh b{font-size:19px}
+#stage .frp.pzm .pz-mr{min-height:50px}
+#stage .pz.pzm .pz-sh2 .pz-dt{padding-bottom:calc(20px + var(--sab,6px))}
+#stage .pz.pzm button.pz-b.pz-sq{width:44px;padding:0}
+#stage .pz.frq{position:absolute;inset:0;z-index:120;pointer-events:none}
+#stage .pz.frq>.frqbg{position:absolute;inset:0;background:rgba(8,5,3,.55);pointer-events:auto}
+#stage .pz.frq .pz-qk{pointer-events:auto;border-radius:14px;border:2px solid #6a4838;box-shadow:0 18px 44px #000b;display:flex;flex-direction:column}
+#stage .pz.frq .pz-hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 4px;font-size:21px;font-weight:700}
+#stage .pz.frq .pz-hd .pz-fst{font-size:13px}
+#stage .pz.frq .pz-ql{padding-top:2px;min-height:0;overflow-y:auto;scrollbar-width:none}
+#stage .pz.frq .pz-rw{padding:8px 16px;cursor:pointer}
+#stage .pz.frq .pz-none{padding:8px 16px 18px;color:#c9b59b;font-size:15.5px}
+#stage .pz.frq .pz-moreq{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;border-top:1px solid #33241b;font:600 15px 'Space Grotesk',sans-serif;color:#ff9a5a}
+#stage .pz.frq .pz-bt{flex:none;border-top:1px solid #33241b;padding:14px 16px 16px;display:grid;gap:12px}
+#stage .pz.frq .pz-fd{height:52px}
+#stage .pz.frq .pz-two{display:flex;gap:10px}
+#stage .pz.frq .pz-qerr{font-size:14px;color:#ff9d7a;margin-top:7px}
+#stage .pz.frq .pz-qerr[hidden]{display:none}
+#stage .pz.frq.pzm .pz-qk{right:12px;top:var(--fr-top,68px);width:min(358px,calc(100% - 24px));max-height:calc(100% - var(--fr-top,68px) - 16px)}
+#stage .pz.frq.pzm .pz-rw{padding:7px 13px;gap:9px}

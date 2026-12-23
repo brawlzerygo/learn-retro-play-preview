@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=922&b=1797990554';
-import { BADGES, RANKS, xpRank } from './xp.js?v=922&b=1797990554';
+import { GI } from './xpicons.js?v=923';
+import { BADGES, RANKS, xpRank } from './xp.js?v=923';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -275,7 +275,7 @@ function placeQuick(o) {
   if (mp && mk) { const r = mk.getBoundingClientRect(); mp.style.left = Math.min(1270 - 280, (r.right - z.left) / sc - 280) + 'px'; mp.style.top = ((r.bottom - z.top) / sc + 8) + 'px'; }
 }
 async function quickOpen(name, anchor) {
-  const fmt = (anchor && anchor.closest && anchor.closest('#rkBody') && G.boardFmt && G.boardFmt()) || '';
+  const fmt = (anchor && anchor.closest && anchor.closest('#rkPz') && G.boardFmt && G.boardFmt()) || '';
   if (!name) return; name = String(name); quickClose(); Q = { name, d: null, err: '', anchor, menu: false, fmt }; quickPaint();
   const j = await fetchP(name); if (!Q || Q.name !== name) return;
   if (j && j.status === 200) Q.d = j; else Q.err = (j && j.error) || "Can't reach the server right now.";
@@ -372,7 +372,7 @@ async function open(name, o = {}) {
 }
 const openMine = view => { const n = myName(); if (!n) return G.signIn && G.signIn(); return open(n, view==='online' ? {view:'page',tab:'online',crumb:'Profile · Online'} : { view: view || 'card', crumb: 'Profile · Your card' }); };
 
-export const API = { quick: quickOpen, open, mine: openMine, close: quickClose, state: PP,
+export const API = { get: n => fetchP(n), quick: quickOpen, open, mine: openMine, close: quickClose, state: PP,
   test: t => { TEST = t; CACHE.clear(); } };
 export function initPlayer(g) {
   G = g; G.player = API; self.lrPlayer = API;

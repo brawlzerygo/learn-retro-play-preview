@@ -4,6 +4,8 @@ export function filterKey(key,label,value,items){
  const active=items.find(([v])=>String(v)===String(value))||items[0];
  return `<button type="button" class="rankSelect" data-filter-key="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${escape(label)}, ${escape(active[1])}" role="combobox"><span>${escape(active[1])}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg><template>${items.map(([v,text,disabled])=>`<div role="option" data-choice="${escape(v)}" aria-selected="${v===active[0]}" aria-disabled="${!!disabled}">${escape(text)}${disabled?'<small>Soon</small>':''}</div>`).join('')}</template></button>`
 }
+// the same picker in the dark pane look (css/panes.css): its name above the choice
+export const ddKey=(key,label,value,items)=>filterKey(key,label,value,items).replace('class="rankSelect"','class="dd pz-dd"').replace('<span>',`<small class="pz-ddl">${escape(label)}</small><b>`).replace('</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>','</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
 let opened;
 export function dismissRanks(){
  if(!opened)return;

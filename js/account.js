@@ -4,8 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=922&b=1797990554';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=922&b=1797990554';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=923';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=923';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=923';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=923';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -575,122 +577,88 @@ function pfStats(ms) {
     levels: grp(m => G.levelName(m.level)).sort((a, b) => LVN.indexOf(a.key) - LVN.indexOf(b.key)),
     fmts: FMTS.map(f => { const x = ms.filter(m => m.fmt === f); return { f, n: x.length, w: x.filter(W).length, l: x.filter(m => m.result === 'loss').length }; }) };
 }
+/* the page (approved pictures 2026-12-22, play/mockups/refresh, views PR and PO): dark panes with folder tabs. Computers: you on the left, the open
+   tab on the right. Phones: Overview lists Rewards, Account and Settings; the top Back key returns from those to Overview (pfBack). */
+const PF = { edit: false, last: '' };
+const pfBtn = (l, i, a, cls = '') => `<button type="button" class="b ${cls}" data-a="${a}">${i ? pic(i, 18) : ''}<span>${l}</span></button>`;
+const pfRow = (i, a, sub, attr) => `<button type="button" class="rw go" ${attr}>${pic(i, 22)}<div class="wh"><b>${a}</b><span class="lv">${sub}</span></div><span class="cv">${pic('chev', 18)}</span></button>`;
+const pfSay = t => `<p class="say">${t}</p>`;
 function renderProfile() {
-  const host = $('#pfBody'); if (!host) return;
+  const host = $('#pfPz'); if (!host) return;
   const s = st(), guest = !s.uid, M = G.MOBILE;
-  // a web guest only reaches the profile page for My reports (the Home pop-up and the report forms send them there)
-  if (guest && !M && pfTab !== 'reports' && !G.H192) { G.show('title'); return; }
-  // 1.92 (mockups/home-192): Stats and Settings live in Profile; a web guest's Profile is Stats, My reports and Settings
-  if (G.H192 && G.cur() === 'profile' && ((pfTab === 'stats' && !M) || pfTab === 'settings')) pfTab = 'overview';   // back on Profile itself (bottom bar), never a Stats or Settings tab lit over Overview's content
-  if (G.H192 && guest && !M && !['stats', 'duels', 'settings', 'reports'].includes(pfTab)) { pfTab = 'stats'; if (G.cur() !== 'stats') { G.show('stats'); return; } }
-  if (guest && pfTab === 'account') pfTab = 'overview'; if (M && pfTab === 'decks') pfTab = 'overview';
-  const name = guest ? 'Guest' : profile ? profile.username : s.name, since = profile && !guest ? new Date(profile.created) : null;
-  const all = G.MATCHES(), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt);
-  const A0 = pfStats(all), F = pfStats(M ? all : ms);
-  const fmts = [...new Set(all.map(m => m.fmt))].map(f => fmtName(f)).join(' and ');
-  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, pctS = (a, b) => b ? pct(a, b) + '%' : '—';
-  const sinceS = since ? 'Since ' + since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
-  const ring = (p, n) => `<div class="pring" style="--p:${n ? p : 0}%"><div><b>${n ? p + '%' : '—'}</b><small>win rate</small></div></div>`;
-  const seg = (list, on, attr) => `<div class="pseg">${list.map(([k, l]) => `<button ${attr}="${k}" class="${on === k ? 'on' : ''}" type="button">${l}</button>`).join('')}</div>`;
-  const fseg = seg([['all', 'All'], ...FMTS.map(f => [f, fmtName(f)])], pfFmt, 'data-f').replace(/type="button"/g, 'type="button"' + (G.MOBILE ? ' style="flex:1 1 auto;padding:0 7px;font-size:13px"' : ''));   // phones: four options don't fit as equal quarters at 375 px, so each is sized to its label
-  const box = (t, inner, right = '', cls = '') => `<div class="pbox ${cls}"><div class="phd"><span>${t}</span>${right}</div>${inner}</div>`;
-  const tile = (k, n, sub) => `<div class="ptile"><small>${k}</small><b>${esc(n)}</b><i>${esc(sub)}</i></div>`;
-  const bar = v => { const p = pct(v.w, v.n); return `<div class="pbar"><span>${esc(v.key)}</span><i><u style="width:${p}%" class="${p < 50 ? 'lo' : ''}"></u></i><em>${v.w}-${v.l}${M ? '' : ' · ' + p + '%'}</em></div>`; };
-  const levels = F.levels.length ? F.levels.map(bar).join('') : '<p class="amute">Duel the computer and your record at each level shows here.</p>';
-  const fmtTiles = `<div class="pfmts" style="grid-template-columns:repeat(${F.fmts.length},minmax(0,1fr))">${F.fmts.map(x => `<div class="pfmt"><div><b>${(M && F.fmts.length > 2 ? fmtShort : fmtName)(x.f)}</b><em>${x.w}-${x.l}</em></div><strong>${pctS(x.w, x.n)}</strong></div>`).join('')}</div>`;
-  const deckRows = (list, n) => list.length ? `<div class="plist">${list.slice(0, n).map(d => `<div class="pdeck"><div><b>${esc(d.key)}</b><small>${fmtName(d.fmt)} · ${d.w}-${d.l}</small></div><strong>${pctS(d.w, d.n)}</strong></div>`).join('')}</div>` : '<p class="amute">Your decks show here once you play.</p>';
+  if (pfTab === 'settings' || pfTab === 'decks' || pfTab === 'friends') pfTab = 'overview';
+  if (guest && ['overview', 'account', 'rewards'].includes(pfTab)) pfTab = M ? 'overview' : 'stats';
+  if (pfTab === 'reports' && !MYREP) pfTab = 'overview';
+  const name = guest ? 'Guest' : (profile ? profile.username : s.name) || 'Player', since = profile && !guest ? new Date(profile.created) : null;
+  const all = G.MATCHES(), ms = all.filter(m => pfFmt === 'all' || m.fmt === pfFmt), F = pfStats(ms);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, pctS = (a, b) => b ? pct(a, b) + '%' : '-';
+  const sect = (t, inner, right = '') => `<div class="sect"><div class="cpr">${cap(t)}${right}</div>${inner}</div>`;
+  const tile = (v, l) => `<div class="bx"><b>${v}</b><small>${l}</small></div>`;
+  const tbl = (h, L) => `<div class="tw2"><table><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${L.map(r => `<tr><td>${esc(r.t)}</td><td>${r.n}</td><td>${r.w}-${r.l}</td><td><span class="wr"><i style="width:${pct(r.w, r.n)}%"></i></span>${pctS(r.w, r.n)}</td></tr>`).join('')}</table></div>`;
+  const H = ['', 'Duels', 'Won-lost', M ? 'Win %' : 'Win rate'];
+  const fmtT = tbl(H, F.fmts.map(x => ({ ...x, t: fmtName(x.f) }))), lvlT = F.levels.length ? tbl(H, F.levels.map(x => ({ ...x, t: x.key }))) : pfSay('Duel the computer and your record at each level shows here.');
+  const deckT = F.decks.length ? tbl(H, F.decks.slice(0, 4).map(x => ({ ...x, t: x.key }))) : pfSay('Your decks show here once you play.');
   const rows = []; for (const m of ms) { const l = rows[rows.length - 1]; if (m.mid && l && l.mid === m.mid) { l.games.push(m); continue; } rows.push(m.mid ? { mid: m.mid, games: [m] } : m); }
-  const when = t => { const d = new Date(t), today = new Date(); return d.toDateString() === today.toDateString() ? 'today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
-  const line = r => { const m = r.games ? r.games[0] : r, sc = r.games ? (m.mscore || [0, 0]) : null, res = r.games ? (sc[0] > sc[1] ? 'won' : sc[0] < sc[1] ? 'lost' : 'draw') : (m.result === 'win' ? 'won' : m.result === 'loss' ? 'lost' : 'draw');
-    const watch = G.duelActs ? G.duelActs(m) : `<button class="pwatch" data-a="watch" data-m="${esc(m.id)}" type="button" aria-label="Watch the replay">${ic('play')}${M ? '' : '<span>Watch</span>'}</button>`;
-    return `<div class="pduel" data-m="${esc(m.id)}"><em class="${res}">${res === 'won' ? 'Won' : res === 'lost' ? 'Lost' : 'Draw'}${sc ? ` ${sc[0]}–${sc[1]}` : ''}</em><div><b>${esc(m.you)} vs ${esc(m.cpu)}</b><small>${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</small></div>${watch}</div>`; };
-  const duelList = n => rows.length ? `<div class="pduels">${rows.slice(0, n).map(line).join('')}</div>` : all.length ? '<p class="amute">No duels in this format. <button class="plink" data-f="all">Show all formats</button></p>' : '<p class="amute">No duel history in this browser yet.</p>';
-  const scope = '<p class="amute sm">Duels against the computer' + (!guest && G.player ? ' · <button type="button" class="plink" data-a="onlineRecord">View online record</button>' : '') + '</p>';
-  const duelNote = `<p class="amute sm">Saved replays · <button class="plink" type="button" data-a="findonline">Online</button> · <button class="plink" type="button" data-a="findreplays">Computer</button></p>`
-    + (guest ? '' : `<div class="psync">${key('Bring in this browser\'s decks and stats', { d: 'syncb', ic: 'cloud', cls: 'wide' })}</div>`);
-  const acct = `<div class="alist">
-      ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
-      ${isDemo() ? demoRows() : user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}
-      <div class="arow">${ic('cloud')}<span>Decks and stats saved<small>On every device you sign in on</small></span></div></div>
-    ${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}<p class="amute sm">${renameNote()}</p>
-    ${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}
-    <button class="adel" data-a="delete" type="button">${ic('trash')}<span>Delete my account</span></button><p class="amute sm">Asks you to type your username first. This can't be undone.</p>`;
-  // web Account: four cards filling the page (Zack, 2026-12-03, picked B; play/mockups/profiles/account-fill.html ?o=b)
-  const nDecks = (parse(raw('lrplay:decks'), []) || []).length, nDuels = G.MATCHES().length;
-  const acctWeb = `<div class="pacg">
-      <div class="pcd"><div class="psec">Sign-in</div><div class="alist">
-        ${user && user.email ? `<div class="arow">${ic('mail')}<span>${esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••'))}<small>Only you see this</small></span></div>` : ''}
-        ${isDemo() ? demoRows() : user ? `<div class="arow">${A.provider(user) === 'google' ? ic('google') + '<span>Signed in with Google</span>' : ic('lock') + '<span>Signed in with email</span>'}</div>` : ''}</div></div>
-      <div class="pcd"><div class="psec">Username</div><div class="pun">${esc(name)}</div><p class="amute sm">${renameNote()}</p>${key('Change username', { ic: 'pencil', d: 'rename', cls: 'wide' })}</div>
-      <div class="pcd"><div class="psec">Saved to your account</div><div class="alist">
-        <div class="arow">${ic('cards')}<span>Decks saved</span><em>${nDecks}</em></div>
-        <div class="arow">${ic('play')}<span>Duels recorded</span><em>${nDuels}</em></div>
-        <div class="arow">${ic('cloud')}<span>Settings</span><em>Synced</em></div></div>
-        <p class="amute sm">On every device you sign in on.</p></div>
-      <div class="pcd"><div class="psec">Leave</div>${key('Sign out', { ic: 'out', d: 'signout', cls: 'wide' })}<p class="amute sm">Your decks and stats stay in your account.</p>
-        <button class="adel" data-a="delete" type="button">${ic('trash')}<span>Delete my account</span></button><p class="amute sm">Asks you to type your username first. This can't be undone.</p></div></div>`;
-  const last10 = F.last.length ? `<div class="plast">${F.last.map(w => `<i class="${w ? 'w' : 'l'}"></i>`).join('')}</div>` : '';
-  let html;
-  if (M) {
-    const card = guest ? `<div class="pcard pguest"><div class="pgrow"><span class="pbadge anon">${ic('user')}</span><div><h2>Playing as a guest</h2><p class="pmeta savecta" role="button" tabindex="0">Create a profile to save your decks on every device.</p></div></div>
-      <p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p>
-      <div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div></div>`
-      : G.H192 && G.pfCard ? G.pfCard(name) : `<div class="pplayer"><button class="ppen" data-a="rename" type="button" aria-label="Change username">${ic('pencil')}</button>
-      <div class="pwho"><button class="pfpk" data-a="pfp" type="button" aria-label="Change profile picture">${avatar('pbadge', name)}<i class="pfpen">${ic('pencil')}</i></button><div><h2>${esc(name)}</h2>${G.titleLine ? G.titleLine(1) : ''}<p class="pmeta">${sinceS}${fmts ? (sinceS ? ' · ' : '') + fmts : ''}</p></div></div>
-      ${G.xpStrip ? G.xpStrip() : ''}<div class="prec"><div><small>vs computer</small><b>${A0.wins}<span>-</span>${A0.losses}</b><p>${A0.n} duel${A0.n === 1 ? '' : 's'} · best streak ${A0.best}</p></div>${ring(pct(A0.wins, A0.rec), A0.rec)}</div></div>`;
-    let tabs = (G.H192 ? ((l) => seg(l, pfTab, 'data-t').replace('class="pseg"', `class="pseg ptabs p5${l.length !== 5 ? ' p' + l.length : ''}"`))([['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['rewards', 'Rewards'], ...(self.__lrColl ? [['friends', 'Friends']] : []), ['reports', 'Reports'], ['account', 'Account']].filter(x => (MYREP || x[0] !== 'reports') && !(guest && (x[0] === 'account' || x[0] === 'rewards' || x[0] === 'friends'))))   /* phones: Settings is its own page again (gear, top right), so Account takes its tab (Zack, 2026-12-08) */
-      : seg((guest ? [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports']] : [['overview', 'Overview'], ['duels', 'Duels'], ['reports', 'Reports'], ['account', 'Account']]).filter(x => MYREP || x[0] !== 'reports'), pfTab, 'data-t')
-      .replace('class="pseg"', `class="pseg ptabs${guest || !MYREP ? '' : ' p4'}"`)).replace(/(data-t="reports"[^>]*>Reports)/, `$1${RP.unread ? '<i class="mrnd"></i>' : ''}`);
-    const body = pfTab === 'stats' && G.H192 ? `<div class="stg" role="group" aria-label="Computer or online duels">${G.stKeys()}</div><div class="stf"></div><div class="pstats"></div>`
-      : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(true)
-      : pfTab === 'reports' ? rpBody(true)
-      : pfTab === 'duels' ? `${scope}${fseg}${duelNote}${duelList(30)}`
-      : pfTab === 'account' ? `<div class="pacct">${acct}</div>`
-      : `${scope}<div class="psec">By format</div>${fmtTiles}<div class="psec">By computer level</div><div class="pbars">${levels}</div><div class="psec">Top decks</div>${deckRows(F.decks, 3)}`;
-    // the mock-up's tab keys (.tabs5): dark keys, the open tab orange; six tabs sit three to a row
-    if (G.H192) { const tl = [...tabs.matchAll(/data-t="(\w+)"[^>]*>([A-Za-z ]+)(<i class="mrnd"><\/i>)?/g)];
-      tabs = `<div class="xv pfxt"><div class="tabs5${tl.length > 4 ? ' t3' : ''}">${tl.map(([, k, l, dot]) => `<button class="xv-k ${pfTab === k ? 'xv-o' : 'xv-d'}" data-t="${k}" type="button">${l}${dot || ''}</button>`).join('')}</div></div>`; }
-    PF.card = card; PF.tabs = tabs;
-    if (G.H192) html = `${card}${tabs}${pfTab === 'rewards' ? body : `<div class="ptab">${pfTab === 'account' ? `<div class="pacct">${acct}</div>` : body}</div>`}`;   // Rewards draws its own panels (the mock-up), no .ptab frame around them
-    else html = `<div class="pmhead"><h1>Profile</h1><button class="pgear" type="button" aria-label="Settings" data-a="settings"><svg><use href="#i-cog"/></svg></button></div>${card}${key('Stats', { ic: 'chart', d: 'stats', cls: 'wide pstatk' })}${tabs}<div class="ptab">${body}</div>`;
-  } else {
-    const navItems = G.H192 ? (guest ? [['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings']] : [['overview', 'chart', 'Overview'], ['stats', 'list', 'Stats'], ['duels', 'play', 'Duels and replays'], ['rewards', 'trophy', 'Rewards'], ...(self.__lrColl ? [['friends', 'users', 'Friends']] : []), ['reports', 'mail', 'My reports'], ['settings', 'cog', 'Settings'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports')
-      : (guest ? [['reports', 'mail', 'My reports']] : [['overview', 'chart', 'Overview'], ['duels', 'play', 'Duels and replays'], ['decks', 'cards', 'Deck stats'], ['reports', 'mail', 'My reports'], ['account', 'user', 'Account']]).filter(x => MYREP || x[0] !== 'reports');
-    // the frame of play/mockups/profile-titles ?s=rewardsweb&o=4 (Zack, 2026-12-09: "yes match the frame"): the "Profile" title and Home,
-    // Ranks, Settings keys on top, the player card with its tabs on the left (400 px), the tab's page in the panel beside it
-    const head = `<div class="xv pfxh"><div class="xv-ttl">Profile</div><div class="pfxk"><button class="xv-k" data-go="title" type="button">Home</button>${guest ? '' : '<button class="xv-k" data-go="ranks" type="button">Ranks</button>'}<button class="xv-k" data-t="settings" type="button">Settings</button></div></div>`;
-    const nav = `<div class="xv pfxl"><div class="xv-pn"><div class="xv-pb" style="padding:20px">
-      ${G.pfWho ? G.pfWho(name, guest ? 'Create a profile to save your decks on every device.' : sinceS) : esc(name)}
-      <div class="pfxnav">${navItems.map(([k, i, l]) => `<button class="pfxr${pfTab === k ? ' on' : ''}" data-t="${k}" type="button">${l}${k === 'reports' && RP.unread ? `<em class="mrcnt">${RP.unread} new</em>` : ''}</button>`).join('')}</div>
-      ${guest ? `<div class="pfxb">${key('Create account', { pri: 1, d: 'signup', cls: 'wide pedit' })}${key('Sign in', { d: 'signin', cls: 'wide' })}</div>` : `<div class="pfxb"><button class="xv-k" data-a="rename" type="button">Edit name</button><button class="xv-k" data-a="pcard" type="button">Your player card</button></div>`}</div></div></div>`;
-    const main = pfTab === 'stats' || pfTab === 'settings' ? ''   /* 1.92: the real Stats and Settings screens sit over this pane (game.js pf192) */
-      : pfTab === 'rewards' && G.rewardsHTML ? G.rewardsHTML(false)
-      : pfTab === 'reports' ? box('My reports', rpBody(false), '', 'pfull mrbox')
-      : pfTab === 'duels' ? box('Duels and replays', scope + duelNote + duelList(30), fseg, 'pfull')
-      : pfTab === 'decks' ? box('Deck stats', deckRows(F.decks, 40), fseg, 'pfull')
-      : pfTab === 'account' ? box('Account', `<div class="pacct">${acctWeb}</div>`, '', 'pfull pacctbox')
-      : `<div class="pgrid">${box('Overview', `${scope}<div class="pov">${ring(pct(F.wins, F.rec), F.rec)}<div class="povr"><div class="ptiles">${tile('Duels', F.n, `${F.wins}-${F.losses}`)}${tile('Best streak', F.best, 'in a row')}</div>${last10 ? `<div class="psec">Last ${F.last.length} duels</div>${last10}` : ''}${F.last20.length >= 5 ? `<p class="amute sm">Last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div></div>`, fseg)}
-        ${box('Against the computer', `<div class="pbars">${levels}</div><div class="psec">By format</div>${fmtTiles}`)}
-        ${box('Latest duels', duelList(4), '<button class="plink" data-t="duels" type="button">All duels and replays</button>', 'pwide')}
-        ${box('Top decks', deckRows(F.decks, 4))}</div>`;
-    html = head + nav + `<div class="pmain${pfTab === 'rewards' ? ' pfxrw' : ''}">${main}</div>`;
-  }
-  if (M && G.statsPark) G.statsPark();
-  host.innerHTML = html; if (M && G.H192) { pfHead(); if (pfTab === 'stats') G.statsInto(host.querySelector('.pstats')); } { const side = host.querySelector('.mrside'); if (side) rpWire(side); }
-  PF.acct = acct; PF.guest = guest;
+  const when = t => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+  const line = r => { const m = r.games ? r.games[0] : r, sc = r.games ? (m.mscore || [0, 0]) : null, res = r.games ? (sc[0] > sc[1] ? 'W' : sc[0] < sc[1] ? 'L' : 'D') : (m.result === 'win' ? 'W' : m.result === 'loss' ? 'L' : 'D');
+    return `<div class="rw dl"><span class="wl ${res}">${res}</span><div class="wh"><b>${esc(m.you)} vs ${esc(m.cpu)}</b><span class="lv">${sc ? `${sc[0]}-${sc[1]} · ` : ''}${fmtName(m.fmt)} · ${esc(G.levelName(m.level))} · ${r.games ? r.games.length + ' games' : m.turns + ' turns'} · ${when(m.at)}</span></div><button type="button" class="b ${M ? 'i' : 's'}" data-a="watch" data-m="${esc(m.id)}" aria-label="Watch the replay">${pic('play', M ? 18 : 15)}${M ? '' : 'Watch'}</button></div>`; };
+  const duelList = n => rows.length ? rows.slice(0, n).map(line).join('') : all.length ? pfSay('No duels in this format. <button type="button" class="lk" data-f="all">Show all formats</button>') : pfSay('No duel history in this browser yet.');
+  const fmtDd = ddKey('pffmt', 'Format', pfFmt, [['all', 'All formats'], ...FMTS.map(f => [f, fmtName(f)])]);
+  const scope = `<span class="lv">Duels against the computer</span>${!guest && G.player ? '<button type="button" class="lk" data-a="onlineRecord">View online record</button>' : ''}`;
+  const lv = G.pfLv ? G.pfLv() : null, title = !guest && G.titleLine ? G.titleLine(1) : '', av = n => `<button type="button" class="avk" data-a="pfp" aria-label="Change profile picture">${face({ level: lv ? lv.level : 1 }, n, pfpGet() && G.pfp ? G.pfp.style(pfpGet()) : '')}</button>`;
+  const lvS = lv ? `Lv ${lv.level} · ${esc(lv.rank)}` : '', xpS = lv ? `${lv.into.toLocaleString()} / ${lv.need.toLocaleString()} XP` : '';
+  const CTA = 'Create a profile to save your decks on every device.', since2 = since ? 'Since ' + since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
+  // the sign-in line, the account and the two ways out (phones list them, computers sit them in two columns)
+  const info = (i, a, sub, end = '') => `<div class="rw">${pic(i, 22)}<div class="wh"><b>${a}</b>${sub ? `<span class="lv">${sub}</span>` : ''}</div>${end !== '' ? `<span class="lv">${end}</span>` : ''}</div>`;
+  const nDecks = (parse(raw('lrplay:decks'), []) || []).length;
+  const signR = (user && user.email ? info('mail', esc(user.email.replace(/^(.)[^@]*/, (x, c) => c + '•••')), 'Only you see this') : '')
+    + (isDemo() ? '<!--demo-->' : user ? info(A.provider(user) === 'google' ? 'globe' : 'lock', A.provider(user) === 'google' ? 'Signed in with Google' : 'Signed in with email', '') : '');
+  const acct = () => { const a = sect('Sign-in', signR) , b = sect('Username', `<div class="pd"><b class="unm">${esc(name)}</b><p>${renameNote()}</p>${pfBtn('Change username', 'pen', 'rename', 'g')}</div>`),
+    c = sect('Saved to your account', info('list', 'Decks saved', '', nDecks) + info('play', 'Duels recorded', '', all.length) + info('filter', 'Settings', 'On every device you sign in on', 'Synced')),
+    d = sect('Leave', `<div class="pd">${pfBtn('Sign out', 'login', 'signout', 'g')}<p>Your decks and stats stay in your account.</p><button type="button" class="lk red" data-a="delete">Delete my account</button><p>Asks you to type your username first. This can't be undone.</p></div>`);
+    return M ? `<div class="nosect">${b}${a}${c}${d}</div>` : `<div class="g2 nosect"><div>${a}${c}</div><div>${b}${d}</div></div>`; };
+  const last = F.last.length ? `<div class="pd"><div class="rs">${F.last.map(w => `<span class="${w ? 'W' : 'L'}">${w ? 'W' : 'L'}</span>`).join('')}</div>${F.last20.length >= 5 ? `<p>Win rate over the last ${F.last20.length}: ${pctS(F.last20.filter(F.W).length, F.last20.length)}</p>` : ''}</div>` : '';
+  const duelsHd = M ? `<div class="fl2">${fmtDd}</div><div class="ln">${scope}</div>` : `<div class="fl"><div class="ln">${scope}</div>${fmtDd}</div>`;
+  const find = `<div class="ln"><span class="lv">Saved replays</span><button type="button" class="lk" data-a="findonline">Online</button><button type="button" class="lk" data-a="findreplays">Computer</button>${guest ? '' : '<button type="button" class="lk" data-a="syncb">Bring in this browser\'s decks and stats</button>'}</div>`;
+  let body = '';   // the open tab, already prefixed
+  if (pfTab === 'stats') body = '<div class="pz-ins"></div>';
+  else if (pfTab === 'rewards') body = G.rewardsHTML ? pz(G.rewardsHTML(M)) : '';
+  else if (pfTab === 'reports') body = rpBody(M);
+  else if (pfTab === 'account') body = pz(acct()).replace('<!--demo-->', isDemo() ? `<div class="pz-demo">${demoRows()}</div>` : '');
+  else if (pfTab === 'duels') body = pz(duelsHd + find + `<div class="gap2"></div>` + duelList(30));
+  else if (M) body = pz((guest ? `<div class="dh me1">${av(66)}<div class="wh"><b>Playing as a guest</b><p>${CTA}</p></div></div><div class="two2">${pfBtn('Create account', '', 'signup', 'g o')}${pfBtn('Sign in', '', 'signin', 'g')}</div>`
+      : `<div class="dh me1">${av(74)}<div class="wh"><b>${esc(name)}</b>${title ? '<!--ttl-->' : ''}<span class="lv">${lvS}</span>${lv ? bar(lv.into / lv.need * 100) : ''}<span class="lv">${xpS}</span></div></div><div class="two2">${pfBtn('Edit profile', 'pen', 'edit', 'g')}${pfBtn('Share card', 'share', 'pcard', 'g')}</div>`)
+      + `<div class="s6">${tile(F.n, 'Duels')}${tile(`${F.wins}-${F.losses}`, 'Won-lost')}${tile(pctS(F.wins, F.rec), 'Win rate')}</div>`
+      + cap(guest ? 'More' : 'Your account') + (guest ? '' : pfRow('trophy', 'Rewards', 'Titles and badges', 'data-t="rewards"') + pfRow('login', 'Account', 'Username, sign-in and sign out', 'data-t="account"')) + pfRow('monitor', 'Settings', 'Sound, duels and tables', 'data-t="settings"')
+      + `<div class="sect"></div><div class="fl2">${fmtDd}</div><div class="ln">${scope}</div>` + sect('By format', fmtT) + sect('By computer level', lvlT) + sect('Top decks', deckT)).replace('<!--ttl-->', title);
+  else body = pz(duelsHd + `<div class="s6">${tile(F.n, 'Duels')}${tile(`${F.wins}-${F.losses}`, 'Won-lost')}${tile(pctS(F.wins, F.rec), 'Win rate')}${tile(F.best, 'Best streak')}</div><div class="g2 mt"><div>${last ? sect(`Last ${F.last.length} duels`, last) : ''}${sect('By computer level', lvlT)}${sect('By format', fmtT)}</div><div>${sect('Top decks', deckT)}${sect('Latest duels', duelList(4), '<button type="button" class="lk" data-t="duels">All duels and replays</button>')}</div></div>`);
+  const T = M ? [['overview', 'Overview'], ['stats', 'Stats'], ['duels', 'Duels'], ['reports', 'Reports', RP.unread]] : [...(guest ? [] : [['overview', 'Overview']]), ['stats', 'Stats'], ['duels', 'Duels and replays'], ...(guest ? [] : [['rewards', 'Rewards']]), ['reports', 'My reports', RP.unread], ...(guest ? [] : [['account', 'Account']])];
+  const lit = M && ['rewards', 'account'].includes(pfTab) ? 'overview' : pfTab, tb = pz(tabBar(T.filter(x => MYREP || x[0] !== 'reports'), lit, 't'));
+  const side = M ? '' : pz(`<div class="pane pfL"><div class="scr"><div class="who">${av(136)}<b>${guest ? 'Playing as a guest' : esc(name)}</b><!--ttl-->${guest ? `<p>${CTA}</p>` : `<span class="lv">${lvS || since2}</span>${lv ? bar(lv.into / lv.need * 100) : ''}<span class="lv">${xpS}</span>`}</div>
+      <div class="wk">${guest ? pfBtn('Create account', '', 'signup', 'g o') + pfBtn('Sign in', '', 'signin', 'g') : pfBtn('Edit profile', 'pen', 'edit', 'g') + pfBtn('Share player card', 'share', 'pcard', 'g')}</div><div class="sect" id="pfIns"></div></div></div>`).replace('<!--ttl-->', title);
+  const ed = PF.edit && !guest ? pz(`<div class="dim" data-a="editx"></div><div class="${M ? 'sh2' : 'fpop pfe'}" id="pfEdit">${M ? '<div class="grab"></div>' : ''}<div class="hh"><h3>Edit profile</h3>${M ? '' : `<button type="button" class="b i" data-a="editx" aria-label="Close">${pic('x')}</button>`}</div>${pfRow('user', 'Picture', 'Choose a monster', 'data-a="pfp"')}${pfRow('pen', 'Username', esc(name), 'data-a="rename"')}${G.titleSheet ? pfRow('trophy', 'Title', 'Shown under your name', 'data-a="title"') : ''}</div>`) : '';
+  const key0 = pfTab + '|' + pfFmt, old = host.querySelector('.pz-pfR .pz-scr'), keep = PF.last === key0 && old ? old.scrollTop : 0; PF.last = key0;
+  if (G.statsPark) G.statsPark();
+  host.className = 'pz pfp' + (M ? ' pzm' : ''); host.innerHTML = tb + side + `<div class="pz-pane ${M ? 'pz-pL' : ''} pz-pfR"><div class="pz-scr">${body}</div></div>` + ed;
+  if (G.statsInto) G.statsInto(host.querySelector('.pz-ins'));
+  if (keep) host.querySelector('.pz-pfR .pz-scr').scrollTop = keep;
+  { const x = host.querySelector('.mrside'); if (x) rpWire(x); }
+  if (M && ed && G.sheetSwipe) G.sheetSwipe(host.querySelector('#pfEdit'), () => { PF.edit = false; renderProfile(); });
+  if (!host.dataset.b) { host.dataset.b = 1; bindRanks(host, (k, v) => { if (k === 'pffmt') { pfFmt = v; G.S.play('click'); renderProfile(); } else if (G.statsPick) G.statsPick(k, v); }); }
   host.onclick = e => pfClick(e, host); if (pfTab === 'rewards' && G.rewardsLoad) G.rewardsLoad(() => { if (pfTab === 'rewards') renderProfile(); }); }
-function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rewardsClick && G.rewardsClick(e, () => renderProfile())) return; { const sf = e.target.closest('[data-sf]'); if (sf) { G.S.play('click'); G.stFmt(sf.dataset.sf); host.querySelectorAll('[data-sf]').forEach(b => b.classList.toggle('on', b === sf)); return; }
-    if (e.target.closest('[data-sbx]')) { G.S.play('click'); return G.stBoxes(); } const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
+function pfBack() { if (PF.edit) { PF.edit = false; renderProfile(); return true; } if (G.MOBILE && ['rewards', 'account'].includes(pfTab)) { pfTab = 'overview'; renderProfile(); return true; } return false; }
+function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rewardsClick && G.rewardsClick(e, () => renderProfile())) return; if (e.target.closest('[data-filter-key],#stPz')) return; { const f = e.target.closest('[data-f]'); if (f) { pfFmt = f.dataset.f; G.S.play('click'); return renderProfile(); }
     const rk = e.target.closest('[data-rk]'); if (rk) { RP.kind = rk.dataset.rk; RP.sel = null; G.S.play('click'); return renderProfile(); }
     const rr = e.target.closest('[data-mr]'); if (rr) { G.S.play('click'); const r = (RP.list || []).find(x => x.id === rr.dataset.mr); if (!r) return;
       if (M) return rpSheet(r); RP.sel = r.id; rpRead([r.id]); return renderProfile(); }
     const t = e.target.closest('[data-t]'); if (t && t.dataset.t === 'friends') { G.S.play('click'); return G.show('friends'); }   // Friends (1.95: moved here from the home tile)
     if (t) { pfTab = t.dataset.t; G.S.play('click');
-      if (G.H192 && ((pfTab === 'stats' && !M) || pfTab === 'settings')) return G.show(pfTab);   // 1.92: the real screens, framed as Profile (game.js pf192)
-      if (G.cur() !== 'profile') return G.show('profile'); renderProfile(); if (M) host.scrollTop = 0; return; }
-    const hm = e.target.closest('[data-hm]'); if (hm) { const o = document.querySelector(hm.dataset.hm); if (o) o.click(); return; }
+      if (pfTab === 'settings') return G.show('settings'); return renderProfile(); }
     const b = e.target.closest('[data-a]'); if (!b) return; G.S.play('click');
-    if (b.dataset.a === 'pfp') return pfpPicker();
+    if (b.dataset.a === 'edit' || b.dataset.a === 'editx') { PF.edit = b.dataset.a === 'edit'; return renderProfile(); }
+    if (PF.edit && ['pfp', 'rename', 'title'].includes(b.dataset.a)) { PF.edit = false; renderProfile(); }
+    if (b.dataset.a === 'title') return G.titleSheet(() => renderProfile());
+    if (b.dataset.a === 'pfp') return st().uid ? pfpPicker() : signInDlg('up');
     if (b.dataset.a === 'mrsend') { const side = b.closest('.mrside'); return rpSend(side, b.dataset.id, () => { renderProfile(); }); }
     if (b.dataset.a === 'findonline') return G.findSavedReplays(true);
     if (b.dataset.a === 'findreplays') return G.findSavedReplays();
@@ -703,23 +671,6 @@ function pfClick(e, host) { const M = G.MOBILE; if (pfTab === 'rewards' && G.rew
     if (b.dataset.a === 'demoreset') return demoReset(); if (b.dataset.a === 'demoall') { put('lrplay:demo-all', demoAll() ? null : '1'); return location.reload(); }
     if (b.dataset.a === 'syncb') return syncBrowser(); if (b.dataset.a === 'signout') return signOut(); if (b.dataset.a === 'delete') return deleteAccount(); }
 }
-/* 1.92 phones (mockups/home-192): Profile keeps the home screen's logo header (logo, Dark) on top; its keys pass the tap to home's own */
-const PF = {};
-function headM() { const h = document.querySelector('#s-title .skh .mhd'); if (!h) return '';
-  const c = h.cloneNode(true); c.querySelectorAll('[data-c]').forEach(k => { k.dataset.hm = k.dataset.c; k.removeAttribute('data-c'); });
-  c.querySelectorAll('[data-mode]').forEach(k => { k.dataset.hm = '#s-title .skh .mhd [data-mode]'; k.removeAttribute('data-mode'); });
-  return `<div class="skh hmhd">${c.outerHTML}</div>`; }
-/* phones: Profile's logo header is Home's own header element and CSS (.skh), placed the same way, so the two can't drift apart (Zack, 2026-12-08: "needs to be exact same as home screen") */
-function pfHead() { const sc = document.getElementById('s-profile'); if (!sc) return; let h = sc.querySelector(':scope > .pfhd'); if (!h) { h = document.createElement('div'); h.className = 'pfhd'; sc.appendChild(h); h.onclick = e => pfClick(e, h); }
-  const x = headM(); if (h.innerHTML !== x) h.innerHTML = x; }
-/* the same head, card and tabs over the real Stats and Settings screens on phones, and Account as its own section under Settings */
-function pfFrame(tab) { pfTab = tab; renderProfile(); if (!G.MOBILE) return;
-  const s = document.getElementById('s-' + tab); if (!s) return; let f = s.querySelector(':scope > .pfm');
-  if (!f) { f = document.createElement('div'); f.className = 'pfm'; s.appendChild(f); f.onclick = e => pfClick(e, f); }
-  f.innerHTML = `${headM()}${PF.card || ''}${PF.tabs || ''}`;
-  if (tab === 'settings') { let a = s.querySelector(':scope > .pfacct'); if (!a) { a = document.createElement('div'); a.className = 'pfacct'; s.appendChild(a); a.onclick = e => pfClick(e, a); }
-    a.innerHTML = `<div class="pfm"><div class="ptab"><div class="psec">Account</div>${PF.guest ? `<p class="pgtx">Make a free account to keep your decks and stats on every device and pick a username.</p><div class="pgkeys">${key('Create account', { pri: 1, d: 'signup' })}${key('Sign in', { d: 'signin' })}</div>` : `<div class="pacct">${PF.acct || ''}</div>`}</div></div>`; }
-  return f; }
 /* the signed-in profile key on the web opens a short menu (Zack, 2026-12-03: "when they click profile ... go to profile ... duels and
    replays, deck stats, account, and sign out"); phones keep the Profile tab */
 let amenu = null;
@@ -742,7 +693,7 @@ function acctMenu(k) {
     if (b.dataset.a === 'signout') return signOut();
     if (b.dataset.a === 'pfp') return pfpPicker();
     if (b.dataset.t === 'friends') return G.show('friends');
-    pfTab = b.dataset.t; if (G.H192 && ((pfTab === 'stats' && !G.MOBILE) || pfTab === 'settings')) return G.show(pfTab); if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
+    pfTab = b.dataset.t; if (pfTab === 'settings') return G.show('settings'); if (G.cur && G.cur() === 'profile') renderProfile(); else G.show('profile'); };
 }
 addEventListener('lr:show', () => closeAcctMenu());
 function renameNote() {
@@ -852,13 +803,13 @@ async function rpSend(root, id, redraw) {
 const RPT_URL = 'https://reports.learnretro.com';
 function rpBody(M) {
   const L = RP.list;
-  if (!L) { rpLoad(); return '<p class="amute">Loading your reports…</p>'; }
+  if (!L) { rpLoad(); return '<p class="pz-say">Loading your reports…</p>'; }
   const bugs = L.filter(r => r.kind !== 'idea').length, ideas = L.length - bugs;
   const shown = L.filter(r => RP.kind === 'all' || (RP.kind === 'idea' ? r.kind === 'idea' : r.kind !== 'idea'));
-  const chips = `<div class="pseg mrchips">${[['all', 'All', L.length], ['bug', 'Bugs', bugs], ['idea', 'Ideas', ideas]].map(([k, l, n]) => `<button data-rk="${k}" class="${RP.kind === k ? 'on' : ''}" type="button">${l} ${n}</button>`).join('')}</div>`;
+  const chips = pz(seg([['all', 'All ' + L.length], ['bug', 'Bugs ' + bugs], ['idea', 'Ideas ' + ideas]], RP.kind, 'rk'));
   const nnew = RP.unread ? `<span class="mrnew">${RP.unread} new</span>` : '';
   const empty = '<p class="amute mrempty">No reports yet. Use Report a problem or Suggest a feature on Home, and our answers show up here.</p>';
-  const note = st().uid ? '' : `<p class="amute sm">Answers show on this device only. <button class="plink" data-a="signin" type="button">Sign in</button> to see them on any device.</p>`;
+  const note = st().uid ? '' : `<p class="amute sm">Answers show on this device only. <button class="pz-lk" data-a="signin" type="button">Sign in</button> to see them on any device.</p>`;
   if (M) return `<div class="mrhd">${chips}${nnew}</div>${shown.length ? `<div class="mrlist">${rpRows(shown)}</div>` : empty}${note}`;
   if (!RP.sel || !shown.some(r => r.id === RP.sel)) RP.sel = shown[0] ? shown[0].id : null;
   const sel = shown.find(r => r.id === RP.sel);
@@ -985,4 +936,4 @@ export const account = { st, flushOwned: () => ownReady ? ownedPush() : ownedSyn
     if(!uid||auth?.currentUser?.uid!==uid||st().uid!==uid)throw Error('Account changed');
     if(body.action==='sync')return rewardRequest(uid,'/cards',body);
     return api('/cards','POST',body,body.action==='layout');
-  }, renderProfile, signInDlg, pfFrame, pfOpen: t => { pfTab = t; } };
+  }, renderProfile, signInDlg, pfBack, pfOpen: t => { pfTab = t; } };

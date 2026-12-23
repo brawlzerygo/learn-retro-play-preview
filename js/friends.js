@@ -2,15 +2,16 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=922&b=1797990554';
-import { xpRank } from './xp.js?v=922&b=1797990554';
+import { GI } from './xpicons.js?v=923';
+import { xpRank } from './xp.js?v=923';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=923';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=922&b=1797990554'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=923'),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
     pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
@@ -24,7 +25,7 @@ async function tradeOpen(id){
   if(signedIn()&&(!FR.data||FR.err))await load();   // try again after a failed load
   return (await tradeUI()).open(id);
 }
-const FR = { cw: {}, tab: 'friends', view: 'list', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, busy: new Set(), loading: false, err: '' };
+const FR = { cw: {}, tab: 'friends', data: null, st: {}, w: {}, menu: null, block: null, q: '', res: null, note: null, sel: {}, sheet: null, det: null, busy: new Set(), loading: false, err: '' };
 let TEST = null;   // testing only (__lr.friends.test): fixed lists, no server
 const esc = s => G.esc(String(s == null ? '' : s));
 const pfx = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(/\s+/).filter(Boolean).map(x => 'f-' + x).join(' ') + '"');
@@ -124,75 +125,95 @@ function seenS(p) {
 const stOf = p => { const s = p.s || FR.st[p.id]; return s === 'duel' ? 'duel' : s === 'online' || s === 'on' ? 'on' : 'off'; };
 const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class="dot ${s}"></span>${s === 'on' ? 'Online' : s === 'duel' ? 'In a duel' : esc(seenS(p))}</div>`; };
 const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${esc(p.name)}</div>${titleH(p, big)}${sub || ''}</div>`;
-const whoW = p => `<div style="flex:1;min-width:0"><div class="nm" style="font-size:18px">${esc(p.name)}</div><div style="display:flex;align-items:center;gap:14px">${titleH(p, 1).replace('<div class="tn', '<span class="tn').replace(/<\/div>$/, '</span>')}${stat(p)}</div></div>`;
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
 const watchOf = p => (self.LR_198 && stOf(p) === 'duel' && (FR.w[p.id] || (FR.cw[p.id] && { ask: p.id }))) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
-const inviteKey = p => watchOf(p) ? key('o sm', 'watch', p.id, lu('eye') + 'Watch') : key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');
-const moreKey = p => key('ik' + (FR.menu === p.id ? ' o' : ''), 'more', p.id, lu('more'));
-const fRow = (p, big) => `<div class="fl ${stOf(p) === 'off' ? 'off' : ''}" data-row="${esc(p.id)}" data-pn="${esc(p.name)}" ${big ? 'style="min-height:56px;padding:5px 0"' : ''}>${frame(p, 44)}${big ? whoW(p) : who(p, stat(p))}${inviteKey(p)}${moreKey(p)}</div>`;
+const inviteKey = p => watchOf(p) ? key('o sm', 'watch', p.id, lu('eye') + 'Watch') : key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');   // the Online home's card
 const nReq = () => (FR.data ? FR.data.incoming.length : 0);
-const tabs = () => `<div class="seg tabs">${[['friends', 'Friends', ''], ['requests', 'Requests', nReq() ? `<i class="bd">${nReq()}</i>` : ''], ['recent', 'Recent', '']].map(([k, n, b]) => `<span class="${k === FR.tab ? 'on' : ''}" data-tab="${k}" role="button" tabindex="0">${n}${b}</span>`).join('')}</div>`;
-const addKey = () => `<button type="button" class="k o" data-a="add" style="height:48px;width:100%">${lu('userplus')}Add friend</button>`;
-const sec = (t, n, r = '') => `<div class="sh"><span class="cap">${t}${n !== '' ? ` · ${n}` : ''}</span>${r}</div>`;
-const emptyP = (big, t, d) => `<div class="pn"><div class="pb" style="padding:${big ? '18px 20px' : '14px 14px'}"><div style="font-weight:700;font-size:${big ? 20 : 18}px;margin-bottom:4px">${t}</div><div class="mute">${d}</div></div></div>`;
-function friendsPanel(big) {
-  const D = FR.data; if (!D) return ''; if (FR.loading) return emptyP(big, 'Loading your friends', 'One moment.');
-  if (!D.friends.length) return emptyP(big, 'No friends yet', FR.err || 'Add a friend by their username, or from a room you played.');
-  const on = D.friends.filter(f => stOf(f) !== 'off'), off = D.friends.filter(f => stOf(f) === 'off');
-  return `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 8px' : '8px 14px 6px'}">${on.length ? sec('Online', on.length) + on.map(f => fRow(f, big)).join('') : ''}
-  ${on.length && off.length ? '<div style="height:8px"></div>' : ''}${off.length ? sec('Offline', off.length) + off.map(f => fRow(f, big)).join('') : ''}</div></div>`;
-}
-function reqPanels(big) {
-  const D = FR.data; if (!D) return ''; if (!D.incoming.length && !D.outgoing.length) return emptyP(big, 'No requests', "Requests you get and send show up here.");
-  const pad = `padding:${big ? '10px 20px 10px' : '8px 14px 8px'}`;
-  return (D.incoming.length ? `<div class="pn"><div class="pb" style="${pad}">${sec('Asking to be your friend', D.incoming.length)}
-  ${D.incoming.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)}</div>`, big)}${key('d ik', 'decline', p.id, lu('x'))}${key('o sm', 'accept', p.id, lu('check') + 'Accept')}</div>`).join('')}</div></div>` : '')
-  + (D.outgoing.length ? `<div class="pn"><div class="pb" style="${pad}">${sec('You sent', D.outgoing.length)}
-  ${D.outgoing.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44)}${who(p, `<div class="stt off">Sent ${dayS(p.at)} · waiting</div>`, big)}${key('sm', 'cancel', p.id, 'Cancel')}</div>`).join('')}</div></div>` : '');
-}
+/* ---------- the page's rows and panes (approved 2026-12-22: play/mockups/friends2) ---------- */
+const pic = (p, s, dim) => face(p, s, p.pfp && G.pfp ? G.pfp.style(p.pfp) : '', dim);
+const lvS = p => p.level ? `<span class="lv">Lv ${p.level} · ${rankOf(p)}</span>` : '';
+const stS = p => { const s = stOf(p); return `<span class="fst ${s}"><i></i>${s === 'on' ? 'Online' : s === 'duel' ? 'In a duel' : esc(seenS(p))}</span>`; };
+const btn = (cls, a, id, inner, label, off) => `<button type="button" class="b ${cls}" data-a="${a}" data-id="${esc(id)}"${label ? ` aria-label="${esc(label)}" title="${esc(label)}"` : ''}${off ? ' disabled' : ''}>${inner}</button>`;
+const isFr = p => !!(FR.data && FR.data.friends.some(f => f.id === p.id || (p.name && f.name.toLowerCase() === p.name.toLowerCase())));
+const isOut = p => !!(p.sent || (FR.data && FR.data.outgoing.some(f => f.id === p.id || (p.name && f.name.toLowerCase() === p.name.toLowerCase()))));
 const asked = p => !!(FR.data && FR.data.incoming.some(x => x.id === p.id));
-const relKey = (p, big) => p.friend ? `<span class="pill fr2">${lu('usercheck', '')}Friends</span>`
-  : p.sent ? `<span class="pill sent">${lu('check', '')}${big ? 'Request sent' : 'Sent'}</span>`
-  : asked(p) ? key('o sm', 'accept', p.id, lu('check') + 'Accept')
-  : key('sm', 'addid', p.id, lu('userplus') + 'Add friend');
-function recentPanel(big) {
-  const D = FR.data; if (!D) return ''; if (!D.recent.length) return emptyP(big, 'No recent players', 'Players you finish a room duel with show up here for 30 days.');
-  const resS = p => p.res ? ' · ' + esc(big ? p.res : p.res.replace('You w', 'W').replace('You l', 'L')) : '', whenS = p => { const s = p.when || dayS(p.at); return s.charAt(0).toUpperCase() + s.slice(1); };
-  return `<div class="pn"><div class="pb" style="padding:${big ? '10px 20px 8px' : '8px 14px 8px'}">${sec('Played in rooms', '', `<span class="mono" style="font-size:11px;color:#7a6250">Last 30 days</span>`)}
-  ${D.recent.map(p => big
-    ? `<div class="fl" data-pn="${esc(p.name)}">${frame(p, 50)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`, 1)}<div style="display:grid;grid-template-columns:128px 190px;gap:12px;align-items:center;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p, 1)}</div></div>`
-    : `<div class="fl" data-pn="${esc(p.name)}">${frame(p, 44)}${who(p, `<div class="stt off">${whenS(p)}${resS(p)}</div>`)}<div style="display:grid;grid-template-columns:118px;gap:8px;justify-items:stretch">${key('sm', 'invite', p.id, lu('send') + 'Invite')}${relKey(p)}</div></div>`).join('')}</div></div>`;
-}
-const searchBox = () => `<label class="srch f">${lu('search', '')}<input class="in" id="frQ" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Type a username" value="${esc(FR.q)}" aria-label="Username"><button type="button" class="clr" data-a="clear" aria-label="Clear"${FR.q ? '' : ' hidden'}>${lu('x', '', 'width:15px;height:15px;stroke:#5a4636')}</button></label>`;
-// a result's key: what you can do with that player now
-const resKey = p => p.friend || (FR.data && FR.data.friends.some(f => f.id === p.id || f.name.toLowerCase() === p.name.toLowerCase())) ? `<span class="pill fr2">${lu('usercheck', '')}Friends</span>`
-  : p.sent || (FR.data && FR.data.outgoing.some(f => f.id === p.id || f.name.toLowerCase() === p.name.toLowerCase())) ? `<span class="pill sent">${lu('check', '')}Request sent</span>`
-  : `<button type="button" class="k o sm" data-a="request" data-name="${esc(p.name)}">${lu('userplus')}Send request</button>`;
-function resultsH(big) {
+const live = p => watchOf(p) ? btn('o', 'watch', p.id, ic('eye') + 'Watch') : stOf(p) === 'on' ? btn('', 'invite', p.id, ic('send') + 'Invite') : '';
+const row = (p, sub, right, dim) => { const on = !G.MOBILE && selP() === p; return `<div class="rw${on ? ' sel' : ''}" role="button" tabindex="0" data-sel="${esc(p.id || p.name)}"${on ? ' aria-current="true"' : ''}>${pic(p, G.MOBILE ? 44 : 50, dim)}<div class="wh"><b>${esc(p.name)}</b>${sub}</div>${right}</div>`; };
+const frRow = p => { const M = G.MOBILE, off = stOf(p) === 'off'; return row(p, off || M ? stS(p) : lvS(p), (off || M ? '' : stS(p) + '<em style="width:8px"></em>') + live(p) + btn('i', 'more', p.id, ic('more'), 'More for ' + p.name), off); };
+const sentS = p => { const s = dayS(p.at); return s ? `<span class="lv">Sent ${s}</span>` : ''; };
+const whenS = p => { const s = p.when || dayS(p.at); return s.charAt(0).toUpperCase() + s.slice(1); };
+const byStat = L => [...L].sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1));
+const onF = () => byStat((FR.data ? FR.data.friends : []).filter(f => stOf(f) !== 'off')), offF = () => (FR.data ? FR.data.friends : []).filter(f => stOf(f) === 'off');
+const found = () => FR.q.trim() && FR.res && FR.res.rows ? FR.res.rows : [];
+// the people on the open tab, in the order they are drawn, and the one whose details are open
+const people = () => { const D = FR.data; return !D ? [] : FR.tab === 'requests' ? [...D.incoming, ...D.outgoing] : FR.tab === 'recent' ? D.recent : FR.tab === 'add' ? found() : [...onF(), ...offF()]; };
+const selP = () => { const L = people(), k = FR.sel[FR.tab]; return L.find(p => k && (p.id || p.name) === k) || L[0] || null; };
+const mine = () => `<div class="me"><span>Your username</span><b>${esc(myName())}</b><button type="button" class="b s" data-a="copy">${ic('copy', 15)}Copy</button></div>`;
+const addB = (p, first) => isFr(p) ? '<span class="lv rel">Friends</span>' : asked(p) ? btn('o', 'accept', p.id, ic('check') + 'Accept') : isOut(p) ? '<span class="lv rel">Request sent</span>'
+  : FR.tab === 'add' ? `<button type="button" class="b${first ? ' o' : ''}" data-a="request" data-name="${esc(p.name)}">${ic('add')}${G.MOBILE ? 'Add' : 'Send request'}</button>` : btn('', 'addid', p.id, ic('add') + 'Add', 'Add ' + p.name);
+const wait = t => `<p class="say">${t}</p>`;
+function resultsH() {
   const R = FR.res; if (!FR.q.trim()) return '';
-  if (R && R.err) return `<div class="mute" style="margin-top:10px;font-weight:700;color:#8a2a04">${esc(R.err)}</div>`;
-  const rows = R && R.rows ? R.rows : [{ name: FR.q.trim(), bare: 1 }];   // no search on the server yet: the typed name itself, ready to send
-  if (R && R.rows && !rows.length) return `<div class="mute" style="margin-top:10px">No player has that username.</div>`;
-  return `<div class="sh" style="margin-top:10px"><span class="cap">${R && R.rows ? `Results · ${rows.length}` : 'Send a request to'}</span></div>${rows.map(p => `<div class="fl" data-pn="${esc(p.name)}">${frame(p, big ? 50 : 44, p.bare)}${who(p, '', big)}${resKey(p)}</div>`).join('')}`;
+  if (R && R.err) return wait(esc(R.err));
+  if (!R) return FR.q.trim().length < 3 ? '' : wait('Looking…');
+  if (!R.rows.length) return wait('No player has that username.');
+  return cap('Players', R.rows.length) + R.rows.map((p, i) => row(p, lvS(p), addB(p, !i))).join('');
 }
-const addPanel = big => `<div class="pn"><div class="pb" style="padding:${big ? '14px 20px 10px' : '12px 14px 8px'}"><div class="cap" style="margin-bottom:8px">Find by username</div>${searchBox()}<div id="frRes">${resultsH(big)}</div></div></div>`;
-const myNameP = big => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:${big ? '12px 20px' : '10px 14px'}"><span class="gi">${lu('prof', '')}</span><div style="flex:1;min-width:0"><div class="cap">Your username</div><div class="mono" style="font-size:20px;font-weight:700;color:#f0500f;overflow:hidden;text-overflow:ellipsis">${esc(myName())}</div></div><button type="button" class="k sm" data-a="copy">${lu('copy')}Copy</button></div></div>`;
-const sentNote = big => FR.note ? `<div class="ban" style="padding:${big ? '12px 18px 12px 22px' : '10px 12px 10px 18px'}">${frame(FR.note.p, 40, !FR.note.p.level && !FR.note.p.r)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${esc(FR.note.t)}</div><div class="mute" style="font-size:13px">${esc(FR.note.d)}</div></div><button type="button" class="k ik" data-a="notex" aria-label="Close">${lu('x')}</button></div>` : '';
-const guestP = big => `<div class="pn"><div class="pb" style="padding:${big ? '18px 20px' : '14px 14px'}"><div style="font-weight:700;font-size:${big ? 22 : 19}px;margin-bottom:4px">Sign in to add friends</div><div class="mute" style="margin-bottom:14px">Friends need a free account, so they can find you by your username.</div><div style="display:flex;gap:12px"><button type="button" class="k o" data-a="signup" style="flex:1;height:48px">Create account</button><button type="button" class="k" data-a="signin" style="flex:1;height:48px">Sign in</button></div></div></div>`;
+const noteH = () => FR.note ? `<div class="sent">${ic('check', 20)}<div><b>${esc(FR.note.t)}</b><span>${esc(FR.note.d)}</span></div><button type="button" class="b i s" data-a="notex" aria-label="Close">${ic('x', 15)}</button></div>` : '';
+function listH() {
+  const D = FR.data, M = G.MOBILE;
+  if (FR.tab === 'requests') return (D.incoming.length ? cap('Wants to be friends', D.incoming.length, 1) + D.incoming.map(p => row(p, sentS(p), btn('i', 'decline', p.id, ic('x'), 'Decline ' + p.name) + btn('o', 'accept', p.id, ic('check') + 'Accept'))).join('') : '')
+    + (D.outgoing.length ? cap('You sent', D.outgoing.length) + D.outgoing.map(p => row(p, sentS(p), btn('', 'cancel', p.id, 'Cancel'))).join('') : '');
+  if (FR.tab === 'recent') return cap('Played in the last 30 days') + D.recent.map(p => row(p, `<span class="lv">${whenS(p)}${p.res ? ' · ' + esc(M ? p.res.replace('You w', 'W').replace('You l', 'L') : p.res) : ''}</span>`, addB(p) + btn(M ? 'sq' : '', 'invite', p.id, ic('send') + (M ? '' : 'Invite'), M ? 'Invite ' + p.name : ''))).join('');
+  if (FR.tab === 'add') return `<div class="find"><label class="fd">${ic('search')}<input id="frQ" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Type a username" value="${esc(FR.q)}" aria-label="Username"><button type="button" class="b i s" data-a="clear" aria-label="Clear"${FR.q ? '' : ' hidden'}>${ic('x', 15)}</button></label>${noteH()}</div><div id="frRes">${resultsH()}</div>${M ? `<div class="mybox">${mine()}</div>` : ''}`;
+  const on = onF(), off = offF();
+  return (on.length ? cap('Online', on.length) + on.map(frRow).join('') : '') + (off.length ? cap('Offline', off.length) + off.map(frRow).join('') : '');
+}
+// what stands in for the list when there is nobody on this tab
+function blank() {
+  const D = FR.data; if (FR.loading || !D) return noteP('add', 'Loading your friends', 'One moment.');
+  if (FR.err && !D.friends.length && !D.incoming.length && !D.recent.length) return noteP('add', "Couldn't load your friends", 'Check your connection, then try again.', `<button type="button" class="b o g" data-a="retry">Try again</button>`);
+  if (FR.tab === 'add' || people().length) return '';
+  if (FR.tab === 'requests') return noteP('add', 'No requests', 'Requests you get and send show up here.');
+  if (FR.tab === 'recent') return noteP('add', 'No recent players', 'Players you finish a room duel with show up here for 30 days.');
+  return noteP('add', 'No friends yet', "Add a friend by their username, or add someone you played in Recent. You'll see when they're online and can invite them to a room.", `<button type="button" class="b o g" data-a="add">${ic('add')}Add friend</button>`);
+}
+/* the chosen player: their buttons, record, your score against them and favorite deck. The numbers come from GET /player, one read per player opened
+   (js/player.js keeps them a minute) */
+const nf = n => Number(n || 0).toLocaleString('en-US');
+function detail(p) {
+  const M = G.MOBILE, id = p.id || '', fr = isFr(p), s = stOf(p), D = FR.det && FR.det.key === (p.id || p.name) ? FR.det : null, d = D && D.d, S = d && d.stats;
+  const g = (cls, a, inner) => btn(cls + ' g', a, id, inner), prof = g('', 'profile', ic('user') + 'Profile');
+  const acts = asked(p) ? g('o', 'accept', ic('check') + 'Accept') + g('', 'decline', ic('x') + 'Decline')
+    : fr ? (s === 'on' ? g('o', 'invite', ic('send') + (M ? 'Invite' : 'Invite to room')) + (trading ? g('', 'trade', ic('swap') + 'Trade') : '') : watchOf(p) ? g('o', 'watch', ic('eye') + 'Watch') : FR.tab === 'recent' ? g('', 'invite', ic('send') + 'Invite') : '')
+    : isOut(p) ? (FR.tab === 'requests' ? g('', 'cancel', 'Cancel request') : g('', 'none', 'Request sent').replace('data-a="none"', 'disabled'))
+    : FR.tab === 'add' ? `<button type="button" class="b o g" data-a="request" data-name="${esc(p.name)}">${ic('add')}Send request</button>` : g('o', 'addid', ic('add') + 'Add friend') + g('', 'invite', ic('send') + 'Invite');
+  const wl = S ? `${nf(S.wins)}-${nf(S.losses)}` : '', pm = S && S.playsMost, none = D && D.err ? '' : '&nbsp;', v = d && d.vs, dk = d && (d.decks || [])[0], cardId = dk && G.deckFace ? G.deckFace(dk.fmt, dk.name) : null;
+  const dash = D && D.err ? '-' : '…';
+  return `<div class="dt">${M ? '' : '<div class="k3">Player</div>'}<div class="dh">${pic({ ...p, rank: d && d.rank, pfp: p.pfp || (d && d.pfp) }, M ? 76 : 112, fr && s === 'off')}<div class="wh"><b style="font-size:${M ? 22 : 32}px">${esc(p.name)}</b>${lvS(d ? { ...p, level: d.level, rank: d.rank } : p)}${fr ? stS(p) : ''}</div></div>
+  <div class="ac">${acts}${prof}</div>
+  ${D && D.err ? `<p class="lv" style="white-space:normal">${esc(D.err)}</p>` : `<div class="b3">${box('Duels', S ? nf(S.duels) : dash, S ? wl : none)}${box('Win rate', S ? S.winRate + '%' : dash, S ? 'all formats' : none)}${box('Plays', S ? (pm ? esc(fmtS(pm.fmt)) : 'None') : dash, S ? (pm ? pm.winRate + '% wins' : 'no duels yet') : none)}</div>
+  <div class="vs"><div><small>You vs ${esc(p.name)}</small>${v && v.w + v.l ? `<b>${v.w} - ${v.l}</b>` : `<b class="nv">${d ? 'No online duels yet' : dash}</b>`}</div>${v && v.last && v.last.length ? `<div class="rs">${v.last.slice(-5).map(x => `<span class="${x}">${x}</span>`).join('')}</div>` : ''}</div>
+  ${dk && !M ? `<div class="fvd">${cardId ? `<span style="background-image:url(img/${cardId}.webp)"></span>` : ''}<div><small>Favorite deck</small><b>${esc(dk.name)}</b><i>${esc(fmtS(dk.fmt))} · ${nf(dk.n)} duels · ${dk.winRate}% wins</i></div></div>` : ''}`}
+  <div class="ft"><button type="button" data-a="pcard" data-id="${esc(id)}">Player card</button>${fr ? `<button type="button" data-a="remove" data-id="${esc(id)}">Remove friend</button>` : ''}${id ? `<button type="button" class="red" data-a="blockask" data-id="${esc(id)}">Block</button>` : ''}</div></div>`;
+}
+const fmtS = f => ({ goat: 'Goat', edison: 'Edison', pc: G.MOBILE ? 'PC' : 'Perfect Circle', 'perfect-circle': G.MOBILE ? 'PC' : 'Perfect Circle' }[String(f || '').toLowerCase()] || (f ? String(f)[0].toUpperCase() + String(f).slice(1) : ''));
+// reads the open player's numbers when the person changes; a repaint (someone came online) never reads again
+function details() {
+  const p = G.MOBILE ? FR.sheet && people().find(x => (x.id || x.name) === FR.sheet) : selP(); if (!p || !G.player || !G.player.get) return; const key = p.id || p.name;
+  if (FR.det && FR.det.key === key) return; const me = FR.det = { key, d: null, err: '' };
+  G.player.get(p.name).then(j => { if (FR.det !== me) return; if (j && j.status === 200) me.d = j; else me.err = (j && j.error) || "Couldn't load their record. Check your connection."; paint(); });
+}
 
 /* ---------- the menu on a friend's ⋯ key, and Block ---------- */
-const friendOf = id => FR.data && [...FR.data.friends, ...FR.data.recent, ...FR.data.incoming, ...FR.data.outgoing].find(f => f.id === id);
-const menuRows = p => { const s = stOf(p); return `<button type="button" class="mrow" data-a="profile" data-id="${esc(p.id)}">${lu('prof', '')}View profile${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="pcard" data-id="${esc(p.id)}">${lu('prof', '')}Player card${lu('chev', 'ch')}</button><button type="button" class="mrow" data-a="invite" data-id="${esc(p.id)}">${lu('send', '')}Invite to room${s === 'duel' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#b83a06;font-weight:700">AFTER THEIR DUEL</span>' : s === 'off' ? '<span class="mono" style="margin-left:auto;font-size:11px;color:#8f7a62;font-weight:700">OFFLINE</span>' : ''}</button>${trading&&s==='on'?key('sm','trade',p.id,'Invite to trade'):''}<button type="button" class="mrow" data-a="remove"  data-id="${esc(p.id)}">${lu('userminus', '')}Remove friend</button><button type="button" class="mrow red" data-a="blockask" data-id="${esc(p.id)}">${lu('ban', '')}Block</button>`; };
-const menuHead = p => `<div class="mh" style="display:flex;align-items:center;gap:12px;padding:0 6px 10px;border-bottom:2px solid #e2d6c2">${frame(p, 50)}${who(p, stat(p), 1)}</div>`;
-const blockBody = (p, big) => `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi" style="background:#5a1a06">${lu('ban', '', 'stroke:#ffb27a')}</span><div style="font-size:${big ? 24 : 22}px;font-weight:700">Block ${esc(p.name)}?</div></div>
-  <div class="mute" style="margin-bottom:16px">They leave your friends list and can't send you requests or room invites. They aren't told. You can unblock them in Settings.</div>
-  <div style="display:flex;gap:12px"><button type="button" class="k" data-a="blockno" style="flex:1;height:50px">Cancel</button><button type="button" class="k r" data-a="block" data-id="${esc(p.id)}" style="flex:1;height:50px">${lu('ban')}Block</button></div>`;
+const friendOf = id => FR.data && [...FR.data.friends, ...FR.data.recent, ...FR.data.incoming, ...FR.data.outgoing, ...found()].find(f => f.id && f.id === id);
+const menuRows = p => { const s = stOf(p), m = (a, i, t, more = '', cls = '') => `<button type="button" class="mr ${cls}" data-a="${a}" data-id="${esc(p.id)}">${ic(i, 19)}<span>${t}</span>${more}</button>`; return m('profile', 'user', 'View profile') + m('pcard', 'user', 'Player card') + m('invite', 'send', 'Invite to room', s === 'duel' ? '<i>After their duel</i>' : s === 'off' ? '<i>Offline</i>' : '') + (trading && s === 'on' ? m('trade', 'swap', 'Invite to trade') : '') + m('remove', 'minus', 'Remove friend') + m('blockask', 'ban', 'Block', '', 'red'); };
+const blockBody = p => `<b class="bh">Block ${esc(p.name)}?</b><p>They leave your friends list and can't send you requests or room invites. They aren't told. You can unblock them in Settings.</p><div class="ac"><button type="button" class="b g" data-a="blockno">Cancel</button>${btn('o g', 'block', p.id, ic('ban') + 'Block')}</div>`;
 function overlays(M) {
-  const bp = FR.block && friendOf(FR.block), mp = !bp && FR.menu && friendOf(FR.menu);
-  if (bp) return M ? `<div class="dim" data-a="blockno" style="z-index:8"></div><div style="position:absolute;left:16px;right:16px;top:calc(var(--ft) + 191px);z-index:9" class="pn"><div class="pb" style="padding:18px 18px 20px">${blockBody(bp)}</div></div>`
-    : `<div class="wdim" data-a="blockno"></div><div style="position:absolute;left:0;right:0;top:190px;display:flex;justify-content:center;z-index:7;pointer-events:none"><div class="pn" style="width:460px;pointer-events:auto"><div class="pb" style="padding:20px 24px 22px">${blockBody(bp, 1)}</div></div></div>`;
-  if (mp) return M ? `<div class="dim" data-a="menux" style="z-index:8"></div><div class="sheet" id="frSheet" style="z-index:9"><div class="grab"></div><div style="padding:12px 14px 30px">${menuHead(mp)}${menuRows(mp)}</div></div>`
-    : `<div class="wcatch" data-a="menux"></div><div class="pop" id="frPop" style="left:425px;top:382px;width:340px"><div style="padding:10px 10px 4px">${menuRows(mp)}</div></div>`;
+  const bp = FR.block && friendOf(FR.block), mp = !bp && FR.menu && friendOf(FR.menu), sp = !bp && !mp && M && FR.sheet && people().find(x => (x.id || x.name) === FR.sheet);
+  if (bp) return `<div class="dim" data-a="blockno"></div><div class="ask" role="dialog" aria-modal="true">${blockBody(bp)}</div>`;
+  if (mp) return M ? `<div class="dim" data-a="menux"></div><div class="sh2" id="frSheet"><div class="grab"></div><div class="mrs"><div class="dh">${pic(mp, 50, stOf(mp) === 'off')}<div class="wh"><b>${esc(mp.name)}</b>${stS(mp)}</div></div>${menuRows(mp)}</div></div>` : `<div class="catch" data-a="menux"></div><div class="mpop" id="frPop">${menuRows(mp)}</div>`;
+  if (sp) return `<div class="dim" data-a="sheetx"></div><div class="sh2" id="frSheet" role="dialog" aria-label="${esc(sp.name)}"><div class="grab"></div>${detail(sp)}</div>`;
   return '';
 }
 
@@ -200,76 +221,80 @@ function overlays(M) {
 const host = () => document.querySelector('#frBody');
 const onScreen = () => !!(G && G.cur && G.cur() === 'friends');
 const dark = () => document.documentElement.classList.contains('skdark');
-const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pfx() (js/topbar.js)
-const topB = t => BAR({ title: t, back: 'data-a="back"' });
-const webTop = (crumb, t) => BAR({ title: t, back: 'data-a="back"' });
-const sidePanel = () => `<div style="position:absolute;left:812px;right:28px;top:104px;display:flex;flex-direction:column;gap:16px">${addKey()}${myNameP(1)}
-  <div class="pn"><div class="pb" style="padding:14px 20px"><div class="cap" style="margin-bottom:8px">How friends work</div><div class="mute">Add a friend by their username, or from a room you played. Once they accept, you see when they're online and can invite them straight to a room.</div></div></div></div>`;
+const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pz() (js/topbar.js)
 function html(M) {
-  const signed = signedIn(), add = FR.view === 'add';
-  const list = big => !signed ? guestP(big) : (FR.tab === 'requests' ? reqPanels(big) : FR.tab === 'recent' ? recentPanel(big) : friendsPanel(big));
-  if (M) return add
-    ? `${topB('Add a friend')}<div class="body scroll" style="gap:10px">${signed ? addPanel() + myNameP() : guestP()}</div>${FR.note ? `<div class="notew">${sentNote()}</div>` : ''}`
-    : `${topB('Friends')}<div class="body scroll" style="gap:10px">${signed ? addKey() + tabs() : ''}${list()}</div>${overlays(1)}`;
-  return `<div class="wstripe"></div><div class="wz">${add
-    ? `${webTop('Home · Online · Friends', 'Add a friend')}<div style="position:absolute;left:330px;width:620px;top:110px;display:flex;flex-direction:column;gap:14px">${signed ? addPanel(1) + sentNote(1) + myNameP(1) : guestP(1)}</div>`
-    : `${webTop('Home · Online · Friends', 'Friends')}<div class="wcol scroll" style="position:absolute;left:28px;top:104px;width:760px;display:flex;flex-direction:column;gap:12px">${signed ? tabs() : ''}${list(1)}</div>${signed ? sidePanel() : ''}${overlays(0)}`}</div>`;
+  const bar = BAR({ title: 'Friends', back: 'data-a="back"' });
+  if (!signedIn()) return `${bar}<div class="pane pW up">${noteP('add', 'Sign in to add friends', 'Friends need a free account, so they can find you by your username.', '<button type="button" class="b o g" data-a="signup">Create account</button><button type="button" class="b g" data-a="signin">Sign in</button>')}</div>`;
+  const bl = blank(), p = bl ? null : selP(), T = tabBar([['friends', 'Friends'], ['requests', 'Requests', nReq()], ['recent', 'Recent'], ['add', '+ Add friend', 0, 'new']], FR.tab);
+  const me = M ? '' : `<div class="mew">${mine()}</div>`;
+  return bar + T + (bl ? `<div class="pane pW">${me}${bl}</div>` : `<div class="pane pL">${me}<div class="scr${FR.tab === 'add' ? ' adds' : ''}">${listH()}</div></div>${M ? '' : `<div class="pane pR"><div class="scr" id="frDet">${detH(p)}</div></div>`}`) + overlays(M);
 }
+const detH = p => p ? detail(p) : noteP('user', 'Find a player', 'Type a username to see their record and send a request.');
 function paint() {
-  const h = host(); if (!h || !onScreen()) return; const M = G.MOBILE, sc = h.querySelector('.f-scroll'), top = sc ? sc.scrollTop : 0;
-  const qel = h.querySelector('#frQ'), foc = qel && document.activeElement === qel, sel = foc ? [qel.selectionStart, qel.selectionEnd] : null;
-  h.className = 'frx' + (M ? ' frm' : '') + (M && (FR.menu || FR.block) ? ' frover' : ''); { const sc0 = document.querySelector('#s-friends'); sc0.classList.add('fron'); sc0.classList.toggle('frover', !!(M && (FR.menu || FR.block))); }
-  h.innerHTML = self.lrBarIn(pfx(html(M)), !M);
-  const s2 = h.querySelector('.f-scroll'); if (s2 && top) s2.scrollTop = top;
-  const q2 = h.querySelector('#frQ'); if (q2) { q2.oninput = () => { FR.q = q2.value; FR.res = null; const c = h.querySelector('[data-a="clear"]'); if (c) c.hidden = !FR.q; search(); h.querySelector('#frRes').innerHTML = pfx(resultsH(!M)); };
-    q2.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const b = h.querySelector('[data-a="request"]'); if (b) b.click(); } if (e.key === 'Escape') { q2.blur(); back(); } };
-    if (foc || (FR.view === 'add' && FR.focusQ)) { FR.focusQ = 0; q2.focus({ preventScroll: true }); if (sel) try { q2.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
-  if (M) { const sh = h.querySelector('#frSheet'); if (sh && G.sheetSwipe) G.sheetSwipe(sh, () => { FR.menu = null; paint(); }); }
+  const h = host(); if (!h || !onScreen()) return; if (FR.data && signedIn()) details();
+  const M = G.MOBILE, sc = h.querySelector('.pz-scr'), top = sc ? sc.scrollTop : 0, det = h.querySelector('#frDet'), dtop = det ? det.scrollTop : 0, was = h.dataset.ft;
+  const qel = h.querySelector('#frQ'), foc = qel && document.activeElement === qel, sel = foc ? [qel.selectionStart, qel.selectionEnd] : null, had = !!h.querySelector('#frSheet'), fsel = document.activeElement && h.contains(document.activeElement) && !foc ? document.activeElement : null, fk = fsel && ['data-tab', 'data-sel', 'data-a'].map(k => fsel.getAttribute(k) != null ? `[${k}="${CSS.escape(fsel.getAttribute(k))}"]${fsel.dataset.id ? `[data-id="${CSS.escape(fsel.dataset.id)}"]` : ''}` : '').find(Boolean);
+  const over = !!(M && (FR.menu || FR.block || FR.sheet));
+  h.className = 'pz frp' + (M ? ' pzm' : ''); { const sc0 = document.querySelector('#s-friends'); sc0.classList.add('fron'); sc0.classList.toggle('frover', over); }
+  h.dataset.ft = FR.tab; const web = !M, t = document.createElement('div'); t.innerHTML = self.lrBarIn(pz(html(M)), 0); if (web) { /* the bar is already full size here */ }
+  h.replaceChildren(...t.childNodes);
+  const s2 = h.querySelector('.pz-scr'); if (s2 && top && was === FR.tab) s2.scrollTop = top; const d2 = h.querySelector('#frDet'); if (d2 && dtop) d2.scrollTop = dtop;
+  const q2 = h.querySelector('#frQ'); if (q2) { q2.oninput = () => { FR.q = q2.value; FR.res = null; FR.note = null; const c = h.querySelector('[data-a="clear"]'); if (c) c.hidden = !FR.q; search(); found_(); };
+    q2.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const b = h.querySelector('#frRes [data-a="request"]'); if (b) b.click(); } if (e.key === 'Escape') { q2.blur(); back(); } };
+    if (foc || FR.focusQ) { FR.focusQ = 0; q2.focus({ preventScroll: true }); if (sel) try { q2.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+  if (fk && !foc) { const f = h.querySelector(fk); if (f) f.focus({ preventScroll: true }); }
+  if (M) { const sh = h.querySelector('#frSheet'); if (sh) { if (had) sh.style.animation = 'none'; if (G.sheetSwipe) G.sheetSwipe(sh, () => { FR.menu = FR.sheet = null; paint(); }); } }
   else placePop(h);
+  self.lrBarSync?.();
 }
-// computers: the ⋯ menu opens beside its row, left of the key, kept on the page (the mock-up draws it for the third row)
+// the results and the details beside them change while a name is typed; the text box itself stays as it is
+function found_() { const h = host(), r = h && h.querySelector('#frRes'); if (!r || FR.tab !== 'add') return; r.innerHTML = pz(resultsH()); details(); const d = h.querySelector('#frDet'); if (d) d.innerHTML = pz(detH(selP())); }
+// computers: the ⋯ menu opens under its key, or above it near the bottom of the page
 function placePop(h) {
-  const pop = h.querySelector('#frPop'), k = FR.menu && h.querySelector(`[data-a="more"][data-id="${CSS.escape(FR.menu)}"]`), wz = h.querySelector('.f-wz'); if (!pop || !k || !wz) return;
-  const z = wz.getBoundingClientRect(), r = k.getBoundingClientRect(), sc = z.width / 1280 || 1;
-  const right = (r.right - z.left) / sc, bottom = (r.bottom - z.top) / sc, ph = pop.offsetHeight || 236;
-  let top = bottom + 13.33; if (top + ph > 712) top = Math.max(8, (r.top - z.top) / sc - ph - 10);
-  pop.style.left = Math.round(right - 340) + 'px'; pop.style.top = top.toFixed(2) + 'px';
+  const pop = h.querySelector('#frPop'), k = FR.menu && h.querySelector(`[data-a="more"][data-id="${CSS.escape(FR.menu)}"]`); if (!pop || !k) return;
+  const z = h.getBoundingClientRect(), r = k.getBoundingClientRect(), sc = z.width / h.offsetWidth || 1, ph = pop.offsetHeight; let top = (r.bottom - z.top) / sc + 8; if (top + ph > 1040) top = Math.max(100, (r.top - z.top) / sc - ph - 8);
+  pop.style.left = Math.round((r.right - z.left) / sc - pop.offsetWidth) + 'px'; pop.style.top = Math.round(top) + 'px';
 }
-/* Find players as the name is typed. The server has no search route yet (GET /friends/find answers 404 until it does), so until then the
-   typed name is offered as it stands and the request itself says whether that player exists. One read per pause in typing, never per key. */
+/* Find players as the name is typed. The server has no search route yet (GET /friends/find answers 404 until it does), so until then the exact
+   username is looked up the way a profile is. One read per pause in typing, never per key. */
 let qT = 0, qN = 0, findOff = false;
 function search() {
-  clearTimeout(qT); const q = FR.q.trim(); if (TEST) { FR.res = q ? { rows: (TEST.find || []).filter(p => p.name.toLowerCase().startsWith(q.toLowerCase())) } : null; return; }
-  if (findOff || q.length < 3) return;
-  qT = setTimeout(async () => { const n = ++qN, j = await call('/friends/find?q=' + encodeURIComponent(q)); if (n !== qN || FR.q.trim() !== q) return;
-    if (j && j.status === 200 && Array.isArray(j.players)) { FR.res = { rows: j.players }; const h = host(), r = h && h.querySelector('#frRes'); if (r) r.innerHTML = pfx(resultsH(!G.MOBILE)); }
-    else if (j && j.status === 404) findOff = true; }, 450);
+  clearTimeout(qT); const q = FR.q.trim(), n = ++qN; if (TEST) { FR.res = q ? { rows: (TEST.find || []).filter(p => p.name.toLowerCase().startsWith(q.toLowerCase())) } : null; return; }
+  if (q.length < 3) return;
+  qT = setTimeout(async () => { let j = findOff ? null : await call('/friends/find?q=' + encodeURIComponent(q)); if (n !== qN) return;
+    if (j && j.status === 404) findOff = true;
+    if (j && j.status === 200 && Array.isArray(j.players)) FR.res = { rows: j.players };
+    else { j = G.player && G.player.get ? await G.player.get(q) : null; if (n !== qN) return;
+      FR.res = j && j.status === 200 ? j.rel === 'self' ? { err: "That's you." } : { rows: [{ id: j.id, name: j.username, level: j.level, pfp: j.pfp }] } : j && j.status === 404 ? { rows: [] } : { err: "Can't reach the server right now." }; }
+    found_(); }, 450);
 }
 function back() {
-  if (FR.block) { FR.block = null; return paint(); } if (FR.menu) { FR.menu = null; return paint(); }
-  if (FR.view === 'add') { FR.view = 'list'; FR.note = null; return paint(); }
+  if (FR.block) { FR.block = null; return paint(); } if (FR.menu || FR.sheet) { FR.menu = FR.sheet = null; return paint(); }
   G.show(API.backTo || 'title');
 }
+function goTab(t) { if (t === 'add' && FR.tab !== 'add') { FR.q = ''; FR.res = null; FR.focusQ = !G.MOBILE; } if (t !== FR.tab) FR.note = null; FR.tab = t; FR.menu = FR.block = FR.sheet = null; paint(); }
 async function act(a, id, el) {
-  const D = FR.data, P = id && friendOf(id), S = G.S; S && S.play && S.play('click');
+  const D = FR.data, P = (id && friendOf(id)) || (['profile', 'pcard'].includes(a) ? selP() : null), S = G.S; S && S.play && S.play('click');
   if (a === 'back') return back();
   if (a === 'dark') { if (G.dkToggle) G.dkToggle(); return paint(); }
-  if (a === 'add') { FR.view = 'add'; FR.q = ''; FR.res = null; FR.note = null; FR.focusQ = !G.MOBILE; return paint(); }
+  if (a === 'add') return goTab('add');
+  if (a === 'retry') { FR.data = null; FR.err = ''; return load(); }
+  if (a === 'sheetx') { FR.sheet = null; return paint(); }
   if (a === 'signin' || a === 'signup') return a === 'signin' ? G.signIn && G.signIn() : G.signUp && G.signUp();
-  if (a === 'clear') { FR.q = ''; FR.res = null; FR.focusQ = 1; return paint(); }
+  if (a === 'clear') { FR.q = ''; FR.res = null; qN++; FR.focusQ = 1; return paint(); }
   if (a === 'notex') { FR.note = null; return paint(); }
   if (a === 'copy') { try { await navigator.clipboard.writeText(myName()); G.toast('Username copied.'); } catch (e) { G.toast('Your username is ' + myName()); } return; }
-  if (a === 'trade') {FR.menu=null;paint();return tradeOpen(id)}
+  if (a === 'trade') {FR.menu=FR.sheet=null;paint();return tradeOpen(id)}
   if (a === 'more') { FR.menu = FR.menu === id ? null : id; return paint(); }
   if (a === 'menux') { FR.menu = null; return paint(); }
-  if (a === 'blockask') { FR.block = id; FR.menu = null; return paint(); }
+  if (a === 'blockask') { FR.block = id; FR.menu = FR.sheet = null; return paint(); }
   if (a === 'blockno') { FR.block = null; return paint(); }
-  if (a === 'pcard') { FR.menu = null; paint(); if (G.player && P) return G.player.open(P.name, { view: 'card' }); return; }   // straight to a friend's player card (Zack, 2026-12-10)
-  if (a === 'profile') { FR.menu = null; paint(); if (G.player && P) return G.player.quick(P.name); return G.toast("Other players' profiles are coming soon."); }
+  if (a === 'pcard') { FR.menu = FR.sheet = null; paint(); if (G.player && P) return G.player.open(P.name, { view: 'card' }); return; }   // straight to a friend's player card (Zack, 2026-12-10)
+  if (a === 'profile') { FR.menu = FR.sheet = null; paint(); if (G.player && P) return G.player.open(P.name); return G.toast("Other players' profiles are coming soon."); }
   if (a === 'watch') { if (P && G.watch) G.watch(P, watchOf(P)); return; }
   if (a === 'invite') { if (!P) return; const s = stOf(P), rec = D.recent.some(r => r.id === id) && !D.friends.some(f => f.id === id);
     if (!rec && s !== 'on') return G.toast(s === 'duel' ? `${P.name} is in a duel. Invite them after it.` : `${P.name} is offline.`);
-    FR.menu = null; paint(); return inviteTap(P); }
+    FR.menu = FR.sheet = null; paint(); return inviteTap(P); }
   if (FR.busy.has(a + id)) return; FR.busy.add(a + id);
   try {
     if (TEST) return testAct(a, id, el);
@@ -278,14 +303,14 @@ async function act(a, id, el) {
       if (!j) return G.toast("Can't reach the server right now.");
       if (j.status !== 200) { if (a === 'request') { FR.res = { err: j.error || "Couldn't send that request." }; return paint(); } return G.toast(j.error || "Couldn't send that request."); }
       const p = (FR.res && FR.res.rows && FR.res.rows.find(x => x.name === name)) || P || { name };
-      if (a === 'request') { FR.note = j.accepted ? { p: j.friend || p, t: `You and ${name} are friends now`, d: 'They had already asked you.' } : { p, t: `Request sent to ${name}`, d: "You'll see them here once they accept." }; FR.res = null; FR.q = ''; }
+      if (a === 'request') { FR.note = j.accepted ? { p: j.friend || p, t: `You and ${name} are friends now`, d: 'They had already asked you.' } : { p, t: `Request sent to ${name}`, d: "You'll see them here once they accept." }; FR.res = null; FR.q = ''; FR.sheet = null; }
       else G.toast(j.accepted ? `You and ${name} are friends now.` : `Request sent to ${name}.`);
       return load();
     }
     const path = { accept: 'respond', decline: 'respond', cancel: 'cancel', remove: 'remove', block: 'block' }[a]; if (!path) return;
-    if (a === 'remove') { FR.menu = null; paint(); if (!(await G.ask(`Remove ${P ? P.name : 'this player'} from your friends?`, 'Remove'))) return; }
+    if (a === 'remove') { FR.menu = FR.sheet = null; paint(); if (!(await G.ask(`Remove ${P ? P.name : 'this player'} from your friends?`, 'Remove'))) return; }
     const j = await call('/friends/' + path, a === 'accept' || a === 'decline' ? { id, accept: a === 'accept' } : { id });
-    if (a === 'block') FR.block = null;
+    if (a === 'block') FR.block = null; FR.sheet = null;
     if (!j || j.status !== 200) { G.toast((j && j.error) || "Can't reach the server right now."); return paint(); }
     if (a === 'accept' && P) G.toast(`You and ${P.name} are friends now.`);
     if (a === 'block' && P) G.toast(`${P.name} is blocked.`);
@@ -325,14 +350,9 @@ function inviteGone(m) { if (invHeld && invHeld.code === m.code) invHeld = null;
 
 /* ---------- pieces for the Online home (duel-simulator places them): the phone row and the computer card ---------- */
 const onlineN = () => (FR.data ? FR.data.friends.filter(f => stOf(f) !== 'off').length : Object.values(FR.st).filter(s => s && s !== 'off').length);
-export function homeRow() {
-  const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off') : [], n = onlineN();
-  return `<div class="frx frpiece" data-frhome="row">${pfx(`<button type="button" class="pn homek" data-a="open"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px"><span class="gi">${lu('users', '')}</span><div style="flex:1;min-width:0;text-align:left"><div style="font-weight:700;font-size:18px;line-height:1.15;display:flex;align-items:center;gap:8px">Friends ${nReq() ? `<span class="bd">${nReq()}</span>` : ''}</div><div class="stt ${n ? 'on' : 'off'}" style="margin-top:3px"><span class="dot ${n ? 'on' : 'off'}"></span>${n} online</div></div><div class="stack">${on.slice(0, 3).map(f => frame(f, 34, 1)).join('')}</div>${lu('chev', 'ic', 'stroke:#7a6250')}</div></button>`)}</div>`;
-}
-export function homeCard() {
-  const D = FR.data, show = D ? D.friends.filter(f => stOf(f) !== 'off').slice(0, 4) : [], n = onlineN();
-  return `<div class="frx frpiece" data-frhome="card">${pfx(`<div class="pn"><div class="pb" style="padding:12px 20px 8px"><div style="display:flex;align-items:center;gap:12px;margin-bottom:4px"><span class="gi">${lu('users', '')}</span><div style="flex:1"><div class="cap">Friends</div><div style="font-size:22px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:8px">${n} online ${nReq() ? `<span class="bd" style="font-size:10.5px">${nReq()} request${nReq() === 1 ? '' : 's'}</span>` : ''}</div></div><button type="button" class="k sm" data-a="open">See all${lu('chev')}</button></div>
-  ${show.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${inviteKey(f)}</div>`).join('') || `<div class="mute" style="padding:6px 0 8px">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</div>`}</div></div>`)}</div>`;
+export function homeList() {
+  const D = FR.data, show = D ? onF().slice(0, G.MOBILE ? 4 : 8) : [], n = onlineN(), r = nReq();
+  return `<div class="frpiece" data-frhome="list">${pz(`<div class="cpr">${cap('Friends online', n)}<button type="button" class="lk" data-a="open">${r ? `${r} request${r === 1 ? '' : 's'}` : 'See all'}</button></div>${show.map(f => `<div class="rw">${pic(f, 44)}<div class="wh"><b>${esc(f.name)}</b>${stS(f)}</div>${live(f)}</div>`).join('') || `<p class="say">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</p>`}`)}</div>`;
 }
 
 /* ---------- the header's Friends key and its quick panel (Zack, 2026-12-10: "needs to be an easy way to add friends and see online status
@@ -348,14 +368,16 @@ function frKeys() { if (signedIn() && !document.querySelector('[data-frk]')) { c
   const n = onlineN(), r = nReq(); for (const k of document.querySelectorAll('[data-frk]')) { const b = k.querySelector('.frcnt b'), q = k.querySelector('.frrq'); if (b) b.textContent = n; if (q) { q.textContent = r || ''; q.hidden = !r; } } self.lrBarSync?.(); }
 let QK = null;
 function quickH() {
-  const D = FR.data, on = D ? D.friends.filter(f => stOf(f) !== 'off').sort((a, b) => (stOf(a) === 'on' ? 0 : 1) - (stOf(b) === 'on' ? 0 : 1)).slice(0, 5) : [], n = onlineN(), r = nReq();
-  return `<div class="frx frq${G.MOBILE ? ' m' : ''}" id="frQuick">${G.MOBILE ? '<div class="frqbg" data-q="x"></div>' : ''}${pfx(`<div class="pn"><div class="pb" style="padding:14px 16px 14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px"><div><div class="cap">Friends</div><div style="font:700 22px 'Space Grotesk';color:#1d130c">${D ? n + ' online' : 'Loading…'}</div></div>${r ? `<button type="button" class="k sm" data-q="req">${r} request${r > 1 ? 's' : ''}</button>` : ''}</div>
-    <div class="frql">${on.map(f => `<div class="fl">${frame(f, 44)}${who(f, stat(f))}${trading&&stOf(f)==='on'?`<button type="button" class="k sm" data-q="trade" data-id="${esc(f.id)}">Trade</button>`:''}${watchOf(f) ? `<button type="button" class="k sm o" data-q="watch" data-id="${esc(f.id)}">${lu('eye')}Watch</button>` : `<button type="button" class="k sm${stOf(f) !== 'on' ? ' off' : ''}" data-q="inv" data-id="${esc(f.id)}"${stOf(f) !== 'on' ? ' aria-disabled="true"' : ''}>${lu('send')}Invite</button>`}</div>`).join('') || `<div class="mute" style="padding:12px 0 4px">${D && D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</div>`}</div>
-    <div style="border-top:1px solid #e2d6c1;margin-top:8px;padding-top:12px"><div class="cap">Add a friend</div><div style="display:flex;gap:8px;margin-top:8px"><input class="qin" id="frqIn" placeholder="Their username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="flex:1;min-width:0;height:42px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;padding:0 12px;font:500 16px 'Space Grotesk';color:#1d130c"><button type="button" class="k sm o" data-q="add">${lu('userplus')}Add</button></div><div class="qerr" id="frqErr" style="font:600 13px 'Space Grotesk';color:#b83a06;margin-top:6px" hidden></div></div>
-    <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="k sm" data-q="all" style="flex:1">See all friends</button><button type="button" class="k sm o" data-q="room" style="flex:1">${lu('send')}Create room</button></div></div></div>`)}</div>`;
+  const D = FR.data, M = G.MOBILE, on = onF().slice(0, 5), n = onlineN(), inc = D ? [...D.incoming].sort((a, b) => (+new Date(b.at) || 0) - (+new Date(a.at) || 0)) : [], q = inc[0];
+  const k = (cls, a, id, inner, label) => `<button type="button" class="b ${cls}" data-q="${a}" data-id="${esc(id || '')}"${label ? ` aria-label="${esc(label)}" title="${esc(label)}"` : ''}>${inner}</button>`;
+  const r = (p, sub, right) => `<div class="rw" data-pn="${esc(p.name)}">${pic(p, 44)}<div class="wh"><b>${esc(p.name)}</b>${sub}</div>${right}</div>`;
+  const rows = (q ? r(q, '<span class="lv">Friend request</span>', k('i', 'no', q.id, ic('x'), 'Decline ' + q.name) + k(M ? 'o sq' : 'o', 'yes', q.id, ic('check') + (M ? '' : 'Accept'), M ? 'Accept ' + q.name : '')) : '') + (inc.length > 1 ? `<button type="button" class="moreq" data-q="req">${inc.length - 1} more request${inc.length > 2 ? 's' : ''}${ic('chev', 16)}</button>` : '')
+    + on.map(f => r(f, stS(f), stOf(f) === 'on' ? (trading ? k(M ? 'i' : '', 'trade', f.id, M ? ic('swap') : 'Trade', M ? 'Trade with ' + f.name : '') : '') + k('', 'inv', f.id, ic('send') + 'Invite') : watchOf(f) ? k('o', 'watch', f.id, ic('eye') + 'Watch') : '')).join('');
+  return `<div class="pz frq${M ? ' pzm' : ''}" id="frQuick">${M ? '<div class="frqbg" data-q="x"></div>' : ''}${pz(`<div class="pane qk"><div class="hd"><span>Friends</span>${D && n ? `<span class="fst on"><i></i>${n} online</span>` : ''}</div>
+    <div class="ql">${rows}${on.length ? '' : `<p class="none">${!D ? 'Loading…' : D.friends.length ? 'No friends online right now.' : 'No friends yet. Add one below.'}</p>`}</div>
+    <div class="bt"><div><label class="fd">${ic('search')}<input id="frqIn" type="text" placeholder="Add by username" aria-label="Add by username" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20"><button type="button" class="b o s" data-q="add">Add</button></label><div class="qerr" id="frqErr" role="alert" hidden></div></div><div class="two"><button type="button" class="b g" data-q="all">See all friends</button><button type="button" class="b g" data-q="room">${ic('send')}Create room</button></div></div></div>`)}</div>`;
 }
-function quickPlace(el) { if (!QK || !QK.anchor) return; const p = el.querySelector('.f-pn'), r = QK.anchor.getBoundingClientRect(), st = document.querySelector('#stage'), sr = st.getBoundingClientRect(), k = sr.width / st.offsetWidth || 1;
+function quickPlace(el) { if (!QK || !QK.anchor) return; const p = el.querySelector('.pz-qk'), r = QK.anchor.getBoundingClientRect(), st = document.querySelector('#stage'), sr = st.getBoundingClientRect(), k = sr.width / st.offsetWidth || 1;
   if (G.MOBILE) {
     if (r.width && r.height) {
       p.style.setProperty('--fr-top', Math.max(0, (r.bottom - sr.top) / k + 10) + 'px');
@@ -363,13 +385,11 @@ function quickPlace(el) { if (!QK || !QK.anchor) return; const p = el.querySelec
     }
     return;
   }
-  const w = 420, x = Math.min((r.right - sr.left) / k - w, st.offsetWidth - w - 16); p.style.cssText = `position:absolute;width:${w}px;left:${Math.max(16, x)}px;top:${(r.bottom - sr.top) / k + 14}px`; }
+  const w = 460, x = Math.min((r.right - sr.left) / k - w, st.offsetWidth - w - 16); p.style.cssText = `position:absolute;width:${w}px;left:${Math.max(16, x)}px;top:${(r.bottom - sr.top) / k + 14}px`; }
 function quickPaint() {   // updates the open panel's contents in place: replacing the whole panel replayed its open animation on every list update, which flickered (Zack, 2026-12-10)
-  const el = document.querySelector('#frQuick'); if (!el || !QK) return; const pn = el.querySelector('.f-pn'), t = document.createElement('div'); t.innerHTML = quickH();
-  const npn = t.querySelector('.f-pn'); if (!pn || !npn) return; const v = pn.querySelector('#frqIn'), val = v ? v.value : '', foc = v && document.activeElement === v, er = pn.querySelector('#frqErr'), ers = er && !er.hidden ? er.textContent : '';
-  [...pn.children].forEach((c, k) => { const n = npn.children[k]; if (n && c.outerHTML !== n.outerHTML && !c.contains(v)) c.replaceWith(n.cloneNode(true)); });
-  const old = pn.querySelector('.f-pb'), nw = npn.querySelector('.f-pb'); if (old && nw) [...old.children].forEach((c, k) => { const n = nw.children[k]; if (n && !c.contains(v) && c.outerHTML !== n.outerHTML) c.replaceWith(n.cloneNode(true)); });
-  const i = pn.querySelector('#frqIn'); if (i && i !== v) { i.value = val; if (foc) i.focus(); } const e2 = pn.querySelector('#frqErr'); if (e2 && ers) { e2.textContent = ers; e2.hidden = false; } }
+  const el = document.querySelector('#frQuick'); if (!el || !QK) return; const t = document.createElement('div'); t.innerHTML = quickH();
+  for (const q of ['.pz-hd', '.pz-ql']) { const a = el.querySelector(q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
+}
 export function quickClose() {
   const current = QK;
   QK = null;
@@ -381,7 +401,7 @@ export function quickOpen(anchor) {
   document.getElementById('frQuick')?.remove();
   QK = { anchor }; const t = document.createElement('div'); t.innerHTML = quickH(); const el = t.firstElementChild, st = document.querySelector('#stage') || document.body; st.appendChild(el); quickPlace(el);
   const current = QK;
-  current.leave = self.lrHomePanel(el.querySelector('.f-pn'), el.querySelector('.frqbg'), () => {
+  current.leave = self.lrHomePanel(el.querySelector('.pz-qk'), el.querySelector('.frqbg'), () => {
     if (QK === current) QK = null;
     el.remove();
   });
@@ -391,6 +411,7 @@ async function quickAct(a, b) {
   const S = G.S; S && S.play && S.play('click');
   if (a === 'x') return quickClose();
   if (a === 'all' || a === 'req') { quickClose(); return API.open(a === 'req' ? 'requests' : 'friends'); }
+  if (a === 'yes' || a === 'no') { b.disabled = true; try { await act(a === 'yes' ? 'accept' : 'decline', b.dataset.id, b); } finally { b.disabled = false; } return; }
   if (a === 'room') { quickClose(); if (G.online && G.online.createRoom) return G.online.createRoom(); return G.online && G.online.show && G.online.show('home'); }
   if (a === 'watch') { const p = friendOf(b.dataset.id); quickClose(); if (p && G.watch) G.watch(p, watchOf(p)); return; }
   if(a==='trade')return tradeOpen(b.dataset.id);
@@ -407,7 +428,7 @@ async function quickAct(a, b) {
       i.value = ''; err(''); G.toast(j.accepted ? `You and ${name} are friends now.` : `Request sent to ${name}.`); load();
     } finally { FR.busy.delete('qadd'); b.disabled = false; } }
 }
-function homePaint() { dispatchEvent(new Event('lr:friends')); frKeys(); quickPaint();  for (const el of document.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? homeRow() : homeCard(); el.replaceWith(t.firstElementChild); } }
+function homePaint() { dispatchEvent(new Event('lr:friends')); frKeys(); quickPaint();  for (const el of document.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = homeList(); el.replaceWith(t.firstElementChild); } }
 // requests waiting: a number on anything marked data-frbadge (the Online home's Friends entry draws its own)
 function badge() { const n = nReq(); for (const el of document.querySelectorAll('[data-frbadge]')) { el.textContent = n || ''; el.hidden = !n; } homePaint(); }
 
@@ -449,30 +470,31 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=922&b=1797990554'),import('../mockups/trade-rooms/practice.js?v=922&b=1797990554')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=923'),import('../mockups/trade-rooms/practice.js?v=923')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
-export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { if (tab) FR.tab = tab; FR.view = 'list'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeRow, homeCard, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
+export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { FR.tab = tab || 'friends'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeList, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
-  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.cw = (t && t.cw) || {}; FR.menu = FR.block = null; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
+  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.cw = (t && t.cw) || {}; FR.menu = FR.block = FR.sheet = FR.det = null; FR.sel = {}; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {
   G = g; G.friends = API; self.lrFriends = API;   // the skin's header draws the Friends key from it (keyHtml)
   const h = host();
-  if (h) { h.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { FR.tab = t.dataset.tab; FR.menu = null; G.S && G.S.play && G.S.play('click'); return paint(); }
-      const b = e.target.closest('[data-a]'); if (b) { if (b.getAttribute('aria-disabled') === 'true' && b.dataset.a !== 'invite') return; act(b.dataset.a, b.dataset.id, b); } });
-    h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-tab]')) { e.preventDefault(); e.target.click(); } }); }
+  if (h) { h.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { G.S && G.S.play && G.S.play('click'); return goTab(t.dataset.tab); }
+      const b = e.target.closest('[data-a]'); if (b) { if (b.getAttribute('aria-disabled') === 'true' && b.dataset.a !== 'invite') return; return act(b.dataset.a, b.dataset.id, b); }
+      const r = e.target.closest('[data-sel]'); if (r) { G.S && G.S.play && G.S.play('click'); FR.sel[FR.tab] = r.dataset.sel; if (G.MOBILE) FR.sheet = r.dataset.sel; paint(); } });
+    h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sel]')) { e.preventDefault(); e.target.click(); } }); }
   // the header's Friends key and its quick panel (an outside press closes the panel)
   document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('[data-frk]'); if (k) { e.stopPropagation(); return quickOpen(k); }
     if (!QK) return; const b = e.target.closest('#frQuick [data-q]'); if (b) { if (b.getAttribute('aria-disabled') === 'true' && b.dataset.q !== 'inv') return; return quickAct(b.dataset.q, b); }
-    if (!e.target.closest('#frQuick .f-pn')) quickClose(); }, true);
+    if (!e.target.closest('#frQuick .pz-qk')) quickClose(); }, true);
   document.addEventListener('keydown', e => { if (QK && e.key === 'Enter' && e.target.id === 'frqIn') { e.preventDefault(); const b = document.querySelector('#frQuick [data-q="add"]'); if (b) quickAct('add', b); } });
   addEventListener('lr:show', () => quickClose());
   document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open') return API.open(); if (b.dataset.a === 'watch') { const p = friendOf(b.dataset.id); if (p && G.watch) G.watch(p, watchOf(p)); return; } if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (QK) { e.stopImmediatePropagation(); e.preventDefault(); return quickClose(); } if (INV) { e.stopImmediatePropagation(); e.preventDefault(); return inviteClose(); }
-    if (onScreen() && (FR.block || FR.menu || FR.view === 'add') && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
+    if (onScreen() && (FR.block || FR.menu || FR.sheet) && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => {
-    if (e.detail === 'friends') { FR.menu = FR.block = null; FR.view = 'list'; FR.note = null; paint(); load(); }
+    if (e.detail === 'friends') { FR.menu = FR.block = FR.sheet = FR.det = null; FR.sel = {}; FR.note = null; paint(); load(); }
     if (ws) wsSend(stMsg());
     if (invHeld && e.detail !== 'duel' && e.detail !== 'load') { const m = invHeld; invHeld = null; setTimeout(() => inviteShow(m), 600); } });
   // the socket follows the sign-in: on when signed in, off (and the lists dropped) when signed out

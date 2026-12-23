@@ -8,9 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=922&b=1797990554';
-import { xpRank } from './xp.js?v=922&b=1797990554';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=922&b=1797990554';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { GI } from './xpicons.js?v=923';
+import { xpRank } from './xp.js?v=923';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=923';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=923';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=923';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -73,7 +75,7 @@ function me() {
 const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 
 /* ---------- state ---------- */
-const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, editRules: false, invited: new Set() };
+const ON = { scr: 'home', room: null, code: '', joinErr: '', busy: false, deck: null, recent: [], match: null, last: null, guest: false, invited: new Set() };
 const RULES_DUEL = [['Format', 'fmt', FORMATS.map(f => [f, fmtName(f)]), v => fmtName(isFmt(v) ? v : 'goat')],
   ['Banlist', 'nb', [[false, 'Format banlist'], [true, 'No banlist']], v => v ? 'No banlist' : 'Format banlist'],   // a private room's own No banlist rule (Zack, 2026-12-13; a player's ask): the host sets it, both decks are checked against it
   ['Life Points', 'lp', [[8000, 'Standard 8000'], ['rapid', 'Rapid Retro']], v => v === 'rapid' ? 'Rapid' : '8000'],
@@ -120,13 +122,6 @@ const roomTitle = () => limMode() === 'draft' ? 'Draft room' : limMode() === 'se
 const recentShown = () => isHost() && waiting() && ON.recent.length > 0;
 
 /* ---------- 1. Online home ---------- */
-const meCard = s => { const p = me(); return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:14px;padding:12px 16px">${frame(p, s)}<div style="flex:1;min-width:0"><div class="cap">Signed in</div><div style="font-size:${s > 70 ? 28 : 22}px;font-weight:700;line-height:1.15">${nm(p)}</div><div class="tn ${tcls(p)}" style="font-size:${s > 70 ? 17 : 14}px">${tname(p)}</div></div><div style="text-align:right"><div class="lbl">Level</div><b class="mono" style="font-size:20px">${esc(p.level || 1)}</b></div></div></div>`; };
-const friendBlock = big => `<div class="pn"><div class="pb" style="padding:${big ? '18px 22px' : '14px 16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:${big ? 14 : 10}px"><span class="gi">${lu('users', '')}</span><div><div class="cap">Duel a friend</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Play in a private room</div></div></div>
-  <div class="mute" style="margin-bottom:${big ? 18 : 14}px">Make a room and send your friend the code, or type in theirs.</div>
-  <div style="display:flex;${big ? 'gap:14px' : 'flex-direction:column;gap:12px'}"><button type="button" data-a="create" class="k o${ON.busy ? ' off' : ''}" style="height:52px;font-size:17px;${big ? 'flex:1' : ''}">${lu('plus')}Create room</button><button type="button" data-a="join" class="k d" style="height:52px;font-size:17px;${big ? 'flex:1' : ''}">${lu('login')}Join with code</button></div></div></div>`;
-const signIn = big => `<div class="pn"><div class="pb" style="padding:${big ? '24px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('users', '')}</span><div><div class="cap">Duel a friend</div><div style="font-size:${big ? 26 : 20}px;font-weight:700;line-height:1.15">Sign in to duel friends</div></div></div>
-  <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Online rooms need a free account, so your friend knows it's you. Your decks and XP come with you.</div>
-  <button type="button" data-a="signin" class="k o" style="height:${big ? 52 : 48}px;padding:0 26px;font-size:17px">${lu('login')}Sign in</button><div style="margin-top:14px;font-size:14px;color:#7a6250">New here? <button type="button" data-a="signup" class="lnk"><b style="color:#b83a06">Create an account</b></button></div></div></div>`;
 /* Quick match (1.94): the mock-up's own pieces (play/mockups/matchmaking) */
 Object.assign(LU, { swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>' });
@@ -136,45 +131,37 @@ const mmFmt = () => { if (!MM.fmt) { let v = null; try { v = localStorage.getIte
 const mmBo = () => { if (!MM.bo) { let v = null; try { v = localStorage.getItem('lrplay:mmbo'); } catch (e) {} MM.bo = v === '3' ? 3 : 1; } return MM.bo; };   // Single duel or Best of three (Zack OK'd the switch 2026-12-11; mock-up &bo=3)
 // Format banlist or No banlist (Zack, 2026-12-12, option 1: a switch under the match length; a player's Discord ask): No banlist players only meet each other
 const mmNb = () => { if (MM.nb == null) { let v = null; try { v = localStorage.getItem('lrplay:mmnb'); } catch (e) {} MM.nb = v === '1'; } return MM.nb; };
-const NBSEG = n => `<div class="seg">${[[0, 'Format banlist'], [1, 'No banlist']].map(([k, t]) => `<span data-a="mmnb" data-v="${k}" role="button" tabindex="0" class="${+n === k ? 'on' : ''}">${t}</span>`).join('')}</div>`;
 const BOL = b => (+b === 3 ? 'Best of 3' : 'Best of 1');
 const num = n => Number(n || 0).toLocaleString('en-US');
 const mmElapsed = () => MM.frozen != null ? MM.frozen : Math.max(0, Math.floor((Date.now() - ((ON.mm && ON.mm.t0) || Date.now())) / 1000));
 const mmLeft = () => MM.frozen != null ? 8 : Math.max(0, Math.ceil((((ON.mm && ON.mm.until) || 0) - Date.now()) / 1000));
-const FMT = (f, big) => `<div class="seg">${FORMATS.map(k => `<span data-a="mmfmt" data-v="${k}" role="button" tabindex="0" class="${f === k ? 'on' : ''}"${big ? '' : ' style="flex:1 1 auto;padding:0 6px"'}>${fmtName(k)}</span>`).join('')}</div>`;   // web: three equal options; phones: each sized to its label so all three fit at 375 px
-const BOSEG = b => `<div class="seg">${[[1, 'Single duel'], [3, 'Best of three']].map(([k, n]) => `<span data-a="mmbo" data-v="${k}" role="button" tabindex="0" class="${b === k ? 'on' : ''}">${n}</span>`).join('')}</div>`;
 const deckChip = (big, lock, d) => `<div class="dchip">${d && d.cards && d.cards[0] ? card(d.cards[0], big ? 34 : 30) : `<span class="cd" style="width:${big ? 34 : 30}px;height:${big ? 50 : 44}px"></span>`}<div style="flex:1;min-width:0"><div class="lbl"${d && d.problem && !lock ? ' style="color:#b83a06"' : ''}>${d && d.problem && !lock ? 'Not legal online' : 'Your deck'}</div><div style="font-weight:700;font-size:${big ? 17 : 15}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d ? d.name : 'Pick a deck')}</div></div>${lock ? `<span class="lbl" style="display:flex;align-items:center;gap:5px">${lu('lock', '', 'width:14px;height:14px;stroke:#7a6250;fill:none;stroke-width:2.4')}Locked in</span>` : `<button type="button" data-a="mmdeck" class="k${ON.mm ? ' off' : ''}" style="height:34px;padding:0 10px;font-size:13px">Change</button>`}</div>`;
 // how many are searching for the exact setup picked (format, match length, banlist): the queue's own count per setup when it sends one (by['<bo>:<nb>']),
 // else the format's total as before (an older queue)
 const mmSetupN = (c, bo, nb) => !c ? 0 : c.by && typeof c.by === 'object' ? +c.by[(+bo === 3 ? 3 : 1) + ':' + (nb ? 1 : 0)] || 0 : c.searching || 0;
-const countsH = f => { const c = MM.cnt[f]; return `<span class="live" data-mmc${c ? '' : ' style="visibility:hidden"'}><i></i>${c ? `${num(c.online)} ONLINE · ${num(mmSetupN(c, mmBo(), mmNb()))} SEARCHING` : '0'}</span>`; };
-// the Quick match block that replaces the "Coming later" Casual tile
-const qmBlock = big => { const f = mmFmt(), busy = !!ON.mm, d0 = MM.decks[f] = busy ? MM.decks[f] : freshDeck(f, MM.decks[f], mmNb()); if (d0 && d0.src && API.deckCheck) d0.problem = API.deckCheck(f, d0, mmNb()); return `<div class="qm" style="background-image:url(${ART(71413901)})"><div class="fade"></div><div class="in">
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="gi">${lu('swords', '')}</span><div style="flex:1"><div class="cap" style="color:#ffb27a">Casual</div><div style="font-size:${big ? 26 : 22}px;font-weight:700;color:#fff7ec;line-height:1.1">Online matchmaking</div></div></div>
-  <div class="mute" style="color:#e9dccb;margin-bottom:12px;${big ? 'font-size:16px' : ''}">Duel a random player in your format. No rank on the line. You still earn XP.</div>
-  <div style="display:flex;flex-direction:column;gap:10px">${FMT(f, big)}${BOSEG(mmBo())}${NBSEG(mmNb())}${deckChip(big, 0, MM.decks[f])}
-  <button type="button" data-a="mmfind" class="k o${busy ? ' off' : ''}" style="height:${big ? 58 : 54}px;font-size:19px">${lu('search')}${busy ? 'Searching…' : 'Find a match'}</button></div>
-  <div style="margin-top:12px">${countsH(f)}</div></div></div>`; };
-const rankedSoon = h => `<div class="tile dimt" style="height:${h}px;background-image:url(${ART(72989439)})"><div class="fade"></div><span class="soon">COMING LATER</span><div class="lab">${lu('ranks')}<div><div style="font-weight:700;font-size:17px">Ranked</div><div class="mono" style="font-size:11px;color:#7a6250">Climb the ladder</div></div></div></div>`;
-const friendSmall = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:12px 14px"><div style="flex:1;min-width:0"><div class="cap" style="white-space:nowrap">Private room</div><div style="font-weight:700;font-size:17px;white-space:nowrap">Duel a friend</div></div><button type="button" data-a="create" class="k d${ON.busy ? ' off' : ''}" style="height:42px;font-size:14px;padding:0 12px">${lu('plus')}Create</button><button type="button" data-a="join" class="k" style="height:42px;font-size:14px;padding:0 12px">Join</button></div></div>`;
+const countsH = f => { const c = MM.cnt[f]; return `<span class="fst on cnt${c ? '' : ' hid'}" data-mmc><i></i>${c ? `${num(c.online)} online · ${num(mmSetupN(c, mmBo(), mmNb()))} searching` : '0'}</span>`; };
+/* ---------- the Online pages in the dark pane look (approved 2026-12-22: play/mockups/refresh, shots online-2 and RM) ---------- */
+const mini = (id, k = '') => `<span class="mc ${k}"${id ? ` style="background-image:url(${IMG(id)})"` : ''}></span>`;
+const B = (cls, a, inner, off, more = '') => `<button type="button" class="b ${cls}" data-a="${a}"${off ? ' disabled' : ''} ${more}>${inner}</button>`;
+const fmtSeg = f => seg(FORMATS.map(k => [k, fmtName(k)]), f, 'a="mmfmt" data-v');
+const qmBlock = M => { const f = mmFmt(), busy = !!ON.mm, d = MM.decks[f] = busy ? MM.decks[f] : freshDeck(f, MM.decks[f], mmNb()); if (d && d.src && API.deckCheck) d.problem = API.deckCheck(f, d, mmNb());
+  const cs = (d && d.cards) || [];
+  return `<div class="art1" style="background-image:url(${ART(72989439)})"></div><div class="qm"><div class="qh"><b>Quick match</b><p>Duel a random player. You still earn XP.</p></div>${fmtSeg(f)}
+  <div class="fd dk">${M ? mini(cs[0]) : `<div class="m3">${[0, 1, 2].map(i => mini(cs[i])).join('')}</div>`}<div class="wh"><small${d && d.problem ? ' class="red"' : ''}>${d && d.problem ? 'Not legal online' : 'Your deck'}</small><b>${esc(d ? d.name : 'Pick a deck')}</b></div>${B('', 'mmdeck', 'Change', busy)}</div>
+  <div class="two">${ddKey('mmbo', 'Match', mmBo(), [[1, 'Single duel'], [3, 'Best of three']])}${ddKey('mmnb', 'Banlist', mmNb() ? 1 : 0, [[0, 'Format banlist'], [1, 'No banlist']])}</div>
+  ${B('o find', 'mmfind', pic('search', 21) + (busy ? 'Searching\u2026' : 'Find a match'), busy)}${countsH(f)}</div>`; };
+const guestBlock = () => `<div class="art1" style="background-image:url(${ART(72989439)})"></div><div class="qm"><div class="qh"><b>Sign in to duel online</b><p>Quick match and private rooms need a free account, so other players know it's you. Your decks and XP come with you.</p></div><div class="two">${B('o g', 'signin', pic('login') + 'Sign in')}${B('g', 'signup', 'Create an account')}</div></div>`;
+const roomKeys = () => `<div class="two pd2">${B('g o', 'create', pic('plus') + 'Create room', ON.busy)}${B('g', 'join', pic('login') + 'Join with code')}</div>`;
+const rankedRow = () => `<div class="rw soon">${pic('trophy', 24)}<div class="wh"><b>Ranked</b><span class="lv">Climb the ladder</span></div><span class="tag">COMING LATER</span></div>`;
 const BAR = o => `<!--bar${encodeURIComponent(JSON.stringify(o))}-->`;   // the shared top bar, filled in after pfx() (js/topbar.js)
-const topB = (t, r = 'moon') => `<div class="tb"><button type="button" class="hk" data-a="back" aria-label="Back">${lu('back', '')}</button><div class="ttl">${esc(t)}</div><button type="button" class="hk" data-a="dark" aria-label="Dark mode">${lu(r === 'moon' && dark() ? 'sun' : r, '')}</button></div>`;
-// the trail's Home is a link back to the home screen, like every other screen's (a player's Discord report, 2026-12-12: Home didn't go home from the matchmaking screens)
-const crumbHome = c => c.replace(/^Home\b/, '<span data-home role="button" title="Back to the home screen" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">Home</span>');
-const webTop = (crumb, t, back = 'Back') => `<div class="wtop"><button type="button" class="k" data-a="back" style="height:44px">${lu('back')}${back}</button><div><div class="cap" style="color:#ff8a3d">${crumbHome(esc(crumb))}</div><div class="ttl">${esc(t)}</div></div></div>`;
 const dark = () => document.documentElement.classList.contains('skdark');
-// the Friends piece from the approved mock-up (play/mockups/friends ?s=home-friends): a row on phones, a card with online friends on the web.
-// friends.js draws it and keeps it current (homePaint); Zack, 2026-12-10: "where is the friends piece?"
-const frPiece = k => G.friends ? `<div data-frhome="${k}"></div>` : '';   // a bare spot: pfx() would prefix friends.js's own classes
-const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = el.dataset.frhome === 'row' ? F.homeRow() : F.homeCard(); el.replaceWith(t.firstElementChild); } };
-// Signed in: the approved Quick match layout (mock-up ?s=home). The Friends piece Zack asked for on this screen (2026-12-10) stays, under the mock-up's own pieces.
-// Signed out: the sign-in panel, as before (Quick match needs an account, like rooms).
+// friends online now, with Invite and Watch: friends.js draws the list and keeps it current (homePaint)
+const frPiece = () => G.friends && !(DEMO && DEMO.nofr) ? '<div data-frhome="list"></div>' : '';   // a bare spot: friends.js brings its own classes
+const frFill = h => { const F = G.friends; if (F) for (const el of h.querySelectorAll('[data-frhome]')) { const t = document.createElement('div'); t.innerHTML = F.homeList(); el.replaceWith(t.firstElementChild); } };
 function homeH(M) {
-  const g = !signedIn(), fr = k => DEMO && DEMO.nofr ? '' : frPiece(k);
-  if (M) return `<div class="bg"></div>${BAR({ title: 'Online', back: 'data-a="back"' })}<div class="body mscr">${self.__lrColl ? `<button type="button" class="k" data-a="friends" style="height:46px;justify-content:center;flex:none">${lu('users')}Friends</button>` : ''}${g ? signIn() : qmBlock() + friendSmall() + fr('row')}${rankedSoon(120)}</div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${BAR({ title: 'Online', back: 'data-a="back"' })}
-  <div style="position:absolute;left:28px;top:104px;width:640px;display:flex;flex-direction:column;gap:18px">${g ? signIn(1) : qmBlock(1)}</div>
-  <div style="position:absolute;left:704px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">${g ? '' : meCard(64) + friendBlock(1)}${rankedSoon(150)}${g ? '' : fr('card')}</div></div>`;
+  const g = !signedIn(), bar = BAR({ title: 'Online', back: 'data-a="back"' });
+  if (M) return `${bar}<div class="pane pW up"><div class="scr">${g ? guestBlock() : qmBlock(1) + '<div class="sect"></div>' + cap('Private room') + roomKeys() + frPiece()}${rankedRow()}</div></div>`;
+  return `${bar}<div class="pane onQ">${g ? guestBlock() : qmBlock()}</div>${g ? '' : `<div class="pane onP">${cap('Private room')}<p class="onD">Make a room and send your friend the code.</p>${roomKeys()}</div><div class="pane onF">${frPiece()}</div>`}<div class="pane ${g ? 'onP' : 'onW'}">${cap('More ways to play online')}${rankedRow()}</div>`;
 }
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
@@ -275,7 +262,7 @@ async function mmCounts() {
   const N = net(), f = mmFmt(); if (!N || !N.mmCounts || !signedIn() || document.hidden || Date.now() - (MM.cntAt[f] || 0) < 19000) return; MM.cntAt[f] = Date.now();
   try { const r = await N.mmCounts(f); if (r && r.online != null) { MM.cnt[f] = { online: r.online, searching: r.searching || 0, by: r.by }; self.__lrOnCount = r.online; mmCountDraw(); dispatchEvent(new Event('lr:oncount')); } } catch (e) {}
 }
-const mmCountDraw = () => { const el = SEC && SEC.querySelector('[data-mmc]'); if (el && ON.scr === 'home') el.outerHTML = pfx(countsH(mmFmt())); };
+const mmCountDraw = () => { const el = SEC && SEC.querySelector('[data-mmc]'); if (el && ON.scr === 'home') el.outerHTML = pz(countsH(mmFmt())); };
 function mmHome() {   // the Online home is up
   if (!signedIn()) return; mmDeckLoad(); mmCounts();
   if (!MM.poll) MM.poll = setInterval(() => { if (!(onScreen() && ON.scr === 'home')) { clearInterval(MM.poll); MM.poll = null; return; } mmCounts(); }, 20000);
@@ -332,94 +319,70 @@ async function mmGate(f, name) {
 
 /* ---------- 2. Join (6 boxes; a hidden input takes the typing) ---------- */
 const boxes = (v, cur) => `<label class="boxes">${[...Array(6)].map((_, i) => `<span class="${i === cur ? 'cur' : ''}">${esc(v[i] || '')}</span>`).join('')}<input id="onCode" class="cin" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" value="${esc(v)}" aria-label="Room code"></label>`;
-const joinPanel = big => { const v = ON.code, cur = v.length < 6 ? v.length : -1; return `<div class="pn"><div class="pb" style="padding:${big ? '26px 30px' : '18px 16px'}"><div class="cap" style="margin-bottom:12px">Room code</div>${boxes(v, cur)}
-  <div class="mute" style="margin:14px 0 18px;text-align:center${ON.joinErr ? ';color:#b83a06;font-weight:700' : ''}">${ON.joinErr ? esc(ON.joinErr) : 'Ask your friend for their room code or link'}</div>
-  <button type="button" data-a="dojoin" class="k o ${v.length < 6 || ON.busy ? 'off' : ''}" style="width:100%;height:52px;font-size:17px">${lu('login')}Join</button></div></div>`; };
 function joinH(M) {
-  if (M) return `<div class="bg"></div>${BAR({ title: 'Join a room', back: 'data-a="back"' })}<div class="body" style="gap:14px">${joinPanel()}
-  <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:12px;padding:12px 16px"><span class="gi">${lu('link', '')}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:16px">Got a link?</div><div class="mute" style="font-size:13px">Open it and you join the room right away.</div></div></div></div>
-  <div class="cap" style="color:#d9c8b0;text-align:center">Letters fill in as capitals</div></div>`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${BAR({ title: 'Join a room', back: 'data-a="back"' })}<div style="position:absolute;left:380px;top:150px;width:520px;display:flex;flex-direction:column;gap:20px">${joinPanel(1)}
-  <div class="pn"><div class="pb" style="display:flex;align-items:center;gap:14px;padding:14px 22px"><span class="gi">${lu('link', '')}</span><div><div style="font-weight:700;font-size:17px">Got a link?</div><div class="mute">Open it and you join the room right away.</div></div></div></div></div></div>`;
+  const v = ON.code, cur = v.length < 6 ? v.length : -1;
+  return `${BAR({ title: 'Join a room', back: 'data-a="back"' })}<div class="pane ${M ? 'pW up' : 'onJ'}"><div class="${M ? 'scr' : ''}">${cap('Room code')}<div class="jn">${boxes(v, cur)}<p class="${ON.joinErr ? 'red' : ''}">${ON.joinErr ? esc(ON.joinErr) : "Ask your friend for their room code or link"}</p>${B('o find', 'dojoin', pic('login', 20) + 'Join', v.length < 6 || ON.busy)}</div>
+  <div class="rw">${pic('share', 24)}<div class="wh"><b>Got a link?</b><span class="lv wrap">Open it and you join the room right away.</span></div></div></div></div>`;
 }
 
 /* ---------- 3. Room (lobby): option 2 (Recent players), waiting seat option A ---------- */
-const READY = `<span class="pill rdy">${lu('check', '')}Ready</span>`, NOTR = '<span class="pill no">Not ready</span>';
-// Sealed and Draft rooms on phones: each seat is one row, avatar beside the name, so the box card and rules fit without scrolling (as their mock-ups)
-const seatRow = (p, badge, hostTag) => `<div class="seat" style="flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;padding:${limMode() === 'draft' ? '0 4px' : '6px 4px'}">${frame(p, limMode() === 'draft' ? 40 : 46)}<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px"><div style="font-size:17px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;min-width:0;max-width:100%">${nmFit(p)}${hostTag ? '<span class="pill host">HOST</span>' : ''}</div>${limMode() === 'draft' ? '' : `<div class="tn ${tcls(p)}" style="font-size:13px">${tname(p)}</div>`}${badge}</div></div>`;   // the Draft mock-up has no title line
-const seat = (p, badge, big, hostTag) => !big && limMode() ? seatRow(p, badge, hostTag) : `<div class="seat" style="${big ? 'gap:6px;padding:10px 10px 12px' : 'gap:4px;padding:8px 6px 10px'}">${frame(p, big ? 64 : 46)}<div style="min-width:0;max-width:100%"><div style="font-size:${big ? 24 : 17}px;font-weight:700;line-height:1.15;display:flex;align-items:center;gap:6px;justify-content:center">${nmFit(p)}${hostTag ? '<span class="pill host">HOST</span>' : ''}</div><div class="tn ${tcls(p)}" style="font-size:${big ? 16 : 13}px">${tname(p)}</div></div>${badge}</div>`;
-const emptySeat = big => { const a = big ? 64 : 46, f1 = big ? 19 : 15, f2 = big ? 13 : 11, g = big ? 6 : 4;
-  return `<div class="ws a" style="gap:${g}px;padding:0 0 ${big ? 12 : 10}px"><div style="height:${big ? 4 : 2}px"></div><div class="av" style="width:${a}px;height:${a}px"><i></i></div><div class="t1" style="font-size:${f1}px">Waiting for your friend</div><div class="mono t2" style="font-size:${f2}px">Send them the code</div></div>`; };
-const youSeat = big => seat(meSeat() || me(), meReady() ? READY : NOTR, big, isHost());
-const frSeat = big => waiting() ? emptySeat(big) : seat(themSeat(), isHost() && !themReady() && !(limMode() && !limRun()) ? `<span class="mono" style="font-size:${big ? 13 : 11}px;color:#7a6250">Picking a deck...</span>${NOTR}` : themReady() ? READY : NOTR, big, !isHost());
+const styP = p => p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
+const OK = t => `<span class="ok">${t}</span>`, WAIT = t => `<span class="ok w">${t}</span>`;
+const lvP = p => p && p.level ? `<span class="lv">Lv ${esc(p.level)} · ${esc(rankOf(p))}</span>` : p && tname(p) ? `<span class="lv">${tname(p)}</span>` : '';
+const seat = (p, badge, M, host) => `<div class="seat">${face(p || {}, M ? 58 : 118, styP(p))}<b class="sn">${nmFit(p)}${host ? '<span class="tag">HOST</span>' : ''}</b>${lvP(p)}${badge}</div>`;
+const emptySeat = M => `<div class="seat"><span class="av none" style="width:${M ? 58 : 118}px;height:${M ? 58 : 118}px"><i class="nopic">${pic('user', M ? 28 : 54)}</i></span><b class="sn">Waiting for your friend</b><span class="lv">Send them the code</span></div>`;
+const youSeat = M => seat(meSeat() || me(), meReady() ? OK('Ready') : WAIT('Not ready'), M, isHost());
+const frSeat = M => waiting() ? emptySeat(M) : seat(themSeat(), themReady() ? OK('Ready') : WAIT(isHost() && !(limMode() && !limRun()) ? 'Picking a deck' : 'Not ready'), M, !isHost());
 const codeS = () => esc(R().code || '');
-const codePanel = big => `<div class="pn"><div class="pb" style="display:flex;${big ? 'flex-direction:column;align-items:stretch' : 'align-items:center'};gap:${big ? 14 : 10}px;padding:${big ? '18px 20px' : limMode() === 'draft' ? '8px 14px' : '12px 14px'}"><div style="flex:1;min-width:0"><div class="cap">Room code${nbTag('margin-left:8px')}</div><div class="code" style="${big ? 'font-size:48px;margin-top:4px' : limMode() === 'draft' ? 'margin-top:1px;font-size:29px;line-height:1.05' : 'margin-top:4px'}">${codeS()}</div>${big ? '<div class="mute" style="margin-top:8px;font-size:13px">Your friend types it in, or opens your link.</div>' : ''}</div>
-  ${big ? `<div style="display:flex;gap:12px"><button type="button" data-a="copy" class="k" style="height:46px;flex:1">${lu('copy')}Copy code</button><button type="button" data-a="share" class="k" style="height:46px;flex:1">${lu('share')}Share link</button></div>` : `<button type="button" data-a="copy" aria-label="Copy code" class="k" style="width:52px;padding:0">${lu('copy')}</button><button type="button" data-a="share" aria-label="Share link" class="k" style="width:52px;padding:0">${lu('share')}</button>`}</div></div>`;
+const codePanel = M => `<div class="cdr"><div class="wh"><small>Room code${roomNb() ? '<span class="tag nb">No banlist</span>' : ''}</small><b class="code">${codeS()}</b></div>${B(M ? 'i' : '', 'copy', pic('copy') + (M ? '' : 'Copy code'), 0, 'aria-label="Copy code"')}${B(M ? 'i' : '', 'share', pic('share') + (M ? '' : 'Share link'), 0, 'aria-label="Share link"')}</div>`;
 const playedS = p => p.played || (p.at ? 'Played ' + dayS(p.at) : '');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayS = t => { const d = new Date(t); return isNaN(d) ? '' : MON[d.getMonth()] + ' ' + d.getDate(); };
-const invKey = (p, sty, isz) => `<button type="button" data-a="invite" data-id="${esc(p.uid)}" class="k${ON.invited.has(p.uid) ? ' off' : ''}" style="${sty}">${lu('userplus', 'ic', `width:${isz}px;height:${isz}px`)}${ON.invited.has(p.uid) ? 'Sent' : 'Invite'}</button>`;
+const invKey = p => { const x = ON.invited.has(p.uid); return B('', 'invite', x ? pic('check') + 'Sent' : pic('send') + 'Invite', x, `data-id="${esc(p.uid)}"`); };
 // the host's invite list: friends online now first, then recent opponents (a player's idea, 2026-12-21). It follows who comes online while the room waits.
 const invTitle = () => { const f = ON.recent.some(r => r.friend), o = ON.recent.some(r => !r.friend); return f && o ? 'Friends and recent' : f ? 'Friends online' : 'Recent players'; };
-const onDot = '<span class="invdot" aria-hidden="true"></span>';
-const recentRow = () => `<div class="pn" data-inv><div class="pb" style="padding:8px 12px 12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">${invTitle()}</span><span class="mono" style="font-size:10px;color:#7a6250">Invite sends this room</span></div><div class="invrow">${ON.recent.map(r => `<div class="invp">${frame(r, 34)}<div style="font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.friend ? onDot : ''}${nm(r)}</div>${invKey(r, 'height:44px;width:100%;padding:0 6px;font-size:13px;gap:5px', 16)}</div>`).join('')}</div></div></div>`;
-const recentPanel = big => `<div class="pn" data-inv><div class="pb" style="padding:${big ? '10px 20px 4px' : '10px 14px 6px'}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">${invTitle()}</span><span class="mono" style="font-size:11px;color:#7a6250">Invite sends this room</span></div>
-  ${ON.recent.map(r => `<div class="rp">${frame(r, big ? 38 : 34)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:${big ? 17 : 15}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm(r)}</div><div class="mono" style="font-size:11px;color:#7a6250">${r.friend ? onDot + 'Online' : esc(playedS(r))}</div></div>${invKey(r, 'height:44px;padding:0 14px;font-size:14px', 18)}</div>`).join('')}</div></div>`;
-// only the list is redrawn, so an open rules dropdown stays open; the whole room redraws when the list appears or empties
+const invList = () => `<div data-inv><div class="cpr">${cap(invTitle())}<span class="lv">Invite sends this room</span></div>${ON.recent.map(r => `<div class="rw">${face(r, MOB() ? 40 : 46, styP(r))}<div class="wh"><b>${nm(r)}</b>${r.friend ? '<span class="fst on"><i></i>Online</span>' : `<span class="lv">${esc(playedS(r))}</span>`}</div>${invKey(r)}</div>`).join('')}</div>`;
+// only the list is redrawn, so an open rules drop-down stays open; the whole room redraws when the list appears or empties
 function invPaint() { const h = document.getElementById('onBody'), el = h && h.querySelector('[data-inv]'); if (!el && !recentShown()) return; if (!el || !recentShown()) return paint();
-  const x = el.querySelector('.o-invrow'), left = x ? x.scrollLeft : 0, t = document.createElement('div'); t.innerHTML = pfx(MOB() ? recentRow() : recentPanel(1)); el.replaceWith(t.firstElementChild);
-  const y = h.querySelector('.o-invrow'); if (y) y.scrollLeft = left; }
+  const t = document.createElement('div'); t.innerHTML = pz(invList()); el.replaceWith(t.firstElementChild); }
 const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
-const deckPanel = big => { const d = deckOf(), ok = d.size >= 40 && !d.problem; return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="display:flex;gap:${big ? 8 : 4}px">${(d.cards || []).slice(0, 3).map(id => card(id, big ? 52 : 36)).join('')}</div><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name)}</div><div class="mono" style="font-size:11px;color:${ok ? '#2f8a5a' : '#b83a06'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped}${big ? ` card${d.swapped === 1 ? '' : 's'}` : ''} sided in · ${d.size} cards` : big ? `${d.size} cards · ${limMode() ? limPool(rulesOf())[1] + (limMode() === 'draft' ? ' draft' : ' sealed') : roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}` : `${d.size} cards`}</div>${big ? `<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-a="deck" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">${midMatch() ? 'Side deck' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:44px;padding:0 12px;flex:1;min-width:0;font-size:15px">Edit deck</button>` : ''}</div>` : ''}</div>${big ? '' : `<div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-a="deck" class="k" style="height:40px;padding:0 12px;font-size:14px">${midMatch() ? 'Side' : 'Change'}</button>${edOk() ? `<button type="button" data-a="dedit" class="k" style="height:40px;padding:0 12px;font-size:14px">Edit</button>` : ''}</div>`}</div></div>`; };
+const deckLine = d => d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped} card${d.swapped === 1 ? '' : 's'} sided in · ${d.size} cards` : `${d.size} cards · ${limMode() ? limPool(rulesOf())[1] + (limMode() === 'draft' ? ' draft' : ' sealed') : roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}`;
+// the deck's own cards, its three key cards first
+const deckPics = d => { const m = ((d.src && d.src.main) || []).map(c => String(Array.isArray(c) ? c[0] : (c && c.id) || c)); return [...new Set([...(d.cards || []).map(String), ...m])].filter(c => /^\d+$/.test(c)).slice(0, 12); };
+const deckPanel = M => { const d = deckOf(), sub = `<span class="lv${d.problem ? ' red' : ''}"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${deckLine(d)}</span>`, ch = midMatch() ? 'Side deck' : 'Change';
+  if (M) return `<div class="fd dk rm"><div class="wh"><small>Your deck</small><b>${esc(d.name)}</b>${sub}</div>${B('', 'deck', midMatch() ? 'Side' : ch)}${edOk() ? B('i', 'dedit', pic('pen'), 0, 'aria-label="Edit deck"') : ''}</div>`;
+  return `${cap('Your deck')}<div class="dn"><b>${esc(d.name)}</b>${sub}</div><div class="dg">${deckPics(d).map(c => `<img src="${IMG(c)}" alt="">`).join('')}</div><div class="two bot">${B('g', 'deck', midMatch() ? 'Side deck' : 'Change deck')}${edOk() ? B('g', 'dedit', pic('pen') + 'Edit deck') : ''}</div>`; };
 /* edit your Main and Side Deck in the room without leaving it (Zack's Start building, 2026-12-13): the deck screen's quick edit opens over the room;
    Done comes back with the deck checked against the room's rules, the seat stays held, and an edit after Ready drops Ready until it's pressed again */
 const edOk = () => !midMatch() && !!(API.editDeck && ON.deck && ON.deck.name);
-const rulesLine = () => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:10px;padding:8px 12px"><div style="flex:1;min-width:0"><div class="cap">Room rules</div><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ruleShort(rulesOf()))}</div></div>${midMatch() ? `<span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6')}Locked</span>` : `<button type="button" data-a="rules" class="k" style="height:44px;padding:0 12px;font-size:14px">Edit</button>`}</div></div>`;
 const hostName = () => esc((R().host || {}).name || 'the host');
-const rulesPhone = () => { const r = rulesOf(), h = isHost() && !midMatch(); return `<div class="pn"><div class="pb" style="padding:${limMode() === 'draft' ? '8px 14px 8px' : '10px 14px 14px'}"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250;display:flex;align-items:center;gap:4px">${h ? 'Tap to change' : lu('lock', 'ic', 'width:12px;height:12px;stroke-width:2.6') + (midMatch() ? 'Locked until the match ends' : 'Set by ' + hostName())}</span></div>
-  <div class="rt ${h ? '' : 'ro'}">${RL().map((x, i) => { const w = !limMode() && RL().length % 2 && i === RL().length - 1; /* an odd last rule takes the whole row */ return `<${h ? `label class="rsel${w ? ' wide' : ''}"` : `div${w ? ' class="wide"' : ''}`}><div class="lbl">${x[0]}</div><b>${esc(ruleTxt(x, r))}</b>${h ? lu('down', '') + ruleSel(x, r) : ''}</${h ? 'label' : 'div'}>`; }).join('')}</div></div></div>`; };
 // every room rule is a real dropdown, web and phone (Zack, 2026-12-10: "the dropdowns in room rules need to be DROPDOWNS not toggles"): the value and a chevron,
-// with the browser's own select over it (the phone's picker on phones, a list on computers); guests see the value, locked
+// the refreshed screens' own drop-down (js/rankSelect.js) since 2026-12-22; guests see the value, locked
 const ruleTxt = (x, r) => { const o = x[2].find(o => String(o[0]) === String(r[x[1]])); return o ? o[1] : x[3](r[x[1]]); };
-const ruleSel = (x, r) => `<select data-rk="${x[1]}" aria-label="${x[0]}">${x[2].map(([v, t]) => `<option value="${v}"${String(v) === String(r[x[1]]) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
-const segs = ro => { const r = rulesOf(); return RL().map(x => `<div class="rrow"><span class="lbl">${x[0]}</span><label class="dd ${ro ? 'ro' : ''}" style="flex:1"><b>${esc(ruleTxt(x, r))}</b>${ro ? lu('lock', '') : lu('down', '') + ruleSel(x, r)}</label></div>`).join(''); };
-const rulesWeb = () => `<div class="pn"><div class="pb" style="padding:14px 24px 8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap">Room rules</span><span class="mono" style="font-size:12px;color:#7a6250;display:flex;align-items:center;gap:5px">${midMatch() ? lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Locked until the match ends' : isHost() ? 'Set by you, the host' : lu('lock', 'ic', 'width:13px;height:13px;stroke-width:2.6') + 'Set by ' + hostName() + ', the host'}</span></div>${segs(!isHost() || midMatch())}</div></div>`;
+const rulesH = M => { const r = rulesOf(), ro = !isHost() || midMatch();
+  return `${cap('Room rules')}<div class="rl">${RL().map(x => ro ? `<div class="dd ro"><small class="ddl">${x[0]}</small><b>${esc(ruleTxt(x, r))}</b>${pic('lock', 15)}</div>` : ddKey('rk-' + x[1], x[0], x[2].some(o => String(o[0]) === String(r[x[1]])) ? r[x[1]] : x[2][0][0], x[2])).join('')}</div><p class="lv rln">${midMatch() ? 'Locked until the match ends.' : isHost() ? "You're the host, so you set the rules." : hostName() + ' is the host, so they set the rules.'}</p>`; };
 // Sealed and Draft rooms: what you each open (Sealed), how the draft runs (Draft); both replace Your deck until the packs are open
 const limRun = () => !!(ON.room && ON.room.lim);
-const limBoxPanel = big => { const r = rulesOf(), b = API.limBox && API.limBox(limPool(r)[0], r.packs);
-  return `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 22 : 16}px;padding:${big ? '16px 20px' : '12px 16px'}"><div class="limbx" style="width:${Math.round(468 * (big ? .3 : .21))}px;height:${Math.round(340 * (big ? .3 : .21))}px;flex:none;position:relative">${b ? `<div style="position:absolute;left:0;top:${Math.round(308 * (big ? .3 : .21))}px;transform:scale(${big ? .3 : .21});transform-origin:0 0">${b.face.replace(/class="([^"]*)"/g, "class='$1'")}</div>` : ''}</div>
-   <div style="flex:1;min-width:0"><div class="cap">You each open</div><div style="font-size:${big ? 22 : 17}px;font-weight:700;line-height:1.2">${esc(b ? b.name : 'Booster box')}</div><div class="mono" style="font-size:${big ? 13 : 12}px;color:#1f7a4a;margin-top:3px">${b ? b.packs : 10} packs · ${b ? b.cards : 90} cards</div><div style="font-size:${big ? 14 : 13}px;color:#6b5646;margin-top:3px;display:flex;align-items:center;gap:6px">${lu('lock', 'ic', 'width:15px;height:15px')}Pulls stay private</div></div></div></div>`; };
+const limBoxPanel = M => { const r = rulesOf(), b = API.limBox && API.limBox(limPool(r)[0], r.packs), k = M ? .21 : .5;
+  return `${cap('You each open')}<div class="lbx"><div class="limbx" style="width:${Math.round(468 * k)}px;height:${Math.round(340 * k)}px">${b ? `<div style="position:absolute;left:0;top:${Math.round(308 * k)}px;transform:scale(${k});transform-origin:0 0">${b.face.replace(/class="([^"]*)"/g, "class='$1'")}</div>` : ''}</div><div class="dn"><b>${esc(b ? b.name : 'Booster box')}</b><span class="lv">${b ? b.packs : 10} packs · ${b ? b.cards : 90} cards</span><span class="lv pv">${pic('lock', 15)}Pulls stay private</span></div></div>`; };
 const DSTYLE = [['side', 'Side by side', 'Each of you drafts your own picks, at the same time', 'columns-2'], ['shared', 'Shared packs', 'Same 3 cards, take turns: grab one to keep it from them', 'arrow-right-left']];
-const dStylePanel = big => { const r = rulesOf(), h = isHost() && !midMatch();
-  return `<div class="pn"><div class="pb" style="padding:${big ? '14px 24px 16px' : '8px 14px 10px'}"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${big ? 8 : 5}px"><span class="cap">Draft style</span><span class="mono" style="font-size:11px;color:#7a6250">${h ? (MOB() ? 'Tap to choose' : 'Click to choose') : 'Set by the host'}</span></div>
-   <div style="display:flex;flex-direction:${big ? 'row' : 'column'};gap:${big ? 10 : 8}px">${DSTYLE.map(([k, t, d, ic], i) => { const on = (r.style || 'side') === k; return `<button type="button" ${h ? `data-a="dstyle" data-v="${k}"` : 'disabled'} class="dsty${on ? ' on' : ''}"><span class="dsi">${lu(ic, 'ic')}</span><span style="flex:1;min-width:0;text-align:left"><b>${t}</b>${i ? '' : '<em>Default</em>'}<small>${d}</small></span><span class="dsr">${on ? lu('check', 'ic') : ''}</span></button>`; }).join('')}</div></div></div>`; };
+const dStylePanel = () => { const r = rulesOf(), h = isHost() && !midMatch();
+  return `<div class="cpr">${cap('Draft style')}<span class="lv">${h ? 'You choose' : 'Set by the host'}</span></div><div class="dst">${DSTYLE.map(([k, t, d, i0], i) => { const on = (r.style || 'side') === k; return `<button type="button" ${h ? `data-a="dstyle" data-v="${k}"` : 'disabled'} aria-pressed="${on}" class="dso${on ? ' on' : ''}">${lu(i0, 'dsi')}<span class="wh"><b>${t}${i ? '' : '<span class="tag">Default</span>'}</b><span class="lv wrap">${d}</span></span>${on ? pic('check', 22) : ''}</button>`; }).join('')}</div>`; };
 // a run in progress with no deck sent yet: a key back to the packs, the draft or the Deck Builder (the run is kept)
-const limBackPanel = big => `<div class="pn"><div class="pb" style="display:flex;align-items:center;gap:${big ? 18 : 12}px;padding:${big ? '16px 20px' : '9px 12px'}"><div style="flex:1;min-width:0"><div class="cap">Your deck</div><div style="font-size:${big ? 22 : 16}px;font-weight:700;line-height:1.2">${limMode() === 'draft' ? 'Still drafting' : 'Still building'}</div><div class="mono" style="font-size:11px;color:#7a6250">Your ${limMode() === 'draft' ? 'picks are' : 'pulls are'} kept</div></div><button type="button" data-a="limback" class="k o" style="height:${big ? 50 : 42}px;padding:0 ${big ? 22 : 14}px;font-size:${big ? 17 : 15}px">${lu('back')}Back to the ${limMode() === 'draft' ? 'draft' : 'build'}</button></div></div>`;
-const leftPanel = big => limRun() && !meReady() && !midMatch() && !(API.limSent && API.limSent()) ? limBackPanel(big) : !limMode() || limRun() ? deckPanel(big) : limMode() === 'sealed' ? limBoxPanel(big) : '';
-const rulesExtra = big => limMode() === 'draft' && !limRun() ? dStylePanel(big) : '';
-const readyKey = (h, fs) => meReady() ? `<button type="button" data-a="ready" class="k g" style="flex:2;height:${h}px;font-size:${fs}px">${lu('check')}Ready</button>` : `<button type="button" data-a="ready" class="k o ${waiting() || (!ON.deck && !(limMode() && !limRun())) ? 'off' : ''}" style="flex:2;height:${h}px;font-size:${fs}px">Ready</button>`;
+const limBackPanel = () => `${cap('Your deck')}<div class="dn"><b>${limMode() === 'draft' ? 'Still drafting' : 'Still building'}</b><span class="lv">Your ${limMode() === 'draft' ? 'picks are' : 'pulls are'} kept</span></div><div class="pd2 bk">${B('o g', 'limback', `Back to the ${limMode() === 'draft' ? 'draft' : 'build'}`)}</div>`;
+const sidePanel = M => limRun() && !meReady() && !midMatch() && !(API.limSent && API.limSent()) ? limBackPanel() : !limMode() || limRun() ? deckPanel(M) : limMode() === 'sealed' ? limBoxPanel(M) : dStylePanel();
+const readyKey = () => meReady() ? B('g rdy', 'ready', pic('check', 21) + 'Ready') : B(`g o${waiting() || (!ON.deck && !(limMode() && !limRun())) ? ' off' : ''}`, 'ready', pic('check', 21) + 'Ready');
 // between games of a best of three: which game is next and the score, so a give-up or a loss doesn't look like the match vanished (2026-12-10 online pass)
 // mid-match in a best of three: same deck all match, only siding, rules locked (Zack, 2026-12-11: "best of three should be formatted vs cpu with same decks side decking etc")
 const unside = () => { if (ON.deckOrig) { ON.deck = ON.deckOrig; ON.deckOrig = null; } };   // the match is over: back to the deck as built
 const midMatch = () => { const m = ON.match; if (!m || !m.bo3 || !m.duels.length || ON.stale || m.final != null) return false; return m.duels.filter(d => d.won).length < 2 && m.duels.filter(d => d.won === false).length < 2; };
 const matchLine = () => { const m = ON.match; if (!m || !m.bo3 || !m.duels.length || ON.stale || waiting()) return ''; const w = m.duels.filter(d => d.won).length, l = m.duels.filter(d => d.won === false).length; if (w >= 2 || l >= 2) return '';
-  return `<b style="color:#fff7ec;font-size:13px;letter-spacing:.06em">Game ${m.duels.length + 1} of 3 · You ${w} - ${l} ${nm(themSeat()) || 'them'}</b><br>`; };
-const readyNote = M => matchLine() + (limMode() && !limRun() ? (meReady() ? `The ${limMode() === 'draft' ? 'draft starts' : 'packs open'} when ${nm(themSeat())} is ready` : waiting() ? 'You can ready up once your friend is in' : limMode() === 'draft' ? 'The draft starts when you are both ready' : 'Packs open when you are both ready') : meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready');
-// phones: the host's Edit (the compact rules line beside Recent players) opens the rules as a bottom sheet with the web's rows
-const rulesSheet = () => ON.editRules ? `<div class="dim" data-a="rulesx"></div><div class="sheet" id="onSheet"><div class="grab"></div><div style="padding:10px 16px 24px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Room rules</span><span class="mono" style="font-size:11px;color:#7a6250">Set by you, the host</span></div>${segs(false)}<button type="button" data-a="rulesx" class="k o" style="width:100%;height:48px;margin-top:12px">Done</button></div></div>` : '';
+  return `<b class="mline">Game ${m.duels.length + 1} of 3 · You ${w} - ${l} ${nm(themSeat()) || 'them'}</b>`; };
+const readyNote = M => (limMode() && !limRun() ? (meReady() ? `The ${limMode() === 'draft' ? 'draft starts' : 'packs open'} when ${nm(themSeat())} is ready` : waiting() ? 'You can ready up once your friend is in' : limMode() === 'draft' ? 'The draft starts when you are both ready' : 'Packs open when you are both ready') : meReady() ? (M ? `Starts when ${nm(themSeat())} is ready · tap to cancel` : `Starts when ${nm(themSeat())} is ready`) : waiting() ? 'You can ready up once your friend is in' : 'Starts when you are both ready');
 function roomH(M) {
-  const rec = recentShown();
-  if (M) return `<div class="bg"></div>${topB(roomTitle())}<div class="body mscr" style="touch-action:pan-y;overscroll-behavior:contain;bottom:calc(var(--sab,0px) + ${rec ? 84 : 112}px);gap:${limMode() === 'draft' ? 6 : rec ? 8 : 10}px">${codePanel()}
-  <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:8px 10px">${youSeat()}${frSeat()}</div></div>
-  ${rec ? recentRow() : ''}${leftPanel()}${rec ? rulesLine() : rulesPhone()}${rulesExtra()}</div>
-  <div class="mono note" ${rec ? 'hidden' : ''} style="position:absolute;left:0;right:0;bottom:calc(var(--sab,0px) + 88px);text-align:center;font-size:11px;color:#d9c8b0;z-index:6">${readyNote(1)}</div>
-  <div class="foot"><button type="button" data-a="leave" class="k d" style="flex:1;height:52px">${lu('logout')}Leave</button>${readyKey(52, 18)}</div>${rulesSheet()}`;
-  return `<div class="bg"></div><div class="wstripe"></div><div class="wz">${webTop(isHost() ? 'Online · Your room' : `Online · ${roomTitle()}`, roomTitle(), 'Leave room')}
-  <div class="roomScroll" style="position:absolute;bottom:20px;left:28px;top:104px;width:400px;display:flex;flex-direction:column;gap:16px">${codePanel(1)}${leftPanel(1)}${rec ? recentPanel(1) : ''}</div>
-  <div class="roomScroll" style="position:absolute;bottom:90px;left:452px;right:28px;top:104px;display:flex;flex-direction:column;gap:18px">
-   <div class="pn"><div class="pb" style="display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center;padding:8px 20px">${youSeat(1)}<div style="text-align:center;font:700 30px 'Space Grotesk';color:#b83a06">VS</div>${frSeat(1)}</div></div>
-   ${rulesWeb()}${rulesExtra(1)}</div>
-  <div style="position:absolute;right:28px;bottom:22px;display:flex;align-items:center;gap:18px"><span class="mono" style="font-size:12px;color:#d9c8b0">${readyNote(0)}</span><div style="display:flex;width:240px">${readyKey(54, 20)}</div></div></div>`;
+  const rec = recentShown(), bar = BAR({ title: roomTitle(), back: 'data-a="back"' }), vs = `${matchLine()}<div class="vsr">${youSeat(M)}<b class="vsx">VS</b>${frSeat(M)}</div>`;
+  if (M) return `${bar}<div class="pane pW up"><div class="scr rms">${codePanel(1)}<div class="sect"></div>${vs}${rec ? invList() : ''}${sidePanel(1)}${rulesH(1)}</div></div><div class="rft"><p class="lv">${readyNote(1)}</p><div class="go">${B('g lv0', 'leave', 'Leave')}${readyKey()}</div></div>`;
+  return `${bar}<div class="pane rmL">${vs}${rulesH()}<div class="rft"><p class="lv">${readyNote(0)}</p><div class="go">${B('g lv0', 'leave', 'Leave')}${readyKey()}</div></div></div><div class="pane rmC">${codePanel()}</div><div class="pane rmD">${sidePanel()}</div>${rec ? `<div class="pane rmI"><div class="scr">${invList()}</div></div>` : ''}`;
 }
 
 /* ---------- 7. Result ---------- */
@@ -501,12 +464,12 @@ function section() {
   if (!SEC) { SEC = document.createElement('section'); SEC.className = 'screen'; SEC.id = 's-online'; SEC.innerHTML = '<div id="onBody"></div>';
     const ref = document.getElementById('s-friends') || document.querySelector('#stage .screen'); (ref ? ref.parentNode : (G.stage || document.getElementById('stage'))).appendChild(SEC); }
   if (!SEC.querySelector('#onBody')) SEC.insertAdjacentHTML('beforeend', '<div id="onBody"></div>');
-  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); h.addEventListener('change', e => { const s = e.target.closest('select[data-rk]'); if (!s) return; const k = s.dataset.rk, x = RL().find(r => r[1] === k), v = x && x[2].find(o => String(o[0]) === s.value); if (v) setRule(k, v[0]); });   // phones: each room rule is a real dropdown (the phone's own picker) (Zack, 2026-12-10: "dropdowns arent working in duel room settings for room rules on mobile")
+  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); bindRanks(h, (k, v) => { if (k === 'mmbo' || k === 'mmnb') return act(k, { dataset: { v: String(v) } }); const x = RL().find(r => 'rk-' + r[1] === k), o = x && x[2].find(o => String(o[0]) === String(v)); if (o) { play('click'); setRule(x[1], o[0]); } });   // Match, Banlist and every room rule
   h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } }); }
   return SEC;
 }
 const onScreen = () => !!(G && G.cur && G.cur() === 'online') || (DEMO && DEMO.on);
-const NONAV = new Set(['room', 'result', 'duel', 'dropped', 'rewind']);
+const NONAV = new Set(['result', 'duel', 'dropped', 'rewind']);
 /* the room's deck and match, kept in this tab (a player's report R-1745, 2026-12-14: "Deck randomly changes in online games when going to game 2"):
    phones often reload a tab that sat in the background between games. The seat came back, but the deck and the match record didn't, so the
    room screen, the next game's name tag and the Quick match siding screen used your default deck (the last one you picked against the
@@ -523,25 +486,24 @@ function paint() {
   const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
   if (stg) { stg.classList.toggle('o-nonav', NONAV.has(ON.scr)); if (M) stg.querySelectorAll('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (document.getElementById('s-pick') ? 'pick' : 'title'))); }   /* since the Duel step (option A, 2026-12-11) Online sits under Duel */   // Online lives under Home, as drawn
   if (DEMO && DEMO.duel) return;   // a demo duel screen draws itself
-  h.className = 'onx' + (M ? ' onm' : '');
+  const flat = ON.scr !== 'result'; h.className = flat ? '' : 'onx' + (M ? ' onm' : '');   // the result page keeps its own look
+  dismissRanks();
   const qel = h.querySelector('#onCode'), foc = qel && document.activeElement === qel;
-  const scroll = Array.from(h.querySelectorAll('.o-roomScroll,.o-mscr'), el => el.scrollTop), invLeft = (h.querySelector('.o-invrow') || {}).scrollLeft || 0;
-  h.innerHTML = self.lrBarIn(pfx(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : ON.scr === 'result' ? resultH(M) : homeH(M)), !M); frFill(h);
-  if (paint.scr === ON.scr) h.querySelectorAll('.o-roomScroll,.o-mscr').forEach((el, i) => { el.scrollTop = scroll[i] || 0; }); paint.scr = ON.scr;   /* another page (a new room after Online) starts at the top */ { const x = h.querySelector('.o-invrow'); if (x) x.scrollLeft = invLeft; }
+  const scroll = Array.from(h.querySelectorAll('.o-roomScroll,.o-mscr,.pz-scr'), el => el.scrollTop), invLeft = (h.querySelector('.o-invrow') || {}).scrollLeft || 0;
+  h.innerHTML = flat ? `<div class="pz onp${M ? ' pzm' : ''}">${self.lrBarIn(pz(ON.scr === 'join' ? joinH(M) : ON.scr === 'room' ? roomH(M) : homeH(M)), 0)}</div>` : self.lrBarIn(pfx(resultH(M)), !M); frFill(h);
+  if (paint.scr === ON.scr) h.querySelectorAll('.o-roomScroll,.o-mscr,.pz-scr').forEach((el, i) => { el.scrollTop = scroll[i] || 0; }); paint.scr = ON.scr;   /* another page (a new room after Online) starts at the top */ { const x = h.querySelector('.o-invrow'); if (x) x.scrollLeft = invLeft; }
   if (!['join', 'room', 'result'].includes(ON.scr)) mmHome();
   const q = h.querySelector('#onCode'); if (q) { q.oninput = () => { const v = q.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); ON.code = v; ON.joinErr = ''; paint(); };
     q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') act('dojoin'); if (e.key === 'Escape') { q.blur(); back(); } };
     if (foc || ON.focusCode) { ON.focusCode = 0; q.focus({ preventScroll: true }); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
-  if (M) { const sh = h.querySelector('#onSheet'); if (sh && G.sheetSwipe) G.sheetSwipe(sh, () => { ON.editRules = false; paint(); }); }
 }
 export function onlineShow(screen) {
-  ON.scr = screen || 'home'; ON.joinErr = ''; ON.editRules = false;
+  ON.scr = screen || 'home'; ON.joinErr = '';
   if (screen === 'join') { ON.code = ON.code || ''; ON.focusCode = !MOB(); }
   if (screen === 'room') loadRecent();
   section(); if (G.cur && G.cur() !== 'online' && G.show) G.show('online'); paint();
 }
 function back() {
-  if (ON.editRules) { ON.editRules = false; return paint(); }
   if (ON.scr === 'join') { ON.scr = 'home'; return paint(); }
   if (ON.scr === 'room') return act('leave');
   if (ON.scr === 'result' && ON.room && ON.room.mm) return act('mmhome');   // a Quick match has no room to go back to
@@ -549,7 +511,7 @@ function back() {
   if (G.show) G.show(API.backTo || 'title');
 }
 function onClick(e) {
-  const b = e.target.closest('[data-a]'); if (!b) return;
+  const b = e.target.closest('[data-a]'); if (!b || b.closest('.frpiece')) return;   // the friends list answers its own keys (friends.js)
   if (b.classList.contains('o-off') && !['ready'].includes(b.dataset.a)) return;
   act(b.dataset.a, b);
 }
@@ -613,8 +575,6 @@ async function act(a, el) {
   if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck, roomNb()); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
   if (a === 'rule') { const k = el.dataset.k, x = RL().find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
   if (a === 'set') { const k = el.dataset.k, x = RL().find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }
-  if (a === 'rules') { ON.editRules = true; return paint(); }
-  if (a === 'rulesx') { ON.editRules = false; return paint(); }
   if (a === 'invite') { const id = el.dataset.id; if (!N || ON.invited.has(id)) return; ON.invited.add(id); paint(); try { await N.invite(id); toast('Invite sent.'); } catch (e) { ON.invited.delete(id); paint(); toast((e && e.message) || "Couldn't send that invite."); } return; }
   if (a === 'dstyle') return setRule('style', el.dataset.v === 'shared' ? 'shared' : 'side');
   if (a === 'ready') { if (!N) return; if (meReady()) { N.ready(null); setSeat(false); return paint(); }
@@ -1067,7 +1027,7 @@ function fakeNet() {
 function ensureCss() { if (!document.querySelector('link[href*="css/online.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/online.css?v=' + Date.now(); document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); } return Promise.resolve(); }
 async function demo(screen = 'home', variant = '') {
   await ensureCss(); TESTNET = fakeNet(); bound = null; bindNet(TESTNET); API.me = () => S_ME; API.defaultDeck = async () => S_DECK; API.plays = () => S_PLAYS;
-  ON.guest = variant === 'guest' && screen === 'home'; ON.deck = S_DECK; ON.recent = S_RECENT.slice(); ON.invited.clear(); ON.busy = false; ON.rematchSent = false; ON.editRules = false;
+  ON.guest = variant === 'guest' && screen === 'home'; ON.deck = S_DECK; ON.recent = S_RECENT.slice(); ON.invited.clear(); ON.busy = false; ON.rematchSent = false;
   onlineHud.unmount(); DEMO = { on: true, duel: ['duel', 'dropped', 'rewind'].includes(screen) };
   const stg = G.stage || document.getElementById('stage'); if (G.MOBILE) { stg.style.setProperty('--sat', '59px'); stg.style.setProperty('--sab', '0px'); }   // like an iPhone's status bar, as drawn
   if (screen === 'room') {

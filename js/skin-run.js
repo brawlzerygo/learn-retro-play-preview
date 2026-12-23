@@ -18,7 +18,6 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   function draw(id) {
     const s = document.getElementById(id); if (!s) return;
     let d = s.querySelector(':scope > .skr'); const step = s.dataset.step || '';
-    if (id === 's-random' && (step === 'fmt' || !step)) { if (d) d.remove(); skC(s, 'skrun', false); return; }
     const m = M(), body = s.querySelector(':scope > .draft'); if (!body) return;
     // spine colors, counted the way the mock-up does (two apart from group to group)
     body.querySelectorAll('.dgrp').forEach((g, k) => g.querySelectorAll('.fmt').forEach((t, i) => { const c = COLS[(i + k * 2) % 5]; if (t.style.getPropertyValue('--sp') !== c) t.style.setProperty('--sp', c); }));
@@ -57,7 +56,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     if (!d) { d = document.createElement('div'); d.className = 'skh skp skr'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c === '>rs' ? s.querySelector(':scope > .restart') : document.querySelector(k.dataset.c); if (r) r.click(); }); }
     d.dataset.state = state; skC(d, 'm', m);
     const so = over ? esc(rs.textContent.trim() || 'Start over') : '';
-    const rsk = so ? `<button type="button" class="tbk" data-c=">rs">${so}</button>` : '';
+    const rsk = so && !(id === 's-draft' && step === 'pick' && !m) /* computers: Start over sits under your picks */ ? `<button type="button" class="tbk" data-c=">rs">${so}</button>` : '';
     d.innerHTML = m ? self.lrBar({ title, key: rsk || 'moon', cls: so ? 'rs' : '' }) : !lh ? self.lrBar({ title, mid: rsk })
       : `<div class="k" data-c="#gBack" style="position:absolute;left:40px;top:34px">${ic('back')}Back</div><button type="button" class="k homeKey" data-home aria-label="Home" title="Home"><svg><use href="#i-home"/></svg></button><div style="position:absolute;left:190px;top:28px"><div class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f">${cr.map((x, i) => !i && x === 'HOME' ? '<span class="skhome" data-home title="Back to the home screen">HOME</span>' : esc(x)).join(' · ')}</div><div class="ttl">${esc(title)}</div></div>
         <div style="position:absolute;right:40px;top:${lh ? 22 : 34}px;display:flex;align-items:center;gap:14px">${lh ? `${lh}<div class="k d" data-c=">rs"><svg viewBox="0 0 24 24"><use href="#i-logout"></use></svg>Leave room</div>` : `${so ? `<div class="k d" data-c=">rs">${so}</div>` : ''}${self.skNav(fs)}${acct ? `<div class="${skAk(esc(acct)).c}" data-c=".acctk.cnr">${skAk(esc(acct)).h}</div>` : ''}`}</div>`;

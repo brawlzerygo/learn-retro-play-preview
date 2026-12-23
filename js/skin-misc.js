@@ -16,9 +16,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
     const title = (s.querySelector(':scope > .htitle')?.textContent || '').trim().replace(/\bStats\b/, 'stats');
     const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
     const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    /* Ranks' two tabs sit beside its name; they press the screen's own */
-    const tabs = !m && s.id === 's-ranks' ? [...s.querySelectorAll('.mr-sw [data-rksw]')].map(b => `<button type="button" class="${b.classList.contains('mr-on') ? 'on' : ''}" data-c="#s-ranks .mr-sw [data-rksw=${b.dataset.rksw}]">${esc(b.textContent)}</button>`).join('') : '';
-    return { key: [title, acct, fs, tabs].join('|'), html: self.lrBar({ title, mid: tabs && `<span class="tbSeg">${tabs}</span>` }) };
+    return { key: [title, acct, fs].join('|'), html: self.lrBar({ title }) };
   }
   // one overlay per screen, redrawn only when what it shows changes
   function layer(s, state, html) {
@@ -91,7 +89,7 @@ window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) r
   }
 
   // web Profile wears the same header as Ranks (Zack, 2026-12-09: "what is this top nav bar?? nothing like the rest of the game"); phones keep their own
-  const profile = () => { if (!M()) plain('s-profile')(); };
+  const profile = plain('s-profile');
   const SCREENS = { settings, stats, ranks: plain('s-ranks'), profile, pause };
   const go = () => { if (document.querySelector('#s-duel.on')) { try { pause(); } catch (e) {} return; }   // in a duel only the menu's small line is ours
     for (const k in SCREENS) try { SCREENS[k](); } catch (e) { console.warn('skin misc', k, e); } };

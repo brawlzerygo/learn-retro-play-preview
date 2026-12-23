@@ -51,13 +51,13 @@ const desktop = [
 // Once, for players who knew the builder before its tabs and deck bar (Zack, 2026-12-22)
 const newBuilder = [
  ['#bView','Your deck has tabs now','Build is where you edit your deck. Deck lists, My decks and Favorites sit right beside it.'],
- ['#bView [data-newdeck]','New deck','Pick a format first. Then start from scratch, or copy one of your decks or a prebuilt one.'],
+ ['#bView [data-newdeck]','New deck','Pick a format and a banlist first. Then start from scratch, or copy one of your decks or a prebuilt one.'],
  ['#dkBar','Every deck tool on one bar','The old Deck menu is split up. Deck renames, duplicates and deletes. Practice has test hands and odds. History has earlier saves. Share imports and exports. Undo and Save are at the end.'],
  ['.dkpool [data-dd=fmt]','Format and card type','These are dropdowns now. Pick the format you’re building for here, and the card type beside it.']
 ];
 const newPhone = [
  ['#mbTabs','Your deck has tabs now','Cards, Your deck, Lists and My decks are where they were. The open page is the raised tab.'],
- ['#mbTabs [data-newdeck]','New deck','Tap it from any page. Pick a format, then start from scratch, or copy one of your decks or a prebuilt one.'],
+ ['#mbTabs [data-newdeck]','New deck','Tap it from any page. Pick a format and a banlist, then start from scratch, or copy one of your decks or a prebuilt one.'],
  ['#deckActions','A shorter Deck menu','Edit deck, Practice, History and Share each open their own list. Favorites and dark mode are at the bottom.','deck']
 ];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;

@@ -72,6 +72,7 @@ html.sk #stage.m .screen.skrun > :is(.crumbs,.htitle,.keybar){display:none!impor
 html.sk #stage.m .screen.skrun > .draft{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;margin-top:70px!important;padding:0 16px 24px!important;gap:10px!important}
 html.sk #stage.m .screen.skrun .draft .fmt-row{flex-direction:row!important}
 html.m.sk body:has(.screen.skrun.on[data-step=pools]) #mTabs{display:flex!important}
+html.m.sk body:has(#s-random.skrun.on[data-step=fmt]) #mTabs{display:flex!important}
 html.sk #stage.m .screen.skrun[data-step=pools] > .draft{padding-bottom:96px!important}
 
 /* ---------- a draft pick (mock-up pick) ---------- */
