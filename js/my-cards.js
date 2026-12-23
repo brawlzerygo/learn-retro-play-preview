@@ -3,11 +3,11 @@
    js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
 import { choices, artCost, artBase, unlocked } from './card-art.js';
 import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=927&b=1797996261';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=927&b=1797996261';
-import { finishGrid, hand } from './prints/finish.js?v=927&b=1797996261';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=927&b=1797996261';
-import { ic } from './panes.js?v=927&b=1797996261';
+import { canonical, marketRank, ranks } from './prints/pool.js?v=928';
+import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard } from './card-rewards.js?v=928';
+import { finishGrid, hand } from './prints/finish.js?v=928';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=928';
+import { ic } from './panes.js?v=928';
 
 const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMT = { goat: 'GOAT', pc: 'Perfect Circle', edison: 'Edison' }, FMTS = [['all', 'All'], ...Object.entries(FMT)];
 const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
@@ -110,7 +110,7 @@ export function myCards(X) {
       const h = head(`<p class="mc-ln">${chip} You own ${n}${alt ? ' · ' + alt : ''}${bound ? ` · ${bound} account only` : ''}</p>`), pay = tradeValue(r);
       if (X.confirm === 'trade') return h + `<div class="mc-dt"><p class="mc-q"><b>Trade in one copy?</b>${n} owned, ${n - 1} left after. ${n === 1 ? (src ? 'Its pocket in ' + esc(src.name) + ' will be empty. ' : '') + 'This is your last copy.' : 'Your other copies stay in place.'} This can't be undone. You can still play the card.</p>${b('confirmTrade', `Trade in for ${tk(pay)}`, 'mc-o')}${b('cancel', 'Cancel')}<p class="mc-ft">Leaves you ${num(S.tickets + pay)} tickets.</p></div>`;
       const block = tradeBlock(S, k, G.marketDecks()), up = r < marketRank(id) && !(alt && r >= 3), lg = legacyCard(k) && S.legacy1981?.[k] > 0;
-      return h + `<div class="mc-dt"><div class="mc-fx"><div><small>In your decks</small><b>${uses.length ? uses.map(d => esc(d.name)).join(', ') : 'None yet'}</b></div><div><small>Binder</small><b>${src ? esc(src.name) : 'None yet'}</b></div></div>${wearKey}
+      return h + `<div class="mc-dt"><div class="mc-fx"><div><small>In your decks</small><b>${uses.length ? uses.slice(0, 2).map(d => esc(d.name)).join(', ') + (uses.length > 2 ? ` and ${uses.length - 2} more` : '') : 'None yet'}</b></div><div><small>Binder</small><b>${src ? esc(src.name) : 'None yet'}</b></div></div>${wearKey}
         <div class="mc-two">${file}${b('tradeCopy', `Trade in one ${tk(pay)}`, '', !!block)}${src ? '<button type="button" class="mc-b" data-lib="art">Use as cover</button>' : ''}${lg ? b('exchange', 'Legacy exchange', '', !!block) : ''}</div>
         ${block ? `<p class="mc-ft">${esc(block === 'Unequip this rarity first' ? 'Your decks use this copy. Take it off to trade it in.' : block + '.')}</p>` : ''}${lg ? '<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>' : ''}
         ${up ? `<button type="button" class="mc-lk" data-do="mc:higher">See higher rarities in Market ${ic('chev', 15)}</button>` : ''}</div>`;

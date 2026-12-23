@@ -3,8 +3,8 @@
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show.
    Everything owned is on one screen (Zack, 2026-12-22: "should be able to view all yours on one screen and select"; pictures pick-web, pick-phone):
    the tiles take the biggest size that still shows them all; at the smallest size the grid scrolls down. Phones have Sleeves, Boards and Rarities tabs. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=927&b=1797996261';
-import { sleeveSmall } from './collection-view.js?v=927&b=1797996261';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=928';
+import { sleeveSmall } from './collection-view.js?v=928';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
@@ -15,6 +15,10 @@ const cards = (n, end) => `${n} ${n === 1 ? 'card' : 'cards'} ${end}`;
 function fit(w, h, k, r, g, max, min) {
   let b = null;
   for (let c = 1; c <= 60; c++) { const t = Math.min(max, Math.floor((w - g * (c - 1)) / c)); if (t < min) break; const th = Math.round(t * r), rows = Math.ceil(k / c); b = { c, t, th, ok: false }; if (rows * th + g * (rows - 1) <= h) { b.ok = true; break; } }
+  if (b?.ok && b.t === max) {   // few tiles at full size: fill the row first, then go down (one more a row when that costs under 5% of the size)
+    let c = Math.max(b.c, Math.floor((w + g) / (max + g))), t = max; const u = Math.floor((w - g * c) / (c + 1)); if (u >= max * .95) { c++; t = u; }
+    b.c = c; b.t = t; b.th = Math.round(t * r);
+  }
   return b || { c: 1, t: min, th: Math.round(min * r), ok: false };
 }
 
