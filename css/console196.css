@@ -550,7 +550,7 @@ html.m .qpPanel .qpPair .rankSelect{font-size:14px;padding:0 10px;gap:6px}
 .qpPanel .rankSelect svg{width:16px;height:16px;flex:none;fill:none;stroke:#ffaf75;stroke-width:2;transition:transform .2s}
 .qpPanel .rankSelect[aria-expanded=true] svg{transform:rotate(180deg)}
 .qpPanel .qpField+.qpDeck{margin-top:14px}
-.qpPanel .qpField:first-child h4{margin-top:0}
+.qpPanel .qpSetup>.qpField:first-child h4{margin-top:0}
 .qpPanel .qpSetup:has(.qpChoice[aria-expanded=true]){padding-bottom:112px}
 .qpLevels,.qpLife{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qpPanel .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}

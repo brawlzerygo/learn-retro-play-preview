@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=968&b=1798068621'
-import {boosters,packOn,packsOn,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=968&b=1798068621'
-import {ranks} from './prints/pool.js?v=968&b=1798068621'
+import {hand} from './prints/finish.js?v=969'
+import {boosters,packOn,packsOn,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=969'
+import {ranks} from './prints/pool.js?v=969'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
