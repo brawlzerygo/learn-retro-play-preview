@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=915&b=1797987485';
-import { sleevePrice } from './sleeve-set.js?v=915&b=1797987485';
-import { PAGES, viewCSS, duelCSS, inDuel } from './collection-view.js?v=915&b=1797987485';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=915&b=1797987485';
-const openArt = () => import('./art-picker.js?v=915&b=1797987485').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=916';
+import { sleevePrice } from './sleeve-set.js?v=916';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=916';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=916';
+const openArt = () => import('./art-picker.js?v=916').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -135,7 +135,7 @@ const HCSS = () => `
   .medl:before{content:'';position:absolute;top:-40px;left:50%;margin-left:-14px;width:28px;height:48px;background:linear-gradient(90deg,#c9382e 0 33%,#f3ead9 33% 66%,#2f7fd6 66%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);z-index:-1}`;
 let cssFor = null;
 function styles() { const m = CM(); if (cssFor === m) return; cssFor = m; document.querySelector('#colcss')?.remove();
-  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + viewCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + duelCSS + `
+  const st = document.createElement('style'); st.id = 'colcss'; st.textContent = scope(CSS(m) + BCSS(m) + HCSS() + PCSS(m) + viewCSS(m) + `.pg-pn .en svg{fill:currentColor;stroke:none}.pg-pn .en svg path{fill:currentColor}.colpd .pg-sht{left:0}`) + `#s-coll .colskh.pgscr{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#s-coll .colskh.pgscr::-webkit-scrollbar{width:6px}#s-coll .colskh.pgscr::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}` + duelCSS + (m ? sheetCSS : '') + `
   .colsl{width:${m ? 'auto' : '620px'}}
   .colsl .colslg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${m ? 8 : 14}px;margin:6px 0 14px}
   .colsl .colsle{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:6px 2px;border-radius:8px;cursor:pointer;color:#2a1c12;font-family:'Space Grotesk',sans-serif}
@@ -385,7 +385,6 @@ function paintView(h, old) {
   }
   for (const e of el.querySelectorAll('[data-keep]')) { const was = old?.at[e.dataset.keep]; if (was && (same || e.dataset.keep !== 'grid')) { e.scrollTop = was[0]; e.scrollLeft = was[1]; } }
   if (!same) {   // a newly opened set: bring its name and the picked item into view
-    const c = el.querySelector('.chips'), on = c?.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - c.clientWidth / 2 + on.offsetWidth / 2;
     const g = el.querySelector('[data-keep=grid]'), p = g?.querySelector('[data-pi].on'); if (p && p.offsetTop + p.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = p.offsetTop - 14;
   }
   self.lrBarSync?.();
@@ -394,6 +393,7 @@ async function viewAct(t) {
   const d = t.dataset, snd = n => G.S && G.S.play && G.S.play(n), go = o => { snd('click'); Object.assign(PG, { buy: null }, o); paint(); };
   if (PG.busy) return;
   if (d.set != null) return +d.set === PG.g ? undefined : go({ g: +d.set, sel: null });
+  if (d.grp != null) return pickGroup();
   if (d.pi != null) { if (PG.sel === d.pi) return; snd('select'); PG.sel = d.pi; PG.buy = null; return paint(); }
   if (d.pf) return go({ f: d.pf });
   if (d.vm) return go({ vm: d.vm });
@@ -402,6 +402,18 @@ async function viewAct(t) {
   if (t.hasAttribute('data-pv')) return duelSheet(it);
   if (PG.k === 'rewards') { snd('click'); return G.show('ranks'); }
   pageAct(t);
+}
+// phones: every group of sleeves or titles, in a sheet
+function pickGroup() {
+  G.S?.play?.('open');
+  const stage = document.querySelector('#stage'), title = PAGES[PG.k][0], v = document.createElement('div'), p = document.createElement('div');
+  v.className = 'veil'; v.style.zIndex = 69; p.className = 'gsheet'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', title);
+  p.innerHTML = groupSheet(title, groupsOf(VIEW, PG.k), PG.g);
+  const done = () => { document.removeEventListener('keydown', key, true); removeEventListener('lr:show', done); v.remove(); p.remove(); };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
+  document.addEventListener('keydown', key, true); addEventListener('lr:show', done); v.onclick = done;
+  p.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; done(); if (+b.dataset.g === PG.g) return; G.S?.play?.('click'); Object.assign(PG, { g: +b.dataset.g, sel: null, buy: null }); paint(); };
+  stage.append(v, p); G.phoneSheet?.(p, done);
 }
 // phones: the sleeve on your own board, in a sheet
 function duelSheet(it) {
@@ -629,7 +641,7 @@ export function initCollection(g) {
   G = g;
   const h = host(); if (!h) return;
   h.parentElement.addEventListener('click', e => { if (!PG) { const t = e.target.closest('[data-k]'); if (t) act(t.dataset.k); return; }
-    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe],[data-set],[data-vm],[data-cx]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); isNew() ? viewAct(t) : pageAct(t); });
+    const t = e.target.closest('[data-k],[data-pi],[data-pf],[data-pv],[data-pe],[data-set],[data-grp],[data-vm],[data-cx]'); if (!t) return; if (t.dataset.k) return act(t.dataset.k); isNew() ? viewAct(t) : pageAct(t); });
   addEventListener('lr:show', e => { if (e.detail === 'coll') { PG = null; paint(); if (G.rewardsLoad) G.rewardsLoad(paint); } });
   G.refreshCollection = () => { if(G.cur()==='coll')paint(); };
   addEventListener('lr:acct', () => paint());

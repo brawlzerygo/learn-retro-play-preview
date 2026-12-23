@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=915&b=1797987485'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=915&b=1797987485'
-import {ranks} from './prints/pool.js?v=915&b=1797987485'
+import {hand} from './prints/finish.js?v=916'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=916'
+import {ranks} from './prints/pool.js?v=916'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -53,12 +53,14 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
    }).join('')
    const line='<div class="packLine">'+tiles+'</div>'
    if(choosing)return '<div class="packStore choosing"><div class="lcLab">Choose your free packs</div><p>You have '+s.freeChoices+' free '+(s.freeChoices===1?'pack':'packs')+'. Pick any mix of sets.</p>'+line+(G.MOBILE?'':'<div class="fpBar">'+mixBar(btn,s,mix)+'</div>')+'</div>'
-   const hero='<section class="pkHero" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
-     (mine.length>1?'<div class="pkMine" role="group" aria-label="Your unopened packs">'+mine.map(i=>'<button type="button" data-do="lead:'+i+'" aria-pressed="'+(i===top)+'">'+boosters[i].name+' <b>'+countPacks(s,i)+'</b></button>').join('')+'</div>':'')+
+   // More than one kind of pack: names on the picture on the web, a row of small packs under it on phones.
+   const sets=mine.length<2?'':'<div class="pkMine" role="group" aria-label="Your unopened packs">'+mine.map(i=>'<button type="button" data-do="lead:'+i+'" aria-pressed="'+(i===top)+'"'+(G.MOBILE?' aria-label="'+boosters[i].name+', '+countPacks(s,i)+' unopened">'+foil(boosters[i]):'>'+boosters[i].name+' ')+'<b>'+countPacks(s,i)+'</b></button>').join('')+'</div>'
+   const hero='<section class="pkHero'+(sets?' many':'')+'" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
+     (G.MOBILE?'':sets)+
      (n?btn('choosePack:'+top,(n>1?foil(b):'')+foil(b),'pkStack ownedPack'+(n>1?' two':''),false,b.name+', '+n+' unopened'):'<span class="pkStack">'+foil(b)+'</span>')+
      '<div class="pkCopy"><div class="lcLab">'+(n?n+' ready to open':'No packs ready')+'</div><h2>'+b.name+'</h2><div class="pkGo">'+
      (n?btn('choosePack:'+top,'Open pack'+next,'lcCta')+(n>1?btn('openAll:'+top,'<span class="onWeb">Open '+(n>all?all:'all '+n)+'</span><span class="onPhone">'+(n>all?all:'All '+n)+'</span>','lcKey',false,'Open '+all+' packs at once'):'')
-      :btn('redeemPack:'+top,'Get a pack · '+b.price+' tickets'+next,'lcCta'))+'</div></div></section>'
+      :btn('redeemPack:'+top,'Get a pack · '+b.price+' tickets'+next,'lcCta'))+'</div></div></section>'+(G.MOBILE?sets:'')
    const free=s.freeChoices||0,left=xp==null?'Syncing XP':(packXP-xp%packXP)+' XP to go'
    const meter='<section class="pkNext"><div><h2>Next free pack</h2><span>'+left+'</span></div><i class="pkBar" role="progressbar" aria-label="XP toward free pack" aria-valuemax="'+packXP+'" aria-valuenow="'+(xp==null?0:xp%packXP)+'"><i style="width:'+(xp==null?0:xp%packXP/packXP*100)+'%"></i></i>'+
      (free?btn('freePacks',(free>1?'Choose free packs · ':'Choose a free pack · ')+free+' ready'+next,'xpChoice'):'<p>Every '+packXP+' XP lets you pick any pack.</p>')+'</section>'

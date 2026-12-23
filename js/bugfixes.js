@@ -6,6 +6,10 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Titles & badges"],"group":"Collection","bug":"On iPhones, badges you hadn't earned were blank.","fix":"Every badge shows."},
+      {"cards":["Trading"],"group":"Collection","bug":"On phones, a 9-card offer hid some of its cards, cards showed behind the bottom buttons, and opening the other collection scrolled the offers away.","fix":"Every card shows, the buttons have their own bar, and the page stays where it is."},
+      {"cards":["Trading"],"group":"Collection","bug":"Switching between List view and Card view could show Confirm trade before you had seen every card.","fix":"You see every card first."},
+      {"cards":["Packs","Sleeves","Titles & badges","Market"],"group":"Collection","bug":"On phones, your unopened packs, the sleeve and title groups and the Market filters ran off the side.","fix":"They all fit on the screen."},
       {"cards":["Draft","Sealed"],"group":"Menus","bug":"On computers, the names of the Edison pools sat behind the footer.","fix":"Every pool shows in full.","dc":"On computers, every Draft and Sealed pool shows in full."},
       {"cards":["Menus"],"group":"Menus","bug":"Boards, Draft, Sealed, Ranks, Lists and other pages could open partway down.","fix":"They open at the top. Back returns to where you were."},
       {"cards":["Phone menus"],"group":"Menus","bug":"Back scrolled away on Draft, Sealed, Collection and Pick a format, and Home's text ran through the name bar.","fix":"The top bar stays in place and nothing shows through it."},

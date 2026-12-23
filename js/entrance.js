@@ -3,12 +3,12 @@
    the pick. Any tap or key skips ahead: to the pick if you won the toss, else to the duel. Instant speed shows only the pick.
    Light on purpose: everything moves and fades only. The blurred backs and the shadows are drawn once into small canvases, the coin has its own small 3D
    canvas for the toss alone, and nothing is left behind at the end. */
-import { CUTS } from './cut-list.js?v=915&b=1797987485';
-import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=915&b=1797987485';
+import { CUTS } from './cut-list.js?v=916';
+import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=916';
 const cl = x => Math.max(0, Math.min(1, x)), k = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - (1 - x) ** 3, inn = x => x ** 3, back = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2, io = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2, soft = x => x * x * (3 - 2 * x);
 const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
 const K = { hit: .6, toss: 1.7, land: 3.5, ask: 4.0, press: 5.3, rew: 6.45, un: 7.65, off: 8.6, end: 9.2 };
-const TAPE = new URL('../assets/coin/tape.webp?v=1&b=1797987485', import.meta.url).href;
+const TAPE = new URL('../assets/coin/tape.webp?v=1', import.meta.url).href;
 
 const pics = new Map();
 const pic = src => { let p = pics.get(src); if (!p) { const i = new Image(); i.src = src; p = i.decode().then(() => i, () => null); pics.set(src, p); } return p; };

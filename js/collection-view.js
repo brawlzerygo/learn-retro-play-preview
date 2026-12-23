@@ -4,8 +4,8 @@
    keeps what is open.
    Light on purpose: only the open set's small pictures load (assets/sleeves/s, 210 px), the full picture only for the sleeve being previewed, the set list
    is one strip (assets/sleeves/sets.webp), and "In a duel" is a still of your own board (assets/scenes/sleeve-<board>.webp) with the sleeve laid on it. */
-import { sleeveUrl } from './owned.js?v=915&b=1797987485';
-import { SLEEVE_SETS } from './sleeve-set.js?v=915&b=1797987485';
+import { sleeveUrl } from './owned.js?v=916';
+import { SLEEVE_SETS } from './sleeve-set.js?v=916';
 const SMALL_V = 1, BOARD_V = 2;   // raise when tools/make_sleeve_small.py or tools/shot_sleeve_boards.mjs makes new pictures
 export const sleeveSmall = id => (id && sleeveUrl(id) !== 'img/back.webp' ? sleeveUrl(id).replace('assets/sleeves/', 'assets/sleeves/s/').replace('.v2.webp', '.webp').replace(/\?.*$/, '') : 'assets/sleeves/s/back.webp') + '?v=' + SMALL_V;
 const STRIP = ['Starter', 'Gauntlet', ...SLEEVE_SETS.map(s => s[0])];   // the strip's rows, in the order the tool writes them
@@ -61,11 +61,10 @@ export const viewCSS = m => `
   .vw .stagebg:before{content:'';position:absolute;inset:-60px;background:var(--a) center/cover;filter:blur(26px) brightness(.42) saturate(1.2)}
   .vw .bar{height:8px;border-radius:4px;background:#150d08;overflow:hidden}
   .vw .bar i{display:block;height:100%;background:#ffb43c}
-  .vw .chips{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 14px}
-  .vw .chips::-webkit-scrollbar{display:none}
-  .vw .chips button{flex:none;height:44px;padding:0 13px;border-radius:10px;display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;background:#1f150f;border:1px solid #5a4333;color:#e5d6bd}
-  .vw .chips button.on{background:#f4581a;border-color:#f4581a;color:#fff4df}
-  .vw .chips small{opacity:.8;font-size:13px}
+  .vw button.grp{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:0 14px;min-height:46px;padding:0 14px;background:#0f0a07;border:1px solid #6a4838;border-radius:10px;color:#fff3e2;font-weight:600;font-size:16px;text-align:left}
+  .vw .grp small{font:700 13px 'Space Mono',monospace;color:#ffb27a}
+  .vw .grp em{margin-left:auto;font-style:normal;font-weight:500;font-size:13px;color:#a8947f}
+  .vw .grp svg{width:18px;height:18px;flex:none;fill:none;stroke:#ff8a45;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .vw button.ttl{display:flex;align-items:center;gap:${m ? 12 : 16}px;width:100%;min-width:0;padding:${m ? '10px 12px' : '13px 16px'};border-radius:12px;background:#1d130dd9;border:1px solid #4a3528;font-size:${m ? 14 : 15}px;font-weight:400;text-shadow:none}
   .vw button.ttl.on{background:#3b281c;border-color:#ff6a2a}
   .vw .none{grid-column:1/-1;padding:60px 20px;text-align:center;font-size:${m ? 15 : 18}px;color:#c9b99f}
@@ -74,6 +73,13 @@ export const viewCSS = m => `
   .vw .vpin>.colx{width:120px;height:120px}
   .vw .vtro>.colx{width:200px;height:240px}`;
 // the board still also shows in the phone's sheet, outside the page: plain rules, not scoped
+export const sheetCSS = `#stage.m .gsheet{position:absolute;z-index:70;left:0;right:0;bottom:0;box-sizing:border-box;max-height:85%;overflow-y:auto;background:#1a130f;border-top:1px solid #6a4838;border-radius:18px 18px 0 0;padding:4px 14px max(18px,calc(var(--sab,0px) + 8px));color:#fff3e2;font-family:'Space Grotesk',sans-serif}
+#stage.m .gsheet h3{margin:0 0 8px 4px;font:700 19px 'Space Grotesk',sans-serif;color:#fff3e2;text-transform:none;letter-spacing:normal}
+#stage.m .gsheet>.grab::before{background:#987558}
+#stage.m .gsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}
+#stage.m .gsGrid button{appearance:none;margin:0;border:0;background:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:0 10px;border-radius:8px;font:600 14px/1.15 'Space Grotesk',sans-serif;letter-spacing:normal;text-transform:none;text-align:left;color:#e9dccb}
+#stage.m .gsGrid small{flex:none;font-size:12px;color:#a8947f}
+#stage.m .gsGrid [aria-pressed=true]{background:#48220e;box-shadow:inset 0 0 0 1px #ff8d45;color:#fff3e2}#stage.m .gsGrid [aria-pressed=true] small{color:#ffb27a}`;
 export const duelCSS = `.vwd{position:absolute;left:0;top:0;width:536px;height:560px;overflow:hidden;background:#140d09 center/100% 100%;transform-origin:0 0}
 .vwd i{position:absolute;left:0;top:0;background:#1c130d center/100% 100%;border-radius:5px;transform-origin:0 0}
 .vwd .vds{box-shadow:0 6px 16px #000a}
@@ -86,7 +92,9 @@ const btn = ([t, i, off], s = '', d = 'data-pe', dark = off, z = 22) => `<button
 const tag = x => x.eq ? '<span class="tag eq">In use</span>' : x.own ? '' : x.cost ? `<span class="tag">${ic('tix', 13)}${x.cost}</span>` : `<span class="tag" style="padding:0 6px">${ic(x.drop ? 'gift' : 'lock', 14)}</span>`;
 const n = L => L.filter(x => x.own).length;
 const list = (L, on, thumb) => L.map((g, i) => `<button type="button" class="set${i === on ? ' on' : ''}" data-set="${i}" aria-pressed="${i === on}"><span class="fan">${thumb(g)}</span><span style="min-width:0"><b>${esc(g.n)}</b><small>${n(g.it)} of ${g.it.length}</small></span>${g.c ? `<i class="rch" style="color:${g.c};background:${g.c}29;box-shadow:inset 0 0 0 1px ${g.c}8c">${g.rn}</i>` : ''}</button>`).join('');
-const chips = (L, on) => `<div class="chips" data-keep="chips">${L.map((g, i) => `<button type="button" class="${i === on ? 'on' : ''}" data-set="${i}" aria-pressed="${i === on}">${esc(g.n)}<small>${n(g.it)}/${g.it.length}</small></button>`).join('')}</div>`;
+// phones: the open group is one button; every group is in the sheet it opens
+const pick = (L, on) => `<button type="button" class="grp" data-grp aria-haspopup="dialog"><span>${esc(L[on].n)}</span><small>${n(L[on].it)}/${L[on].it.length}</small><em>${L.length} groups</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+export const groupSheet = (title, L, on) => `<h3>${title}</h3><div class="gsGrid">${L.map((g, i) => `<button type="button" data-g="${i}" aria-pressed="${i === on}">${esc(g.n)}<small>${n(g.it)}/${g.it.length}</small></button>`).join('')}</div>`;
 const seg = (L, on, d) => `<div class="seg">${L.map(([k, t]) => `<button type="button" class="${k === on ? 'on' : ''}" ${d}="${k}" aria-pressed="${k === on}">${t}</button>`).join('')}</div>`;
 
 function sleeveSets(items) {
@@ -104,7 +112,7 @@ function sleeves(C, PG, m) {
   if (m) return `<div style="position:absolute;left:14px;right:14px;top:4px;height:226px;border-radius:14px;border:1px solid #4a3528;--a:url(${sleeveSmall(x.id)})"><div class="stagebg"></div><div class="sl big" style="position:absolute;left:18px;top:16px;width:131px;height:192px;transform:rotate(-3deg);background-image:url(${sleeveUrl(x.id)}),url(${sleeveSmall(x.id)})"></div>
       <div style="position:absolute;left:168px;right:12px;top:14px"><div class="kick" style="font-size:12px;color:${RC[x.r]}">${RN[x.r]}</div><div class="nm" style="font-weight:700;font-size:22px;line-height:1.15;margin-top:2px">${esc(x.name)}</div></div>
       <div style="position:absolute;left:168px;right:12px;bottom:14px;display:grid;gap:9px">${ask ? btn(['Cancel', 'x'], 'height:44px;font-size:14.5px;gap:7px', 'data-cx', 1, 18) : btn(['See it in a duel', 'r'], 'height:44px;font-size:14.5px;flex-direction:row-reverse;gap:4px', 'data-pv', 1)}${btn([a[0].replace('Get it for ', 'Get · '), a[1], a[2]], 'height:46px;font-size:15px;gap:7px', 'data-pe', a[2])}</div></div>
-    <div style="position:absolute;left:0;right:0;top:242px">${chips(L, PG.g)}</div>
+    <div style="position:absolute;left:0;right:0;top:242px">${pick(L, L[PG.g] ? PG.g : 0)}</div>
     <div class="sc" data-keep="grid" style="position:absolute;left:0;right:0;top:296px;bottom:0;padding:14px 14px 34px"><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 12px">${show.map(y => `<button type="button" class="cell${y === x ? ' on' : ''}" data-pi="${esc(y.key)}" aria-pressed="${y === x}"><span class="sl" style="width:100%;aspect-ratio:421/614;${bg(y.id)}">${tag(y)}</span><span class="n">${esc(y.name)}</span></button>`).join('')}</div></div>`;
   const many = g.it.length > 15, fan = q => [0, 1, 2].map(i => `<i style="left:${i * 15}px;transform:rotate(${(i - 1) * 7}deg);background-position:${-i * 30}px ${-STRIP.indexOf(q.n) * 44}px"></i>`).join('');
   return `<div class="pan sc" data-keep="sets" style="left:136px;top:136px;width:290px;height:876px;padding:8px">${list(L, PG.g, fan)}</div>
@@ -118,17 +126,20 @@ function sleeves(C, PG, m) {
 
 // which list a badge sits in, from how it is earned
 export const badgeSet = how => /everyone|reach level/i.test(how) ? 'Levels' : /in a row|streak|without/i.test(how) ? 'Streaks' : /#1|top \d|leaderboard|finish/i.test(how) ? 'Leaderboards' : /^win|beat/i.test(how) ? 'Wins' : 'Special';
+const titleSets = B => ['Levels', 'Wins', 'Streaks', 'Leaderboards', 'Special'].map(k => ({ n: k, it: B.filter(y => badgeSet(y.need) === k) })).filter(q => q.it.length);
+export const groupsOf = (C, k) => k === 'sleeves' ? sleeveSets(C.sleeves()) : titleSets(C.badges());
 function titles(C, PG, m) {
-  const B = C.badges(), L = ['Levels', 'Wins', 'Streaks', 'Leaderboards', 'Special'].map(k => ({ n: k, it: B.filter(y => badgeSet(y.need) === k) })).filter(q => q.it.length);
+  const B = C.badges(), L = titleSets(B);
   if (PG.g == null) { const s = B.find(y => y.key === PG.sel) || B.find(y => y.eq) || L[0].it[0]; PG.g = Math.max(0, L.findIndex(q => q.it.includes(s))); PG.sel = s.key; }
   const g = L[PG.g] || L[0], y = g.it.find(q => q.key === PG.sel) || g.it.find(q => q.eq) || g.it[0]; PG.sel = y.key;
   const show = m || PG.f === 'all' ? g.it : PG.f === 'own' ? g.it.filter(q => q.own) : g.it.filter(q => !q.own).sort((a, b) => b.pct - a.pct);
-  const pin = (q, s, bright) => `<div class="vpin" style="width:${s}px;height:${s}px"><div class="colx" style="transform:scale(${s / 124})${q.own || bright ? '' : ';filter:saturate(.55) brightness(.72)'}">${C.pin({ ...q, own: true }, 124)}</div></div>`;
+  // not earned yet: opacity, because Safari draws nothing at all under a CSS filter here
+  const pin = (q, s, bright) => `<div class="vpin" style="width:${s}px;height:${s}px${q.own || bright ? '' : ';opacity:.6'}"><div class="colx" style="transform:scale(${s / 124})">${C.pin({ ...q, own: true }, 124)}</div></div>`;
   const s = m ? 54 : 74, cell = q => `<button type="button" class="ttl${q === y ? ' on' : ''}" data-pi="${esc(q.key)}" aria-pressed="${q === y}">${pin(q, s)}<span style="flex:1;min-width:0"><b style="display:block;font-weight:700;font-size:${m ? 17 : 19}px;line-height:1.15">${esc(q.name)}</b><span style="display:block;color:#c9b99f;line-height:1.25;margin-top:3px">${q.eq ? 'Showing now' : q.own ? 'You have this one' : esc(q.need)}</span>${q.own || !(q.pct > 0) ? '' : `<span class="bar" style="display:block;margin-top:8px"><i style="width:${Math.max(3, Math.min(100, q.pct))}%"></i></span>`}</span></button>`;
   const me = C.me(), plate = z => `<div style="display:flex;align-items:center;gap:${14 * z}px;background:linear-gradient(#3a2b21,#2a1d15);border:1px solid #6b5140;border-radius:14px;padding:${12 * z}px ${18 * z}px"><div style="width:${66 * z}px;height:${66 * z}px;flex:none;border-radius:50%;border:3px solid #ff8a3c;background:url(assets/art/89631139.webp) center/cover;${me.pic || ''}"></div><div style="min-width:0"><div style="display:flex;align-items:baseline;gap:6px;font-weight:700;font-size:${20 * z}px;line-height:1.28"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(me.name || 'Your name')}</span><small style="flex:none;font:400 ${14 * z}px 'Space Mono',monospace;color:#c9b99f">Lv ${me.level || 1}</small></div><div class="pt" style="font-weight:600;font-size:${16 * z}px;line-height:1.28;color:#ffc36b">${esc(y.name)}</div><div style="font:700 ${30 * z}px 'Space Grotesk',sans-serif;color:#ffb861;line-height:1.05">8000</div></div></div>`;
   const a = !y.own ? ['Keep going', 'lock', 1] : !C.signed() ? ['Sign in to use titles', 'user'] : y.eq ? ['Showing now', 'check', 1] : ['Wear this title', 'check'];
   if (m) return `<div style="position:absolute;left:14px;right:14px;top:4px;height:178px;border-radius:14px;border:1px solid #4a3528;background:radial-gradient(circle at 22% 40%,#5a3a22,#1b110b 78%)"><div style="position:absolute;left:14px;top:16px">${pin(y, 84, 1)}</div><div style="position:absolute;left:112px;right:12px;top:12px">${plate(.88)}</div><div style="position:absolute;left:14px;right:14px;bottom:13px">${btn(a, 'height:46px;font-size:16px')}</div></div>
-    <div style="position:absolute;left:0;right:0;top:194px">${chips(L, PG.g)}</div><div class="sc" data-keep="grid" style="position:absolute;left:0;right:0;top:248px;bottom:0;padding:10px 14px 34px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start">${show.map(cell).join('')}</div>`;
+    <div style="position:absolute;left:0;right:0;top:194px">${pick(L, L[PG.g] ? PG.g : 0)}</div><div class="sc" data-keep="grid" style="position:absolute;left:0;right:0;top:248px;bottom:0;padding:10px 14px 34px;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start">${show.map(cell).join('')}</div>`;
   return `<div class="pan" style="left:136px;top:136px;width:290px;height:876px;padding:8px">${list(L, PG.g, q => `<span style="position:absolute;left:6px;top:0">${pin(q.it[0], 50, 1)}</span>`)}</div>
     <div class="pan sc" data-keep="grid" style="left:442px;top:136px;width:790px;height:876px;padding:20px 22px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px"><div style="font-weight:700;font-size:28px">${g.n}</div>${seg([['all', 'All'], ['own', 'Earned'], ['get', 'Closest']], PG.f, 'data-pf')}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${show.map(cell).join('') || `<div class="none">${PG.f === 'own' ? 'Nothing earned here yet.' : 'You have all of these.'}</div>`}</div></div>
     <div class="pan" style="left:1248px;top:136px;width:536px;height:876px"><div style="position:absolute;inset:0 0 auto;height:560px;border-radius:13px 13px 0 0;background:radial-gradient(circle at 50% 36%,#5a3a22,#1b110b 72%)"><div style="position:absolute;left:158px;top:44px">${pin(y, 220, 1)}</div><div style="position:absolute;left:0;right:0;top:300px;text-align:center;font-size:16px;color:#c9b99f">What other players see</div><div style="position:absolute;left:108px;top:338px;width:320px">${plate(1.15)}</div></div><div style="position:absolute;left:28px;right:28px;top:586px"><div class="kick" style="color:#d9cbb4">Badge and title</div><div class="nm" style="font-weight:700;font-size:34px;line-height:1.28;margin-top:4px">${esc(y.name)}</div><div style="font-size:17px;color:#d8c8ae;margin-top:8px;line-height:1.4">${y.own ? 'You earned this. It shows under your name in online duels, on the leaderboards and on your profile.' : esc(y.need + (y.prog ? ' · ' + y.prog : ''))}</div></div><div style="position:absolute;left:28px;right:28px;bottom:28px">${btn(a)}</div></div>`;

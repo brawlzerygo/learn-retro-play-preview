@@ -77,7 +77,11 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 #stage.m #lrCards#lrCards .lcSearch{flex:1 0 100%}
 #stage.m #lrCards#lrCards .lcPick{gap:7px;margin:0 -16px;padding:1px 16px 3px;flex:0 0 calc(100% + 32px);overflow-x:auto;overscroll-behavior-x:contain}
 #stage.m #lrCards#lrCards .lcPick.held{overflow:visible;transform:translateX(var(--x,0))}
+/* The Market has four filters: two by two. */
+#stage.m #lrCards#lrCards .lcPick:has(.deckSelect){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;flex:0 0 100%;overflow:visible}
 #stage.m #lrCards#lrCards .finishFilter{width:auto}
+#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .marketOptions{max-height:min(60vh,calc(100vh - 330px - var(--sat,0px)))}
+#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .finishFilter,#stage.m #lrCards#lrCards .lcPick:has(.deckSelect) .finishFilter>button{width:100%}
 #stage.m #lrCards#lrCards .finishFilter>button{height:44px;padding:0 11px;font-size:14px;width:auto}
 #stage.m #lrCards#lrCards .finishFilter .marketOptions{right:auto;left:0;width:max-content;min-width:100%;max-width:290px;font-size:15px}
 #stage.m #lrCards#lrCards .finishFilter .marketOptions.right{left:auto;right:0}
@@ -190,8 +194,13 @@ html.sk #stage:not(.m)[data-scr=cards]:has(#lrCards[data-look=market]) #skFoot{d
 #stage.m #lrCards#lrCards .pkHero h2{font-size:29px;margin:0 0 9px;line-height:1.28}
 #stage.m #lrCards#lrCards .pkHero .pkGo{gap:10px}
 #stage.m #lrCards#lrCards .pkHero .lcCta{font-size:16px;padding:0 16px}
-#stage.m #lrCards#lrCards .pkMine{position:absolute;left:0;top:0;right:112px;flex-wrap:nowrap;overflow-x:auto;padding:10px 10px 4px 12px;gap:6px;max-width:none}
-#stage.m #lrCards#lrCards .pkMine button{font-size:12.5px;padding:0 10px;height:38px;flex:none}
+/* Phones: one small pack per set, joined under the big one. Seven fit in a row. */
+#stage.m #lrCards#lrCards .pkHero.many{height:172px;margin-bottom:0;border-radius:12px 12px 0 0}
+#stage.m #lrCards#lrCards .pkMine{position:static;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:none;padding:10px;background:#1a130f;border:1px solid #6a4838;border-top:0;border-radius:0 0 12px 12px}
+#stage.m #lrCards#lrCards .pkMine button{position:relative;width:100%;min-width:0;height:68px;padding:0;border-radius:7px;background:none;box-shadow:none;overflow:visible}
+#stage.m #lrCards#lrCards .pkMine [aria-pressed=true]{background:#48220e;box-shadow:0 0 0 2px #ff8d45}
+#stage.m #lrCards#lrCards .pkMine .pkFoil{--w:36px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#stage.m #lrCards#lrCards .pkMine button b{position:absolute;right:-3px;bottom:-4px;z-index:3;min-width:20px;box-sizing:border-box;margin:0;padding:1px 4px;text-align:center;border-radius:7px;background:#0f0a07;border:1px solid #6a4838;font:700 12px/16px 'Space Mono',monospace}
 #stage #lrCards#lrCards .pkNext{height:150px;padding:26px 28px;border:0;margin:0;background:linear-gradient(90deg,#140b07ee,#140b07a0),url(../assets/art/44508094.webp) center 30%/cover}
 #stage #lrCards#lrCards .pkNext>div{display:flex;justify-content:space-between;align-items:baseline}
 #stage #lrCards#lrCards .pkNext h2{margin:0;font-size:26px;line-height:1.28}

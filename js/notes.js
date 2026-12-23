@@ -152,6 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   { v: 198.1, date: 'Dec 22, 2026', noPop: true, items: [
+    { t: 'Trading on phones shows both offers in full, all nine cards at once. Packs, Sleeves, Titles and Market fit on the screen with no sideways scrolling.', shot: '1981/trade-phone', has: 'phone' },
     { t: 'On phones, New deck is now a tab on every Deck Builder page, and your deck has its tools in one row at the bottom: Test hand, Stats, Share, Undo and Guide.', shot: '1981/deck-tabs', has: 'phone' },
     { t: 'The Deck Builder is easier to get around: tabs on your deck, one bar for its tools, and a New deck button.', shot: '1981/deck-bar2' },
     { t: 'Find 24 Chibi artworks in Alternate Archives or choose Chibi art in Market. Browse All Cards and Market one page at a time.', shot: '1981/chibi' },
