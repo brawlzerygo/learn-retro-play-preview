@@ -1,8 +1,8 @@
 import {artChance,artPool} from './card-art.js'
 // The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=924&b=1797994231'
-import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=924&b=1797994231'
-import {ranks} from './prints/pool.js?v=924&b=1797994231'
+import {hand} from './prints/finish.js?v=925'
+import {boosters,maxBulk,countPacks,packXP,archiveOdds,foilOdds,bonusRate} from './card-rewards.js?v=925'
+import {ranks} from './prints/pool.js?v=925'
 const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
 const slugs=['standard','holo','ultimate','starlight','ghost']
 const duration=[.52,.93,1.32,2.18,2.35]
@@ -17,7 +17,7 @@ export function oddsHTML(b){
  return '<div class="oddsBox"><b>Pack odds</b><span>Guaranteed</span><div><span>3 Common <b>100%</b></span><span>1 Rare <b>100%</b></span></div><span>Fifth card</span><div>'+odds.map((pct,i)=>'<span style="color:'+tones[i+1]+'">'+ranks[i+1]+' <b>'+pct+'%</b></span>').join('')+'</div></div>'
 }
 // The final row under a pulled batch or a set of results.
-export const doneBar=btn=>btn('collect','View all cards'+next,'lcCta')+btn('again','Back to packs','lcKey')
+export const doneBar=btn=>btn('collect','View my cards'+next,'lcCta')+btn('again','Back to packs','lcKey')
 // Choosing free packs: the count under each set, and the bar with what is picked and Claim (play/mockups/free-packs/)
 const minus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
 const mixUsed=mix=>[...mix.values()].reduce((a,b)=>a+b,0)
@@ -117,7 +117,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
      const r=info(k).r
      return btn('card:'+k,card(k,true)+'<b>'+(newArt?'New art':ranks[r])+'</b>','lr-result'+(k===item.k?' last':''),false,info(k).name+', '+ranks[r]).replace('<button','<button style="--tone:'+tones[r]+'"')
    }).join('')
-   const note=item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to All cards'+(s.owned[item.k]>1?' · ×'+s.owned[item.k]:'')
+   const note=item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to My cards'+(s.owned[item.k]>1?' · ×'+s.owned[item.k]:'')
    const extras=cards.filter(x=>x!==item&&x.extra).reduce((n,x)=>n+(x.refund??5),0)
    return `<div class="lr-opening reveal lcLast ${item.newArt?'artDebut ':''}${slugs[f]}${shown>5?' settled':''}" style="--time:${duration[f]}s;--color:${tones[f]};--tone:${tones[f]}">
     <div class="stage"><div class="aura" aria-hidden="true">${revealEffects(f)}</div>
@@ -125,7 +125,7 @@ export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSiz
     <div class="lcInfo"><div class="lcLab onWeb">${choice.name} · 5 of 5</div><h2>${esc(c.name)}</h2><p><b>${item.newArt?'New art · ':choice.archives?'Alt · ':''}${ranks[f]}</b> · ${note}${bound(item.k)?' · '+bound(item.k):''}${extras?' · +'+extras+' tickets for extra copies':''}</p>
     <div class="lcLab onWeb">Your five cards</div><div class="lcFive">${five}</div>
     ${s.pendingArt?'<aside class="bonusArtwork"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+esc(info(s.pendingArt.id+'.0').name)+'</b>Equip in Market or Your Deck</span></aside>':''}
-    <div class="lcActs${left?'':' few'}">${left?btn('another','Open another · '+left+' left'+next,'lcCta'):''}${btn('collect','View all cards',left?'lcKey':'lcCta')}${btn('again','Back to packs','lcKey')}</div></div></div>`
+    <div class="lcActs${left?'':' few'}">${left?btn('another','Open another · '+left+' left'+next,'lcCta'):''}${btn('collect','View my cards',left?'lcKey':'lcCta')}${btn('again','Back to packs','lcKey')}</div></div></div>`
  }
  const item=cards[shown-1]
  const c=item&&info(item.k)

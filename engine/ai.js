@@ -676,6 +676,7 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
   try { h = play(g, me, [...pre, keys]); trapGone(h, me); rollout(h, me, true, true); trapGone(h, me); } catch (e) { return -1e6; }
   const mix = h.prompt && mixPicks(h, h.prompt, me);
   if (mix) { const at = h.history.slice(g.history.length); drop(h); let best = -Infinity; for (const m of mix) best = Math.max(best, sim(g, me, m, depth, at, width, width2)); return best; }
+  comeBack(g, h, me);
   const mine = h.prompt && h.prompt.p === me && h.prompt.type === 'idle' && h.tp === me && h.turnNo === g.turnNo, stillBattle = mine && h.phase === 'battle';
   const line = mine ? h.history.slice(g.history.length) : null, opts = mine && depth > 0 ? candidates(h, h.prompt).filter(k => k[0] !== 'end').slice(0, width) : [];
   let v;
@@ -710,6 +711,18 @@ function sim(g, me, keys, depth, pre = [], width = 14, width2 = width) {
    could, players 96 to 98%) */
   if (stillBattle && /^atk:/.test(keys[0]) && !TRAPPLAN) v = Math.max(v, sim(g, me, ['endbp'], depth, line, width, width2));
   return v;
+}
+/* A monster of theirs that goes back to the hand on their turn and can Special Summon itself again for free (a player's report R-2257,
+ 2026-12-22, Edison Tournament: Compulsory Evacuation Device on Cyber Dragon while the computer had a monster, and Cyber Dragon came
+ straight back). The hand counts every card the same, so the line looked like a removal. Now it plays that Summon first when the rules
+ offer it at their next free action. A Summon with a cost isn't free, so it's left out. Every level. Guard AI121. */
+const SS_COST = /by (?:banishing|removing|discarding|tributing|sending|returning|paying)|(?:discard|tribute|banish|send|pay) .{0,60}(?:to special summon|: special summon)/i;
+function comeBack(g, h, me) {
+  const pr = h.prompt, op = 1 - me;
+  if (g.tp !== op || h.tp !== op || h.turnNo !== g.turnNo || h.winner != null || !pr || pr.p !== op || pr.type !== 'idle' || !/^main/.test(h.phase)) return;
+  const was = new Set(g.p[op].m.filter(c => c && c.pos !== 'set').map(c => c.u));
+  for (const c of h.p[op].hand) if (was.has(c.u) && pr.opts.some(o => o.key === 'sp:' + c.u) && !SS_COST.test(cardText(E().data(c)) || '')) {
+    E().act(h, ['sp:' + c.u]); rollout(h, me, true, true); return; }
 }
 /* Finishing the turn (2026-11-27, Advanced and Tournament). A line used to be scored wherever the lookahead stopped:
  a summon in Main Phase 1 counted as a body on the field and never as the damage it deals this turn, and only the

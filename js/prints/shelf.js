@@ -49,7 +49,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
   return `<div class="bookList">${books.map((v,i)=>{
    const a=art(v.art,false)
    return `<div class="bookTile" style="--dye:${palette[v.color]};--art:url(${a.src})"><i class="${a.whole?'whole':''}"></i><button data-lib="open" data-i="${i}">${cover(v,i)}<b>${esc(v.name)}</b><small>${total(v)}</small><span class="peek">${v.cards.filter(Boolean).slice(0,3).map(k=>`<img loading="lazy" alt="" src="img/t/${info(k).scan}.webp">`).join('')}</span></button><button class="lcKey" data-lib="edit" data-i="${i}" aria-label="Customize ${esc(v.name)}">Customize</button></div>`}).join('')}</div>
-   <p class="bookEmpty" hidden>No matching binders.</p>${books.length?'':'<p>Create a binder to organize cards from All cards.</p>'}`
+   <p class="bookEmpty" hidden>No matching binders.</p>${books.length?'':'<p>Create a binder to organize cards from My cards.</p>'}`
  }
  function html(all=false){
   if(compact)return tiles()
@@ -60,7 +60,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
    <div class="volumes">${(compact&&!all?books.slice(0,3):books).map((v,i)=>`<div><button data-lib="open" data-i="${i}">${cover(v,i)}<span>${total(v)}</span></button><button data-lib="edit" data-i="${i}" aria-label="Customize ${esc(v.name)}">Customize</button></div>`).join('')}</div>
    <p class="bookEmpty" hidden>No matching binders.</p><div class="wood"></div>
    ${compact&&!all&&books.length>3?'<button class="viewBooks" data-lib="expand">View all</button>':''}
-   ${books.length?'':'<p>Create a binder to organize cards from All cards.</p>'}</div>
+   ${books.length?'':'<p>Create a binder to organize cards from My cards.</p>'}</div>
   </div>`
  }
  function mount(list){
@@ -128,7 +128,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
   reconcile(state)
   const source=books.find(v=>v.cards.includes(k))
   dialog(`<small>Move to binder</small><h2>${esc(info(k).name)}</h2>
-   <p>${info(k).tag} · ${state.owned[k]} ${state.owned[k]===1?'copy':'copies together'} ${source?'from '+esc(source.name):'in All cards'}</p>
+   <p>${info(k).tag} · ${state.owned[k]} ${state.owned[k]===1?'copy':'copies together'} ${source?'from '+esc(source.name):'in My cards'}</p>
    ${books.map((v,i)=>v===source?'':`<button class="dest" data-dest="${i}">${cover(v,i)}<span>${esc(v.name)}<small>${total(v)}</small></span></button>`).join('')}
    ${compact&&books.length>=100?'':'<button data-create>+ New binder</button>'}<button data-dismiss>Cancel</button>`)
   modal.onclick=e=>{

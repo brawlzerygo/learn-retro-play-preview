@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=924&b=1797994231';
-import { sleevePrice } from './sleeve-set.js?v=924&b=1797994231';
-import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=924&b=1797994231';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=924&b=1797994231';
-const openArt = () => import('./art-picker.js?v=924&b=1797994231').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=925';
+import { sleevePrice } from './sleeve-set.js?v=925';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=925';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=925';
+const openArt = () => import('./art-picker.js?v=925').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -221,12 +221,13 @@ function kindRow(k, D) {
 }
 
 /* ---------- the screen (the mock-up's colBase + colHub) ---------- */
-function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
+function collectionHome(D,{cards,kinds,total,packs,wallet,cover,wrappers}){
   const stall='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 3h16l2 6a3.33 3.33 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.33 3.33 0 0 1 2 9zM4 12v9h16v-9M9 21v-6h6v6"/></svg>';
   const tile=(key,title,icon,art,sub,face)=>`<button data-k="${key}" class="dest" style="--image:url(${esc(new URL("assets/art/"+face+".webp",document.baseURI).href)})">
     <span class="tileart"></span><span class="cxArt" aria-hidden="true">${art}</span>
-    <span class="linktext">${icon}<span>${title}<small>${esc(sub)}</small></span></span>
+    <span class="linktext">${icon}<span>${title}<small>${sub}</small></span></span>
   </button>`;
+  const of=k=>{const [n,all]=kindRow(k,D)||[0,0];return `<b class="cxN">${n}<i>/${all}</i></b>`};   // earned out of total (Zack, 2026-12-22)
   const board=D.B.preview||'assets/scenes/prev-rewind-s.jpg?b=3';
   // Menu illustrations, independent of the user's equipped title and badge progress.
   const sample=['lv100','lv400','lv150'].map(id=>`<span>${pin({id,r:D.I.rar(id),ic:D.I.icon(id)},100,true)}</span>`).join('');
@@ -235,21 +236,21 @@ function collectionHome(D,{cards,count,packs,wallet,cover,wrappers}){
     <header class="tbHold"></header>${self.lrBar({title:'Collection',back:'data-k="back"',key:'tickets'})}
     <div class="cxTop"><button data-k="owned" class="cxHero">
       <span class="cxFan" aria-hidden="true">${cards.map(({scan})=>`<span><img src="img/${scan}.webp" alt=""></span>`).join('')}</span>
-      <span class="cxCopy"><span class="cxCount">${cIc('rewind')} ${count.toLocaleString('en-US')} ${count===1?'CARD':'CARDS'}</span>
-      <b>All cards</b></span><span class="cta cxBrowse">Browse cards ${cIc('next')}</span>
+      <span class="cxCopy"><span class="cxCount">${cIc('rewind')} ${kinds.toLocaleString('en-US')}/${total.toLocaleString('en-US')} CARDS</span>
+      <b>My cards</b></span><span class="cta cxBrowse">View my cards ${cIc('next')}</span>
     </button><div class="cxLinks">
       ${tile('directory','Binders',cIc('book'),cover,'Organize cards',38033121)}
-      ${tile('packs','Packs',cIc('box'),wrappers,packs?packs+' unopened':'Browse packs',70095154)}
+      ${tile('packs','Packs',cIc('box'),wrappers,packs?Number(packs)+' unopened':'Browse packs',70095154)}
       ${tile('shop','Market',stall,'','Use tickets',32362575)}
       ${window.lrFriends?.tradeOpen?tile('trade','Trade',cIc('swap'),'<img src="img/5556668.webp" alt="">','Trade with friends',32362575):''}
     </div></div>
     <h2>${cIc('rewind')} More to collect</h2>
     <div class="cxMore">
-      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''),'Card backs',74677422)}
-      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`,'Choose a table',44508094)}
-      ${tile('titles','Titles',lu('tag'),PGDEFS+'<div class="pg-o">'+title+'</div>','Player titles',72989439)}
-      ${tile('badges','Badges',lu('award'),sample,D.n+' earned',71413901)}
-      ${tile('rewards','Rewards',lu('trophy'),'','Level '+(Number(D.me.level)||1),44508094)}
+      ${tile('sleeves','Sleeves',cIc('cards'),[...new Set([D.sl||'blue-eyes','dark-magician','red-eyes','blue-eyes'])].slice(0,3).map(id=>`<img src="${esc(sleeveUrl(id))}" alt="">`).join(''),of('sleeves'),74677422)}
+      ${tile('boards','Boards',cIc('grid'),`<img src="${esc(board)}" alt="">`,of('boards'),44508094)}
+      ${tile('titles','Titles',lu('tag'),PGDEFS+'<div class="pg-o">'+title+'</div>',of('titles'),72989439)}
+      ${tile('badges','Badges',lu('award'),sample,of('badges'),71413901)}
+      ${tile('rewards','Rewards',lu('trophy'),'',of('rewards')+' ranks',44508094)}
     </div>
     <div class="cxEnd"><span>${D.items} items earned</span><button data-k="challenges">${lu('calendar')} Challenges · Soon</button></div>
   </div>`;
