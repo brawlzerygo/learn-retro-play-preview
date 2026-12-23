@@ -3,8 +3,8 @@
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show.
    Everything owned is on one screen (Zack, 2026-12-22: "should be able to view all yours on one screen and select"; pictures pick-web, pick-phone):
    the tiles take the biggest size that still shows them all; at the smallest size the grid scrolls down. Phones have Sleeves, Boards and Rarities tabs. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=935&b=1798002344';
-import { sleeveSmall } from './collection-view.js?v=935&b=1798002344';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=937';
+import { sleeveSmall } from './collection-view.js?v=937';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
@@ -34,7 +34,7 @@ function undoBar(text, undo) {
 export function deckLook(G) {
   const d = G.current(); if (!G.decks().some(x => x.id === d.id)) return G.toast('Save this deck first.');
   const C = self.lrCards, S = G.S;
-  const M = G.MOBILE, v = document.createElement('div'), p = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; p.className = 'dlk'; p.style.zIndex = 70; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Deck look');
+  const M = G.MOBILE, v = document.createElement('div'), p = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; p.className = 'deckLook'; p.style.zIndex = 70; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Deck look');
   const all = () => G.decks().map(x => x.id === d.id ? d : x), main = '\u0000', sls = ownedSleeves(), bds = G.boards(); let tab = 'sl';
   const pick = () => { const l = d.look || {}, sl = l.sl != null && (l.sl === '' || has('sleeve', l.sl)) ? l.sl : main, bd = l.bd && bds.includes(l.bd) ? l.bd : main; return { sl, bd }; };
   const real = { sl: x => x === main ? equipped('sleeve') || '' : x, bd: x => x === main ? G.mainBoard() : x };   // what My main stands for right now

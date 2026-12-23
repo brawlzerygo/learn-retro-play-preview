@@ -63,3 +63,27 @@
 #pd.go.calm .pd-word,#pd.go.calm .pd-mon,#pd.go.calm .pd-limb,#pd.go.calm .pd-flash{animation:none}
 #pd .pd-pips i.l{background:#5f7f9c;border-color:#8fb0cc}#pd .pd-pips i.d{background:#8a7a68}
 html.sk #stage #s-results.skd2 #resXp .pdhow{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;position:static!important;width:auto!important}#resXp .pdhow::before,#resXp .pdhow::after{display:none!important}#resXp .pdhow>div:last-child{font-weight:700}
+/* Duel review as its own page (js/game.js reviewBar): top bar, the review and the numbers; the result and its keys stay on the picture Back returns to */
+#s-results .res-btns{z-index:3}
+html.sk #stage#stage #s-results#s-results.skd2 .skh{display:none!important}
+html.sk #stage#stage #s-results#s-results.kept .res-btns{display:none!important}
+#rvBar{position:absolute;left:0;right:0;top:0;z-index:6}
+html.sk #stage#stage:not(.m) #s-results#s-results.skd2.on{display:grid!important;grid-template-columns:minmax(0,1fr) 560px;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:24px;padding:130px 200px 60px}
+html.sk #stage#stage:not(.m) #s-results#s-results.skd2:not(.kept).on{padding-bottom:200px}
+html.sk #stage#stage:not(.m) #s-results#s-results.skd2 #resReview{grid-column:1;grid-row:1/3;max-height:100%}
+html.sk #stage#stage:not(.m) #s-results#s-results.skd2 #resTiles{grid-column:2;grid-row:1}
+html.sk #stage#stage:not(.m) #s-results#s-results.skd2 #resXp{grid-column:2;grid-row:2}
+html.sk #stage#stage.m #s-results#s-results.skd2.on{padding-top:calc(var(--sat) + 78px)!important}
+html.sk #stage#stage.m #s-results#s-results.kept.on{padding-bottom:calc(var(--sab) + 24px)!important}
+html.sk #stage#stage #s-results#s-results.skd2 :is(#resReview,#resTiles,#resXp){background:#1c130ef2!important;border:1px solid #55402f!important;box-shadow:none!important;color:#f3ead9!important}
+html.sk #stage#stage #s-results#s-results.skd2 :is(#resReview,#resXp) :is(.ph,p,li,div,span,strong,b){color:#f3ead9!important}
+html.sk #stage#stage #s-results#s-results.skd2 #resReview :is(p.mute,div.mute){color:#bfb1a0!important}
+html.sk #stage#stage #s-results#s-results.skd2 #resReview h4:nth-of-type(3){color:#ff9a5c!important;opacity:1}
+html.sk #stage#stage #s-results#s-results.skd2 #resReview :is(.t,.revpair em){color:#ff9a5c!important}
+html.sk #stage#stage #s-results#s-results.skd2 #resReview ul.revbad li,html.sk #stage#stage #s-results#s-results.skd2 #resTiles .tile{background:#0f0907!important;border:1px solid #3b2a20!important}
+html.sk #stage#stage #s-results#s-results.skd2 #resReview svg.curve line{stroke:#55402f}
+html.sk #stage#stage #s-results#s-results.skd2 #resTiles .tile .n{color:#fff7ec!important}
+html.sk #stage#stage #s-results#s-results.skd2 #resTiles .tile .l{color:#d9c8b0!important;opacity:1}
+html.sk #stage#stage #s-results#s-results.skd2 #resXp .pdhow b{color:#ffcb6b!important}
+/* phones: the bar stays while a long review scrolls under it */
+#stage.m #rvBar{position:fixed;height:calc(var(--sat) + 66px);background:linear-gradient(#0d0907 82%,#0d090700)}

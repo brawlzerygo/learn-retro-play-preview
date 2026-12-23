@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=935&b=1798002344';
-import { xpRank } from './xp.js?v=935&b=1798002344';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=935&b=1798002344';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=935&b=1798002344';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=935&b=1798002344';
+import { GI } from './xpicons.js?v=937';
+import { xpRank } from './xp.js?v=937';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=937';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=937';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=937';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -981,7 +981,7 @@ export const API = { show: onlineShow, act: a => act(a),
   createRoom: async () => { if (ON.room && ON.room.code) { onlineShow('room'); return ON.room.code; } if (!signedIn()) { onlineShow('home'); return null; } await act('create'); return ON.room && ON.room.code || null; },
   // Quick match (1.94): mmLocks(fmt, name) -> is this the deck you are searching with; mmGate(fmt, name) -> Promise<ok to edit it> (asks to cancel the search);
   // mmClear() drops the Quick match state (when the matched duel ends); buildDeck() -> the Deck Builder's open deck (wired by game.js)
-  mmFind: (f, d, bo) => mmFind(f, d, bo), mmLocks: (f, name) => mmLocks(f, name), mmGate: (f, name) => mmGate(f, name), mmClear: () => mmStop(), mmPaint: () => mmPaint(), buildDeck: null,
+  mmFind: (f, d, bo) => mmFind(f, d, bo), mmLocks: (f, name) => mmLocks(f, name), mmGate: (f, name) => mmGate(f, name), mmClear: () => mmStop(), dropDeck: f => { if (!ON.mm) delete MM.decks[f]; }, mmPaint: () => mmPaint(), buildDeck: null,
   me: null, pickDeck: null, defaultDeck: null, freshDeck: null, plays: null, deckCheck: null, duelLog: null, review: null, onStart: null, onOver: null, onForfeit: null };
 
 export function initOnline(g) {
