@@ -74,5 +74,9 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
   addEventListener('load', () => { for (const e of [$('#fsCorner'), $('#instTop')]) if (e) new MutationObserver(self.lrBarSync).observe(e, { attributes: true, attributeFilter: ['hidden'] });
     new MutationObserver(self.lrBarSync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); self.lrBarSync(); });
   document.addEventListener('fullscreenchange', () => self.lrBarSync());
+  // a picture over the duel keeps its clicks from the board under it, so its own bar passes them on here (a player's report, 2026-12-22: Packs did nothing after a duel).
+  // True when the click was on the bar. leave: runs first for the keys that go somewhere else
+  self.lrBarTap = (e, leave) => { if (!e.target.closest?.('.tbar')) return false; const k = e.target.closest('[data-tb],[data-lvm]'), id = k && (k.dataset.tb || 'me');
+    if (id) { const r = k.getBoundingClientRect(); if (!['dark', 'fs', 'inst'].includes(id)) leave?.(id); self.lrTop?.(id, k.isConnected ? k : { getBoundingClientRect: () => r }); } return true; };
   document.addEventListener('click', e => { const k = e.target.closest?.('[data-tb]'); if (k && k.dataset.tb !== 'home') self.lrTop?.(k.dataset.tb, k); });
 })();

@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 198.1, date: 'Dec 22, 2026', items: [
+      {"cards":["Victory screen"],"group":"Menus","bug":"After a duel, Packs and the other buttons in the top bar did nothing. Only tickets and Friends worked.","fix":"Every button in the bar works.","dc":"After a duel, every button in the top bar works."},
       {"cards":["Friends"],"group":"Menus","bug":"On computers, the Add friend button covered your username.","fix":"Add friend sits above it."},
       {"cards":["Build & Buy"],"group":"Menus","bug":"On phones, the link icon dropped onto its own line.","fix":"It sits right after the name."},
       {"cards":["New deck"],"group":"Menus","bug":"On phones, the New deck button under your deck didn't offer Start from a deck.","fix":"It asks for the format, then lets you start from scratch or from a deck."},
