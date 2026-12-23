@@ -76,8 +76,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     const me = tnMe() || { s: false, level: 1, into: 0, need: 1, name: '', pic: '' }, fr = tnFr(), rep = tnRep(), pct = Math.max(0, Math.min(100, Math.round(100 * me.into / (me.need || 1))));
     const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), num = n => Number(n).toLocaleString('en-US');
     const ring = `<span class="tnpf" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
-    const pic = `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
-    const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? e(me.name || 'You') : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
+    const pic = me.fdr ? `<span class="tnme" ${lrFdr.ring(50)}>${lrFdr.pic(me.pic)}</span>` : `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
+    const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? lrFdr.name(me, e(me.name || 'You')) : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
       <a data-tnm="profile">${ic('user')}<span>${me.s ? 'Profile' : 'Sign in'}</span>${ic('chev')}</a>${self.lrRep ? `<a data-bell>${ic('bell')}<span>My reports</span>${rep ? `<span class="tnmd">${rep}</span>` : ''}${ic('chev')}</a>` : ''}<a data-tnm="settings">${ic('cog')}<span>Settings</span>${ic('chev')}</a><a data-mode>${ic('moon')}<span>Dark mode</span><span class="tnsw${DK() ? ' on' : ''}"><i></i></span></a></div>`;
     return `<div class="mhd tnc">${self.lrBarRow(TN.open)}${menu}</div>`;
   }

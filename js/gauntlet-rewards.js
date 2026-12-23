@@ -3,26 +3,26 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=934&b=1797999185';
-import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=934&b=1797999185';
-import { own, has, list, GX_BOARDS, SET_SLEEVES } from './owned.js?v=934&b=1797999185';
-import { SHOP_BOARDS } from './sleeve-set.js?v=934&b=1797999185';
-import { dropCtx, gauntletLeft } from './gauntlet-drops.js?v=934&b=1797999185';
-import { boosters } from './card-rewards.js?v=934&b=1797999185';
+import * as RUN from './gauntlet-run.js?v=935&b=1798002295';
+import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=935&b=1798002295';
+import { own, earned as has, list, GX_BOARDS, SET_SLEEVES } from './owned.js?v=935&b=1798002295';
+import { SHOP_BOARDS } from './sleeve-set.js?v=935&b=1798002295';
+import { dropCtx, gauntletLeft } from './gauntlet-drops.js?v=935&b=1798002295';
+import { boosters } from './card-rewards.js?v=935&b=1798002295';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
   13: { board: 'gx_b_arena', sleeve: 'gx_sl_yoru', who: 'Dr. Yoru Shinsei', stage: 'Nationals' } };
 // The reward reveal uses the same landscape capture as the table gallery.
 export const BOARD_ART = GX_BOARDS;
-export const boardArt = id => Object.hasOwn(BOARD_ART, id) || Object.hasOwn(SHOP_BOARDS, id) ? `assets/gallery/${BOARD_ART[id] || id}-web.jpg?v=3&b=1797999185` : '';
+export const boardArt = id => Object.hasOwn(BOARD_ART, id) || Object.hasOwn(SHOP_BOARDS, id) ? `assets/gallery/${BOARD_ART[id] || id}-web.jpg?v=3&b=1798002295` : '';
 const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison' };
 const CHAMP_KEY = () => RUN.profileKey('lrplay:gauntlet:champ');
 const KIND = { title: 'Title', board: 'Board', sleeve: 'Sleeve', style: 'Badge style', badge: 'Badge', pack: 'Card pack' };
 const ACT = { title: 'Wear title', board: 'Use this board', sleeve: 'Equip', style: 'Nice', badge: 'Nice', pack: 'Nice' };
 
 const item = (id, src, line) => { const it = GX_POOL[id]; return { id, kind: it[0], name: it[1], rar: it[2], src, line }; };
-const ownedGx = () => list().map(x => x.id).filter(id => /^gx_/.test(id));
+const ownedGx = () => list().filter(x => x.src !== 'preview').map(x => x.id).filter(id => /^gx_/.test(id));
 const ownKind = k => k === 'style' ? 'badge' : k;   // badge styles are kept with badges in owned.js
 const LINE = ev => ev === 'boss' ? 'A random drop from the boss.' : 'A random drop for clearing the run.';
 /* A drop from the 1.98 sleeves and boards (1.98.1, js/gauntlet-drops.js), in place of the Gauntlet's own. Signed in, the accounts server rolls it once

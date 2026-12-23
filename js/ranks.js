@@ -1,11 +1,11 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=934&b=1797999185';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=934&b=1797999185';
+import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=935&b=1798002295';
+import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=935&b=1798002295';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=934&b=1797999185';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=935&b=1798002295';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -15,9 +15,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=934&b=1797999185';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=934&b=1797999185';
-import { PC_ON } from './formats.js?v=934&b=1797999185';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=935&b=1798002295';
+import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=935&b=1798002295';
+import { PC_ON } from './formats.js?v=935&b=1798002295';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -333,7 +333,7 @@ function titleSheet(done) {
   G.stage.append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
 }
 // the title line under the player's name on Profile (both cards); guests have none
-const titleLine = dark => signedIn() ? `<span class="pttl${dark ? ' ttd' : ''}">${ttl(myTitle(), dark ? 17 : 18)}</span>` : '';
+const titleLine = dark => !signedIn() ? '' : lrFdr.on() ? `<span class="pttl" style="font-size:${dark ? 17 : 18}px">${lrFdr.title(1)}${lrFdr.chip}</span>` : `<span class="pttl${dark ? ' ttd' : ''}">${ttl(myTitle(), dark ? 17 : 18)}</span>`;
 
 /* ---------- the results XP screen (phones full screen; computers the same column centred over the results screen) ---------- */
 /* the XP card is the first thing after a duel, over the final board (Zack, 2026-12-08: "should be the first thing they see after result over
@@ -472,12 +472,12 @@ function draw(host) {
 }
 /* ---------- the page (approved 2026-12-22: play/mockups/refresh, views RK and RY): dark panes with folder tabs. Computers: Leaderboard | Decks | Badges with your
    level beside the leaderboard; phones start on My level ---------- */
-const avOf = (level, s, pfp) => face({ level }, s, pfp && G.pfp ? G.pfp.style(pfp) : '');
+const avOf = (level, s, pfp, fdr) => face({ level, fdr }, s, pfp && G.pfp ? G.pfp.style(pfp) : '');
 const pct = p => Math.max(0, Math.min(100, Math.round(p)));
 const bdI = (id, off) => `<i class="bdi${off ? ' no' : ''}" style="${off ? '' : `border-color:${BADGEV[id][1]};color:${BADGEV[id][1]}`}">${ico(BADGEV[id][0])}${off ? `<s>${ic('lock', 11)}</s>` : ''}</i>`;
 const bdKey = (id, off, more = '') => `<button type="button" class="bdk${off ? ' no' : ''}" data-bd="${id}" title="${esc(BADGEV[id][2])}">${bdI(id, off)}<span>${esc(BNAME[id])}</span>${more}</button>`;
 const lbRow = (r, me) => { const M = G.MOBILE, who = r.username || (me && G.userName && G.userName()) || '';
-  return `<div class="rw lb${r.place && r.place < 4 ? ' t' + r.place : ''}${me ? ' mine' : ''}"${who ? ` data-pn="${esc(who)}" role="button" tabindex="0"` : ''}><span class="pl${String(r.place || '').length > 3 ? ' sml' : ''}">${r.place ? plc(r.place) : '-'}</span>${avOf(r.level, M ? 40 : 44, r.pfp || (me ? myPfp() : null))}<div class="wh"><b>${esc(me ? 'You' : r.username)}</b><span class="lv">Lv ${r.level} · ${xpRank(r.level)}</span></div><b class="xp">${num(r.xp)}</b></div>`; };
+  return `<div class="rw lb${r.place && r.place < 4 ? ' t' + r.place : ''}${me ? ' mine' : ''}"${who ? ` data-pn="${esc(who)}" role="button" tabindex="0"` : ''}><span class="pl${String(r.place || '').length > 3 ? ' sml' : ''}">${r.place ? plc(r.place) : '-'}</span>${avOf(r.level, M ? 40 : 44, r.pfp || (me ? myPfp() : null), r.fdr)}<div class="wh"><b>${r.fdr ? lrFdr.name(r, esc(who)) : esc(me ? 'You' : r.username)}</b><span class="lv">${r.fdr ? lrFdr.title() + ' · ' : ''}Lv ${r.level} · ${xpRank(r.level)}</span></div><b class="xp">${num(r.xp)}</b></div>`; };
 const say = t => `<p class="say">${t}</p>`;
 function rowsH(D) {
   if (!D) return say('Loading…');
@@ -487,7 +487,7 @@ function rowsH(D) {
 }
 function levelH(lv) {
   const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`, M = G.MOBILE;
-  return `<div class="dh lvl">${avOf(lv.level, M ? 66 : 92, myPfp() || (RK.me && RK.me.pfp))}<div class="wh"><div class="tw"><b>Level ${lv.level}</b><button type="button" class="lk" data-xv="howxp">How XP works</button></div><span class="lv">${lv.rank}${signedIn() ? ' · ' + esc(BNAME[myTitle()] || 'Rookie') : ''}</span>${bar(lv.into / lv.need * 100)}<div class="tw"><span class="lv">${num(lv.into)} / ${num(lv.need)} XP</span><span class="lv">${nx}</span></div></div></div>`;
+  return `<div class="dh lvl">${avOf(lv.level, M ? 66 : 92, myPfp() || (RK.me && RK.me.pfp), lrFdr.on())}<div class="wh"><div class="tw"><b>Level ${lv.level}</b><button type="button" class="lk" data-xv="howxp">How XP works</button></div><span class="lv">${lv.rank}${signedIn() ? ' · ' + (lrFdr.on() ? lrFdr.title() : esc(BNAME[myTitle()] || 'Rookie')) : ''}</span>${bar(lv.into / lv.need * 100)}<div class="tw"><span class="lv">${num(lv.into)} / ${num(lv.need)} XP</span><span class="lv">${nx}</span></div></div></div>`;
 }
 function draw0(host) {
   const signed = signedIn(), M = G.MOBILE, L = loadL(), T = M ? [['me', 'My level'], ['lb', 'Leaders'], ['decks', 'Decks'], ['badges', 'Badges']] : [['lb', 'Leaderboard'], ['decks', 'Decks'], ['badges', 'Badges']];
@@ -688,7 +688,7 @@ export function initRanks(g) {
   setTimeout(() => joinGuest(), 4000);
   // the phone home's top bar (game-design, 2026-12-10; play/mockups/topnav option C): name, level, XP into the level, picture
   self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
-    return { s: sg, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
+    return { s: sg, fdr: sg && lrFdr.on() ? 1 : 0, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
   G.badgeIcon = id => (BHOW[id] || [''])[0]; G.badgeHow = id => (BHOW[id] || ['', ''])[1]; G.titleSet = t => { if (RK.me) RK.me.title = t; titleKeep(t); };   // js/player.js
   // the Collection shelf (1.95; js/collection.js): what you hold, read-only. badges: [id, at] earned, newest first; left: the rest, closest first
   G.collInfo = () => { const D = rwData(), got = [...D.got.entries()].sort((a, b) => (Date.parse(b[1] || 0) || 0) - (Date.parse(a[1] || 0) || 0));
@@ -718,7 +718,7 @@ export function initRanks(g) {
   // the player as Ranks and Profile show them, for the online lobby and room (1.93; Zack, 2026-12-10: "it says im level 1 with no prof pic - should be the same profile")
   G.userLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
   G.userLevel = () => { const l = G.userLv(); return l ? l.level : 1; };
-  G.userTitle = () => signedIn() ? (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
+  G.userTitle = () => signedIn() ? lrFdr.on() ? 'Founder' : (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
   G.userPfp = () => myPfp() || (RK.me && RK.me.pfp) || null;
   G.xpStrip = xpStrip; addEventListener('lr:acct', () => {
     if(rewardsOwner!==myUid()){rewardsOwner=myUid(); RK.me=null; MEMO.clear()}

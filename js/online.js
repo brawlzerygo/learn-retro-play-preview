@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=934&b=1797999185';
-import { xpRank } from './xp.js?v=934&b=1797999185';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=934&b=1797999185';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=934&b=1797999185';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=934&b=1797999185';
+import { GI } from './xpicons.js?v=935&b=1798002295';
+import { xpRank } from './xp.js?v=935&b=1798002295';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=935&b=1798002295';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=935&b=1798002295';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=935&b=1798002295';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -59,18 +59,19 @@ const RANKV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round
 const rv = p => p && p.r ? [p.r, p.ic] : (p && p.rank && RANKV[p.rank]) || (RANKV[xpRank((p && p.level) || 1)] || RANKV['Player 1']);   // rank: the player's own rank name, from Ranks (1.93)
 function frame(p, s, noChip, cls = '') {
   const v = rv(p), st = p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
+  if (p && p.fdr) return `<div class="fr ${cls}" ${lrFdr.ring(s)} style="--s:${s}px">${lrFdr.pic(st && st + ';background-size:cover;background-position:center 25%')}</div>`;
   return `<div class="fr ${v[0]} ${cls}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st};background-size:cover;background-position:center 25%"` : ''}></i></div>${noChip || !v[1] ? '' : `<div class="chip">${ico(v[1])}</div>`}</div>`;
 }
 const av = (p, s) => frame(p, s, 1);
-const tname = p => esc(p && (p.tname || p.title) || '');
+const tname = p => p && p.fdr ? lrFdr.title() : esc(p && (p.tname || p.title) || '');
 const tcls = p => (p && p.tc) || '';
-const nm = p => esc(p && p.name || '');
+const nm = p => esc(p && p.name || ''), nmH = p => lrFdr.name(p, nm(p));   // nmH: where a player is shown; nm: inside a sentence
 // A name on its own line or beside a tag: a long one shrinks a little, then ends in "..." (a player's report, 2026-12-21: long names ran off phone rooms)
-const nmFit = p => { const n = String(p && p.name || '').length; return `<span class="nmf" style="font-size:${n > 11 ? Math.max(.74, 1.28 - n * .027).toFixed(2) : 1}em">${nm(p)}</span>`; };
+const nmFit = p => { const n = String(p && p.name || '').length; return `<span class="nmf" style="font-size:${n > 11 ? Math.max(.74, 1.28 - n * .027).toFixed(2) : 1}em">${nmH(p)}</span>`; };
 function me() {
   const m = API.me ? API.me() : null; if (m) return m;
   const lv = G.userLv && G.userLv();
-  return { name: (G.userName && G.userName()) || 'You', level: lv ? lv.level : 1, rank: lv ? lv.rank : null, pfp: G.userPfp ? G.userPfp() : null, tname: G.userTitle ? G.userTitle() : '', tc: G.userTc ? G.userTc() : '' };
+  return { name: (G.userName && G.userName()) || 'You', level: lv ? lv.level : 1, rank: lv ? lv.rank : null, pfp: G.userPfp ? G.userPfp() : null, tname: G.userTitle ? G.userTitle() : '', tc: G.userTc ? G.userTc() : '', fdr: lrFdr.on() ? 1 : 0 };
 }
 const signedIn = () => !!(TESTNET ? !ON.guest : G.signedIn && G.signedIn());
 
@@ -166,7 +167,7 @@ function homeH(M) {
 
 /* ---------- Quick match: the search bar, the long wait and Match found (mock-up ?s=searchB|long|found) ---------- */
 const sbarH = M => { const m = ON.mm, bar = `<div class="sbar" style="${M ? 'left:12px;right:12px;bottom:calc(var(--sab,0px) + 68px)' : 'left:calc(50% - 210px);bottom:24px;width:420px'}"><span class="mspin"></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">Finding ${m.fmt === 'edison' ? 'an' : 'a'} ${FMTN(m.fmt)} match</div><div class="mono" style="font-size:11px;color:#d9c8b0"><span data-mmt>${mmss(mmElapsed())}</span> · ${num(m.searching)} searching</div></div><button type="button" data-a="mmcancel" class="k d" style="height:38px;font-size:13px;padding:0 12px">Cancel</button></div>`; return M ? bar : `<div class="wz">${bar}</div>`; };
-const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
+const youCard = s => { const p = me(); return `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nmH(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div>${p.level ? `<div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level)}</div>` : ''}</div>`; };
 const searchingSlot = (s, f) => `<div class="pcd"><div class="radar" style="width:${s}px;height:${s}px"><span class="ring2"></span><span class="sweep"></span><div class="qmark" style="width:${s}px;height:${s}px">?</div></div><div style="font-weight:700;font-size:18px;color:#ffb27a;margin-top:8px">Looking<span class="dots" style="margin-left:6px"><b></b><b></b><b></b></span></div><div class="mono" style="font-size:12px;color:#d9c8b0">${FMTN(f)} players</div></div>`;
 const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? '22px 26px' : '16px'}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span class="gi">${lu('clock', '')}</span><div><div class="cap"><span data-mmt>${mmss(mmElapsed())}</span> and counting</div><div style="font-size:${big ? 24 : 20}px;font-weight:700;line-height:1.15">Taking longer than usual</div></div></div>
   <div class="mute" style="margin-bottom:16px;${big ? 'font-size:16px' : ''}">Duel the computer while you wait. You stay in line, and we'll ask you to join as soon as a player is found.</div>
@@ -174,7 +175,7 @@ const longBody = big => `<div class="pn"><div class="pb" style="padding:${big ? 
 // the long wait's top-left key: on computers it reads Cancel and cancels the search; on phones it is an X, which closes this screen and keeps you in line
 const longH = M => M ? `<div class="bg"></div><div class="tb"><button type="button" class="hk" data-a="mmkeep" aria-label="Keep waiting">${lu('x', '')}</button><div class="ttl">Online matchmaking</div><button type="button" class="hk" data-a="mmdark" aria-label="Dark mode">${lu(dark() ? 'sun' : 'moon', '')}</button></div><div class="body mscr"><div style="display:flex;align-items:flex-start;justify-content:space-around;margin:18px 0 10px">${youCard(72)}<span class="vs">VS</span>${searchingSlot(72, ON.mm.fmt)}</div>${longBody()}</div>`
   : `<div class="bg"></div><div class="wstripe"></div><div class="wz"><div class="wtop"><button type="button" class="k" data-a="mmcancel" style="height:44px">${lu('back')}Cancel</button><div><div class="cap" style="color:#ff8a3d">Online matchmaking</div><div class="ttl">Finding an opponent</div></div></div><div style="position:absolute;left:330px;right:330px;top:130px">${longBody(1)}</div></div>`;
-const oppCard = (p, s) => `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nm(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div><div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level || 1)} · ${num(p.wins)} win${+p.wins === 1 ? '' : 's'}</div></div>`;
+const oppCard = (p, s) => `<div class="pcd">${frame(p, s)}<div style="font-weight:700;font-size:${s > 90 ? 22 : 18}px;color:#fff7ec">${nmH(p)}</div><div class="tn ${tcls(p)} lt" style="font-size:14px">${tname(p)}</div><div class="mono" style="font-size:12px;color:#d9c8b0">Level ${esc(p.level || 1)} · ${num(p.wins)} win${+p.wins === 1 ? '' : 's'}</div></div>`;
 const foundTop = (big, m) => `<div style="text-align:center"><div class="cap" style="color:#7fe0a8;${big ? 'font-size:13px' : ''}">Match found</div><div style="font-size:${big ? 46 : 32}px;font-weight:700;color:#fff7ec;margin-top:6px">Get ready to duel</div><div class="mono" style="font-size:${big ? 14 : 12}px;color:#d9c8b0;margin-top:6px">${FMTN(m.fmt)} · Casual · ${BOL(m.bo)}</div></div>`;
 const acceptK = (m, sty) => `<button type="button" data-a="mmaccept" class="k g${m.accepted ? ' off' : ''}" style="${sty}">${lu('check')}<span>${m.accepted ? 'Accepted' : 'Accept'} · <span data-mmn>${mmLeft()}</span></span></button>`;
 const declineK = (m, sty) => `<button type="button" data-a="mmdecline" class="k d${m.accepted ? ' off' : ''}" style="${sty}">Decline</button>`;
@@ -328,7 +329,7 @@ function joinH(M) {
 /* ---------- 3. Room (lobby): option 2 (Recent players), waiting seat option A ---------- */
 const styP = p => p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
 const OK = t => `<span class="ok">${t}</span>`, WAIT = t => `<span class="ok w">${t}</span>`;
-const lvP = p => p && p.level ? `<span class="lv">Lv ${esc(p.level)} · ${esc(rankOf(p))}</span>` : p && tname(p) ? `<span class="lv">${tname(p)}</span>` : '';
+const lvP = p => p && p.level ? `<span class="lv">${p.fdr ? lrFdr.title() + ' · ' : ''}Lv ${esc(p.level)}${p.fdr && MOB() ? '' : ' · ' + esc(rankOf(p))}</span>` : p && tname(p) ? `<span class="lv">${tname(p)}</span>` : '';
 const seat = (p, badge, M, host) => `<div class="seat">${face(p || {}, M ? 58 : 118, styP(p))}<b class="sn">${nmFit(p)}${host ? '<span class="tag">HOST</span>' : ''}</b>${lvP(p)}${badge}</div>`;
 const emptySeat = M => `<div class="seat"><span class="av none" style="width:${M ? 58 : 118}px;height:${M ? 58 : 118}px"><i class="nopic">${pic('user', M ? 28 : 54)}</i></span><b class="sn">Waiting for your friend</b><span class="lv">Send them the code</span></div>`;
 const youSeat = M => seat(meSeat() || me(), meReady() ? OK('Ready') : WAIT('Not ready'), M, isHost());
@@ -341,7 +342,7 @@ const dayS = t => { const d = new Date(t); return isNaN(d) ? '' : MON[d.getMonth
 const invKey = p => { const x = ON.invited.has(p.uid); return B('', 'invite', x ? pic('check') + 'Sent' : pic('send') + 'Invite', x, `data-id="${esc(p.uid)}"`); };
 // the host's invite list: friends online now first, then recent opponents (a player's idea, 2026-12-21). It follows who comes online while the room waits.
 const invTitle = () => { const f = ON.recent.some(r => r.friend), o = ON.recent.some(r => !r.friend); return f && o ? 'Friends and recent' : f ? 'Friends online' : 'Recent players'; };
-const invList = () => `<div data-inv><div class="cpr">${cap(invTitle())}<span class="lv">Invite sends this room</span></div>${ON.recent.map(r => `<div class="rw">${face(r, MOB() ? 40 : 46, styP(r))}<div class="wh"><b>${nm(r)}</b>${r.friend ? '<span class="fst on"><i></i>Online</span>' : `<span class="lv">${esc(playedS(r))}</span>`}</div>${invKey(r)}</div>`).join('')}</div>`;
+const invList = () => `<div data-inv><div class="cpr">${cap(invTitle())}<span class="lv">Invite sends this room</span></div>${ON.recent.map(r => `<div class="rw">${face(r, MOB() ? 40 : 46, styP(r))}<div class="wh"><b>${nmH(r)}</b>${r.friend ? '<span class="fst on"><i></i>Online</span>' : `<span class="lv">${esc(playedS(r))}</span>`}</div>${invKey(r)}</div>`).join('')}</div>`;
 // only the list is redrawn, so an open rules drop-down stays open; the whole room redraws when the list appears or empties
 function invPaint() { const h = document.getElementById('onBody'), el = h && h.querySelector('[data-inv]'); if (!el && !recentShown()) return; if (!el || !recentShown()) return paint();
   const t = document.createElement('div'); t.innerHTML = pz(invList()); el.replaceWith(t.firstElementChild); }
@@ -419,7 +420,7 @@ function limWideH(a, b) { const R = (API.limRev && API.limRev()) || null, m = ON
     const seg = (k, t) => `<button type="button" data-a="limviewi" data-i="${i}" data-v="${k}" style="flex:1;height:36px;border:0;font:700 14px 'Space Grotesk';cursor:pointer;${v === k ? 'background:#f26a1f;color:#fff' : 'background:#fbf4e6;color:#2a1d14'}">${t}</button>`;
     const g = ids => `<div style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px">${ids.map(id => `<span data-a="limcard" data-id="${id}" style="cursor:pointer">${card(id, 29)}</span>`).join('')}</div>`;
     const cap = t => `<div class="cap" style="margin:8px 0 5px">${t}</div>`;
-    return `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px">${frame(p, 46)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:18px">${nm(p)}${i ? '' : ' <span style="font-weight:400;font-size:12px;color:#7a6250">(you)</span>'}</div><div class="mono" style="font-size:11px;color:${w ? '#2f8a5a' : '#b83a06'}">Won ${w} duel${w === 1 ? '' : 's'}</div></div><button type="button" data-a="limlist" data-i="${i}" class="k" style="height:36px;padding:0 13px;font-size:13px">${lu('eye')}Open full list</button></div>
+    return `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px">${frame(p, 46)}<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:18px">${nmH(p)}${i ? '' : ' <span style="font-weight:400;font-size:12px;color:#7a6250">(you)</span>'}</div><div class="mono" style="font-size:11px;color:${w ? '#2f8a5a' : '#b83a06'}">Won ${w} duel${w === 1 ? '' : 's'}</div></div><button type="button" data-a="limlist" data-i="${i}" class="k" style="height:36px;padding:0 13px;font-size:13px">${lu('eye')}Open full list</button></div>
       <div style="display:flex;border:2px solid #1d130c;border-radius:8px;overflow:hidden;margin-top:10px">${seg('deck', `Deck · ${d ? (d.main || []).length + ' + ' + (d.extra || []).length : '...'}`)}${seg('pulls', `All pulls · ${S ? (S.pulls || []).length : '...'}`)}</div>
       ${!S ? '<div class="mono" style="font-size:13px;color:#7a6250;padding:14px 0">Loading both decks...</div>' : v === 'pulls' ? cap('All pulls · ' + (S.pulls || []).length) + `<div style="max-height:240px;overflow-y:auto">${g(S.pulls || [])}</div>` : cap('Main Deck · ' + (d.main || []).length) + g(d.main || []) + cap(xl + ' Deck · ' + (d.extra || []).length) + g(d.extra || [])}</div>`; };
   return `<div class="pn"><div class="pb" style="padding:15px 24px 17px"><div style="display:flex;align-items:center;gap:7px;color:#2f8a5a;font-weight:700;font-size:13px;margin-bottom:8px">${lu('eye')}Pulls and decks are open now: look at what you both pulled and built.</div><div style="display:flex;gap:36px">${side(0)}<div style="width:2px;background:#e2d6c2"></div>${side(1)}</div></div></div>`; }
@@ -630,7 +631,7 @@ function clockTick() { const el = HUD.el, c = clockNow(); if (!el || !el.isConne
   const r = el.querySelector('.o-winr .o-cdr'); if (r && c.win != null) { r.style.setProperty('--p', (c.win / (HUD.winMax || c.win || 1)).toFixed(3)); const b = r.querySelector('b'); if (b) b.textContent = Math.ceil(c.win); } }
 // a player's level after their name on the online duel bars (Discord asks, 2026-12-13: "Show my lvl and opponent lvl while dueling"); nothing when a seat sent none (old client)
 const lvTag = (p, fs) => p && p.level ? `<span class="mono" style="flex:none;font-size:${fs}px;font-weight:400;color:#d9c8b0">Lv ${esc(p.level)}</span>` : '';
-const nmLv = (p, fs, lfs, right) => `<div style="display:flex;align-items:baseline;gap:6px;min-width:0;${right ? 'justify-content:flex-end;' : ''}color:#f3ead9;font-weight:700;font-size:${fs}px;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${nm(p)}</span>${lvTag(p, lfs)}</div>`;
+const nmLv = (p, fs, lfs, right) => `<div style="display:flex;align-items:baseline;gap:6px;min-width:0;${right ? 'justify-content:flex-end;' : ''}color:#f3ead9;font-weight:700;font-size:${fs}px;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${nmH(p)}</span>${p && p.fdr && MOB() ? '' : lvTag(p, lfs)}</div>`;
 function hudPlayers() { return [HUD.me || meSeat() || me(), HUD.them || themSeat() || { name: 'Opponent' }]; }
 function hudH(M) {
   const [a, b] = hudPlayers(), c = clockNow() || { bank: [300, 300], turnSeat: null }, y = you(), myOn = c.turnSeat === y, thOn = c.turnSeat === 1 - y;   // room seats: the game's wrapper (onlineWire) turns the clock back to them

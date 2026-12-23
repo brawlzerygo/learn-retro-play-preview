@@ -1,26 +1,29 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {artDialog} from './art-dialog.js?v=934&b=1797999185'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=934&b=1797999185';
-import {cardSync} from './card-sync.js?v=934&b=1797999185';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=934&b=1797999185';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=934&b=1797999185';
-import {giveUp,own,equip as wearSleeve} from './owned.js?v=934&b=1797999185';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=934&b=1797999185';
-import {gauntletDrop} from './gauntlet-drops.js?v=934&b=1797999185';
-import {myCards} from './my-cards.js?v=934&b=1797999185';
-import {library,reconcile,palette} from './prints/shelf.js?v=934&b=1797999185';
-import {album} from './prints/album.js?v=934&b=1797999185';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=934&b=1797999185';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=934&b=1797999185';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=934&b=1797999185';
+import {unlockAll} from './founder.js?v=935&b=1798002295';
+import {artDialog} from './art-dialog.js?v=935&b=1798002295'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=935&b=1798002295';
+import {cardSync} from './card-sync.js?v=935&b=1798002295';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=935&b=1798002295';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,doneBar,cropSrc,next,ticket} from './card-opening.js?v=935&b=1798002295';
+import {giveUp,own,equip as wearSleeve} from './owned.js?v=935&b=1798002295';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=935&b=1798002295';
+import {gauntletDrop} from './gauntlet-drops.js?v=935&b=1798002295';
+import {myCards} from './my-cards.js?v=935&b=1798002295';
+import {library,reconcile,palette} from './prints/shelf.js?v=935&b=1798002295';
+import {album} from './prints/album.js?v=935&b=1798002295';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=935&b=1798002295';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=935&b=1798002295';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=935&b=1798002295';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
 const uid=()=>JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
 const online=()=>!!sync&&!!uid();
 const ownerKey=()=> 'lr:cards:2:'+ (JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid||'guest');
-const read=()=>JSON.parse(localStorage.getItem(ownerKey())||'null')||initial(true);   // everyone starts with 500 tickets and 3 packs, guests and new accounts too (Zack, 2026-12-20)
+// The Founder's unlocked cards are worked out on every read and never saved (js/founder.js)
+const opened=s=>{if(s?.fdr&&!s.real)try{unlockAll(s,(pool ||= catalog(window.FORMATS,[])).keys())}catch{}return s};
+const read=()=>opened(JSON.parse(localStorage.getItem(ownerKey())||'null'))||initial(true);   // everyone starts with 500 tickets and 3 packs, guests and new accounts too (Zack, 2026-12-20)
 // The server never hears how far a pack's reveal got, so its copy always says "just opened". Keep this device's place in the same pack
 // (a player's report, 2026-12-22: the same pack opened again and again).
 function keepPlace(s){
@@ -32,7 +35,7 @@ const pulledOf=o=>(o.pending||[]).map(x=>x.k).concat(o.pendingArt?.scan?[o.pendi
 const endPack=o=>{for(const k of ['pendingQuantity','pendingArt','pendingPack','pending','revealStep'])delete o[k]};
 const cache=s=>{
   keepPlace(s);
-  localStorage.setItem(ownerKey(),JSON.stringify(s));
+  localStorage.setItem(ownerKey(),JSON.stringify(s.real?{...s,owned:s.real,real:undefined}:s));
   updateTickets(s.tickets);
   for(const [id,at] of Object.entries(s.gone||{}))giveUp(id,at);   // traded away, here or on another device
   for(const id of s.sleeves||[])own('sleeve',id,'tickets');   // bought on any device
@@ -162,7 +165,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=934&b=1797999185';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=935&b=1798002295';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -186,7 +189,7 @@ export function install(G){
     if(['duel','load'].includes(e.detail))rewards.close();
     setTimeout(pump,350);
   });
-  if(G.request)sync=cardSync(G.request,uid,cache,notify);
+  if(G.request)sync=cardSync(G.request,uid,cache,notify,opened);
   let opening=false,lastXP,lastOwner;
   const baseline=()=>{
     try{
@@ -645,15 +648,15 @@ function open(G,screen,entry){
     return btn('back',review?'Edit':'Cancel','lcKey')+btn(review?'submitTrade':'reviewTrade','<span>'+(review?'Trade in ':'Review ')+text.slice(6),'lcCta',!count);
   }
   function tradeRow(k){
-    const {id,r,name,scan:face}=info(k),n=batch.get(k)||0,max=limits.get(k),last=n===s.owned[k];
+    const {id,r,name,scan:face}=info(k),n=batch.get(k)||0,max=limits.get(k),have=(s.real||s.owned)[k],last=n===have;
     const warn=review&&last?'Last copy'+(filed(k)?' · Removes from '+esc(filed(k).name):''):'';
-    return '<div class="tradeRow'+(n&&!review?' picked':'')+'"><img loading="lazy" alt="" src="img/t/'+face+'.webp" style="--tone:'+colors[r]+'"><div><b>'+esc(name)+'</b><small><i style="color:'+colors[r]+'">'+ranks[r]+'</i> · '+(review?n+' selected':s.owned[k]+' owned'+(max<s.owned[k]?' · '+(s.owned[k]-max)+' in use':''))+'</small><small class="lcPrice">'+ticket+tradeValue(r)+' each</small>'+
+    return '<div class="tradeRow'+(n&&!review?' picked':'')+'"><img loading="lazy" alt="" src="img/t/'+face+'.webp" style="--tone:'+colors[r]+'"><div><b>'+esc(name)+'</b><small><i style="color:'+colors[r]+'">'+ranks[r]+'</i> · '+(review?n+' selected':have+' owned'+(max<have?' · '+(have-max)+' in use':''))+'</small><small class="lcPrice">'+ticket+tradeValue(r)+' each</small>'+
       (warn?'<strong>'+warn+'</strong>':'')+'</div>'+
       (review?'<b class="gain">+'+tradeValue(r)*n+'</b>':btn('less:'+k,'−','lcKey',!n,'Remove one '+name+' '+ranks[r])+'<b class="n">'+n+'</b>'+btn('plus:'+k,'+','lcKey',n>=max,'Select one '+name+' '+ranks[r]))+'</div>';
   }
   function reviewView(){
     const selected=[...batch.keys()];
-    const last=selected.filter(k=>batch.get(k)===s.owned[k]).length;
+    const last=selected.filter(k=>batch.get(k)===(s.real||s.owned)[k]).length;
     return '<h2>Review trade-in</h2>'+(last?'<p class="lastCopies">Last copy of '+last+' card '+(last===1?'version':'versions')+' selected.</p>':'')+'<p>These cards will leave your collection permanently. Your balance will be '+(s.tickets+summary().gain)+' tickets.</p><div class="lc-grid tradeList">'+selected.slice(0,reviewLimit).map(tradeRow).join('')+'</div>'+(selected.length>reviewLimit?btn('moreReview','Show more','lcKey lc-wide'):'');
   }
   function inventory(){
@@ -672,7 +675,7 @@ function open(G,screen,entry){
     }
     // a card this version doesn't know came from a newer version: look for the update now (a player's report, 2026-12-20)
     if(Object.keys(s.owned).some(k=>!pool.get(info(k).id)))window.lrCheckUpdate?.();
-    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>s.owned[k]>0&&include(k)&&
+    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>(batch&&s.real||s.owned)[k]>0&&include(k)&&
       (rank<0||info(k).r===rank)&&info(k).name.toLowerCase().includes(term));
     if(sorts[sort])keys.sort(sorts[sort]);
     const el=page.querySelector('.lc-grid');
@@ -1181,7 +1184,7 @@ function open(G,screen,entry){
       if(a==='clearTrade')batch.clear();
       else if(a==='spares'||a==='allTrade'){
         for(const k of matches){
-          const n=a==='allTrade'?limits.get(k):Math.min(limits.get(k),s.owned[k]-1);
+          const n=a==='allTrade'?limits.get(k):Math.min(limits.get(k),(s.real||s.owned)[k]-1);
           if(n>0)batch.set(k,n);else batch.delete(k);
         }
       }else{

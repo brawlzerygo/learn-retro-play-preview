@@ -4,7 +4,7 @@
    room code and a watch pass, which only that player's friends get, with their online status (js/friends.js). The board is the game's own online board:
    the room's messages go through a RoomHost (js/net.js) exactly like a player's, with a stand-in for the connection that sends nothing.
    Also here: the players' eye key (who is watching, whose side they see). Sizes follow the approved mock-ups (mockups/spectating/src.js). */
-import { RoomHost, flipSeat, ROOM_API } from './net.js?v=934&b=1797999185';
+import { RoomHost, flipSeat, ROOM_API } from './net.js?v=935&b=1798002295';
 
 const ic = (p, s) => `<svg viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${p}</svg>`;
 const EYE = '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>', OUT = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>', PPL = '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', CLK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';   // Lucide (ISC)
@@ -82,7 +82,7 @@ export function initWatch(G) {
   }
   function barPaint() {
     if (!W || G.cur() !== 'duel') return; let e = q('#spBar'); if (!e) { e = document.createElement('div'); e.id = 'spBar'; e.className = 'sp sp-bar'; q('#s-duel').append(e); }
-    e.innerHTML = `${ic(EYE, M() ? 20 : 24)}<b>Watching ${esc(W.name)}</b><span class="sp-n" title="Watching now">${ic(PPL, M() ? 15 : 17)}${W.n}</span>`; barFit();
+    e.innerHTML = `${ic(EYE, M() ? 20 : 24)}<b>Watching ${lrFdr.name(people()[0], esc(W.name))}</b><span class="sp-n" title="Watching now">${ic(PPL, M() ? 15 : 17)}${W.n}</span>`; barFit();
   }
   // short phones (375x553, 360x640) have no room above the field: the bar sits in the gap between the keys and the hand
   function barFit() { const e = q('#spBar'), st = q('#stage'), dl = q('#dial'); if (!e || !dl) return; e.style.top = ''; if (!M() || !st.classList.contains('mline')) return;
@@ -99,7 +99,7 @@ export function initWatch(G) {
     const won = o.winner === 0 || o.winner === 1 ? (o.winner === W.seat ? a : b).name : null, more = bo3 && !o.matchOver;
     const d = document.createElement('div'); d.id = 'spPanel'; d.innerHTML = `<div class="sp-dim"></div><div class="sp sp-pop sp-side"><div class="sp-cap">${more ? `Best of 3 · Game ${(W.game || 1) + 1} is next` : bo3 ? 'Best of 3 · Match over' : 'Duel over'}</div>
       <div class="sp-ttl">${more ? 'Players are siding' : won ? esc(won) + ' won' : "It's a draw"}</div>
-      <div class="sp-sc"><span>${esc(a.name)}</span>${bo3 ? `<b>${x} - ${y}</b>` : '<i>vs</i>'}<span>${esc(b.name)}</span></div>
+      <div class="sp-sc"><span>${lrFdr.name(a, esc(a.name))}</span>${bo3 ? `<b>${x} - ${y}</b>` : '<i>vs</i>'}<span>${lrFdr.name(b, esc(b.name))}</span></div>
       ${side ? `<div class="sp-clk">${ic(CLK, 18)}<b></b></div>` : ''}<div class="sp-note">${more ? 'The next game opens here by itself.' : 'If they rematch, it opens here by itself.'}</div>
       <button type="button" class="sp-lv">${ic(OUT, 18)}Leave</button></div>`;
     host.append(d); q('#stage').classList.add('spw-end'); d.querySelector('.sp-lv').onclick = () => { G.play('click'); out(); };

@@ -3,12 +3,12 @@
    the pick. Any tap or key skips ahead: to the pick if you won the toss, else to the duel. Instant speed shows only the pick.
    Light on purpose: everything moves and fades only. The blurred backs and the shadows are drawn once into small canvases, the coin has its own small 3D
    canvas for the toss alone, and nothing is left behind at the end. */
-import { CUTS } from './cut-list.js?v=934&b=1797999185';
-import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=934&b=1797999185';
+import { CUTS } from './cut-list.js?v=935&b=1798002295';
+import { makeCoin, preloadCoin, stills, tossAt, wobble, PROP } from './coin.js?v=935&b=1798002295';
 const cl = x => Math.max(0, Math.min(1, x)), k = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - (1 - x) ** 3, inn = x => x ** 3, back = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2, io = x => x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2, soft = x => x * x * (3 - 2 * x);
 const rnd = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
 const K = { hit: .6, toss: 1.7, land: 3.5, ask: 4.0, press: 5.3, rew: 6.45, un: 7.65, off: 8.6, end: 9.2 };
-const TAPE = new URL('../assets/coin/tape.webp?v=1&b=1797999185', import.meta.url).href;
+const TAPE = new URL('../assets/coin/tape.webp?v=1&b=1798002295', import.meta.url).href;
 
 const pics = new Map();
 const pic = src => { let p = pics.get(src); if (!p) { const i = new Image(); i.src = src; p = i.decode().then(() => i, () => null); pics.set(src, p); } return p; };
@@ -78,7 +78,10 @@ export function open(o) {
     const got = await Promise.all([o.me, o.opp].map(async s => { const c = cutOf(s.art), im = c && await pic(c), art = s.art && await pic(s.art.src); return { cut: !!im, im: im || art, art }; })); if (gone) return; const tall = innerHeight > innerWidth;
     got.forEach((g, i) => { const e = i ? B : A, s = i ? o.opp : o.me, bg = blurred(g.art || g.im, tall ? innerWidth * 1.16 : innerWidth * .58, innerHeight * (tall ? .58 : 1.16)); bg.className = 'en-blur'; e.querySelector('.en-bg').replaceChildren(bg);
       if (g.im) { const f = figure(g.im, g.cut, s.art, tall ? innerHeight / 2 : innerHeight * .92); const ghost = canvas(f.bare.width, f.bare.height); ghost.getContext('2d').drawImage(f.bare, 0, 0); ghost.className = 'en-gh'; e.querySelector('.en-fig').replaceChildren(f.c, ghost); fig[i] = f; gh[i] = ghost; }
-      const n = e.querySelector('.en-nm'); n.innerHTML = '<i></i><div><small></small><b></b></div>'; n.querySelector('i').setAttribute('style', s.pf || ''); n.querySelector('small').textContent = s.who; n.querySelector('b').textContent = s.deck; });
+      const n = e.querySelector('.en-nm'); n.innerHTML = '<i></i><div><small></small><b></b></div>'; n.querySelector('i').setAttribute('style', s.pf || ''); n.querySelector('small').textContent = s.who; n.querySelector('b').textContent = s.deck;
+      if (s.fdr) {   // the Founder (js/founder-look.js): against the computer the name is the small line, online the big one
+        const i = n.querySelector('i'), w = n.querySelector(s.fdr === 'who' ? 'small' : 'b'), t = n.querySelector('small'); i.removeAttribute('style'); i.setAttribute('data-fda', 'l'); i.innerHTML = '<i></i>'; i.firstChild.setAttribute('style', s.pf || '');
+        w.innerHTML = lrFdr.name(s, w.innerHTML); if (s.fdr !== 'who') t.innerHTML = t.innerHTML.replace('Founder', lrFdr.title()); } });
     qa('.en-bn').forEach(n => { n.style.backgroundImage = `url(${TAPE})`; });
     if (o.toss === 'coin') { cvs = canvas(8, 8); q('.en-co').replaceChildren(cvs); if (!o.still) coin = await makeCoin(cvs); if (gone) { if (coin) coin.free(); coin = null; return; } if (!coin) still(); }
     lay();

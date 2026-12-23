@@ -1,9 +1,9 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=934&b=1797999185'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=935&b=1798002295'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=934&b=1797999185';
+import {retroIcons,goatIcons,pcIcons,edisonIcons} from './prints/icon-sets.js?v=935&b=1798002295';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=934&b=1797999185';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=935&b=1798002295';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -64,7 +64,9 @@ export function validPreference(s,id,pref){
   const used=[0,0,0,0,0];
   return list.every(r=>Number.isInteger(r)&&r>=0&&r<=4&&(!r||++used[r]<=rankCount(s,id,r)));
 }
-export function tradeBlock(s,k,decks=[],n=s.owned[k]){
+// Copies the account really has. The Founder's unlocked copies (js/founder.js) can't be traded or traded in.
+const really=(s,k)=>(s.real||s.owned)[k];
+export function tradeBlock(s,k,decks=[],n=really(s,k)){
   const [face,r]=k.split('.').map(Number),id=artBase(face);
   if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>maxRank(id)||k!==canonical(face)+'.'+r||face!==id&&r===4)return 'Unavailable';
   if(!r&&face===id)return '';
@@ -79,7 +81,7 @@ export function tradeBlock(s,k,decks=[],n=s.owned[k]){
   return '';
 }
 export function tradeLimit(s,k,decks){
-  const n=s.owned[k];
+  const n=really(s,k);
   if(tradeBlock(s,k,decks,n))return 0;
   // Find the protected quantity without scanning a large stack one copy at a time.
   let low=0,high=n;
@@ -137,6 +139,7 @@ export function removeCopies(s,items){
   for(const [k,n] of items){
     const [face,r]=k.split('.').map(Number),id=artBase(face);
     const left=s.owned[k]-=n;
+    if(s.real&&!(s.real[k]-=n))delete s.real[k];
     if(s.legacy1981?.[k]&&(s.legacy1981[k]-=n)<=0)delete s.legacy1981[k];
     // Decks removed from cloud saves can still have stale preferences.
     for(const prefs of Object.values(s.byDeck||{})){

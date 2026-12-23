@@ -12,18 +12,19 @@ export const GX_BOARDS = { gx_b_shop: 'locals', gx_b_hall: 'regionals', gx_b_are
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=934&b=1797999185';   // the 1.98 sleeves: names, sets, rarities, prices
+import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=935&b=1798002295';   // the 1.98 sleeves: names, sets, rarities, prices
 export { SET_SLEEVES, SHOP_BOARDS };
 // a sleeve with a second picture for a card lying sideways (a Set monster); the file is already turned to read the right way up there
 const SIDEWAYS = { 'moonlit-sea': 'moonlit-sea-side' };
-export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1&b=1797999185` : null;
-export const sleeveUrl = id => SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1&b=1797999185` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1797999185` : 'img/back.webp';
+export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1&b=1798002295` : null;
+export const sleeveUrl = id => SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1&b=1798002295` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=1&b=1798002295` : 'img/back.webp';
 // Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
 /* The preview shows locks and prices like the real game (2026-12-22); Account > Open every sleeve and board, or ?tryall, opens them all to look at.
    Only on the preview's own address or localhost. What is worn that way is stored as src 'preview', which counts for nothing anywhere else. */
 const TRY = (() => { try { const q = new URLSearchParams(location.search), h = location.hostname, pre = h === 'preview-play.learnretro.com', here = /^(localhost|127\.0\.0\.1)$/.test(h); return !q.has('locked') && !q.has('live') && (pre || here) && (q.has('tryall') || localStorage.getItem('lrplay:demo-all') === '1'); } catch (e) { return false; } })();
-const tryable = (kind, id) => TRY && ((kind === 'sleeve' && (Object.hasOwn(SET_SLEEVES, id) || Object.hasOwn(GX_SLEEVES, id))) || (kind === 'board' && (Object.hasOwn(GX_BOARDS, id) || Object.hasOwn(SHOP_BOARDS, id))));
-const catalogOnly = item => !!item && ((item.src === 'preview' && !TRY) || (item.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet') || (item.kind === 'board' && Object.hasOwn(SHOP_BOARDS, item.id) && item.src !== 'tickets' && item.src !== 'preview'));
+const open = () => TRY || !!self.lrFdr?.on();   // the Founder has every sleeve and board (js/founder.js); saved as src 'preview' too, so taking the mark off takes them back
+const tryable = (kind, id) => open() && ((kind === 'sleeve' && (Object.hasOwn(SET_SLEEVES, id) || Object.hasOwn(GX_SLEEVES, id))) || (kind === 'board' && (Object.hasOwn(GX_BOARDS, id) || Object.hasOwn(SHOP_BOARDS, id))));
+const catalogOnly = item => !!item && ((item.src === 'preview' && !open()) || (item.kind === 'board' && /^gx_b_/.test(item.id) && item.src !== 'gauntlet') || (item.kind === 'board' && Object.hasOwn(SHOP_BOARDS, item.id) && item.src !== 'tickets' && item.src !== 'preview'));
 const k = (kind, id) => kind + ':' + id;
 let S = null;
 const stock = s => { for (const id of Object.keys(SLEEVES)) if (!s.items[k('sleeve', id)]) s.items[k('sleeve', id)] = { kind: 'sleeve', id, src: 'stock', at: 0 }; return s; };
@@ -75,8 +76,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 /* add an item (returns true when it is new); an item already owned keeps its first source and date */
 export function own(kind, id, src = 'stock', at = Date.now()) { load(); if (!KINDS.includes(kind) || id == null) return false; const key = k(kind, String(id)), was = S.items[key]; if ((was && was.src !== 'preview' && !catalogOnly(was)) || catalogOnly({ kind, id, src })) return false; if (kind === 'sleeve') at = Math.max(at, (S.gone?.[id] || 0) + 1); S.items[key] = { kind, id: String(id), src, at }; save(); return true; }
 export const has = (kind, id) => { if (tryable(kind, String(id))) return true; const item = load().items[k(kind, String(id))]; return !!item && !catalogOnly(item); };
+/* really earned or bought, whatever is open to look at (the Gauntlet's rewards) */
+export const earned = (kind, id) => { const x = load().items[k(kind, String(id))]; return !!x && x.src !== 'preview' && !catalogOnly(x); };
 export const list = kind => Object.values(load().items).filter(x => !catalogOnly(x) && (!kind || x.kind === kind)).sort((a, b) => (b.at || 0) - (a.at || 0));
-export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq && i.src !== (TRY ? '' : 'preview')); return x ? x.id : null; };
+export const equipped = kind => { const x = Object.values(load().items).find(i => i.kind === kind && i.eq && i.src !== (open() ? '' : 'preview')); return x ? x.id : null; };
 /* wear one item of a kind (null takes it off: for sleeves that is the normal card back) */
 export function equip(kind, id) { load(); if (id != null && !has(kind, id)) return false; let ch = false; if (id != null && !S.items[k(kind, String(id))]) S.items[k(kind, String(id))] = { kind, id: String(id), src: 'preview', at: 0 };
   for (const i of Object.values(S.items)) if (i.kind === kind) { const on = id != null && i.id === String(id); if (!!i.eq !== on) { ch = true; if (on) i.eq = 1; else delete i.eq; } }

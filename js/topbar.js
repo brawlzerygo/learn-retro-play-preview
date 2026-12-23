@@ -16,7 +16,7 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
   function now() {
     const me = get(() => self.lrMe(), {}), w = get(() => self.lrCards.wallet(), null), f = get(() => self.lrFriends.counts(), { n: 0, r: 0 });
     const fs = $('#fsCorner'), k = fs?.querySelector('kbd')?.textContent || 'F';
-    return { s: !!me.s, name: me.s ? me.name || 'You' : 'Guest', level: me.level || 1, into: me.into || 0, need: me.need || 1, pic: me.pic || '', packs: w ? w.packs : 0, tickets: w ? big(w.tickets) : '…',
+    return { s: !!me.s, name: me.s ? me.name || 'You' : 'Guest', level: me.level || 1, into: me.into || 0, need: me.need || 1, pic: me.pic || '', fdr: me.fdr ? 1 : 0, packs: w ? w.packs : 0, tickets: w ? big(w.tickets) : '…',
       on: f.n, req: f.r, mail: get(() => self.lrRep.n(), 0), fs: !!fs && !document.fullscreenElement, fk: k, inst: !off($('#instTop')), dark: document.documentElement.classList.contains('skdark'), tu: !!$('#s-mode #tuChip'), set: !!$('#s-settings.on') };
   }
   const key = (id, icon, name, more = '') => `<button type="button" class="tbk ic" data-tb="${id}" title="${name}" aria-label="${name}"${more}>${u(icon)}</button>`;
@@ -26,8 +26,9 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
   const tix = d => `<button type="button" class="tbk tbTix" data-wallet title="Cards tickets" aria-haspopup="dialog" aria-label="${d.tickets} Cards tickets. How to earn tickets">${ticket}<b data-n="tickets">${d.tickets}</b></button>`;
   const friends = (d, word) => `<button type="button" class="tbk${word ? '' : ' ic'} tbFr" data-frk title="Friends" aria-label="${frLab(d)}">${u('users')}${word ? 'Friends' : ''}<b class="tbn on" data-n="on"${hid(d.on)}>${d.on}</b><b class="tbn rq" data-n="req"${hid(d.req)}>${d.req}</b></button>`;
   const frLab = d => 'Friends' + (d.on ? `, ${d.on} online` : '') + (d.req ? `, ${d.req} request${d.req > 1 ? 's' : ''}` : '');
-  const face = d => `<span class="tbAv"${d.pic ? ` style="${d.pic}"` : ''}></span>`;
-  const info = d => `<span class="tbInfo"><span class="tbName"><span data-n="name">${esc(d.name)}</span><b data-n="level">LV ${d.level}</b></span><i class="tbXp"><i style="width:${Math.min(100, 100 * d.into / d.need)}%"></i></i><small data-n="xp">${xp(d)}</small></span>`;
+  const nameH = d => d.fdr ? lrFdr.name(d, esc(d.name)) : esc(d.name);
+  const face = d => d.fdr ? `<span class="tbAv" ${lrFdr.ring(phone() ? 50 : 60)}>${lrFdr.pic(d.pic)}</span>` : `<span class="tbAv"${d.pic ? ` style="${d.pic}"` : ''}></span>`;
+  const info = d => `<span class="tbInfo"><span class="tbName"><span data-n="name">${nameH(d)}</span><b data-n="level">LV ${d.level}</b></span><i class="tbXp"><i style="width:${Math.min(100, 100 * d.into / d.need)}%"></i></i><small data-n="xp">${xp(d)}</small></span>`;
   const mail = d => `<b class="tbMail" data-n="mail"${hid(d.mail)}>${d.mail}</b>`;
   const tools = d => `<span class="tbg">${key('inst', 'mdown', 'Download', hid(d.inst))}${key('fs', 'full', `Full screen (${esc(d.fk)})`, hid(d.fs))}${key('dark', d.dark ? 'sun' : 'moon', d.dark ? 'Light mode' : 'Dark mode')}${key('set', 'cog', 'Settings', d.set ? ' aria-current="page"' : '')}</span>`;
   /* o.title; o.mid: tabs or keys beside the title; o.back / o.home: that screen's own attributes for those keys; o.key (phones): moon, cap, tickets or
@@ -58,9 +59,9 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
       text(n('packs'), d.packs > 99 ? '99+' : String(d.packs)); hide(n('packs'), !d.packs); attr(q('[data-tb="packs"]'), 'aria-label', packLab(d));
       text(n('tickets'), d.tickets); attr(q('[data-wallet]'), 'aria-label', d.tickets + ' Cards tickets. How to earn tickets');
       text(n('on'), String(d.on)); hide(n('on'), !d.on); text(n('req'), String(d.req)); hide(n('req'), !d.req); attr(q('[data-frk]'), 'aria-label', frLab(d));
-      text(n('name'), d.name); text(n('level'), 'LV ' + d.level); text(n('lv'), String(d.level)); text(n('xp'), xp(d));
+      { const e = n('name'); if (e && (e.textContent !== d.name || !!e.querySelector('[data-fdn]') !== !!d.fdr)) e.innerHTML = nameH(d); } text(n('level'), 'LV ' + d.level); text(n('lv'), String(d.level)); text(n('xp'), xp(d));
       const x = q('.tbXp>i'), w = Math.min(100, 100 * d.into / d.need) + '%'; if (x && x.style.width !== w) x.style.width = w;
-      const a = q('.tbAv'); if (a && (a.dataset.p ?? a.getAttribute('style') ?? '') !== d.pic) { a.style.cssText = d.pic; a.dataset.p = d.pic; }
+      let a = q('.tbAv'); if (a && a.hasAttribute('data-fda') !== !!d.fdr) { a.outerHTML = face(d); a = null; } if (a && d.fdr) a = a.firstElementChild; if (a && (a.dataset.p ?? a.getAttribute('style') ?? '') !== d.pic) { a.style.cssText = d.pic; a.dataset.p = d.pic; }
       const l = q('.tbLv'); if (l) { attr(l, 'title', d.name); attr(l, 'aria-label', d.name + ', level ' + d.level); }
       hide(n('sign'), d.s); text(n('mail'), String(d.mail)); hide(n('mail'), !d.mail);
       hide(q('[data-tb="inst"]'), !d.inst); hide(q('[data-tb="fs"]'), !d.fs); hide(q('.tbTu'), !d.tu);

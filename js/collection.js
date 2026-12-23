@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=934&b=1797999185';
-import { sleevePrice } from './sleeve-set.js?v=934&b=1797999185';
-import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=934&b=1797999185';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=934&b=1797999185';
-const openArt = () => import('./art-picker.js?v=934&b=1797999185').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=935&b=1798002295';
+import { sleevePrice } from './sleeve-set.js?v=935&b=1798002295';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=935&b=1798002295';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=935&b=1798002295';
+const openArt = () => import('./art-picker.js?v=935&b=1798002295').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -211,7 +211,7 @@ function kindRow(k, D) {
   if (window.lrPrints && k === 'binders') return [new Set(Object.entries(window.lrPrints.read().owned).filter(([,n])=>n>0).map(([key])=>key.split('.')[0])).size, window.lrPrints.pool.size, box('#714525', cIc('cards')), 'Cards', 'Open Exchange Plaza'];
   if (artLab && k === 'binders') return [Object.keys(loadStudy().preferred).length, artworks.filter(row => row.length > 2).length, box('#714525', cIc('cards')), 'Artwork', 'Choose card art'];
   if (k === 'sleeves') { const id = D.sl || 'blue-eyes', tot = Object.keys(SLEEVES).length + (self.__lrGx ? Object.keys(GX_SLEEVES).length : 0) + (self.LR_198 ? Object.keys(SET_SLEEVES).length : 0);
-    return [D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
+    return [lrFdr.on() ? tot : D.own.sleeve.length, tot, `<img src="${sleeveUrl(id)}" alt="" style="width:30px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.sl ? (SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [])[0]) : 'Normal back', D.sl ? 'Sleeve in use' : 'Tap to pick a sleeve']; }
   if (k === 'boards') { const id = D.B.ids.includes(BOARDS_NEWEST) ? BOARDS_NEWEST : D.B.ids[0];
     return [D.own.board.length, D.B.ids.length, `<img src="assets/scenes/prev-${id}-s.jpg?b=3" alt="" style="width:70px;height:44px;object-fit:cover;border:2px solid #2a1c12;border-radius:3px">`, D.B.lab(id), 'Duel table']; }
   if (k === 'titles') return [D.own.title.length, D.I.all, box('#7a4ea3', lu('tag', 22)), D.I.name(D.top), D.I.rname(D.I.rar(D.top)) + ' title'];

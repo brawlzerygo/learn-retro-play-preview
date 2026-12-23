@@ -4,8 +4,8 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=934&b=1797999185';
-import { BADGES, RANKS, xpRank } from './xp.js?v=934&b=1797999185';
+import { GI } from './xpicons.js?v=935&b=1798002295';
+import { BADGES, RANKS, xpRank } from './xp.js?v=935&b=1798002295';
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };
@@ -60,7 +60,8 @@ let TEST = null;   // testing only (__lr.player.test): fixed players, no server
 const RV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round': ['r3', 'bonus'], 'High Score': ['r4', 'high'], 'Boss Level': ['r5', 'boss'], 'Hall of Fame': ['r6', 'hof'] };
 const rv = d => RV[d.rank] || RV[xpRank(d.level || 1)] || RV['Player 1'];
 const pfpSt = id => id && G.pfp ? G.pfp.style(id) : '';
-const frame = (d, s, chip = 1) => { const v = rv(d), st = pfpSt(d.pfp); return `<div class="fr ${v[0]}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st}"` : ''}></i></div>${chip ? `<div class="chip">${ico(v[1])}</div>` : ''}</div>`; };
+const nmH = d => lrFdr.name(d, esc(d.username));
+const frame = (d, s, chip = 1) => { const v = rv(d), st = pfpSt(d.pfp); return d.fdr ? `<div class="fr" ${lrFdr.ring(s)} style="--s:${s}px">${lrFdr.pic(st)}</div>` : `<div class="fr ${v[0]}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st}"` : ''}></i></div>${chip ? `<div class="chip">${ico(v[1])}</div>` : ''}</div>`; };
 const BR = id => (BADGES[id] || ['', 'c'])[1], BN = id => (BADGES[id] || ['Rookie'])[0];
 const bIcon = id => (G.badgeIcon ? G.badgeIcon(id) : '') || 'p1';
 const ttlH = (id, dark, fs) => `<span class="${dark ? 'tdk' : 'tlt'} rc-${BR(id)}"${fs ? ` style="font-size:${fs}px"` : ''}>${esc(BN(id))}</span>`;
@@ -120,11 +121,11 @@ function pcard(w, d, o = {}) {
   const pm = S.playsMost, fav = (d.decks || [])[0];
   const F = inFmt(d, o.fmt);
   const eff = F ? (F.duels ? `<b>${esc(fmtN(F.fmt))}</b>: ${num(F.wins)} win${F.wins === 1 ? '' : 's'} in ${num(F.duels)} duel${F.duels === 1 ? '' : 's'} (${F.winRate}% wins).${F.deck ? ` Favorite deck: <b>${esc(F.deck.name)}</b>.` : ''}` : `No ${esc(fmtN(F.fmt))} duels yet.`) : S.duels ? `Plays <b>${esc(fmtN(pm && pm.fmt))}</b> most (${pm ? pm.winRate : 0}% wins).${fav ? ` Favorite deck: <b>${esc(fav.name)}</b>.` : ''}${S.bestStreak ? ` Best run: ${S.bestStreak} win${S.bestStreak === 1 ? '' : 's'} in a row.` : ''}` : 'No duels yet. Their stats fill in as they play.';
-  return `<div class="pcd ${rv(d)[0]}" style="--w:${w}px"><div class="nb"><b>${esc(d.username)}</b><span class="att" style="font-size:calc(var(--u)*12)">${d.level}</span></div>
+  return `<div class="pcd ${rv(d)[0]}"${d.fdr ? ' data-fdc' : ''} style="--w:${w}px">${d.fdr ? '<i data-fdk></i><i data-fdk></i>' : ''}<div class="nb"><b>${nmH(d)}</b><span class="att" style="font-size:calc(var(--u)*12)">${d.level}</span></div>
   <div class="lvs"><span>${esc(String(d.rank).toUpperCase())}</span><i>${'<u></u>'.repeat(stars)}</i></div>
   <div class="artb"${art ? ` style="${art}"` : ''}>${!art ? `<span class="noart">${lu('prof', '')}</span>` : ''}${o.online ? `<span class="onp"><span class="dot on" style="width:9px;height:9px;border-width:1.5px"></span>ONLINE</span>` : ''}<div class="st"></div></div>
   <div class="code"><span>LR-PLYR-${String(d.level).padStart(3, '0')}</span><span>SINCE ${since(d.since, 1)}</span></div>
-  <div class="tx"><div class="tl">[ ${esc(d.rank)} / <span class="rc-${BR(t)}">${esc(BN(t))}</span> ]</div>
+  <div class="tx"><div class="tl">[ ${esc(d.rank)} / ${d.fdr ? lrFdr.title() : `<span class="rc-${BR(t)}">${esc(BN(t))}</span>`} ]</div>
     <div class="eff">${eff}</div>
     <div class="bdr">${b.map(k => `<span class="bi bdg ${BR(k)}">${ico(bIcon(k))}</span>`).join('')}${o.slots ? '<span class="bi emp"></span>'.repeat(Math.max(0, 4 - b.length)) : ''}<span class="mono" style="font-size:calc(var(--u)*10);color:#7a6250;align-self:center;margin-left:auto">${nEarned(d)}/${nAll()}</span></div>
     <div class="ad"><span>WINS/${num((F || S).wins)}</span><span>DUELS/${num((F || S).duels)}</span></div></div></div>`;
@@ -133,7 +134,7 @@ function pcard(w, d, o = {}) {
 /* ---------- B: the quick card ---------- */
 function quickBody(d, big) {
   const S = st(d), P = plays(d), b = showB(d), self = d.rel === 'self', F = inFmt(d, Q && Q.fmt), dk = F ? F.deck : (d.decks || [])[0];
-  return `<div style="display:flex;align-items:center;gap:14px">${frame(d, big ? 80 : 74)}<div style="flex:1;min-width:0"><div class="pname" style="font-size:22px">${esc(d.username)}</div><div style="font-size:15px;font-weight:700">${ttlH(d.title)}</div>${lvlLine(d, 1)}${onl(d, 1) ? `<div style="margin-top:3px">${onl(d, 1)}</div>` : ''}</div>${self ? '' : moreKey(44, PP.menu)}</div>
+  return `<div style="display:flex;align-items:center;gap:14px">${frame(d, big ? 80 : 74)}<div style="flex:1;min-width:0"><div class="pname" style="font-size:22px">${nmH(d)}</div><div style="font-size:15px;font-weight:700">${d.fdr ? lrFdr.title() : ttlH(d.title)}</div>${lvlLine(d, 1)}${onl(d, 1) ? `<div style="margin-top:3px">${onl(d, 1)}</div>` : ''}</div>${self ? '' : moreKey(44, PP.menu)}</div>
     <div class="st3" style="margin-top:14px">${F ? sbx(esc(FMT_S[F.fmt]) + ' duels', num(F.duels), `${num(F.wins)}-${num(F.duels - F.wins)}`, 1) + sbx('Win rate', F.winRate + '%', 'in ' + esc(FMT_S[F.fmt]), 1) + sbx('All formats', S.winRate + '%', `${num(S.duels)} duels`, 1) : sbx('Duels', num(S.duels), `${num(S.wins)}-${num(S.losses)}`, 1) + sbx('Win rate', S.winRate + '%', 'all formats', 1) + sbx('Plays', esc(P[0]), P[1], 1)}</div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span class="cap">Badges</span><span class="mono" style="font-size:11px;color:#7a6250">${nEarned(d)} of ${nAll()}</span></div>
     ${b.length ? `<div class="st4" style="margin-top:8px">${b.map(x => badge(x, 1)).join('')}</div>` : `<div class="mono" style="font-size:12px;color:#7a6250;margin-top:6px">No badges yet.</div>`}
@@ -147,7 +148,7 @@ function quickBody(d, big) {
 function head(d, big) {
   const S = d.level, pct = d.need ? Math.round(100 * d.into / d.need) : 100, onL = onl(d);
   return `<div class="dkp dkx"><div style="padding:${big ? '18px 20px' : '14px 16px'};display:flex;align-items:center;gap:${big ? 18 : 14}px">${frame(d, big ? 104 : 88)}
-    <div style="flex:1;min-width:0"><div class="pname" style="font-size:${big ? 26 : 24}px">${esc(d.username)}</div><div style="font-size:${big ? 18 : 17}px;font-weight:700">${ttlH(d.title, 1)}</div>${lvlLine(d)}<div style="display:flex;gap:12px;margin-top:4px">${onL}<span class="lvl" style="font-size:11px">Since ${since(d.since)}</span></div></div></div>
+    <div style="flex:1;min-width:0"><div class="pname" style="font-size:${big ? 26 : 24}px">${nmH(d)}</div><div style="font-size:${big ? 18 : 17}px;font-weight:700">${d.fdr ? lrFdr.title(1) + lrFdr.chip : ttlH(d.title, 1)}</div>${lvlLine(d)}<div style="display:flex;gap:12px;margin-top:4px">${onL}<span class="lvl" style="font-size:11px">Since ${since(d.since)}</span></div></div></div>
     <div style="padding:0 ${big ? 20 : 16}px ${big ? 18 : 14}px"><div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;color:#b9a688;margin-bottom:4px"><span>LEVEL ${S}</span><span>${nextRank(d)}</span></div><div style="height:9px;border-radius:5px;background:#120c08;border:2px solid #4a3c31;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#2f8a80,#5fc4b8)"></div></div><button type="button" class="k" data-p="card" style="width:100%;margin-top:${big ? 14 : 12}px;height:46px;font-size:16px">${lu('idcard')}${d.rel === 'self' ? 'Your player card' : 'View player card'}${lu('chev', 'ic', 'margin-left:auto;width:18px;height:18px;stroke:#7a6250')}</button></div></div>`;
 }
 const pActs = (d, big) => d.rel === 'self' ? `<div style="display:flex;gap:10px"><button type="button" class="k o" data-p="edit" style="flex:1;height:${big ? 48 : 50}px;font-size:16px">${lu('pencil')}Edit card</button></div>`
@@ -320,7 +321,7 @@ async function act(a, el, quick) {
   if (a === 'invite') {
     if (d.rel !== 'friends') return G.toast(`Add ${d.username} as a friend to invite them.`);
     const s = status(d); if (s !== 'on') return G.toast(s === 'duel' ? `${d.username} is in a duel. Invite them after it.` : `${d.username} is offline.`);
-    if (quick) quickClose(); return G.friends && G.friends.invitePlayer && G.friends.invitePlayer({ id: d.id, name: d.username, pfp: d.pfp, level: d.level });
+    if (quick) quickClose(); return G.friends && G.friends.invitePlayer && G.friends.invitePlayer({ id: d.id, name: d.username, pfp: d.pfp, level: d.level, fdr: d.fdr });
   }
   if (ctx.busy) return; ctx.busy = 1;
   try {

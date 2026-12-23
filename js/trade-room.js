@@ -1,16 +1,16 @@
-import {marketFilter} from './card-controls.js?v=934&b=1797999185';
-import {finishGrid,hand} from './prints/finish.js?v=934&b=1797999185';
+import {marketFilter} from './card-controls.js?v=935&b=1798002295';
+import {finishGrid,hand} from './prints/finish.js?v=935&b=1798002295';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=934&b=1797999185';
-import {palette} from './prints/shelf.js?v=934&b=1797999185';
-import {tradeLimit} from './card-rewards.js?v=934&b=1797999185';
-import {catalog,ranks,canonical} from './prints/pool.js?v=934&b=1797999185';
-import {CUTS} from './cut-list.js?v=934&b=1797999185';
-import {GX_SLEEVE_R} from './sleeve-set.js?v=934&b=1797999185';
-import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=934&b=1797999185';
+import {album} from './prints/album.js?v=935&b=1798002295';
+import {palette} from './prints/shelf.js?v=935&b=1798002295';
+import {tradeLimit} from './card-rewards.js?v=935&b=1798002295';
+import {catalog,ranks,canonical} from './prints/pool.js?v=935&b=1798002295';
+import {CUTS} from './cut-list.js?v=935&b=1798002295';
+import {GX_SLEEVE_R} from './sleeve-set.js?v=935&b=1798002295';
+import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=935&b=1798002295';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=934&b=1797999185';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=935&b=1798002295';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -43,15 +43,15 @@ function slot(k,n,action,i=0,style=''){
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1797999185);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1798002295);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic=()=>null,practiceMode=false}){
+export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',fdr=()=>false,pic=()=>null,practiceMode=false}){
   const phone=()=>G.stage.classList.contains('m');
-  const avatar=(id,big='')=>'<i class="tradeFace '+big+'" style="'+face(id)+'"></i>';
+  const avatar=(id,big='')=>fdr(id)||room?.other?.uid===id&&room.other.fdr?'<i class="tradeFace '+big+'" '+lrFdr.ring(big?90:50)+'>'+lrFdr.pic(face(id))+'</i>':'<i class="tradeFace '+big+'" style="'+face(id)+'"></i>';
   const myPic=()=>{try{return G.userPfp?.()||JSON.parse(localStorage.getItem('lrplay:pfp'))}catch{return null}};
-  const myFace=()=>'<i class="tradeFace" style="'+(self.lrMe?.().pic||'')+'"></i>';
+  const myFace=()=>lrFdr.on()?'<i class="tradeFace" '+lrFdr.ring(50)+'>'+lrFdr.pic(self.lrMe?.().pic||'')+'</i>':'<i class="tradeFace" style="'+(self.lrMe?.().pic||'')+'"></i>';
   // The profile monster standing on its mat. One without a cut-out shows its art, faded at the edges.
   const monster=id=>!id?'':CUTS.has(+id)?'<img class="mon" src="assets/cut/'+ +id+'.webp" alt="">':'<i class="mon soft" style="'+(G.pfp?.style(id)||'')+'"></i>';
   const mat=mine=>{
@@ -187,7 +187,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     for(const k of Object.keys(s.owned)){
       const [scan,r]=k.split('.').map(Number);
       if(!r&&scan===artBase(scan))continue;
-      const n=Math.min(tradeLimit(s,k,used.get(artBase(scan))||[]),s.owned[k]-(s.bound?.owned[k]||0));
+      const n=Math.min(tradeLimit(s,k,used.get(artBase(scan))||[]),(s.real||s.owned)[k]-(s.bound?.owned[k]||0));
       if(n>0)amounts[k]=n;
     }
     keys=Object.keys(amounts).map(k=>[k,info(k).name]).sort((a,b)=>a[1].localeCompare(b[1])).map(x=>x[0]);
@@ -217,7 +217,7 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const left='<p class="hint">'+esc(status||'Checking today’s trades…')+'</p>',past=btn('history',ico('history')+'Trade history');
     // Phones: one panel on top holds the binder, the trades left and Trade history; the friends follow.
     return (phone()?hero(signed()?left+past:''):'')+'<div class="friendBox">'+(signed()?'<div class="friendTop"><b>Friends <em>'+on+' online</em></b>'+(phone()?'</div>':past+'</div>'+left)+
-      people.map(p=>'<div class="row seat '+p.s+'" style="--e:'+(p.e||'#d9cbb4')+'">'+(p.pfp?'<i class="art" style="'+rowArt(p.pfp)+'"></i>':'')+'<span class="who">'+avatar(p.id)+'<b class="lvl">'+(p.level||1)+'</b></span><div><b>'+esc(p.name)+'</b><small class="stt">'+state[p.s]+'</small></div>'+
+      people.map(p=>'<div class="row seat '+p.s+'" style="--e:'+(p.e||'#d9cbb4')+'">'+(p.pfp?'<i class="art" style="'+rowArt(p.pfp)+'"></i>':'')+'<span class="who">'+avatar(p.id)+'<b class="lvl">'+(p.level||1)+'</b></span><div><b>'+lrFdr.name(p,esc(p.name))+'</b><small class="stt">'+state[p.s]+'</small></div>'+
         (p.s==='on'?btn('invite:'+p.id,phone()?'Invite':'Invite to trade',true,loading||eligible===false):'')+'</div>').join('')+
       (!people.length?'<p>Add friends to trade with them.</p>':!on?'<p>No friends online right now.</p>':''):'<p class="alone">Sign in to trade with friends.</p>')+'</div>';
   }
@@ -238,10 +238,10 @@ export function createRoom({G,send,friends,signed,refresh,report,face=()=>'',pic
     const m=check?mat(check===true):null;
     return '<section'+(m?' class="mat '+(check===true?'mine':'theirs')+(lines.length>5?' lots':'')+'" style="'+m.style+'"':'')+'>'+(m?m.mon:'')+'<div class="nm">'+(m?check===true?myFace():avatar(room.other.uid):'')+'<h3>'+title+' <span class="n">'+lines.reduce((n,x)=>n+x[1],0)+'</span></h3>'+
       (check==='new'&&room.other.confirmed===room.revision?'<small class="ready">'+ico('check')+'Confirmed</small>':'')+(check===true?btn('layout',compact?'List view':'Card view'):'')+'</div>'+
-      '<div class="lines">'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===state?.owned[k]?'<small class="last">Last copy</small>':check==='new'&&state&&(sleeve(k)||!state.owned[k])?'<small class="new">New</small>':'')+'</div>').join('')+'</div>'+(check===true&&lines.some(([k])=>sleeve(k))?'<p class="bye">'+(lines.filter(([k])=>sleeve(k)).length>1?'You won’t have these sleeves anymore.':'You won’t have this sleeve anymore.')+'</p>':'')+'</section>';
+      '<div class="lines">'+lines.map(([k,n])=>'<div class="line">'+tile(k,n,'inspect')+(check===true&&n===(state?.real||state?.owned)?.[k]?'<small class="last">Last copy</small>':check==='new'&&state&&(sleeve(k)||!(state.real||state.owned)[k])?'<small class="new">New</small>':'')+'</div>').join('')+'</div>'+(check===true&&lines.some(([k])=>sleeve(k))?'<p class="bye">'+(lines.filter(([k])=>sleeve(k)).length>1?'You won’t have these sleeves anymore.':'You won’t have this sleeve anymore.')+'</p>':'')+'</section>';
   }
   function offer(side,mine){
-    const n=side.offer.length,m=mat(mine),name=mine?'You':esc(room.other.name);
+    const n=side.offer.length,m=mat(mine),name=mine?'You':lrFdr.name(room.other,esc(room.other.name));
     return '<section class="box mat '+(mine?'mine':'theirs')+(side.ready?' rdy':'')+' n'+n+'" style="'+m.style+';--count:'+n+'">'+m.mon+'<div class="nm">'+(mine?myFace():avatar(room.other.uid))+'<b>'+name+'</b><span class="n">'+total(side)+'/9</span>'+(side.ready?'<small class="ready">'+ico('check')+'<span>Ready</span></small>':'')+'</div><div class="rail">'+
       side.offer.map(([k,q],i)=>slot(k,q,mine?'mine':'inspect',i)).join('')+
       (mine&&!side.ready&&total(side)<9?'<button class="slot add" data-op="own" aria-label="Choose a card to offer">'+ico('plus')+'</button>':'')+(n?'':'<p>'+(mine?'Tap a card to offer it.':'No cards offered yet.')+'</p>')+'</div></section>';

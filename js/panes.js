@@ -1,6 +1,6 @@
 /* The dark panes, folder tabs, rows and buttons the menu screens share (approved pictures 2026-12-22, mockups/refresh and mockups/friends2).
    Screens write their markup with short class names and pass it through pz(), which adds the pz- prefix css/panes.css uses. */
-import { xpRank } from './xp.js?v=934&b=1797999185';
+import { xpRank } from './xp.js?v=935&b=1798002295';
 const LU = {   // Lucide (ISC)
   plus: '<path d="M5 12h14M12 5v14"/>', send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>', more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
@@ -20,7 +20,7 @@ export const pz = h => h.replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.spl
 export const RING = { 'Player 1': '#d9cbb4', 'Player 2': '#5fc4b8', 'Bonus Round': '#b28ae8', 'High Score': '#ffcf3f', 'Boss Level': '#ffcf3f', 'Hall of Fame': '#ffcf3f' };
 export const rankOf = p => p.rank || xpRank(p.level || 1);
 // a player's picture in a ring of their rank's color. st: the picture's own style, '' when they have none
-export const face = (p, s, st, dim) => `<span class="av${dim ? ' dimmed' : ''}" style="width:${s}px;height:${s}px;border-color:${RING[rankOf(p)] || RING['Player 1']}">${st ? `<i style="${st};background-size:cover;background-position:center 25%"></i>` : `<i class="nopic">${ic('user', Math.round(s * .5))}</i>`}</span>`;
+export const face = (p, s, st, dim) => p.fdr ? `<span class="av${dim ? ' dimmed' : ''}" ${lrFdr.ring(s)} style="width:${s}px;height:${s}px">${lrFdr.pic(st && st + ';background-size:cover;background-position:center 25%')}</span>` : `<span class="av${dim ? ' dimmed' : ''}" style="width:${s}px;height:${s}px;border-color:${RING[rankOf(p)] || RING['Player 1']}">${st ? `<i style="${st};background-size:cover;background-position:center 25%"></i>` : `<i class="nopic">${ic('user', Math.round(s * .5))}</i>`}</span>`;
 export const cap = (t, n, hot) => `<div class="cp">${t}${n != null ? ` <u${hot ? ' class="hot"' : ''}>${n}</u>` : ''}</div>`;
 export const box = (k, v, s) => `<div class="bx"><small>${k}</small><b>${v}</b><i>${s}</i></div>`;
 export const bar = p => `<div class="fbar"><i style="width:${Math.max(0, Math.min(100, p || 0))}%"></i></div>`;

@@ -2,20 +2,21 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=934&b=1797999185';
-import { xpRank } from './xp.js?v=934&b=1797999185';
-import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=934&b=1797999185';
+import { GI } from './xpicons.js?v=935&b=1798002295';
+import { xpRank } from './xp.js?v=935&b=1798002295';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=935&b=1798002295';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=934&b=1797999185').catch(()=>import('./trade-room.js?v=934&b=1797999185&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=935&b=1798002295').catch(()=>import('./trade-room.js?v=935&b=1798002295&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
+    fdr:id=>!!FR.data?.friends.find(f=>f.id===id)?.fdr,
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
     pic:id=>FR.data?.friends.find(f=>f.id===id)?.pfp||null,
-    friends:()=>{needFriends();return (FR.data?.friends||[]).map(p=>({id:p.id,name:p.name,level:p.level,pfp:p.pfp,s:stOf(p),e:{r1:'#d9cbb4',r2:'#5fc4b8',r3:'#b28ae8',r4:'#ffcf3f'}[(RANKV[xpRank(p.level||1)]||['r1'])[0]]}))}
+    friends:()=>{needFriends();return (FR.data?.friends||[]).map(p=>({id:p.id,name:p.name,fdr:p.fdr,level:p.level,pfp:p.pfp,s:stOf(p),e:{r1:'#d9cbb4',r2:'#5fc4b8',r3:'#b28ae8',r4:'#ffcf3f'}[(RANKV[xpRank(p.level||1)]||['r1'])[0]]}))}
   })).catch(e=>{trades=null;throw e});   // a failed load is tried again on the next tap (the Trade tile stayed dead until a refresh, 2026-12-22)
 }
 const needFriends=async()=>{if(!TEST&&signedIn()&&!FR.data&&!FR.loading)await load()};
@@ -113,10 +114,12 @@ async function inviteTap(p) {
 const RANKV = { 'Player 1': ['r1', 'p1'], 'Player 2': ['r2', 'p2'], 'Bonus Round': ['r3', 'bonus'], 'High Score': ['r4', 'high'], 'Boss Level': ['r4', 'boss'], 'Hall of Fame': ['r4', 'hof'] };
 function frame(p, s, noChip) {
   const v = p.r ? [p.r, p.ic] : (RANKV[xpRank(p.level || 1)] || RANKV['Player 1']), st = p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
+  if (p.fdr) return `<div class="fr" ${lrFdr.ring(s)} style="--s:${s}px">${lrFdr.pic(st && st + ';background-size:cover;background-position:center 25%')}</div>`;
   return `<div class="fr ${v[0]}" style="--s:${s}px"><div class="ring"><i${st ? ` style="${st};background-size:cover;background-position:center 25%"` : ''}></i></div>${noChip || !v[1] ? '' : `<div class="chip">${ico(v[1])}</div>`}</div>`;
 }
 // a player's title: the game's own title line when it has one (G.titleOf, js/ranks.js), nothing while the server doesn't send titles yet
-const titleH = (p, big) => p.tname ? `<div class="tn ${p.tc || ''}" style="${big ? 'font-size:13.5px' : ''}">${esc(p.tname)}</div>` : (p.title && G.titleOf ? `<div class="tn tx" style="${big ? 'font-size:13.5px' : ''}">${G.titleOf(p.title, big ? 13.5 : 12.5) || ''}</div>` : '');
+const nmH = p => lrFdr.name(p, esc(p.name));
+const titleH = (p, big) => p.fdr ? `<div class="tn" style="font-size:${big ? 13.5 : 12.5}px">${lrFdr.title()}</div>` : p.tname ? `<div class="tn ${p.tc || ''}" style="${big ? 'font-size:13.5px' : ''}">${esc(p.tname)}</div>` : (p.title && G.titleOf ? `<div class="tn tx" style="${big ? 'font-size:13.5px' : ''}">${G.titleOf(p.title, big ? 13.5 : 12.5) || ''}</div>` : '');
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayS = t => { const d = new Date(t); if (isNaN(d)) return ''; const n = new Date(); return d.toDateString() === n.toDateString() ? 'today' : MON[d.getMonth()] + ' ' + d.getDate(); };
 function seenS(p) {
@@ -125,7 +128,7 @@ function seenS(p) {
 }
 const stOf = p => { const s = p.s || FR.st[p.id]; return s === 'duel' ? 'duel' : s === 'online' || s === 'on' ? 'on' : 'off'; };
 const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class="dot ${s}"></span>${s === 'on' ? 'Online' : s === 'duel' ? 'In a duel' : esc(seenS(p))}</div>`; };
-const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${esc(p.name)}</div>${titleH(p, big)}${sub || ''}</div>`;
+const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${nmH(p)}</div>${titleH(p, big)}${sub || ''}</div>`;
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
 const watchOf = p => (self.LR_198 && stOf(p) === 'duel' && (FR.w[p.id] || (FR.cw[p.id] && { ask: p.id }))) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
 const inviteKey = p => watchOf(p) ? key('o sm', 'watch', p.id, lu('eye') + 'Watch') : key('sm', 'invite', p.id, lu('send') + 'Invite', stOf(p) !== 'on');   // the Online home's card
@@ -139,7 +142,7 @@ const isFr = p => !!(FR.data && FR.data.friends.some(f => f.id === p.id || (p.na
 const isOut = p => !!(p.sent || (FR.data && FR.data.outgoing.some(f => f.id === p.id || (p.name && f.name.toLowerCase() === p.name.toLowerCase()))));
 const asked = p => !!(FR.data && FR.data.incoming.some(x => x.id === p.id));
 const live = p => watchOf(p) ? btn('o', 'watch', p.id, ic('eye') + 'Watch') : stOf(p) === 'on' ? btn('', 'invite', p.id, ic('send') + 'Invite') : '';
-const row = (p, sub, right, dim) => { const on = !G.MOBILE && selP() === p; return `<div class="rw${on ? ' sel' : ''}" role="button" tabindex="0" data-sel="${esc(p.id || p.name)}"${on ? ' aria-current="true"' : ''}>${pic(p, G.MOBILE ? 44 : 50, dim)}<div class="wh"><b>${esc(p.name)}</b>${sub}</div>${right}</div>`; };
+const row = (p, sub, right, dim) => { const on = !G.MOBILE && selP() === p; return `<div class="rw${on ? ' sel' : ''}" role="button" tabindex="0" data-sel="${esc(p.id || p.name)}"${on ? ' aria-current="true"' : ''}>${pic(p, G.MOBILE ? 44 : 50, dim)}<div class="wh"><b>${nmH(p)}</b>${sub}</div>${right}</div>`; };
 const frRow = p => { const M = G.MOBILE, off = stOf(p) === 'off'; return row(p, off || M ? stS(p) : lvS(p), (off || M ? '' : stS(p) + '<em style="width:8px"></em>') + live(p) + btn('i', 'more', p.id, ic('more'), 'More for ' + p.name), off); };
 const sentS = p => { const s = dayS(p.at); return s ? `<span class="lv">Sent ${s}</span>` : ''; };
 const whenS = p => { const s = p.when || dayS(p.at); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -191,7 +194,7 @@ function detail(p) {
     : FR.tab === 'add' ? `<button type="button" class="b o g" data-a="request" data-name="${esc(p.name)}">${ic('add')}Send request</button>` : g('o', 'addid', ic('add') + 'Add friend') + g('', 'invite', ic('send') + 'Invite');
   const wl = S ? `${nf(S.wins)}-${nf(S.losses)}` : '', pm = S && S.playsMost, none = D && D.err ? '' : '&nbsp;', v = d && d.vs, dk = d && (d.decks || [])[0], cardId = dk && G.deckFace ? G.deckFace(dk.fmt, dk.name) : null;
   const dash = D && D.err ? '-' : '…';
-  return `<div class="dt">${M ? '' : '<div class="k3">Player</div>'}<div class="dh">${pic({ ...p, rank: d && d.rank, pfp: p.pfp || (d && d.pfp) }, M ? 76 : 112, fr && s === 'off')}<div class="wh"><b style="font-size:${M ? 22 : 32}px">${esc(p.name)}</b>${lvS(d ? { ...p, level: d.level, rank: d.rank } : p)}${fr ? stS(p) : ''}</div></div>
+  return `<div class="dt">${M ? '' : '<div class="k3">Player</div>'}<div class="dh">${pic({ ...p, rank: d && d.rank, pfp: p.pfp || (d && d.pfp) }, M ? 76 : 112, fr && s === 'off')}<div class="wh"><b style="font-size:${M ? 22 : 32}px">${nmH(p)}</b>${p.fdr ? lrFdr.title() : ''}${lvS(d ? { ...p, level: d.level, rank: d.rank } : p)}${fr ? stS(p) : ''}</div></div>
   <div class="ac">${acts}${prof}</div>
   ${D && D.err ? `<p class="lv" style="white-space:normal">${esc(D.err)}</p>` : `<div class="b3">${box('Duels', S ? nf(S.duels) : dash, S ? wl : none)}${box('Win rate', S ? S.winRate + '%' : dash, S ? 'all formats' : none)}${box('Plays', S ? (pm ? esc(fmtS(pm.fmt)) : 'None') : dash, S ? (pm ? pm.winRate + '% wins' : 'no duels yet') : none)}</div>
   <div class="vs"><div><small>You vs ${esc(p.name)}</small>${v && v.w + v.l ? `<b>${v.w} - ${v.l}</b>` : `<b class="nv">${d ? 'No online duels yet' : dash}</b>`}</div>${v && v.last && v.last.length ? `<div class="rs">${v.last.slice(-5).map(x => `<span class="${x}">${x}</span>`).join('')}</div>` : ''}</div>
@@ -213,7 +216,7 @@ const blockBody = p => `<b class="bh">Block ${esc(p.name)}?</b><p>They leave you
 function overlays(M) {
   const bp = FR.block && friendOf(FR.block), mp = !bp && FR.menu && friendOf(FR.menu), sp = !bp && !mp && M && FR.sheet && people().find(x => (x.id || x.name) === FR.sheet);
   if (bp) return `<div class="dim" data-a="blockno"></div><div class="ask" role="dialog" aria-modal="true">${blockBody(bp)}</div>`;
-  if (mp) return M ? `<div class="dim" data-a="menux"></div><div class="sh2" id="frSheet"><div class="grab"></div><div class="mrs"><div class="dh">${pic(mp, 50, stOf(mp) === 'off')}<div class="wh"><b>${esc(mp.name)}</b>${stS(mp)}</div></div>${menuRows(mp)}</div></div>` : `<div class="catch" data-a="menux"></div><div class="mpop" id="frPop">${menuRows(mp)}</div>`;
+  if (mp) return M ? `<div class="dim" data-a="menux"></div><div class="sh2" id="frSheet"><div class="grab"></div><div class="mrs"><div class="dh">${pic(mp, 50, stOf(mp) === 'off')}<div class="wh"><b>${nmH(mp)}</b>${stS(mp)}</div></div>${menuRows(mp)}</div></div>` : `<div class="catch" data-a="menux"></div><div class="mpop" id="frPop">${menuRows(mp)}</div>`;
   if (sp) return `<div class="dim" data-a="sheetx"></div><div class="sh2" id="frSheet" role="dialog" aria-label="${esc(sp.name)}"><div class="grab"></div>${detail(sp)}</div>`;
   return '';
 }
@@ -266,7 +269,7 @@ function search() {
     if (j && j.status === 404) findOff = true;
     if (j && j.status === 200 && Array.isArray(j.players)) FR.res = { rows: j.players };
     else { j = G.player && G.player.get ? await G.player.get(q) : null; if (n !== qN) return;
-      FR.res = j && j.status === 200 ? j.rel === 'self' ? { err: "That's you." } : { rows: [{ id: j.id, name: j.username, level: j.level, pfp: j.pfp }] } : j && j.status === 404 ? { rows: [] } : { err: "Can't reach the server right now." }; }
+      FR.res = j && j.status === 200 ? j.rel === 'self' ? { err: "That's you." } : { rows: [{ id: j.id, name: j.username, level: j.level, pfp: j.pfp, fdr: j.fdr }] } : j && j.status === 404 ? { rows: [] } : { err: "Can't reach the server right now." }; }
     found_(); }, 450);
 }
 function back() {
@@ -332,7 +335,7 @@ function testAct(a, id, el) {
 /* ---------- the room invite pop-up (any screen but a duel; a duel holds it until the duel ends) ---------- */
 let INV = null, invHeld = null;
 const invRules = m => { const r = m.rules; if (!r) return ''; const L = Array.isArray(r) ? r : [r.format, r.lp && r.lp + ' LP', r.match, r.clock].filter(Boolean); return L.length ? `<div class="lbl" style="margin-bottom:6px">Room rules</div><div class="rl" style="margin-bottom:12px;flex-wrap:nowrap">${L.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''; };
-const inviteBody = (m, big) => `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">${frame(m.from, big ? 60 : 54)}<div style="min-width:0"><div class="cap">Room invite · just now</div><div style="font-size:${big ? 23 : 21}px;font-weight:700;line-height:1.2">${esc(m.from.name)} invited you to a room</div></div></div>
+const inviteBody = (m, big) => `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">${frame(m.from, big ? 60 : 54)}<div style="min-width:0"><div class="cap">Room invite · just now</div><div style="font-size:${big ? 23 : 21}px;font-weight:700;line-height:1.2">${nmH(m.from)} invited you to a room</div></div></div>
   ${invRules(m)}<div class="mute" style="font-size:13.5px;margin-bottom:14px">You pick your deck in the room. ${esc(m.from.name)} is waiting there now.</div>
   <div style="display:flex;gap:12px"><button type="button" class="k d" data-a="invno" style="flex:1;height:52px">Not now</button><button type="button" class="k o" data-a="invyes" style="flex:2;height:52px;font-size:17px">${lu('login')}Join room</button></div>`;
 function inviteShow(m) {
@@ -353,7 +356,7 @@ function inviteGone(m) { if (invHeld && invHeld.code === m.code) invHeld = null;
 const onlineN = () => (FR.data ? FR.data.friends.filter(f => stOf(f) !== 'off').length : Object.values(FR.st).filter(s => s && s !== 'off').length);
 export function homeList() {
   const D = FR.data, show = D ? onF().slice(0, G.MOBILE ? 4 : 8) : [], n = onlineN(), r = nReq();
-  return `<div class="frpiece" data-frhome="list">${pz(`<div class="cpr">${cap('Friends online', n)}<button type="button" class="lk" data-a="open">${r ? `${r} request${r === 1 ? '' : 's'}` : 'See all'}</button></div>${show.map(f => `<div class="rw">${pic(f, 44)}<div class="wh"><b>${esc(f.name)}</b>${stS(f)}</div>${live(f)}</div>`).join('') || `<p class="say">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</p>`}`)}</div>`;
+  return `<div class="frpiece" data-frhome="list">${pz(`<div class="cpr">${cap('Friends online', n)}<button type="button" class="lk" data-a="open">${r ? `${r} request${r === 1 ? '' : 's'}` : 'See all'}</button></div>${show.map(f => `<div class="rw">${pic(f, 44)}<div class="wh"><b>${nmH(f)}</b>${stS(f)}</div>${live(f)}</div>`).join('') || `<p class="say">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</p>`}`)}</div>`;
 }
 
 /* ---------- the header's Friends key and its quick panel (Zack, 2026-12-10: "needs to be an easy way to add friends and see online status
@@ -371,7 +374,7 @@ let QK = null;
 function quickH() {
   const D = FR.data, M = G.MOBILE, on = onF().slice(0, 5), n = onlineN(), inc = D ? [...D.incoming].sort((a, b) => (+new Date(b.at) || 0) - (+new Date(a.at) || 0)) : [], q = inc[0];
   const k = (cls, a, id, inner, label) => `<button type="button" class="b ${cls}" data-q="${a}" data-id="${esc(id || '')}"${label ? ` aria-label="${esc(label)}" title="${esc(label)}"` : ''}>${inner}</button>`;
-  const r = (p, sub, right) => `<div class="rw" data-pn="${esc(p.name)}">${pic(p, 44)}<div class="wh"><b>${esc(p.name)}</b>${sub}</div>${right}</div>`;
+  const r = (p, sub, right) => `<div class="rw" data-pn="${esc(p.name)}">${pic(p, 44)}<div class="wh"><b>${nmH(p)}</b>${sub}</div>${right}</div>`;
   const rows = (q ? r(q, '<span class="lv">Friend request</span>', k('i', 'no', q.id, ic('x'), 'Decline ' + q.name) + k(M ? 'o sq' : 'o', 'yes', q.id, ic('check') + (M ? '' : 'Accept'), M ? 'Accept ' + q.name : '')) : '') + (inc.length > 1 ? `<button type="button" class="moreq" data-q="req">${inc.length - 1} more request${inc.length > 2 ? 's' : ''}${ic('chev', 16)}</button>` : '')
     + on.map(f => r(f, stS(f), stOf(f) === 'on' ? (trading ? k(M ? 'i' : '', 'trade', f.id, M ? ic('swap') : 'Trade', M ? 'Trade with ' + f.name : '') : '') + k('', 'inv', f.id, ic('send') + 'Invite') : watchOf(f) ? k('o', 'watch', f.id, ic('eye') + 'Watch') : '')).join('');
   return `<div class="pz frq${M ? ' pzm' : ''}" id="frQuick">${M ? '<div class="frqbg" data-q="x"></div>' : ''}${pz(`<div class="pane qk"><div class="hd"><span>Friends</span>${D && n ? `<span class="fst on"><i></i>${n} online</span>` : ''}</div>
@@ -471,7 +474,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=934&b=1797999185'),import('../mockups/trade-rooms/practice.js?v=934&b=1797999185')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=935&b=1798002295'),import('../mockups/trade-rooms/practice.js?v=935&b=1798002295')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { FR.tab = tab || 'friends'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeList, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,

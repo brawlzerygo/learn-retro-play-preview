@@ -1,0 +1,42 @@
+/* The Founder profile (approved 2026-12-22: black and gold). Drawn by js/founder-look.js; art from tools/founder_art.mjs */
+[data-fdn]{display:inline-flex!important;align-items:center;max-width:100%;min-width:0;vertical-align:bottom;color:#ff7a35!important;-webkit-text-fill-color:#ff7a35!important}
+[data-fdn]>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit!important}
+[data-fdn]>img{display:block!important;position:static!important;flex:none;height:.92em!important;width:auto!important;margin:0 0 0 .32em!important}
+[data-fdt]{display:inline-block;font-weight:700;background:linear-gradient(100deg,#e0a02a 0%,#ffd45a 24%,#fffbe0 42%,#f3b52c 58%,#ffe58f 78%,#b87512 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+[data-fd1]{display:inline-block;margin:0 0 0 8px!important;padding:1px 6px;border:1.5px solid #e2ab35;border-radius:5px;font:700 11px 'Space Mono',monospace;color:#ffd45a;vertical-align:middle;white-space:nowrap}
+/* on cream */
+#stage :is(.f-pn,.f-sheet,.o-pn,.o-sheet) [data-fdn]{color:#d9480f!important;-webkit-text-fill-color:#d9480f!important}
+#stage :is(.f-pn,.f-sheet,.o-pn,.o-sheet) [data-fdn]>img{height:1.05em!important;background:#24150d;border-radius:6px;padding:3px 4px}
+#stage :is(.f-pn,.f-sheet,.o-pn,.o-sheet) [data-fdt]{background-image:linear-gradient(100deg,#9a5c00,#d99412 40%,#8a5200)!important}
+/* the picture and its ring: the ring's open middle is 67% of the box */
+[data-fda]{position:relative!important;overflow:visible!important;border-color:transparent!important;border-width:0!important;background:none!important;box-shadow:none!important;border-radius:50%!important}
+[data-fda]>i{position:absolute!important;inset:16%!important;display:block!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%!important;background-color:#2b2019}
+[data-fda]>i:not([style]){background:#2b2019 url(../img/xp2/pfp.svg) center/62% no-repeat!important}
+[data-fda]:after{content:''!important;position:absolute!important;inset:0!important;border:0!important;border-radius:0!important;background:url(../assets/founder/ring.svg) center/100% 100% no-repeat!important;pointer-events:none}
+[data-fda=s]:after{background-image:url(../assets/founder/ring-s.svg)!important}
+/* the player card */
+#stage .ppx .f-pcd[data-fdc]{background:linear-gradient(125deg,#0a0807,#2b221b 34%,#4a3b2c 44%,#17110d 58%,#060504);overflow:visible;isolation:isolate}
+#stage .ppx .f-pcd[data-fdc] :is(.f-nb,.f-tx){background:linear-gradient(#211a15,#110d0a);border-color:#e2ab35;color:#f3ead9}
+#stage .ppx .f-pcd[data-fdc] :is(.f-tl,.f-eff,.f-ad){color:#f3ead9!important}
+#stage .ppx .f-pcd[data-fdc] .f-ad{border-color:#e2ab35}
+#stage .ppx .f-pcd[data-fdc] .f-artb{border-color:#f0bd45}
+#stage .ppx .f-pcd[data-fdc] .f-artb:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.12) 36%,rgba(255,240,180,.5) 45%,rgba(255,255,255,.12) 53%,transparent 62%);mix-blend-mode:screen}
+#stage .ppx .f-pcd[data-fdc] :is([data-fdt],.f-lvs>span){background:linear-gradient(100deg,#d9981c,#fff3b8 45%,#d9981c)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+#stage .ppx .f-pcd[data-fdc] [data-fdn]{color:#ff7a35!important;-webkit-text-fill-color:#ff7a35!important}
+#stage .ppx .f-pcd[data-fdc] [data-fdn]>img{height:.92em!important;background:none;padding:0;border-radius:0}
+#stage .ppx .f-pcd[data-fdc] .f-bdr .f-bi.f-emp{background:#1a130f;border-color:#6a4838}
+[data-fdk]{position:absolute;inset:-2px;z-index:9;pointer-events:none;overflow:hidden;border-radius:calc(var(--w,300px)*.035)}
+[data-fdk]+[data-fdk]{inset:calc(-1.72% - 2px) calc(-2.5% - 2px);overflow:visible;border-radius:0;background:url(../assets/founder/card.svg) center/100% 100% no-repeat}
+/* one slow pass of light, about every 6 seconds, on Profile and the open card only */
+[data-fdt=shine]{position:relative;overflow:hidden;vertical-align:middle}
+[data-fdt=shine]:after,[data-fdk]:not([data-fdk]+[data-fdk]):after{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:linear-gradient(90deg,#fff0,#fff9,#fff0);transform:translateX(-160%) skewX(-18deg);animation:fdShine 6s ease-in-out infinite;pointer-events:none}
+[data-fdt=shine]:after{mix-blend-mode:color-dodge}
+[data-fdk]:not([data-fdk]+[data-fdk]):after{background:linear-gradient(90deg,#fff0,#fff3b83d,#fff0)}
+@keyframes fdShine{0%,62%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){[data-fdt=shine]:after,[data-fdk]:after{animation:none!important;display:none}}
+html.calm [data-fdt=shine]:after,html.calm [data-fdk]:after{animation:none!important;display:none}
+/* phones: a name plate in a duel and the result line have little room, so the name gets smaller before it is cut */
+#stage.m .o-versus [data-fdn]{font-size:.8em}
+#stage.m .o-versus [data-fdn]>img{height:1em!important;padding:2px;margin-left:.2em!important}
+#stage.m .o-ov [data-fdn]{font-size:.92em}
+#stage.m .o-ov [data-fdn]>img{margin-left:.2em!important}
