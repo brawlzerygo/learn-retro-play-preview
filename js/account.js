@@ -4,10 +4,10 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=997&b=1798089125';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=997&b=1798089125';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=997&b=1798089125';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=997&b=1798089125';   // owned items follow the account (1.95)
+import { ddKey, bindRanks } from './rankSelect.js?v=1016&b=1798101593';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=1016&b=1798101593';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=1016&b=1798101593';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=1016&b=1798101593';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -595,6 +595,7 @@ function paint() {
   const row = $('#setAcct'); if (row) row.innerHTML = `<div class="sah">Account</div><div class="sar"><div><b>${on ? esc(name) : 'Signed out'}</b><small${on ? '' : ' class="savecta" role="button" tabindex="0"'}>${on ? 'Signed in · saved to your account' : 'Create a profile to save your decks on every device.'}</small></div>${key(on ? 'Profile' : 'Sign in', { pri: !on, d: on ? 'profile' : 'signin' })}</div>`;
 }
 let pfFmt = 'all', pfTab = 'overview';
+(self.lrTabs = self.lrTabs || {}).profile = { get: () => pfTab, set: x => { pfTab = x; }, first: () => 'overview' };
 /* the profile page (Zack, 2026-12-03, picked from three each; play/mockups/profiles/profile-v3.html ?v=final and ?v=wc).
    Phones: a player card (record and win rate ring) over three tabs, Overview, Duels and Account. Web: a left menu (Overview,
    Duels and replays, Decks, Account) beside the open section. Badges join later as another tab, never a bottom tab. */

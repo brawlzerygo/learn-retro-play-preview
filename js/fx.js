@@ -196,7 +196,9 @@ export async function activate(u, id, p, link) {
 export async function attackStart(a, t, p) {
   if (!on()) return; const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960 + (T.sx || 0), p === 0 ? 90 : 1000, 0.3)); if (!pa) return;
   if (bd()) { push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); return B.attack(a, t, p); }
-  if (STYLE === 'b') { letterbox(true); push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); }
+  /* no cinema bars here: an attack can wait on your response, and the bars covered both players' Life Points until you answered. Only boards
+     without their own attack drawing had them, the Gauntlet's three (a player's report, 2026-12-23). Guard: tools/test_pick_reading.mjs */
+  if (STYLE === 'b') push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420);
   if (VAR.line) { lineVar(a, t, p); return; }
   // the streak: a beam of light from attacker to target, drawn on, then gone
   const dx = pt.x - pa.x, dy = pt.y - pa.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;

@@ -1,21 +1,21 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {unlockAll} from './founder.js?v=997&b=1798089125';
-import {artDialog} from './art-dialog.js?v=997&b=1798089125'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=997&b=1798089125';
-import {cardSync} from './card-sync.js?v=997&b=1798089125';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=997&b=1798089125';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=997&b=1798089125';
-import {packTrade,lock} from './pack-trade.js?v=997&b=1798089125';
-import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=997&b=1798089125';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=997&b=1798089125';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=997&b=1798089125';
-import {myCards} from './my-cards.js?v=997&b=1798089125';
-import {library,reconcile,palette} from './prints/shelf.js?v=997&b=1798089125';
-import {album} from './prints/album.js?v=997&b=1798089125';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=997&b=1798089125';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=997&b=1798089125';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=997&b=1798089125';
+import {unlockAll} from './founder.js?v=1016&b=1798101593';
+import {artDialog} from './art-dialog.js?v=1016&b=1798101593'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1016&b=1798101593';
+import {cardSync} from './card-sync.js?v=1016&b=1798101593';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1016&b=1798101593';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1016&b=1798101593';
+import {packTrade,lock} from './pack-trade.js?v=1016&b=1798101593';
+import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=1016&b=1798101593';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=1016&b=1798101593';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1016&b=1798101593';
+import {myCards} from './my-cards.js?v=1016&b=1798101593';
+import {library,reconcile,palette} from './prints/shelf.js?v=1016&b=1798101593';
+import {album} from './prints/album.js?v=1016&b=1798101593';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1016&b=1798101593';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1016&b=1798101593';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=1016&b=1798101593';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -167,7 +167,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=997&b=1798089125';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=1016&b=1798101593';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -275,7 +275,7 @@ export function install(G){
         const s=read(),day=new Date().toLocaleDateString('en-US',{timeZone:'America/Chicago'});
         const key=d.online?facts.rid:d.fmt+'/'+d.seed;
         const win=facts.result==='win';
-        if(d.gx&&!win)return;
+        if(d.gx&&!d.gx.tour&&!win)return;
         const boss=d.gx?.mus?.startsWith('gboss')&&(!d.gx.score||d.gx.score.you===1);
         const got=award(s,{key,day,win,turns:facts.yourTurns,boss,level:d.online?'online':(facts.level||d.level)},Math.random,undefined,!!self.LR_198);
         if(!got)return;
@@ -390,6 +390,13 @@ export function install(G){
       await sync({action:'sync'});
       return (await sync({action:'gauntlet',duel,ev})).gx?.[key]||null;
     },
+    /* the prize for a won tournament (js/tournament-prize.js): only the server gives it, so it needs an account. ask: {run, duels: the saved duels that won it} */
+    async tourney({run,duels}){
+      if(!online())return null;
+      await sync({action:'sync'});
+      return (await sync({action:'tourney',run,duels})).tr?.[run]||null;
+    },
+    tourneyToday:()=>online()&&read().trDay===new Date().toLocaleDateString('en-US',{timeZone:'America/Chicago'}),   // today's winner's drop is already won
     /* badge styles won before they stopped dropping, swapped for titles and packs. Returns the new ones, {style: {title} or {pack}}, or null */
     async swapStyles(){
       const {items}=ownedCopy(),left=stylesLeft(read(),items);if(!left.length)return null;
@@ -488,7 +495,7 @@ function open(G,screen,entry){
   const picked=/^packs:(\d)$/.exec(entry);
   if(picked){entry='packs';if(!s.pending&&countPacks(s,+picked[1]))pack=+picked[1]}
   let tab=entry, snapshot=JSON.stringify(s);
-  const PAGE=G.MOBILE?30:36;   // whole rows: 3 across on phones, 9 on computers
+  const PAGE=G.MOBILE?30:63;   // whole rows: 3 across on phones; 9 on computers, 7 in Trade in
   let lead=null,search='',rank=-1,detail=null,limit=PAGE,scroll=0,confirm=false;
   const active=()=>screen.classList.contains('on')&&key===ownerKey();
   let saving=false;
@@ -650,6 +657,9 @@ function open(G,screen,entry){
     common:(a,b)=>info(a).r-info(b).r||byName(a,b),copies:(a,b)=>s.owned[b]-s.owned[a]||byName(a,b)};
   const filed=k=>s.volumes.find(v=>v.cards.includes(k));
   let reviewLimit=30,batch=null,review=false,matches=[],limits=new Map();
+  // Trade in can leave out every card in the player's saved decks (a player's idea, I-2401, 2026-12-24)
+  let inDecks=new Set();
+  const deckCard=k=>kept.noDeckCards&&inDecks.has(info(k).id);
   function summary(){
     let count=0,gain=0;
     for(const [k,n] of batch){count+=n;gain+=n*tradeValue(info(k).r)}
@@ -667,8 +677,37 @@ function open(G,screen,entry){
       (warn?'<strong>'+warn+'</strong>':'')+'</div>'+
       (!review&&s.protect?.[k]?'<span class="ptRow">'+lock()+'Protected</span>':review?'<b class="gain">+'+tradeValue(r)*n+'</b>':btn('less:'+k,'−','lcKey',!n,'Remove one '+name+' '+ranks[r])+'<b class="n">'+n+'</b>'+btn('plus:'+k,'+','lcKey',n>=max,'Select one '+name+' '+ranks[r]))+'</div>';
   }
+  // Trade in on a computer has My cards' two panels: the cards on the left, what you picked on the right (Zack, 2026-12-24)
+  const pay=n=>'<span class="mc-tk">'+ticket+num(n)+'</span>',lastOf=k=>batch.get(k)===(s.real||s.owned)[k];
+  function tradeTile(k){
+    const {id,r,name,scan:face}=info(k),n=batch.get(k)||0,max=limits.get(k),have=(s.real||s.owned)[k],safe=s.protect?.[k];
+    const warn=lastOf(k)?'Last copy'+(filed(k)?', leaves '+esc(filed(k).name):''):'';
+    return '<div class="tradeRow tiT'+(n&&!review?' picked':'')+'" data-k="'+k+'">'+(review?'<div class="mc-ct">'+thumb(id,r,face):btn('pickTrade:'+k,thumb(id,r,face),'mc-ct',!max,(n>=max?'Take off ':'Add one ')+name+' '+ranks[r]))+
+      (safe?'<span class="ptB">'+lock()+'</span>':'')+(review?'</div>':'')+
+      '<b class="tiN">'+esc(name)+'</b><span class="mc-m"><span style="--tone:'+colors[r]+'">'+ranks[r]+'</span><i>'+(review?'×'+n:pay(tradeValue(r)))+'</i></span>'+
+      (review?'<span class="tiW">'+warn+'</span>':safe||!max?'<span class="tiO">'+(safe?'Protected':'In use')+'</span>':
+        '<span class="tiQ">'+btn('less:'+k,'−','',!n,'Remove one '+name+' '+ranks[r])+'<span><b class="n">'+n+'</b> of '+max+'</span>'+btn('plus:'+k,'+','',n>=max,'Select one '+name+' '+ranks[r])+'</span>')+'</div>';
+  }
+  function basket(){
+    const {count,gain}=summary(),keys=[...batch.keys()].reverse(),last=keys.filter(lastOf).length,cards=num(count)+(count===1?' card':' cards');
+    const sum='<div class="mc-fx tiSum"><div><small>Cards</small><b>'+num(count)+'</b></div><div><small>You get</small><b>'+pay(gain)+'</b></div><div><small>Balance after</small><b>'+pay(s.tickets+gain)+'</b></div></div>';
+    if(review)return '<h2>Trade in '+cards+'?</h2><p class="tiP">These cards will leave your collection permanently.</p>'+(last?'<p class="tiP tiLast">Last copy of '+num(last)+' card '+(last===1?'version':'versions')+' selected.</p>':'')+
+      '<div class="mc-fx">'+ranks.map((t,i)=>{const n=keys.reduce((n,k)=>n+(info(k).r===i?batch.get(k):0),0);return n?'<div><small style="color:'+colors[i]+'">'+t+' ×'+num(n)+'</small><b>'+pay(n*tradeValue(i))+'</b></div>':''}).join('')+'</div><span class="tiGap"></span>'+
+      sum+'<div class="tradeBar tiBar">'+btn('submitTrade','Trade in '+cards,'mc-b mc-o lcCta')+btn('back','Edit','mc-b')+'</div>';
+    return '<h2>Trading in</h2>'+(count?'<div class="tiL">'+keys.slice(0,60).map(k=>{const {r,name,scan:face}=info(k),n=batch.get(k);
+      return '<div class="tiR"><img loading="lazy" alt="" src="img/t/'+face+'.webp" style="--tone:'+colors[r]+'"><div><b>'+esc(name)+'</b><small><i style="color:'+colors[r]+'">'+ranks[r]+'</i> · ×'+n+(lastOf(k)?' · Last copy':'')+'</small></div>'+pay(n*tradeValue(r))+btn('drop:'+k,'×','tiX',false,'Take off '+name+' '+ranks[r])+'</div>'}).join('')+(keys.length>60?'<p class="tiP">And '+num(keys.length-60)+' more.</p>':'')+'</div>':
+      '<p class="tiP">Click a card to add a copy. Each copy pays:</p><div class="mc-fx">'+ranks.map((t,i)=>'<div><small style="color:'+colors[i]+'">'+t+'</small><b>'+pay(tradeValue(i))+'</b></div>').join('')+'</div><p class="tiP">Protected cards and copies your decks wear stay safe.</p><span class="tiGap"></span>')+
+      sum+'<div class="tradeBar tiBar">'+btn('reviewTrade',count?'Review '+cards:'Review','mc-b mc-o lcCta',!count)+btn('back','Cancel','mc-b')+'</div>';
+  }
+  const tradeCard=k=>G.MOBILE?tradeRow(k):tradeTile(k);
+  function tradeFoot(){
+    if(G.MOBILE)return void(page.querySelector('.tradeBar').innerHTML=batchBar());
+    const el=page.querySelector('.mc-pn2'),top=el.querySelector('.tiL')?.scrollTop||0;
+    el.innerHTML=basket();const list=el.querySelector('.tiL');if(list)list.scrollTop=top;
+  }
   function reviewView(){
     const selected=[...batch.keys()];
+    if(!G.MOBILE)return '<div class="lc-grid tradeList mc-gd">'+selected.slice(0,reviewLimit).map(tradeTile).join('')+'</div>'+(selected.length>reviewLimit?btn('moreReview','Show more','mc-b tiMore'):'');
     const last=selected.filter(k=>batch.get(k)===(s.real||s.owned)[k]).length;
     return '<h2>Review trade-in</h2>'+(last?'<p class="lastCopies">Last copy of '+last+' card '+(last===1?'version':'versions')+' selected.</p>':'')+'<p>These cards will leave your collection permanently. Your balance will be '+(s.tickets+summary().gain)+' tickets.</p><div class="lc-grid tradeList">'+selected.slice(0,reviewLimit).map(tradeRow).join('')+'</div>'+(selected.length>reviewLimit?btn('moreReview','Show more','lcKey lc-wide'):'');
   }
@@ -688,16 +727,16 @@ function open(G,screen,entry){
     }
     // a card this version doesn't know came from a newer version: look for the update now (a player's report, 2026-12-20)
     if(Object.keys(s.owned).some(k=>!pool.get(info(k).id)))window.lrCheckUpdate?.();
-    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>(batch&&s.real||s.owned)[k]>0&&include(k)&&
+    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>(batch&&s.real||s.owned)[k]>0&&include(k)&&!(batch&&deckCard(k))&&
       (rank<0||info(k).r===rank)&&info(k).name.toLowerCase().includes(term));
     if(sorts[sort])keys.sort(sorts[sort]);
     const el=page.querySelector('.lc-grid');
     if(batch){
       matches=keys;
       el.classList.add('tradeList');
-      el.innerHTML=keys.slice(pageStart(el,keys.length),limit).map(tradeRow).join('')||'<p>No matching cards.</p>';
-
-      page.querySelector('.tradeBar').innerHTML=batchBar();
+      if(!G.MOBILE)el.classList.add('mc-gd');
+      el.innerHTML=keys.slice(pageStart(el,keys.length),limit).map(tradeCard).join('')||'<p>No matching cards.</p>';
+      tradeFoot();
       return;
     }
     const copies=picks?keys.length:keys.reduce((n,k)=>n+s.owned[k],0);
@@ -1015,8 +1054,8 @@ function open(G,screen,entry){
     else if(reading)view=book.html(true);
     else if(tab==='owned'){
       const saving='Select all includes last copies matching your filters. Spares keeps one of each. Protected and equipped stay safe.';
-      bar='<div class="lc-filter">'+field('Search collection',search)+'<div class="lcPick">'+filters(['','sortSelect','subsetSelect'])+'</div></div>'+
-        (batch?'<div class="lcTools">'+btn('allTrade','Select all','lcKey')+btn('spares','Select spares','lcKey')+btn('clearTrade','Clear','lcKey')+'<p class="onWeb">'+saving+'</p></div>':
+      bar='<div class="lc-filter">'+field('Search collection',search)+'<div class="lcPick">'+filters(['','sortSelect','subsetSelect',...batch?['deckSelect']:[]])+'</div></div>'+
+        (batch?'<div class="lcTools">'+btn('allTrade','Select all','lcKey')+btn('spares','Select spares','lcKey')+btn('clearTrade','Clear','lcKey')+'<p class="onWeb">Select all takes last copies too. Spares keeps one of each.</p></div>':
         picks?'<div class="lcTools">'+btn('pickAll','Select all unfiled','lcKey')+btn('pickNone','Clear','lcKey')+'<p class="destination">'+destination()+'<span class="onWeb"> · <span class="pickCount" role="status"></span></span></p></div>':
         target!==null?'<div class="lcTools"><p class="destination">'+destination()+'</p></div>':
         '<div class="lcCount"><span class="lcLab pickCount" role="status"></span>'+(Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):'')+'</div>');
@@ -1033,12 +1072,12 @@ function open(G,screen,entry){
       bar='<div class="lc-filter">'+field('Search by card name',search,'Search cards')+'<div class="lcPick">'+filters(['','formatSelect','artSelect','deckSelect'])+'</div></div><div class="lcCount"><span class="lcLab marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div>';
       view='<div class="lc-grid"></div>';
     }
-    if(batch)foot='<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>';
+    if(batch&&G.MOBILE)foot='<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>';
     else if(picks&&tab==='owned')foot='<p class="moves" role="status"></p><div class="tradeBar pickBar" aria-live="polite">'+pickBar()+'</div>';
     const title=exchange?'Legacy exchange':review||batch?'Trade in':contents?boosters[pack].name:reading?esc(shelf.active().name):
       {owned:target===null?'My cards':picks?'Add cards':'Replace card',directory:'Binders',packs:'Packs',shop:'Market'}[tab];
     page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({raw:!!(contents||reading)&&!review&&!batch,title:review||batch?'Trade in':contents?boosters[pack].name:reading?shelf.active().name:title,back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
-      (mc?MC.html():(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main>'+foot)+'<output role="status"></output></div>';
+      (mc?MC.html():batch&&!G.MOBILE?'<div class="mc mcS tiS"><div class="mc-pn1">'+(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main></div><aside class="mc-pn2" aria-label="Cards you are trading in">'+basket()+'</aside></div>':(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main>'+foot)+'<output role="status"></output></div>';
     // Review and submit share a position. A second tap must not spend the selection.
     if(review){
       const submit=page.querySelector('[data-do=submitTrade]');
@@ -1052,7 +1091,8 @@ function open(G,screen,entry){
       const close=[
         marketFilter(page.querySelector('.finishFilter'),'finish','Filter by rarity',[[-1,'All rarities','Rarity'],...ranks.map((r,i)=>[i,r])],rank,v=>{rank=v;keepList();reset()}),
         marketFilter(page.querySelector('.sortSelect'),'sort','Sort cards',[['recent','Recent'],['rare','Rarest first','Rarest'],['common','Common first','Common'],['name','Name A–Z','Name'],['copies','Most copies','Copies']],sort,v=>{sort=v;keepList();reset()}),
-        marketFilter(page.querySelector('.subsetSelect'),'subset','Filter collection',[['all','All cards','Cards'],['alt','Alternate art','Alt art'],['original','Original art','Original'],['duplicates','Duplicates'],['loose','Unfiled'],['filed','In binders'],...Object.entries(formats)],subset,v=>{subset=v;keepList();reset()})
+        marketFilter(page.querySelector('.subsetSelect'),'subset','Filter collection',[['all','All cards','Cards'],['alt','Alternate art','Alt art'],['original','Original art','Original'],['duplicates','Duplicates'],['loose','Unfiled'],['filed','In binders'],...Object.entries(formats)],subset,v=>{subset=v;keepList();reset()}),
+        ...batch?[marketFilter(page.querySelector('.deckSelect'),'inDecks','Cards in your decks',[[0,'Include deck cards','With deck cards'],[1,'Leave out deck cards','No deck cards']],kept.noDeckCards?1:0,v=>{kept.noDeckCards=v;for(const k of [...batch.keys()])if(deckCard(k))batch.delete(k);keepList();reset()})]:[]
       ];
       closeFilter=()=>close.some(fn=>fn());
       inventory();page.querySelector('main').scrollTop=scroll;
@@ -1213,11 +1253,11 @@ function open(G,screen,entry){
     if(a==='bulk'){
       const saved=G.marketDecks();
       subset=MC.subset();rank=MC.rank();search=MC.query();detail=null;limit=PAGE;
-      batch=new Map();
+      batch=new Map();inDecks=new Set(saved.flatMap(d=>[...d.main||[],...d.extra||[],...d.side||[]].map(canonical)));
       limits=new Map(Object.keys(s.owned).map(k=>[k,tradeLimit(s,k,saved)]));
       scroll=0;
     }
-    if(batch&&['plus','less','allTrade','spares','clearTrade'].includes(a)){
+    if(batch&&['plus','less','pickTrade','drop','allTrade','spares','clearTrade'].includes(a)){
       if(a==='clearTrade')batch.clear();
       else if(a==='spares'||a==='allTrade'){
         for(const k of matches){
@@ -1225,11 +1265,13 @@ function open(G,screen,entry){
           if(n>0)batch.set(k,n);else batch.delete(k);
         }
       }else{
-        const n=(batch.get(v)||0)+(a==='plus'?1:-1);
+        const had=batch.get(v)||0,n=a==='drop'||a==='pickTrade'&&had>=limits.get(v)?0:had+(a==='less'?-1:1);
         if(n<0||n>limits.get(v))return;
         if(n)batch.set(v,n);else batch.delete(v);
-        b.closest('.tradeRow').outerHTML=tradeRow(v);
-        page.querySelector('.tradeBar').innerHTML=batchBar();
+        const row=b.closest('.tradeRow')||page.querySelector('.tradeRow[data-k="'+v+'"]'),at=b.closest('.tradeRow')&&b.dataset.do;
+        if(row)row.outerHTML=tradeCard(v);
+        tradeFoot();
+        if(at)page.querySelector('[data-do="'+at+'"]')?.focus({preventScroll:true});
         return;
       }
       inventory();return;

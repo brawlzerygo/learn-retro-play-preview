@@ -1056,7 +1056,14 @@ function surface(g, m) {
         /* the turn player's own chance after its summon, attack or activation (YGOPro asks it first) keeps the event for the opponent's
          window: the computer's chance with Gorgon's Eye Set used it up, so the player's next window read "Activate a card or effect?" and 1.92's
          Chain Auto passed it, Negate Attack never asked (a player's report R-1398, 2026-12-08) */
-        const why = g.lastEv; if (why) g.winEv = why; if (!g.inDmg && !(['chain', 'attack', 'summon'].includes(why) && g.lastBy === p && !m.forced)) g.lastEv = null;
+        /* a phase change is kept for the opponent too (a player's report R-2383, 2026-12-24, online): the turn player held a usable card, so YGOPro
+         asked it first in its End Phase; the opponent's window then read "Activate a card or effect?" and Chain Auto passed it, so Mystical Space
+         Typhoon was never offered. Only the opponent's window reads the kept event (never the turn player's own later ones), once, in the same
+         phase, and only if nothing else happened since. It changes the words and `minor`, not which windows come. Guard tests/quiet-phase.mjs */
+        let why = g.lastEv, keptLk = null; const kp = g.keptPh, lastKey = ((g.history || [])[(g.history || []).length - 1] || [])[0] || '';
+        if (!why && kp && p !== g.tp && !m.forced && !g.chain.length && kp.t === g.turnNo && kp.ph === g.phase) { why = kp.why; keptLk = kp.lk; }
+        g.keptPh = !m.forced && p === g.tp && !g.chain.length && ['phase', 'bp', 'turn'].includes(why) ? { why, ph: g.phase, t: g.turnNo, lk: lastKey } : null;
+        if (why) g.winEv = why; if (!g.inDmg && !(['chain', 'attack', 'summon'].includes(why) && g.lastBy === p && !m.forced)) g.lastEv = null;
         /* quieter phase changes (spec 6b): a phase window is minor too when nothing on the field changed since your last chance, except
          the opponent's End Phase, your last chance before their turn ends (MST on a card they Set), and the opponent's Battle Phase while
          they have a monster in Attack Position, your chance before attacks come (PH3 in tests/edison-reports.mjs). Also the opponent's Standby Phase, your chance after they draw (Trap Dustshoot; a player's Discord report, 2026-12-06: Fewer response prompts passed it; PH4). The pass is saved in the duel's
@@ -1084,7 +1091,7 @@ function surface(g, m) {
         /* the opponent's window in its Standby Phase and after it picks its next phase from a Main Phase comes as it leaves that phase,
          so it names that phase and the next one; it read "moving from its Battle Phase to Main Phase 2" after the bar had shown Main 2
          for a while, and the Standby window read "from its Draw Phase", so the bar never showed Standby (a player's Discord report, 2026-12-06; PH4) */
-        const phaseMove = (g, why) => { const lk = ((g.history || [])[(g.history || []).length - 1] || [])[0] || '';
+        const phaseMove = (g, why) => { const lk = keptLk != null ? keptLk : lastKey;
           if (why === 'phase' && (g.phase === 'standby' || /^main[12]$/.test(g.phase) && /^(bp|end)$/.test(lk))) return `from its ${PHNAME[g.phase]} to ${g.phase === 'standby' ? 'Main Phase 1' : lk === 'bp' ? 'Battle Phase' : 'End Phase'}`;
           const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
           return from ? `from its ${from} to ${to}` : `to its ${to}`; };
@@ -1756,6 +1763,15 @@ E.why = function (g, p, u, opts = {}) {
     if (d.n === 'Abyss Soldier' && c.zone === 'm' && !P.hand.some(x => D(x)?.a === 'WATER')) {
       add('abyss_water'); return R;
     }
+    /* a cost that Tributes, while a card stops every Tribute (a player's report R-2385, 2026-12-24, Perfect Circle: Icarus Attack under Mask of
+       Restrict got "can't name it"; the lock was only read for Tribute Summons) */
+    if (/(?:^|[.;:\n]\s*|you can |by )(?:Tribute|Tributing) (?:\d+|one|two|this|any|all|a|an|the)\b/i.test(txt) && !/^[^.]*\bTribute Summon/i.test(txt)) { for (const w of lock('no_tribute')) if (w.by) add('no_tribute', w.by); if (R.length) return R; }
+    /* a monster sent from the hand as the cost (Armed Dragon LV5 and LV7; a player's report R-2382, 2026-12-24, Goat: with no monster in hand the
+       rules check said Spirit Reaper isn't the right kind of card): the missing cost is the reason, or that no monster in hand has the ATK */
+    if (/(?:^|[.\n]\s*|you can )send (?:1|one|a) monster(?: card)? from your hand to the (?:GY|Graveyard)/i.test(txt)) { const hm = P.hand.filter(x => x.u !== c.u && !['spell', 'trap'].includes((D(x) || {}).k));
+      if (!hm.length) { add('cost_cant_pay', null, { what: 'hand_monster', need: 1, have: 0 }); return R; }
+      const up = g.p[1 - p].m.filter(x => x && x.pos !== 'set').map(x => E.atk(g, x) || 0), most = Math.max(...hm.map(x => parseInt((D(x) || {}).atk, 10) || 0));
+      if (/ATK (?:less than or equal to|equal to or less than)/i.test(txt) && up.length && Math.min(...up) > most) { add('cost_cant_pay', null, { what: 'hand_atk', need: Math.min(...up), have: most }); return R; } }
     const lp = txt.match(RULE_TEXT.lp); if (lp && P.lp <= +lp[1]) add('cost_cant_pay', null, { what: 'lp', need: +lp[1], have: P.lp });
     const dc = txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,
@@ -1911,6 +1927,15 @@ E.why = function (g, p, u, opts = {}) {
     /* Book of Moon while Light of Intervention is face-up: no monster can be turned face-down, so name that card. The field monsters were
        called 'not the right kind of card' (a player's report, R-2289, 2026-12-23). The core says which card it is. Guard in tests/why.mjs. */
     if (/(?:change|flip|turn)[^.;]*face-down/i.test(txt)) { for (const w of lock('no_face_down')) if (w.by) add('no_face_down', w.by); if (R.length) return R; }
+    /* a monster whose only "you can" effect answers something (Kagemusha of the Six Samurai: when exactly 1 "Six Samurai" monster is targeted): it
+       waits for that, whatever could be targeted now (a player's report R-2386, 2026-12-24, REDU) */
+    if (c.zone === 'm') { const can = txt.split(/\.\s+|\n/).filter(x => /\byou can\b/i.test(x)), ans = /^\W*(?:once per turn, )?(?:during either player's turn, )?(?:once per turn, )?when\b[^:]*\b(?:is targeted|activates?|is activated|declares? an attack)\b[^:]*:/i;
+      if (can.length && can.every(x => ans.test(x))) { add('waits_event', null, { q: can[0].replace(/:.*$/s, '').replace(/^\W+/, '').trim() + '.' }); return R; } }
+    /* a Spell or Trap that only answers something (a Summon, a draw...), while the game waits for your move: it waits for that, whatever is on the field
+       (a player's report R-2408, 2026-12-24: Trap of the Imperial Tomb called every card 'not the right kind'). One that answers a Summon and isn't
+       allowed in the Damage Step says so: Red-Eyes Zombie Dragon had just Summoned the Zombie there. Guard in tests/why.mjs */
+    if ((k === 'spell' || k === 'trap') && Z.length && Z.every(z => z.code !== 1002 && z.code !== 0) && pr && pr.type === 'idle' && whenPart(txt)) {
+      const q = whenPart(txt); add('waits_event', null, { q, ...(k === 'trap' && d.sub !== 'Counter' && /Summoned/i.test(q) && !/EFFECT_FLAG_DAMAGE_STEP|EFFECT_FLAG_DAMAGE_CAL/.test(scriptReader('c' + ((ydata(+d.id) || [])[0] && !scriptReader('c' + d.id + '.lua') ? ydata(+d.id)[0] : d.id) + '.lua') || 'EFFECT_FLAG_DAMAGE_STEP') ? { ds: true } : {}) }); return R; }
     if (/\btarget/i.test(txt)) { const wantMon = /target[^.;]*monster/i.test(txt), wantST = /target[^.;]*(?:spell|trap)/i.test(txt), faceUp = /target[^.;]*face-up/i.test(txt);
       const cand = T.filter(t => (wantMon && t.x.zone === 'm') || (wantST && (t.x.zone === 'st' || t.x.zone === 'fz')) || (!wantMon && !wantST));
       const why = t => t.by ? { u: t.x.u, n: nameFor(t.x, p), why: 'protected', by: t.by } : faceUp && t.x.pos === 'set' ? { u: t.x.u, n: nameFor(t.x, p), why: 'face_down' } : t.ok ? null : { u: t.x.u, n: nameFor(t.x, p), why: kindWhy(t.x) };
@@ -1979,7 +2004,9 @@ const HP_LIST1 = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') +
 const HP_MOVE = { gy: 'sent to the GY', ban: 'banished', hand: 'returned to the hand', deck: 'returned to the Deck', extra: 'returned to the Extra Deck' };
 function hpQuote(txt, re, names = []) {
   const parts = String(txt || '').replace(/\.\s+(?=[A-Z"])/g, '.\u0000').split('\u0000').filter(x => re.test(x));
-  const score = x => names.reduce((n, nm) => n + (nm && (x.includes(nm) || / Token$/.test(nm) && /Token/.test(x)) ? 2 : 0), 0) - (/Special Summon this card/i.test(x) ? 1 : 0);
+  // not the line that only says when it can be activated, if another line asks for the cards (Backup Soldier's "5 or more", R-2388, 2026-12-24)
+  const when = x => /^\W*(?:you can (?:only )?activate this card (?:only )?(?:when|if|while)|while there are)\b[^:]*$/i.test(x);
+  const score = x => names.reduce((n, nm) => n + (nm && (x.includes(nm) || / Token$/.test(nm) && /Token/.test(x)) ? 2 : 0), 0) - (/Special Summon this card/i.test(x) ? 1 : 0) - (when(x) ? 1 : 0);
   let hit = null, best = -Infinity; for (const x of parts) { const v = score(x); if (v > best) { best = v; hit = x; } } if (!hit) return null;
   const i = hit.search(re), col = hit.lastIndexOf(':', i), semi = hit.lastIndexOf(';', i), cut = Math.max(col, semi);
   let q = (cut >= 0 ? hit.slice(cut + 1) : hit).trim(); if (q && !/[.!]$/.test(q)) q += '.';

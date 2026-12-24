@@ -424,15 +424,36 @@ html.sk #stage .case[data-c='#goFriends'] .lab small{white-space:nowrap;overflow
 /* Support LR panel (mockups/support-lr, Zack 2026-12-12) */
 html.sk .skh .supx{position:absolute;inset:0;z-index:50}
 html.sk .skh .supx .scrim{position:absolute;inset:0;background:rgba(10,6,4,.72)}
-html.sk .skh .supx .pan{position:absolute;background:linear-gradient(#241a14,#16100c);border-top:6px solid #5a3116;border-radius:14px;box-shadow:inset 0 2px 0 #7d4722,0 24px 60px rgba(0,0,0,.6);color:#f3ead9;font-family:'Space Grotesk',sans-serif}
+html.sk .skh .supx .pan{position:absolute;background:#1a130f;border:2px solid #6a4838;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6);color:#f3ead9;font-family:'Space Grotesk',sans-serif}
 html.sk .skh .supx .lbl{font:700 14px 'Space Mono',monospace;letter-spacing:.2em;color:#ffb21f}
 html.sk .skh .supx h2{font:700 40px/1.1 'Space Grotesk';margin:8px 0 10px}
 html.sk .skh .supx p{font-size:18px;line-height:1.4;opacity:.85;margin:0}
 html.m.sk .skh .supx .lbl{font-size:11px}
 html.m.sk .skh .supx h2{font-size:24px;margin:6px 0 6px}
 html.m.sk .skh .supx p{font-size:14px}
-html.sk .skh .supx .case{position:absolute}
-html.sk .skh .supx .case.soon .art{filter:grayscale(1) brightness(.55)}
+html.sk .skh .supx .supCs{position:absolute;left:46px;right:46px;top:166px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+html.sk .skh .supx .supC{display:flex;flex-direction:column;overflow:hidden;border:2px solid #4a3329;border-radius:14px;background:#0f0a07}
+html.sk .skh .supx .supC[data-c]{cursor:pointer}
+@media(hover:hover){html.sk .skh .supx .supC[data-c]:hover{border-color:#ff9a5a}}
+html.sk .skh .supx .cA{flex:none;height:208px;background-size:cover}
+html.sk .skh .supx .soon .cA{filter:saturate(.6) brightness(.8)}
+html.sk .skh .supx .cB{flex:1;display:flex;flex-direction:column;padding:16px 20px 20px}
+html.sk .skh .supx .cB>b{display:flex;align-items:center;gap:11px;font:700 25px/1.2 'Space Grotesk',sans-serif;color:#fff3df}
+html.sk .skh .supx .cB>b svg{width:25px;height:25px;color:#ff9a5a;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.sk .skh .supx .cB>p{font-size:17px;margin:8px 0 16px}
+html.sk .skh .supx .cB>:is(.k,.cS){margin-top:auto;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px}
+html.sk .skh .supx .cS{background:#211812;color:#c9b59b;font:700 16px 'Space Grotesk',sans-serif}
+html.m.sk .skh .supx .pan{border-width:2px 0 0;border-radius:18px 18px 0 0}
+html.m.sk .skh .supx .grab{position:absolute;left:50%;top:10px;width:44px;height:5px;margin:0 0 0 -22px;padding:0;border-radius:3px;background:#6a5442}
+html.m.sk .skh .supx .k.sm:not(.ic){min-width:0;padding-left:8px;padding-right:8px;gap:7px}
+html.m.sk .skh .supx .supCs{left:16px;right:16px;top:116px;grid-template-columns:1fr;gap:12px}
+html.m.sk .skh .supx .supC{flex-direction:row;height:140px;box-sizing:border-box;border-radius:12px}
+html.m.sk .skh .supx .cA{width:128px;height:auto}
+html.m.sk .skh .supx .cB{min-width:0;padding:10px 12px 12px}
+html.m.sk .skh .supx .cB>b{font-size:17px;gap:8px}
+html.m.sk .skh .supx .cB>b svg{width:18px;height:18px}
+html.m.sk .skh .supx .cB>p{font-size:13.5px;line-height:1.35;margin:4px 0 8px}
+html.m.sk .skh .supx .cB>:is(.k,.cS){height:44px;font-size:14.5px}
 html.sk .skh .supx .div{position:absolute;height:2px;background:#3a2a20}
 html.sk .skh .supx .k svg{width:20px;height:20px}
 /* the Collection tile (1.95, mockups/collection/home-*.jpg): a yellow outline round the case */
@@ -440,10 +461,10 @@ html.sk .skh .case.colt{outline:4px solid #ffd21f;outline-offset:6px}
 html.m.sk .skh .case.colt{outline-width:3px;outline-offset:4px}
 /* the Collection screen (1.95) draws its own header, like Friends: the shared Back, Profile keys and account corner stay off it */
 #stage[data-scr=coll] #gBack,#stage[data-scr=coll] .gbackbar,#stage[data-scr=coll] #pfHr,#stage[data-scr=coll] > .acctk.cnr{display:none!important}
-/* Menu background: carved sandstone in place of the daily monsters (Zack, 2026-12-23, preview trial). Same picture in light and dark mode.
+/* Menu background: carved sandstone in place of the daily monsters (Zack approved it 2026-12-24). Same picture in light and dark mode.
    The Gauntlet's stops keep their own rooms. */
-html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=997&b=1798089125) center/cover no-repeat!important}
-html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=997&b=1798089125)!important}
+html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=1016&b=1798101593) center/cover no-repeat!important}
+html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=1016&b=1798101593)!important}
 html.sk #stage#stage .menubg:not(#s-gstop *) .xbg>:is(.fm,.ov,.vg){display:none!important}
 html.sk #stage#stage .screen:not(#s-gstop,#s-gauntlet,#s-duel)>:is(.lamp,.rays,.dust){display:none!important}
 html.sk.hybrid #stage#stage#stage #s-settings>.menubg{display:block!important}   /* an older rule hid it, so Settings was flat black */

@@ -94,7 +94,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `${self.lrBarHome()}
       <div class="fcon"></div>
-      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}<div class="k sup" data-c="#supOpen">${ic('heart')}Support LR</div><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
+      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}<div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k sup" data-c="#supOpen">${ic('heart')}Support LR</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
       <div class="foot fbot" style="left:42px;right:42px;top:1049px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     d.id = 'four';
     self.drawHybrid(d);
@@ -308,17 +308,16 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   let open = false;
   const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
   const M = () => !!document.querySelector('#stage.m');
-  const lab = (col, icon, t, sub) => `<div class="lab"><span style="color:${col}">${ic(icon)}</span><span><b>${t}</b><small>${sub}</small></span></div>`;
-  const tile = (st, id, col, icon, t, sub, extra = '', cls = '', c = '') => `<div class="case ${cls}" ${c ? `data-c='${c}'` : ''} style="${st}"><div class="sp" style="background:${col}"></div><div class="art" style="background-image:url(assets/art/${id}.webp)"></div>${extra}${lab(col, icon, t, sub)}</div>`;
+  /* two cards, each with its own picture, line and button, so nothing about Build & buy sits under Merch (Zack, 2026-12-24) */
+  const card = (id, icon, t, sub, c = '', key = '') => `<div class="supC${c ? '' : ' soon'}"${c ? ` data-c="${c}"` : ''}><span class="cA" style="background-image:url(assets/art/${id}.webp);background-position:center ${c ? 6 : 42}%"></span><div class="cB"><b>${ic(icon)}${t}</b><p>${sub}</p>${c ? `<div class="k o${M() ? ' sm' : ''}" data-c="${c}">${key}</div>` : '<span class="cS">Coming soon</span>'}</div></div>`;
+  const cards = () => `<div class="supCs">${card(70095154, 'cart', 'Build &amp; buy', M() ? 'Every card in a deck, in a TCGplayer cart in one tap.' : 'Like a deck you play here? Put every real card in it in a TCGplayer cart in one tap.', '#goBuy', 'Open Build &amp; buy')}${card(38033121, 'shirt', 'Merch', M() ? 'Learn Retro shirts and more.' : 'Learn Retro shirts and more, for your next locals.')}</div>`;
   const DC = 'a[href*="discord.gg"]';
   function html() {
     const m = M();
     if (!m) return `<div class="supx"><div class="scrim" data-supx></div><div class="pan" style="left:400px;top:120px;width:1120px;height:840px">
-      <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>Build &amp; buy helps keep it that way.</p></div>
+      <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way.</p></div>
       <div class="k sm ic" data-supx style="position:absolute;right:40px;top:40px">${ic('x')}</div>
-      ${tile('left:48px;top:210px;width:420px;height:340px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Retro decks in one tap', '<div class="rnew"><b>NEW</b></div>', '', '#goBuy')}
-      <div style="position:absolute;left:510px;right:48px;top:250px"><h2 style="font-size:34px">Build real decks with real cards</h2><p style="margin-top:14px">Like a deck you play here? Build &amp; buy puts every card in it in a TCGplayer cart in one tap, so you can play it at your table.</p>
-        <div class="k o" data-c="#goBuy" style="display:inline-flex;margin-top:26px;gap:10px">${ic('cart')}Open Build &amp; buy</div></div>
+      ${cards()}
       <div class="div" style="left:48px;right:48px;top:600px"></div>
       <div style="position:absolute;left:48px;top:630px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:8px">Found a bug or have an idea? Tell us here. We read every one.</p></div>
       <div style="position:absolute;left:48px;right:48px;top:722px;display:flex;gap:16px">
@@ -327,15 +326,14 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="k d" data-c='${DC}' style="flex:1;justify-content:center">${ic('dc')}Join our Discord</div></div>
     </div></div>`;
     const skh = document.querySelector('#s-title .skh'), H = Math.max(skh ? skh.scrollHeight : 0, 844);
-    return `<div class="supx" style="height:${H}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:56px;bottom:0;border-radius:18px 18px 0 0">
-      <div style="position:absolute;left:50%;top:10px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#6a5442"></div>
-      <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>Build &amp; buy helps keep it that way.</p></div>
+    return `<div class="supx" style="height:${H}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:${Math.max(56, (skh ? skh.clientHeight : 790) - 630)}px;bottom:0">
+      <div class="grab" aria-hidden="true"></div>
+      <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way.</p></div>
       <div class="k sm ic" data-supx style="position:absolute;right:16px;top:28px">${ic('x')}</div>
-      ${tile('left:16px;top:160px;width:358px;height:150px', 70095154, '#c9382e', 'cart', 'Build &amp; buy', 'Decks in one tap', '<div class="rnew sm"><b>NEW</b></div>', '', '#goBuy')}
-      <div style="position:absolute;left:18px;right:18px;top:326px"><b style="font-size:17px">Build real decks with real cards</b><p style="margin-top:6px">Like a deck you play here? Build &amp; buy puts every card in a TCGplayer cart in one tap.</p></div>
-      <div class="div" style="left:16px;right:16px;top:450px"></div>
-      <div style="position:absolute;left:18px;right:18px;top:468px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
-      <div style="position:absolute;left:16px;right:16px;top:540px;display:flex;flex-direction:column;gap:14px">
+      ${cards()}
+      <div class="div" style="left:16px;right:16px;top:424px"></div>
+      <div style="position:absolute;left:18px;right:18px;top:440px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
+      <div style="position:absolute;left:16px;right:16px;top:502px;display:flex;flex-direction:column;gap:14px">
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div class="k sm d" data-c='${DC}' style="justify-content:center">${ic('dc')}Join our Discord</div></div>
     </div></div>`;
@@ -352,6 +350,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     d.insertAdjacentHTML('beforeend', html()); const p = d.querySelector('.supx');
     // a tap on the scrim or the X closes it; a tile or key closes it and then does its job (the home layer passes data-c clicks on)
     p.addEventListener('click', e => { if (e.target.closest('[data-supx]')) { e.stopPropagation(); close(); } else if (e.target.closest('[data-c]')) close(); else e.stopPropagation(); });
+    if (M()) self.lrSheetSwipe?.(p.querySelector('.pan'), close);   // swipes down to close like every other sheet (Zack, 2026-12-24)
   }
   function openIt() { const d = M() ? document.querySelector('#s-title .skh') : host(); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
   self.supRe = d => { if (open && M()) put(d); };

@@ -4,8 +4,10 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { GI } from './xpicons.js?v=997&b=1798089125';
-import { BADGES, RANKS, xpRank } from './xp.js?v=997&b=1798089125';
+import { GI } from './xpicons.js?v=1016&b=1798101593';
+import { BADGES as ALL_BADGES, RANKS, xpRank } from './xp.js?v=1016&b=1798101593';
+import { TOURNEY_ON } from './tournament-run.js?v=1016&b=1798101593';
+const BADGES = TOURNEY_ON ? ALL_BADGES : Object.fromEntries(Object.entries(ALL_BADGES).filter(([id]) => !id.startsWith('tr_')));   // the Champion titles come with tournaments
 
 let G = null;
 const PP = { name: '', d: null, err: '', view: 'page', tab: 'overview', menu: false, ed: null, back: null, busy: 0 };

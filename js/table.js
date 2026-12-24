@@ -1,7 +1,7 @@
 /* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
  matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
  Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
-import { scanId } from './alternate-art.js?v=997&b=1798089125';
+import { scanId } from './alternate-art.js?v=1016&b=1798101593';
 import * as THREE from '../vendor/three.module.min.js';
 
 // Always upload the original decoded scan. Some browsers lose the scan when
@@ -84,6 +84,7 @@ function releaseEffect(scene, mesh) {
 
 // Keep BoxGeometry's normals and winding. All edges share one material,
 // so submit them together. Slots 2 and 3 stay compatible with flips and FX.
+const MAT_H = 0.009;   // one Xyz Material's thickness in the stack
 export function cardGeometry(width, height, depth, pile = false) {
   const geo = new THREE.BoxGeometry(width, height, depth);
   const index = geo.index.array, original = index.slice();
@@ -196,7 +197,7 @@ export class Table {
     this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
     this.backMat = this.faceMat('back');   // pile tops
     this.backMats = [this.backMat, this.backMat]; this.sideMats = [null, null];   // sideMats: a sleeve's second picture for a card lying sideways (1.98)
-    this.cards = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
+    this.cards = new Map(); this.matHost = new Map(); this.matLast = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
     this.piles = new Map();       // 'side:kind' -> {m, n, top}
     this.zones = [];              // highlight planes
     this.glows = new Map();       // u -> halo mesh
@@ -340,7 +341,7 @@ export class Table {
     if (!c) {
       // a face-down card wears its OWNER's sleeve, not its controller's (I-1887, 2026-12-16): o.owner is the game seat (0 you, 1 the opponent)
       const oside = o.owner === 0 ? 1 : o.owner === 1 ? -1 : side;
-      const made = this.makeCard(face, false, oside); c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
+      const made = this.makeCard(face, false, oside); if (o.over) made.m.position.y = o.over * MAT_H; c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
       this.cards.set(u, c); this.setFace(c, o.id);
       const from = o.from || pos.clone().add(new THREE.Vector3(0, 0.8, 0));
       c.g.position.copy(from); c.g.rotation.y = o.fromRotY != null ? o.fromRotY : rotY; c.m.rotation.z = o.fromUp ? 0 : Math.PI;
@@ -357,6 +358,30 @@ export class Table {
     else window.lrPrints?.material?.(this,c,u,o);
     const set = !o.up;
     await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
+  }
+  /* Xyz Materials (a player's idea, I-2396, 2026-12-24): the materials slide together onto the Xyz Monster's zone, it lands on top of them,
+     and they stay under it with their edges showing. They ride on the monster's group, so they move, turn and leave with it. */
+  matAt(k, n) { const s = Math.min(0.085, 0.22 / n); return [-(n - k) * s * this.CW, k * MAT_H, -(n - k) * s * 0.5 * this.CW]; }   // k 0 is the bottom card
+  async stackMat(u, side, i, k, n) {
+    const c = this.cards.get(u); if (!c) return; const at = this.matAt(k, n), pos = this.slot(side, 'm', i); pos.y = 0.012 + at[1]; pos.x += at[0] * side; pos.z += at[2] * side;
+    c.def = false; c.base = 1; await this.glide(c, pos, this.pose(side, false), true, 380, 0.25, { smooth: true, settle: 0.02 });
+  }
+  setMats(u, list) {   // list: [{u, id, face}] from the bottom up
+    const c = this.cards.get(u); if (!c) return; const key = list.map(x => x.u + ':' + (x.face ?? x.id)).join(); if ((c.matKey || '') === key) return;
+    for (const m of c.mats || []) c.g.remove(m); c.matKey = key; c.mats = []; c.m.position.y = list.length * MAT_H;
+    for (const [w, h] of this.matHost) if (h === u) this.matHost.delete(w);
+    list.forEach((x, k) => { const old = this.cards.get(x.u); if (old) { this.cards.delete(x.u); this.unglow(x.u); this.scene.remove(old.g); }
+      const face = x.face ?? x.id, m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face != null ? this.faceMat(face) : this.backMat, this.backMat]);
+      m.position.set(...this.matAt(k, list.length)); m.castShadow = true; m.userData.mat = x.u; c.g.add(m); c.mats.push(m); this.matHost.set(x.u, u);
+      if (typeof face === 'string' && face.startsWith('foil/')) window.lrPrints?.track?.(this); });
+    if (list.length) this.matLast.set(u, this.slot(c.side, 'm', c.i));
+    this.wake();
+  }
+  // a material leaves from under its monster (or from the spot where the monster just was): where it starts, or null if it isn't one
+  takeMat(w) {
+    const u = this.matHost.get(w); if (u == null) return null; this.matHost.delete(w); const c = this.cards.get(u); if (!c) return this.matLast.get(u)?.clone() || null;
+    const i = (c.mats || []).findIndex(m => m.userData.mat === w); if (i < 0) return c.g.position.clone();
+    const m = c.mats[i], p = m.getWorldPosition(new THREE.Vector3()); c.g.remove(m); c.mats.splice(i, 1); c.matKey = null; return p;
   }
   // take a card off the field to a point, then remove it
   async remove(u, to, o = {}) {
@@ -524,7 +549,7 @@ export class Table {
   bindPointer(el, toStage) {
     const pick = e => {
       const p = toStage(e); this.ndc(p.x, p.y); this.ray.setFromCamera(this.ptr, this.camera);
-      const objs = [...[...this.cards.values()].map(c => c.m), ...[...this.piles.values()].map(p => p.m), ...this.zones.filter(z => z.visible)];
+      const objs = [...[...this.cards.values()].filter(c => !c.ghost).map(c => c.m), ...[...this.piles.values()].map(p => p.m), ...this.zones.filter(z => z.visible)];
       // while you pick a target, a tap goes to the pickable card whose middle is nearest the finger (within about a card's width),
       // so a tap near the edge of a card never lands on its neighbour (Zack, 2026-11-24)
       if (this.prefer && this.prefer.size) {

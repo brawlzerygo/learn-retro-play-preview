@@ -473,28 +473,7 @@
 #stage.m .bbar #bType{flex-wrap:nowrap!important;gap:5px!important;overflow:visible!important}
 #stage.m .bbar #bType button{flex:1 1 auto!important;min-width:0!important;padding:0 6px!important;font-size:12px!important;letter-spacing:.04em!important;white-space:nowrap}
 /* Deck Builder pages: one bar pinned to the bottom of the card pool */
-#stage #bPool .ppager{grid-column:1/-1;position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 8px;margin-top:4px;background:#17120f;border:1px solid #4a3c31;border-radius:8px;box-shadow:0 -10px 20px rgba(11,8,7,.7)}
-#stage #bPool .ppager span{min-width:150px;text-align:center;font:700 20px 'Space Mono',monospace;color:#a89c8d}
-#stage #bPool .ppager span b{color:#f3ead9}
-#stage #bPool .ppager span i{display:block;font:400 13px 'Space Mono',monospace;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#a89c8d;margin-top:2px}
-#stage #bPool .ppager .gb{width:64px;height:52px;display:grid;place-items:center;padding:0}
-#stage #bPool .ppager .gb svg{width:22px;height:22px}
-#stage #bPool .ppager .gb[disabled]{opacity:.35;pointer-events:none}
-#stage.m #bPool .ppager{gap:12px;padding:6px}
-#stage.m #bPool .ppager span{min-width:110px;font-size:15px}#stage.m #bPool .ppager span i{font-size:10px}
-#stage.m #bPool .ppager .gb{width:56px;height:44px}
-#stage.m #bPool .ppager .gb svg{width:16px;height:16px}
-#stage.m #bPool .ppager{bottom:10px;margin-bottom:10px;padding:5px 6px}#stage.m #bPool .ppager .gb{height:40px}
 /* the page bar sits in the list after the last row, like part of the page (Zack, 2026-11-29: "a bit bulky, and looks like an overlay") */
-#stage #bPool .ppager{position:static!important;background:none!important;border:0!important;box-shadow:none!important;border-top:1px solid #2e2620!important;border-radius:0!important;margin:6px 0 0!important;padding:12px 0 6px!important;gap:14px!important}
-#stage #bPool .ppager span{min-width:0!important;font-size:15px!important}#stage #bPool .ppager span i{display:inline!important;margin:0 0 0 8px!important;font-size:12px!important}
-#stage #bPool .ppager .gb{width:48px!important;height:40px!important}
-#stage.m #bPool .ppager{padding:10px 0 4px!important;gap:10px!important}
-#stage.m #bPool .ppager span{font-size:13px!important}#stage.m #bPool .ppager span i{font-size:10px!important}
-#stage.m #bPool .ppager .gb{width:44px!important;height:36px!important}
-/* computers: a compact pager (Zack, 2026-12-12: "this page changer is way too big on computer"); phones keep theirs */
-#stage:not(.m) #bPool .ppager span{font-size:15px!important;white-space:nowrap}#stage:not(.m) #bPool .ppager span i{font-size:12px!important}#stage:not(.m) #bPool .ppager .gb{width:40px!important;height:36px!important}#stage:not(.m) #bPool .ppager .gb svg{width:16px!important;height:16px!important}#stage:not(.m) #bPool .ppager{gap:12px!important;padding:10px 0 6px!important}
-#stage:not(.m) #bPool .ppager.top{padding:2px 0 10px!important}
 #stage.m .bbar #bType button{justify-content:center!important;text-align:center!important}
 /* phones: the Deck Builder's card view is a rounded sheet with a grab bar (slide down to close), its buttons smaller and clear of the tab bar (Zack, 2026-11-29) */
 #stage.m #s-build .czoom:not(.read):not(.boxzoom){top:calc(var(--bt,150px) + 54px);bottom:calc(var(--sab) + 58px);border-radius:16px 16px 0 0!important;border:1px solid #4a3c31!important;border-bottom:0!important;padding:8px 16px 18px!important;overscroll-behavior:contain}
@@ -4651,8 +4630,6 @@ html #stage .dial[data-lrcalm]::before,html #stage .dial[data-lrcalm].ready,html
 #stage.m .nbdlg .nbstk{right:-8px;top:-10px;width:64px;height:64px}
 #stage.m .nbdlg .nbstk b{font-size:13px}
 /* Deck Builder: the page buttons above the card list too (Zack, 2026-12-10, in-game idea I-1486): same buttons, a line under them instead of over */
-#stage #bPool .ppager.top{border-top:0!important;border-bottom:1px solid #2e2620!important;margin:0 0 6px!important;padding:4px 0 12px!important}
-#stage.m #bPool .ppager.top{padding:2px 0 10px!important}
 
 /* which copy is activating (Zack's queue card, 2026-12-11): the copy whose effect is on the chain, in pile views and pick screens */
 #stage .dl.acting .card,#stage .dlg .pk.acting .card{outline:3px solid #ff5b1f;outline-offset:2px;box-shadow:0 0 22px rgba(255,91,31,.75)}

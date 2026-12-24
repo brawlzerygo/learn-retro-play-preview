@@ -48,13 +48,17 @@ html.sk #stage:not(.m) #supHost{z-index:200!important}   /* over the full Boards
 /* Deck Builder (Zack, 2026-12-23: "deckbuilder needs to be in the center", "this can be smaller"): the name sits in the middle of the top bar like every page,
    the tabs sit under it, the panels start at 120 and their controls stay close together, so the cards give up as little as possible */
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-12px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,#bRead){margin-top:-12px;height:calc(830px + var(--tall,0px))}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,#bRead,#czoom){margin-top:-12px;height:calc(830px + var(--tall,0px))}
+/* the open card covers its panel exactly, so only one frame shows; its shadow stays under the card name (Zack, 2026-12-24: "it looks like theres two overlays on this pane") */
+html.hybrid #stage#stage:not(.m) #s-build #czoom{border-radius:16px;border:2px solid #624735}
+html.hybrid #stage#stage:not(.m) #s-build #czoom::before{border-radius:14px!important}
+html.hybrid #stage#stage:not(.m) #s-build #czoom .zc{z-index:-1;margin-top:38px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView).listview #bListsPanel{margin-top:-12px;bottom:130px!important}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .bptl{margin-top:-14px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bBar{margin-top:-16px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLgnd{margin-top:-20px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-24px;bottom:186px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(#bLegend .nbtog) #bPool{bottom:220px!important}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-24px;bottom:176px!important}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(#bLegend .nbtog) #bPool{bottom:176px!important}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLegend{bottom:146px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead{margin-top:-16px;height:54px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bpic{width:52px;height:52px}
@@ -66,6 +70,21 @@ html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDeck{margin-top:-16px;bo
 /* guests: one line under the card pool about saving, so that panel ends a little sooner */
 html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bp1{height:calc(812px + var(--tall,0px))!important}
 html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bsaved{bottom:123px}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:204px!important}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend .nbtog) #bPool{bottom:238px!important}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:194px!important}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend .nbtog) #bPool{bottom:194px!important}
 html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bLegend{bottom:164px}
+
+/* the card list's page keys: one slim row, fixed at the bottom of the list while the cards scroll under it. Computers: No banlist sits at the
+   right end of the same row (Zack, 2026-12-24: "page keys and the no banlist on the same line", "too much wasted space") */
+#stage #bPool .poolFoot{box-sizing:border-box;grid-column:1/-1;position:sticky;bottom:-8px;z-index:4;display:flex;align-items:center;gap:10px;height:46px;margin:0 -8px -8px;padding:0 0 3px 8px;background:#17120f;border-top:1px solid #3a2e25}
+#stage #bPool .poolFoot button{appearance:none;box-sizing:border-box;position:relative;display:grid;place-items:center;flex:none;width:34px;height:28px;margin:0;padding:0;border:0;border-radius:6px;background:#f3ead9;color:#221b16;box-shadow:0 2px 0 #a08c70;cursor:pointer}
+#stage #bPool .poolFoot button::after{content:'';position:absolute;inset:-8px -6px}   /* a full-size tap area around the small key */
+#stage #bPool .poolFoot button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+#stage #bPool .poolFoot button:disabled{background:#33291f;color:#8a7a68;box-shadow:0 2px 0 #0b0807;cursor:default}
+#stage #bPool .poolFoot svg{width:15px;height:15px;fill:none;stroke:currentColor}
+#stage #bPool .poolFoot span{display:flex;align-items:center;gap:6px;font:700 14px 'Space Mono',monospace;color:#a89c8d;white-space:nowrap}
+#stage #bPool .poolFoot b{color:#f3ead9}
+#stage #bPool .poolFoot i{font:400 13px 'Space Mono',monospace;color:#a89c8d;margin-left:4px;white-space:nowrap}
+#stage:not(.m) #s-build:has(#bView) #bLegend .nbtog{bottom:calc(100% + 17px)}
+#stage.m #bPool .poolFoot{justify-content:center;margin-right:0;gap:14px;height:42px;padding:0 0 2px;box-shadow:0 24px 0 #17120f}
+#stage.m #bPool .poolFoot .jumpPage{box-sizing:border-box;width:40px;height:28px;padding:0;font-size:16px}

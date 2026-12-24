@@ -103,6 +103,9 @@ const BADGES = { lv400: ['Duel King', 'm'], lv300: ['Final Form', 'm'], lv250: [
   lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'], week_top5: ['Top Seed', 'e'], all_top5: ['Champion', 'e'], all_top10: ['Elite', 'e'],
   lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Centurion', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'], week_top10: ['Contender', 'r'],
   rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
+// Computer tournaments (2026-12-24): a title for the first tournament won in each format, given by the server with the prize (js/tournament-prize.js)
+const TR_TITLES = { goat: 'tr_goat', pc: 'tr_pc', edison: 'tr_edison', tengu: 'tr_tengu', redu: 'tr_redu', hat: 'tr_hat' };
+Object.assign(BADGES, { tr_goat: ['Goat Champion', 'e'], tr_pc: ['Perfect Circle Champion', 'e'], tr_edison: ['Edison Champion', 'e'], tr_tengu: ['Tengu Champion', 'e'], tr_redu: ['REDU Champion', 'e'], tr_hat: ['HAT Champion', 'e'] });
 // the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
 const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
 // Gauntlet rewards (1.96; Zack, 2026-12-12, spec notes/sessions/game-design/specs/gauntlet-gameplay.md, "Run rewards" and "Rewards, round 2").
@@ -245,5 +248,5 @@ function xpChView(st, dayKey, wkKey) {
   return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
 }
 // XP:END
-export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxFloor, gxCan, gxDrop, gxChamp, gxLegend };
+export { GX_POOL, TR_TITLES, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxFloor, gxCan, gxDrop, gxChamp, gxLegend };
 export { XPR, XP_MULT, XP_RAPID, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };

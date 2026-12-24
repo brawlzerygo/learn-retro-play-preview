@@ -1066,7 +1066,8 @@ function candidates(g, pr) {
     // draw first (2026-12-01, players 86%): with a draw Spell playable (Pot of Greed, Graceful Charity) and the Normal Summon still open,
     // summoning waits until the new cards are seen, at every level. A rule, not a nudge: a line with draws is scored on imagined cards
     // and swings by up to 2000 points run to run, more than any nudge.
-    if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
+    if (g.tp === pr.p && g.phase === 'main1' && opts.some(o => /^a:/.test(o.key) && drawSpell(g, o.u) && allureOk(g, pr.p, o.u))) opts = opts.filter(o => o.kind !== 'ns' && o.kind !== 'set');
+    // (allureOk, 2026-12-24: an Allure of Darkness it won't play kept every Normal Summon shut until the hand was empty)
     const faceU = new Set(opts.filter(o => o.kind === 'ns').map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'set' && faceU.has(o.u) && faceUpOnly(g, o.u)));
   }
@@ -1139,9 +1140,11 @@ function candidates(g, pr) {
      nothing. While the win is still possible (every piece is in my hand or Deck), a piece is never Normal Summoned, Set or Tribute
      Summoned. Every level. Guard AI56. */
   /* Allure of Darkness (a Discord report, 2026-12-07: the computer played it on turn 1 with no DARK in hand and sent a hand full of
-   Traps to the GY): it is played only with a DARK monster already in hand to banish, or with no other card in hand to lose. */
-  if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => { if (!/^a:/.test(o.key)) return true; const c = findCard(g, o.u); if (!allureCard(c) || c.zone !== 'hand' && c.zone !== 'st') return true;
-    const rest = g.p[pr.p].hand.filter(x => x && x.u !== c.u); return rest.some(x => { const d = E().data(x); return d && d.k !== 'spell' && d.k !== 'trap' && d.a === 'DARK'; }) || !rest.length; });
+   Traps to the GY; a player on Discord, 2026-12-24: it "blind allures a lot" with no pressure on it): see allureOk. Every level, AI60, AI126. */
+  if (pr.type === 'idle' || pr.type === 'respond') opts = opts.filter(o => !/^a:/.test(o.key) || allureOk(g, pr.p, o.u));
+  /* A Spell that takes control of a monster isn't spent on a worthless Token (a player's report R-2395, 2026-12-24, Goat Tournament: Snatch Steal
+     on a 0 ATK Sheep Token, scored a little over Setting a card). Every level. Guard AI127. */
+  if (pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && stealsOnlyTokens(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'idle' && exodiaLive(g, pr.p)) opts = opts.filter(o => !((o.kind === 'ns' || o.kind === 'set' || /^(ns|set):/.test(o.key)) && EXODIA.includes(E().name(findCard(g, o.u) || {}))));
   /* Light- and Shadow-Imprisoning Mirror only when there's something to stop (a Discord report, 2026-12-07, Edison: "it put Goyo in
      defense and then activated Light-Imprisoning Mirror"): a face-up continuous Trap scored a little over a Set one, so it was flipped
@@ -1188,6 +1191,30 @@ function limiterUseful(g, me) {
   const n = A(w.a); return A(m) <= n && 2 * A(m) > n;
 }
 function allureCard(c) { const d = c && E().data(c); return !!d && d.k === 'spell' && /banish 1 DARK monster from your hand, or, if you don't/i.test(d.tx || ''); }
+/* the only monsters this control Spell could take are Tokens under 1000 ATK, and taking one gains nothing: it doesn't clear the way for lethal this
+ turn, there's no Metamorphosis in hand for it, and it can't be the Tribute for a monster in hand. A face-down monster counts as a real target
+ for a Spell that can take one (Change of Heart). */
+function stealsOnlyTokens(g, me, c) { if (!c || c.zone !== 'hand' && c.zone !== 'st' || c.zone === 'st' && c.pos !== 'set') return false; const d = E().data(c); if (!d || d.k !== 'spell') return false;
+  const t = d.tx || ''; if (/●/.test(t) || !/your opponent controls/i.test(t) || !/take control of (?:it|the equipped monster|that target|that monster|the selected monster)/i.test(t)) return false;
+  const op = g.p[1 - me].m.filter(Boolean), up = op.filter(x => x.pos !== 'set'), P = g.p[me]; if (!up.length) return false;
+  if (op.length > up.length && d.sub !== 'Equip' && !/face-up/i.test(t)) return false;
+  const A = x => E().atk(g, x) || 0; if (!up.every(x => (E().data(x) || {}).k === 'token' && A(x) < 1000)) return false;
+  if (P.hand.some(x => x && E().name(x) === 'Metamorphosis')) return false;
+  if (!(g.ns && g.ns[me]) && up.some(x => !/cannot be Tributed/i.test((E().data(x) || {}).tx || '') && E().name(x) !== 'Sheep Token') && P.hand.some(x => { const m = E().data(x) || {}; return m.k !== 'spell' && m.k !== 'trap' && (m.lv || 0) >= 5; })) return false;
+  if (g.phase === 'main1' && canBattle(g) && !attackLocked(g, me)) { const mine = P.m.filter(x => x && x.pos === 'atk').map(A).sort((a, b) => b - a), dmg = blocks => mine.slice(0, Math.max(0, mine.length - blocks)).reduce((n, x) => n + x, 0), lp = g.p[1 - me].lp;
+    if (dmg(op.length - 1) >= lp && dmg(op.length) < lp) return false; }
+  return true; }
+/* Allure is played with a DARK monster already in hand to banish. With none, it's a gamble (both new cards are lost unless one is a DARK
+ monster): never with other cards in hand to lose, and as the last card only when I'm losing the field: their strongest face-up monster beats
+ everything I have, and I have no more than one Set card to answer it, or their face-up monsters could finish me next turn. Otherwise it
+ waits for a DARK. Plain draws (Pot of Greed) aren't touched: they cost nothing. */
+function allureOk(g, me, u) { const c = findCard(g, u); if (!allureCard(c) || c.zone !== 'hand' && c.zone !== 'st') return true;
+  const P = g.p[me], rest = P.hand.filter(x => x && x.u !== c.u);
+  if (rest.some(x => { const d = E().data(x); return d && d.k !== 'spell' && d.k !== 'trap' && d.a === 'DARK'; })) return true;
+  if (rest.length) return false;
+  const A = x => E().atk(g, x) || 0, theirs = g.p[1 - me].m.filter(x => x && x.pos !== 'set').map(A), top = Math.max(0, ...theirs);
+  const mine = Math.max(0, ...P.m.filter(Boolean).map(x => x.pos === 'atk' ? A(x) : E().def(g, x) || 0)); if (top <= mine) return false;
+  return P.st.filter(x => x && x.pos === 'set' && x.u !== c.u).length <= 1 || !P.m.some(Boolean) && theirs.reduce((s, x) => s + x, 0) >= P.lp; }
 const EXODIA = ['Exodia the Forbidden One', 'Right Arm of the Forbidden One', 'Left Arm of the Forbidden One', 'Right Leg of the Forbidden One', 'Left Leg of the Forbidden One'];
 function exodiaLive(g, me) { const P = g.p[me], have = new Set([...P.hand, ...P.deck].filter(Boolean).map(c => E().name(c))); return EXODIA.every(n => have.has(n)); }
 function mirrorAttr(c) { if (c.zone !== 'st' && c.zone !== 'hand') return null; const d = E().data(c); if (!d || d.k !== 'trap') return null;
@@ -1826,7 +1853,11 @@ function scoreAll(g, me, L, cands) {
    free action, so at depth 0 every choice tied (a player's report R-1417, 2026-12-09, Edison Advanced: Instant Fusion took Elemental HERO
    Mariner over Darkfire Dragon, the Dragon that Red-Eyes Darkness Metal Dragon in hand needed). A summon pick looks one free action on. */
   const ssPick = pr.type === 'pick' && pr.p === me && g.tp === me && /Special Summon/i.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.owner === me && c.zone !== 'm' && c.zone !== 'st'; });
-  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine || ssPick ? Math.max(1, L.depth || 0) : 0;
+  /* and for the question right after a card of mine resolves in my own Main Phase ("Activate a card or effect?", nothing on the chain): passing
+   leads to my next free action, so at depth 0 a win waiting there was never seen (a player's report R-2407, 2026-12-24, Goat Tournament: with the
+   player at 400 LP, Black Luster Soldier banished a monster instead of attacking for the win). Guard AI128. */
+  const openMine = pr.type === 'respond' && pr.p === me && g.tp === me && (g.phase === 'main1' || g.phase === 'main2') && !(g.chain || []).length;
+  const steal = stealPick(g, pr, me), depth = pr.type === 'idle' ? L.depth : steal || posMine || ssPick || openMine ? Math.max(1, L.depth || 0) : 0;
   const score = (k, d) => {
     const seed0 = HIDE_SEED; DREW = false;
     let v = sim(g, me, k, d, [], L.width, w2), n = 1;
@@ -2220,8 +2251,39 @@ function prepare(g, me, L) {
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
 }
+/* The opening turn (a player's report R-2403, 2026-12-24, Goat Tournament: turn 1, Toon Cannon Soldier face-up in Attack Position, nothing Set). There
+ is no attack to make on turn 1, so a monster under GOOD_ATK is Set instead of Summoned face-up when nothing protects it (no Set card, no Trap or
+ Quick-Play Spell to Set) and it has no use this turn: no effect of its Summon, no effect of its own worth using now, no Special Summon it opens. A monster
+ players Summon face-up LEARN_FACEUP of the time or more stays face-up. Every level and the Hint. Guard AI130. */
+function openingSet(g, me, pick) {
+  const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || g.turnNo !== 1) return pick;
+  const u = +m[1], c = findCard(g, u), d = c && E().data(c), P = g.p[me]; if (!d || !pr.opts.some(o => o.key === 'set:' + u) || (parseInt(d.atk, 10) || 0) >= GOOD_ATK) return pick;
+  const ls = learnedSet(d.n); if (ls >= 0 && ls <= LEARN_FACEUP || P.m.some(Boolean) || P.st.some(x => x && x.pos === 'set')) return pick;
+  if (P.hand.some(x => { const y = E().data(x) || {}; return y.k === 'trap' || y.k === 'spell' && y.sub === 'Quick-Play'; })) return pick;
+  if (/when (?:this card|you) [^.:]*Summon/i.test(cardText(d)) && !/cannot attack[^.]*Summon/i.test(cardText(d).match(/[^.]*when (?:this card|you) [^.:]*Summon[^.]*/i)[0])) return pick;
+  const had = new Set(pr.opts.map(o => o.key)); let h; const drew = DREW;
+  try { h = play(g, me, [pick]);
+    for (let i = 0; i < 8 && h.winner == null && h.prompt; i++) { const q = h.prompt;
+      const own = q.p === me ? q.opts.filter(o => /^a:/.test(o.key) && o.u === u) : [];
+      if (own.length) { const v0 = evaluate(h, me); for (const o of own) { let x; try { x = play(h, me, [[o.key]]); rollout(x, me, true); if (evaluate(x, me) > v0) return pick; } finally { if (x) drop(x); } } }
+      if (q.type === 'idle') return q.p === me && q.opts.some(o => /^sp:/.test(o.key) && !had.has(o.key)) ? pick : ['set:' + u];
+      if (q.type !== 'respond') return pick; E().act(h, ['pass']); }
+    return pick;
+  } catch (e) { return pick; } finally { if (h) drop(h); DREW = drew; }
+}
+/* A weak monster never ends my turn in Attack Position when it could switch (a player's report R-2406, 2026-12-24, Goat Tournament: a 0 ATK Sheep
+ Token it got from Creature Swap stayed in Attack Position; the switch scored 2 points under ending the turn, since the lookahead stops before
+ their attack). Every level and the Hint, like a monster Summoned under LOW_ATK. Not a monster whose own text needs Attack Position. Guard AI129. */
+function weakToDefense(g, me, pick) {
+  const pr = g.prompt; if (!pick || pick[0] !== 'end' || pr.type !== 'idle' || g.tp !== me) return pick;
+  const o = (pr.opts || []).filter(o => /^pos:/.test(o.key) && /Defense/.test(o.label || '')).map(o => [o, findCard(g, o.u)])
+    .filter(([, c]) => c && c.ctrl === me && c.pos === 'atk' && (E().atk(g, c) || 0) < LOW_ATK && !/Attack Position/i.test((E().data(c) || {}).tx || ''))
+    .sort((a, b) => E().atk(g, a[1]) - E().atk(g, b[1]))[0];
+  return o ? [o[0].key] : pick;
+}
 function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best);
   if (best && best[0] === 'end' && g.phase === 'main1' && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp') && valleyAttack(g, me)) best = ['bp']; // AI102: never end the turn past it
+  best = openingSet(g, me, weakToDefense(g, me, best));
   best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
 /* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
  first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,

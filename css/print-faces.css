@@ -36,9 +36,9 @@ html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:n
 .studyPrint.scanFinish[data-finish="1"] i{background:linear-gradient(135deg,#00dcc44a,#87fcff12,#48dafa4a)}
 .studyPrint.scanFinish[data-finish="2"] i{background:repeating-linear-gradient(55deg,#d4aaff0f 0 1px,transparent 1px 8px),linear-gradient(135deg,#a34afc28,#8324ed2e,#a64aff28)}
 .studyPrint.scanFinish[data-finish="3"] i{background:linear-gradient(135deg,#ff4d9e40,#ffffff0d,#60dcff40)}
-/* Mythic: the art as white as the painted card's (js/prints/finish.js tint 4; it had dropped to a third of that in lists on Dec 20), with an icy shimmer
-   lying on it and an icy light crossing it (Zack, 2026-12-23) */
-.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(125deg,#a8e4ff59,#c8efff26 18%,transparent 36%,#ffffff99 48%,#a8e4ff73 56%,transparent 74%,#a8e4ff59),linear-gradient(135deg,#ffffffae,#dadada72,#fafafabb)}
+/* Mythic: the art as white as the painted card's (js/prints/finish.js tint 4; it had dropped to a third of that in lists on Dec 20), with an icy light
+   crossing it. No still bands here: a fixed one looked like a shine that never left (Zack, 2026-12-23) */
+.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(135deg,#ffffffae,#dadada72,#fafafabb)}
 .studyPrint.scanFinish[data-finish="4"] i:before{background:linear-gradient(115deg,transparent 32%,#a8e4ff80 41%,#fff 47%,#fff 51%,#8fdcffb3 56%,transparent 68%);opacity:.95}
 /* the opened Graveyard and banished list: a copy keeps its finish, and only cards on screen move */
 #dlist .card[data-finish]{position:relative;overflow:hidden}

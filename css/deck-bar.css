@@ -172,7 +172,10 @@ html.sk #stage.m:not(.ml) #s-format{overflow:hidden!important}
 html.sk #stage.m:not(.ml) #s-format>.skh .col{bottom:0!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none;padding-bottom:12px!important}
 html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:0!important}
 html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>header.tbHold{display:none!important}
-html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>.tbar.tbph{position:sticky;top:var(--tbt,0px);margin:var(--tbt,0px) -15px 12px;background:#110c09;box-shadow:0 -60px 0 #110c09}
+/* phones: the top bar is bolted to the screen, so pulling the page down moves only the page (Zack, 2026-12-24: "we should bolt that top nav to the top no?") */
+html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:calc(clamp(0px,var(--skt,0px),7px) + 76px)!important}
+html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>.tbar.tbph{position:fixed;top:calc(var(--skt,0px) + var(--tbt,0px));left:0;right:0;margin:0;background:#110c09;box-shadow:0 -60px 0 #110c09}
+html.m.sk #stage.m:not(.ml) #four>.mhd.tnc{position:fixed;top:var(--skt,0px);left:0;right:0}
 /* phones: Home's text no longer shows through the name bar */
 html.sk #stage.m:not(.ml) :is(#four,#s-profile) .tbar.tbhm{background:#110c09;box-shadow:0 -60px 0 #110c09}
 /* phones: titles that were cut off */

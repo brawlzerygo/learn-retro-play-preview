@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=997&b=1798089125';
-import { sleevePrice } from './sleeve-set.js?v=997&b=1798089125';
-import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=997&b=1798089125';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=997&b=1798089125';
-const openArt = () => import('./art-picker.js?v=997&b=1798089125').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=1016&b=1798101593';
+import { sleevePrice } from './sleeve-set.js?v=1016&b=1798101593';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=1016&b=1798101593';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=1016&b=1798101593';
+const openArt = () => import('./art-picker.js?v=1016&b=1798101593').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -321,11 +321,11 @@ const ENAM = ['#c9382e', '#1f6f9e', '#2f8f44', '#d9771f', '#5a3d8a', '#2fa58f', 
 const enam = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ENAM[h % ENAM.length]; };
 function pin(it, sz = 120, preview = false) {
   const locked=!preview&&!it.own;
-  const r = it.r, sh = SHR[r] || 'circle', cp = sh === 'circle' ? 'border-radius:50%' : `clip-path:${SHP[sh]}`, inset = sh === 'star' ? Math.round(sz * .16) : Math.round(sz * .09), en = enam(it.id);
+  const r = it.r, sh = SHR[r] || 'circle', cp = sh === 'circle' ? 'border-radius:50%' : `clip-path:${SHP[sh]}`, inset = sh === 'star' ? Math.round(sz * .16) : Math.round(sz * .09), en = it.gray ? '#4a433d' : enam(it.id);
   return `<div class="pg-pn${locked ? ' lk' : ''}" style="position:absolute;left:50%;top:0;width:${sz}px;height:${sz}px;margin-left:-${sz / 2}px"><div style="position:absolute;left:0;top:0;width:${sz}px;height:${sz}px">
-    <div class="rim" style="inset:0;${cp};background:${metG(r, 135)}"></div>
-    <div class="rim" style="inset:${Math.round(inset * .45)}px;${cp};background:${MET[r][3]}"></div>
-    <div class="en" style="inset:${inset}px;${cp};background:radial-gradient(circle at 40% 30%,${en}ee,${en} 45%,#0d0806 140%);color:${MET[r][0]}">${it.ic || ''}</div>
+    <div class="rim" style="inset:0;${cp};background:${it.gray ? 'linear-gradient(135deg,#8b8178,#575049 55%,#776e66)' : metG(r, 135)}"></div>
+    <div class="rim" style="inset:${Math.round(inset * .45)}px;${cp};background:${it.gray ? '#2c2723' : MET[r][3]}"></div>
+    <div class="en" style="inset:${inset}px;${cp};background:radial-gradient(circle at 40% 30%,${en}ee,${en} 45%,#0d0806 140%);color:${it.gray ? '#a49a90' : MET[r][0]}">${it.ic || ''}</div>
     <div class="gl" style="inset:${inset}px;${cp}"></div></div></div>${!locked ? '' : lockEl(Math.round(sz * .34), sz / 2 - sz * .17, sz * .62)}`;
 }
 const drawBadge = it => `<div style="position:absolute;inset:0">${pin(it, 124)}${it.eq ? '<div class="pg-eq" style="left:50%;top:122px;transform:translateX(-50%)">ON PROFILE</div>' : ''}</div>`;
@@ -370,11 +370,11 @@ const PSPEC = {
 };
 const tix = () => self.lrCards?.wallet?.()?.tickets || 0;
 let PG = null;   // the page open: { k, sel, f } (f: all | own | lk, web only)
-function openPage(k) { if (self.LR_198 && k === 'badges') k = 'titles'; PG = { g: null, vm: 'close', k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
+function openPage(k) { PG = { g: null, vm: 'close', k, sel: null, f: 'all' }; const h = host(); if (h) h.scrollTop = 0; paint(); }
 
 /* 1.98: the new pages (js/collection-view.js). The live game keeps the shelf pages below until 1.98 ships. */
 const isNew = () => !!(self.LR_198 && PG && PAGES[PG.k]);
-const VIEW = { tix: () => tix(), sleeves: () => PSPEC.sleeves.items(data()), me: () => data().me, signed, pin, trophy: drawReward, get defs() { return PGDEFS; }, board: () => G.collBoards ? G.collBoards().cur : 'rewind', rewards: () => PSPEC.rewards.items(data()),
+const VIEW = { tix: () => tix(), sleeves: () => PSPEC.sleeves.items(data()), me: () => data().me, signed, pin, plaque: (y, gray) => plaque(esc(y.name), y.r, { gray }), trophy: drawReward, get defs() { return PGDEFS; }, board: () => G.collBoards ? G.collBoards().cur : 'rewind', rewards: () => PSPEC.rewards.items(data()),
   badges: () => { const D = data(); return badgeItems(D).map(y => ({ ...y, need: D.I.how(y.id), prog: y.own || !G.badgeProg ? '' : G.badgeProg(y.id), pct: y.own || !G.badgePct ? 0 : G.badgePct(y.id) })); } };
 function paintView(h, old) {
   const m = CM(), [title, draw] = PAGES[PG.k], key = PG.k + PG.g + PG.f, same = old && old.key === key;
@@ -602,7 +602,7 @@ const PCSS = m => `
 function plaque(name, r, o = {}) {
   const fs = name.length > 13 ? 21 : name.length > 10 ? 25 : 29;
   return `<div class="pg-pq${o.lk ? ' lk' : ''}${o.lit ? ' lit' : ''}" style="position:absolute;inset:0">${o.lit ? '<div class="pg-glow" style="top:-20px"></div>' : ''}<div class="base"></div>
-    <div class="plt" style="background:${metG(r)};border:3px solid ${MET[r][3]}"><div class="bev"></div><i style="left:12px;top:12px"></i><i style="right:12px;top:12px"></i><i style="left:12px;bottom:12px"></i><i style="right:12px;bottom:12px"></i>
+    <div class="plt" style="background:${o.gray ? 'linear-gradient(160deg,#6f665d,#4a433c 45%,#5f564e)' : metG(r)};border:3px solid ${o.gray ? '#2c2723' : MET[r][3]}"><div class="bev"></div><i style="left:12px;top:12px"></i><i style="right:12px;top:12px"></i><i style="left:12px;bottom:12px"></i><i style="right:12px;bottom:12px"></i>
     <small>${RNM[r]}</small><b style="font-size:${fs}px">${name}</b><div class="sh"></div></div>${o.lk ? lockEl(40, 238, -6) : ''}${o.lit ? '<div class="pg-eq" style="right:6px;top:-10px">EQUIPPED</div>' : ''}</div>`;
 }
 

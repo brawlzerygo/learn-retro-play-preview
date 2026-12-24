@@ -13,7 +13,6 @@ html.sk #stage.m .k:is([data-c="#a2hs"],[data-c="#cfInvite"])>span:first-child{c
 #stage.m #bDeck .d3lt2{align-items:center;gap:7px;margin:6px 0 2px}
 #stage.m #bDeck .d3lt2 button{min-height:35px;font:700 11px 'Space Mono',monospace}
 #stage.m #bDeck .d3lt2 span{font-size:10px;letter-spacing:0}
-#stage.m #bPool .ppager.top{padding:1px 0;height:42px;min-height:42px;margin:0}
 #stage.m .mdphone .mineTools{margin:10px 0 16px}
 #stage.m .mdphone .mineTools button{font-size:15px;height:43px}
 #stage.m .mdphone .mdfl2 .mdnew{display:none}
@@ -225,7 +224,6 @@ html.m.sk body #stage.m #s-build.dk3 .embeddedDecks .mdsc .mdpr .wk.pri:not(.ic)
 #bPool .jumpPage::-webkit-inner-spin-button{appearance:none}
 #stage #s-build #bPool .quickStrip{width:100%;min-width:0;max-width:100%;padding:3px 0}
 #stage.m #s-build #bPool .quickStrip button{font-size:11px;padding:0 6px}
-#stage.m #s-build #bPool .ppager.top{height:34px!important}
 #stage.m #s-build .mdpr .mdtx h3 .editing{color:#ff9962;font:700 10px 'Space Mono'}
 #stage.m #s-build .embeddedDecks .mineTools [data-manage]{flex:0 0 auto!important;padding:0 8px!important}
 .studySheet select,.studySheet input:not([type=search]){max-width:100%;padding:8px;background:#fff3e2;color:#25190f;font:600 15px 'Space Grotesk';border-radius:7px}
@@ -570,10 +568,8 @@ html.calmDuel #s-duel :is(.fx-amb,.dial,.hc,.banb,.ct){animation-play-state:paus
 #bPool .poolMeta [aria-pressed=true] svg{fill:currentColor}
 #bPool .poolMeta{padding:0 0 7px;border-bottom:1px solid #443023;font:700 12px 'Space Mono',monospace;color:#e7d6be}
 #bPool .poolMeta [role=status]{flex:1;text-align:center;font-size:11px;color:#c7b59f}
-#bPool .poolPages{display:flex;align-items:center;gap:6px;white-space:nowrap}
 #bPool .poolMeta button{height:35px;padding:0 8px;font-size:12px}
 #bPool .poolMeta .jumpPage{width:34px;height:34px;font-size:13px}
-#bPool .poolMeta .poolPages button{width:35px}
 
 /* Deck workbench */
 html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2{display:grid!important;grid-template-columns:1fr .86fr 1.45fr 36px;gap:5px}

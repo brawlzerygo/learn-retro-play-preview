@@ -485,8 +485,11 @@ function whyBetter(h0, kBest, kOther) {
     if (opened.length) add(1200, `it lets you ${optWords(hb, [opened[0].key]).replace(/^Special Summon/, 'Special Summon').replace(/^activating /, 'activate ').replace(/^Normal Summoning /, 'Normal Summon ').replace(/^using /, 'use ').replace(/^Setting /, 'Set ')} next`);
   }
   // never an empty answer (Zack, 2026-12-01: "didnt give any context"): say what the play itself does
-  if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)); const fresh = nb.find(c => !no.has(c.u));
-    if (fresh) add(1, `it puts ${E.name(fresh)} (${E.atk(hb, fresh) || 0} ATK) on your field`);
+  // "puts" is only for a monster that wasn't there yet; one you already had, which the other play gives up, is kept (2026-12-24: Soul Exchange "puts
+  // Destiny HERO - Malicious on your field" with Malicious already out; guard H3 in tools/test_hint.js)
+  if (!out.length) { const nb = hb.p[0].m.filter(c => c && c.pos !== 'set'), no = new Set(ho.p[0].m.filter(Boolean).map(c => c.u)), had0 = new Set(h0.p[0].m.filter(Boolean).map(c => c.u));
+    const only = nb.filter(c => !no.has(c.u)), fresh = only.find(c => !had0.has(c.u)) || only[0];
+    if (fresh) add(1, `it ${had0.has(fresh.u) ? 'keeps' : 'puts'} ${E.name(fresh)} (${E.atk(hb, fresh) || 0} ATK) on your field`);
     else if (b0.hand + b0.mons + b0.st > o0.hand + o0.mons + o0.st && gB >= gO) add(1, 'it keeps more cards for you overall');
     else add(1, 'the two plays end close, and this one leaves your field and hand a little stronger'); }
   return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
@@ -507,7 +510,7 @@ function reviewOne(d) {
   if (clear) { const again = AI.rescore(replayTo(d.at), 0, 'tournament', [best.k, d.keys]); const gap = again[0].v - again[1].v; if (gap < MISTAKE || again[1].v <= -1e5) clear = false; else best.v = mine.v + Math.min(best.v - mine.v, gap); }
   /* a mistake needs a reason the player can see: when the two plays end with nothing concrete between them (only the "end close" fallback),
    it isn't clear, so it isn't listed (a player's report, R-1851, 2026-12-15: "attack Kycoo with Des Wombat instead" of Injection Fairy Lily) */
-  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^(the two plays end close|it puts .* on your field$)/.test(w))) clear = false; }
+  let why0 = null; if (clear) { why0 = whyBetter(h, best.k, d.keys); if (!why0.length || why0.every(w => /^(the two plays end close|it (?:puts|keeps) .* \(\d+ ATK\) on your field$)/.test(w))) clear = false; }
   if (clear) { r.mistake = true; r.loss = Math.round(best.v - mine.v); r.better = optWords(h, best.k); r.why = why0;
     if (/^(ns|sp|a):/.test(best.k[0])) r.suggestedUid=uOf(best.k);
     // R-1772: the moment ("when Black Rose Dragon attacked") and each play's targets ("targeting Black Luster Soldier"), named as the player saw them

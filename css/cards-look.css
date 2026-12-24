@@ -69,6 +69,9 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage #lrCards#lrCards .finishFilter svg{width:17px;height:17px;color:#ff934d;stroke:currentColor}
 #stage #lrCards#lrCards .marketOptions{max-height:min(560px,60vh);z-index:9;font-size:17px}
 #stage #lrCards#lrCards .deckSelect .marketOptions{left:auto;right:0;width:360px}
+/* Trade in: the cards in your saved decks, included or left out */
+#stage:not(.m) #lrCards#lrCards[data-look=trade] .deckSelect{width:252px}
+#stage #lrCards#lrCards[data-look=trade] .deckSelect .marketOptions{width:max(100%,212px)}
 #stage.m #lrCards#lrCards .lc-filter{flex-wrap:wrap;gap:8px}
 #stage.m #lrCards#lrCards .lcSearch{flex:1 0 100%}
 #stage.m #lrCards#lrCards .lcPick{gap:7px;margin:0 -16px;padding:1px 16px 3px;flex:0 0 calc(100% + 32px);overflow-x:auto;overscroll-behavior-x:contain}
@@ -547,3 +550,49 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage.m #lrCards#lrCards .chibiTag{font-size:12px;top:5px;right:auto;left:5px;width:62px;height:62px;padding:0 8px;transform:rotate(-10deg)}
 #stage.m[data-scr=cards] #lrCards:has(.lc-inspector:not([hidden])){bottom:0}
 #stage.m[data-scr=cards] #lrCards .lc-inspector .lc-panel{box-sizing:border-box;padding-bottom:var(--sab,0px)}
+/* Trade in on a computer: My cards' two panels, the cards and what you picked (Zack, 2026-12-24) */
+#stage #lrCards#lrCards .tiS{margin-top:18px}
+#stage #lrCards#lrCards .tiS :is(.mc-pn1,.mc-pn2){top:0}
+#stage #lrCards#lrCards .tiS .mc-pn2{display:flex;flex-direction:column;overflow:hidden}
+#stage #lrCards#lrCards .tiS .mc-pn2>*{flex:none}
+#stage:not(.m) #lrCards#lrCards .tiS .lcBar{padding:0;flex:none}
+#stage #lrCards#lrCards .tiS .lcSearch{height:48px;background:#0f0a07;box-shadow:0 0 0 2px #4a3329}
+#stage #lrCards#lrCards .tiS .finishFilter{width:178px}
+#stage:not(.m) #lrCards#lrCards[data-look=trade] .tiS .deckSelect{width:236px}
+#stage #lrCards#lrCards .tiS .finishFilter>button{height:48px;font-size:16px;background:#0f0a07;box-shadow:0 0 0 2px #4a3329}
+#stage #lrCards#lrCards .tiS .lcTools{padding-bottom:8px}
+#stage #lrCards#lrCards .tiS .lcTools .lcKey{height:44px;font-size:16px}
+#stage #lrCards#lrCards .tiS .tradeList.lc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px 18px}
+#stage #lrCards#lrCards .tiS .tradeRow{display:block;min-height:0;min-width:0;padding:0;border-radius:0;background:none;box-shadow:none}
+#stage #lrCards#lrCards .tiS .tradeRow img{width:100%;box-shadow:none}
+#stage #lrCards#lrCards .tiS .mc-ct{position:relative}
+#stage #lrCards#lrCards .tiS .tradeRow button.mc-ct:disabled{opacity:.5}
+#stage #lrCards#lrCards .tiS .tradeRow.picked .mc-ct .lc-face{box-shadow:0 0 0 2px #1a130f,0 0 0 6px #ff6a26!important}
+#stage #lrCards#lrCards .tiS .tiN{display:block;margin:8px 0 0;font-size:15px;line-height:1.3;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage #lrCards#lrCards .tiS :is(.tiQ,.tiO){display:flex;align-items:center;justify-content:space-between;height:36px;margin-top:6px;border:2px solid #4a3329;border-radius:9px;background:#0f0a07;overflow:hidden;font-size:14.5px;color:#c9b59b}
+#stage #lrCards#lrCards .tiS .tiO{justify-content:center}
+#stage #lrCards#lrCards .tiS .tiQ button{width:40px;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:#2a1d16;box-shadow:none;color:#f7ecda;font-size:21px;font-weight:700;line-height:1}
+#stage #lrCards#lrCards .tiS .tiQ .n{display:inline;width:auto;font-size:16px;color:#f7ecda}
+#stage #lrCards#lrCards .tiS .tradeRow.picked .tiQ .n{color:#ff9a5a}
+#stage #lrCards#lrCards .tiS .tiW{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:#ffbf78}
+#stage #lrCards#lrCards .tiS .mc-pn2 h2{font-size:27px}
+#stage #lrCards#lrCards .tiS .tiP{margin:10px 0 0;font-size:16px;line-height:1.4;color:#c9b59b}
+#stage #lrCards#lrCards .tiS .tiLast{color:#ffbf78}
+#stage #lrCards#lrCards .tiS .mc-pn2>.tiL{flex:1;min-height:0;margin:12px -10px 0 0;padding-right:10px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage #lrCards#lrCards .tiS .mc-pn2>.tiGap{flex:1}
+#stage #lrCards#lrCards .tiS .tiR{display:flex;align-items:center;gap:13px;padding:8px 0;font-size:16px}
+#stage #lrCards#lrCards .tiS .tiR+.tiR{border-top:1px solid #33241b}
+#stage #lrCards#lrCards .tiS .tiR img{width:42px;aspect-ratio:421/614;flex:none;margin-left:2px;border-radius:4.5%/3%;box-shadow:0 0 0 2px var(--tone)}
+#stage #lrCards#lrCards .tiS .tiR>div{flex:1;min-width:0}
+#stage #lrCards#lrCards .tiS .tiR b{display:block;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage #lrCards#lrCards .tiS .tiR small{display:block;margin-top:2px;font-size:14.5px;color:#c9b59b}
+#stage #lrCards#lrCards .tiS .tiR i{font-style:normal;font-weight:700}
+#stage #lrCards#lrCards .tiS .tiR .tiX{width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:#c9b59b;font-size:23px;line-height:1}
+@media(hover:hover){#stage #lrCards#lrCards .tiS :is(.tiX,.tiQ button:enabled):hover{background:#48220e;color:#fff}}
+#stage #lrCards#lrCards .tiS .tiSum .mc-tk{justify-content:flex-end}
+#stage #lrCards#lrCards .tiS .tradeBar.tiBar{display:grid;gap:10px;margin:0;padding:0;background:none}
+#stage #lrCards#lrCards .tiS .tradeBar.tiBar button{width:100%;height:50px}
+#stage #lrCards#lrCards .tiS .mc-b.tiMore{width:260px;margin:20px auto 0}
+#stage #lrCards#lrCards .tiS .listPages:not(.bottom){display:none}
+#stage#stage #lrCards#lrCards .mc.mcS.tiS main{padding-top:8px}
+#stage#stage #lrCards#lrCards .mc.mcS.tiS .listPages.bottom{padding-bottom:18px}
