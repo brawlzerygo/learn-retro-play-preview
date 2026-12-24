@@ -4,10 +4,11 @@
    While signed in, this browser's saved data (decks, favorites, settings, duels and stats) is a copy of the account's, written back a
    moment after every change. Signing out puts back what this browser had before the first sign-in here.
    Testing: ?acctest on localhost uses play/server/dev-accounts.mjs (port 8802) and a stand-in for Firebase: no real accounts. */
-import { ddKey, bindRanks } from './rankSelect.js?v=1018&b=1798102534';
-import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=1018&b=1798102534';
-import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=1018&b=1798102534';
-import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=1018&b=1798102534';   // owned items follow the account (1.95)
+import { stat } from './stats.js?v=1019';
+import { ddKey, bindRanks } from './rankSelect.js?v=1019';
+import { pz, ic as pic, face, cap, bar, tabs as tabBar, seg } from './panes.js?v=1019';
+import { FORMATS as FMTS, fmtName, fmtShort } from './formats.js?v=1019';
+import { mergeOwned, sameOwned, cleanOwned, ownedCopy, replaceOwned } from './owned.js?v=1019';   // owned items follow the account (1.95)
 const FB_V = '12.6.0';
 const FB_CFG = { apiKey: 'AIzaSyBrJvtKFgSU3h5GesiI_QEqRcoMHiIIi0E', // on our own sites the Google sign-in page is served from /__/auth/ on the same address, so iPhones (which block cross-site storage) keep the sign-in
   authDomain: /^(preview-)?play\.learnretro\.com$/.test(location.hostname) ? location.hostname : 'learn-retro.firebaseapp.com', projectId: 'learn-retro',
@@ -511,6 +512,7 @@ function nameStep(rename) {
     if (!r.profile) { busy(b, false); fieldState(inp, 'err'); return errLine(d, r.error || 'Couldn\'t save it. Try again.'); }
     profile = r.profile; setSt({ ...st(), name: profile.username });
     if (rename) { closeDlg(); paint(); renderProfile(); return G.toast('Username changed'); }
+    stat('account');
     try { localStorage.setItem('lrplay:welcome', '1'); } catch (x) {}   // the welcome note from Zack shows once on the home screen (game.js)
     try { await loadSave(true); closeDlg(); } catch (x) { busy(b, false); errLine(d, errText(x)); }
   };

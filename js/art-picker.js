@@ -1,5 +1,5 @@
 // Local Collection study. All spending and prize choices stay outside the account ledger.
-import {artLab, artworks as cards, loadStudy, saveStudy} from './alternate-art.js?v=1018&b=1798102534';
+import {artLab, artworks as cards, loadStudy, saveStudy} from './alternate-art.js?v=1019';
 
 const pools = {
   'Battle City': [4,5,6,0,2,3],
@@ -18,7 +18,7 @@ export function showArtPicker(onClose){
   dialog.style.cssText='margin:auto;inset:0;position:fixed;box-shadow:0 0 0 100vmax #100905dc;padding:0;border:0;border-radius:18px;max-width:96vw;max-height:94dvh;background:#19110d;color:#fff2de';
   document.body.append(dialog);
   const root=host.attachShadow({mode:'open'});
-  root.innerHTML=`<link rel="stylesheet" href="css/art-picker.css?v=1018&b=1798102534"><section></section>`;
+  root.innerHTML=`<link rel="stylesheet" href="css/art-picker.css?v=1019"><section></section>`;
   const view=root.querySelector('section');
   let cup=new URLSearchParams(location.search).has('cup');
   let index=cup?4:0, rank=cup?3:0, art=0, pool='Signature monsters', offers=null, message='';

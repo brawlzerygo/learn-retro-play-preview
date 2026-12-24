@@ -1,9 +1,9 @@
 /* What winning a computer tournament pays (Zack, 2026-12-24; spec notes: computer tournaments). Shared by the game and the accounts Worker
    (server/cards.js), so a browser can't pick its own prize. The winner's drop is one random item; the headline on the setup screen is
    "Legendary or Mythic drop", so on Advanced and Tournament level nothing below that can come out (a board counts as Legendary here). */
-import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=1018&b=1798102534';
-import {dropCard,dropPack} from './card-rewards.js?v=1018&b=1798102534';
-import {TR_TITLES} from './xp.js?v=1018&b=1798102534';
+import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=1019';
+import {dropCard,dropPack} from './card-rewards.js?v=1019';
+import {TR_TITLES} from './xp.js?v=1019';
 export const WIN={16:{tickets:100,xp:500,drop:true},8:{tickets:50,xp:250,drop:false}};
 export const topLevel=level=>level==='advanced'||level==='tournament';
 export const DROP_ODDS={mythic:.10,sleeve:.10,board:.05};   // the rest is a Legendary card

@@ -8,11 +8,12 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=1018&b=1798102534';
-import { xpRank } from './xp.js?v=1018&b=1798102534';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1018&b=1798102534';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1018&b=1798102534';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1018&b=1798102534';
+import { stat, roomMode } from './stats.js?v=1019';
+import { GI } from './xpicons.js?v=1019';
+import { xpRank } from './xp.js?v=1019';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1019';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1019';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1019';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -329,6 +330,7 @@ function mmOppGone() {
   const m = ON.match; if (!m || !m.bo3 || m.final != null) return;
   if (API.sideClose) API.sideClose(); m.final = true; m.left = true; if (ON.room?.mm) m.finished = ON.room.code; toast(nm(themSeat() || { name: 'Your opponent' }) + ' left the match.'); onlineShow('result');
 }
+const matchStat = r => { const m = ON.mm; if (m) stat('match', { r, f: m.fmt, m: m.nb ? 'no banlist' : 'standard', s: +m.bo === 3 ? 'best of 3' : 'single', t: Math.round((Date.now() - (m.t0 || Date.now())) / 1000) }); };   // js/stats.js
 const mmStop = () => { ON.mm = null; MM.longOpen = false; mmSync(); };
 // the deck you are searching with is locked in: opening it in the Deck Builder or quick edit asks to cancel the search first
 const mmLocks = (f, name) => !!(ON.mm && ON.mm.st !== 'starting' && ON.mm.deck && ON.mm.deck.fmt === f && ON.mm.deck.name === name);
@@ -336,7 +338,7 @@ async function mmGate(f, name) {
   if (!mmLocks(f, name)) return true;
   if (ON.mm.st !== 'search' || !G.ask) { toast("This deck is locked in for your match."); return false; }
   if (!(await G.ask("You're searching for a match with this deck. Cancel the search to change it?", 'Cancel search', 'Keep searching'))) return false;
-  if (ON.mm && ON.mm.st === 'search') { const N = net(); if (N && N.mmCancel) N.mmCancel(); mmStop(); } return !mmLocks(f, name);
+  if (ON.mm && ON.mm.st === 'search') { matchStat('gave up'); const N = net(); if (N && N.mmCancel) N.mmCancel(); mmStop(); } return !mmLocks(f, name);
 }
 
 /* ---------- 2. Join (6 boxes; a hidden input takes the typing) ---------- */
@@ -570,7 +572,7 @@ async function act(a, el) {
   if (a === 'mmfind') { mmAskNotify(); return mmFind(); }
   // after a Quick match: leave its room (never shown) and search again, or go to the Online home
   if (a === 'mmagain' || a === 'mmhome') { const L = MM.last; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home'; paint(); if (a === 'mmagain' && L) return mmFind(L.fmt, L.deck, L.bo, L.nb); return; }
-  if (a === 'mmcancel') { if (ON.mm && N && N.mmCancel) N.mmCancel(); return mmStop(); }
+  if (a === 'mmcancel') { matchStat('gave up'); if (ON.mm && N && N.mmCancel) N.mmCancel(); return mmStop(); }
   if (a === 'mmkeep') { MM.longOpen = false; return mmSync(); }
   if (a === 'mmcpu') { MM.longOpen = false; mmPaint(); return G.show && G.show('mode'); }
   if (a === 'mmdark') { if (G.dkToggle) G.dkToggle(); return mmPaint(); }
@@ -582,7 +584,7 @@ async function act(a, el) {
     /* the room starts in the host's own format: the deck picked, else the last room's format, else the format last played (a player's report
        R-1810, 2026-12-15: every room opened as Goat, so a friend only ever saw Goat decks unless the host found the Format rule) */
     const f0 = roomFmt0(), r0 = { ...DEF_RULES, fmt: f0 };
-    try { const r = await N.create({ fmt: f0, rules: { ...r0 } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...r0 }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; await defaultDeck(); return onlineShow('room'); }
+    try { const r = await N.create({ fmt: f0, rules: { ...r0 } }); ON.room = { you: 0, seats: [false, false], host: me(), guest: null, rules: { ...r0 }, code: r && r.code, ...(ON.room && ON.room.live && ON.room.code === (r && r.code) ? ON.room : {}) }; ON.busy = false; ON.match = null; stat('room', { r: 'made', f: f0, m: 'standard' }); await defaultDeck(); return onlineShow('room'); }
     catch (err) { ON.busy = false; paint(); return toast((err && err.message) || "Couldn't make a room. Try again in a moment."); } }
   if (a === 'dojoin') { if (!N || ON.code.length < 6 || ON.busy) return; ON.busy = true; paint();
     try { await defaultDeck(); await N.join(ON.code, ON.deck); ON.busy = false; ON.match = null; ON.room = ON.room && ON.room.live && ON.room.code === ON.code ? ON.room : { you: 1, seats: [false, false], host: null, guest: me(), rules: { ...DEF_RULES }, code: ON.code }; return onlineShow('room'); }
@@ -939,7 +941,9 @@ for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventList
 document.addEventListener('visibilitychange', () => sideHere(0));
 function bindNet(N) {
   if (!N || bound === N) return; bound = N;
-  N.on('lobby', m => { const was = ON.room; ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
+  N.on('lobby', m => { const was = ON.room;
+    if (!m.mm && m.you === 0 && m.guest && m.code && ON.joinedIn !== m.code) { ON.joinedIn = m.code; stat('room', { r: 'joined', f: (m.rules || {}).fmt, m: roomMode(m.rules || {}) }); }   // once a room (js/stats.js)
+    ON.room = { ...m, live: true, rules: { ...DEF_RULES, ...(m.rules || {}) } };
     if (m.mm) { const oi = ON.room.you === 1 ? 0 : 1; if ((m.players || [])[oi] == null && was && (was.players || [])[oi] != null) mmOppGone(); return; }   // a Quick match room: no room screen, ever (game.js sends the deck and Ready, the duel starts by itself)
     // your friend left after the duel: back to the waiting room with a note, the result screen had nothing left to do (Zack, 2026-12-10)
     // on the room screen too: the match score ("Game 2 of 3 · You 0 - 1") stayed after your friend left, with no one left to play it (a player's video, Dec 11)
@@ -980,8 +984,8 @@ function bindNet(N) {
     if (ON.mm && ON.mm.st === 'search') { if (m.searching != null) ON.mm.searching = mmSetupN(m, ON.mm.bo, ON.mm.nb); if (m.online != null) ON.mm.online = m.online; } mmSync(); });
   N.on('mmfound', m => { const was = ON.mm || {}; ON.mm = { ...was, st: 'found', fmt: (m && m.fmt) || was.fmt || mmFmt(), bo: (m && m.bo) || was.bo || 1, deck: was.deck || MM.decks[(m && m.fmt) || mmFmt()] || null, t0: was.t0 || Date.now(), opp: (m && m.opp) || {}, until: (m && m.until) || Date.now() + 8000, accepted: false }; MM.longOpen = false; mmSync(); });
   N.on('mmback', m => { if (!ON.mm) return; ON.mm = { ...ON.mm, st: 'search', opp: null, until: null, accepted: false }; if (!(m && m.why === 'busy')) toast("They didn't accept. Back in line."); mmSync(); });   // busy: a match came as your computer duel started, you keep your place
-  N.on('mmgone', m => { const had = !!ON.mm, why = m && m.why; mmStop(); if (had && why === 'timeout') toast("You didn't accept in time. The search was cancelled."); else if (had && why === 'error') toast((m && m.msg) || 'The match search stopped. Try again in a moment.'); });
-  N.on('mmstart', () => { if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1, nb: !!ON.mm.nb }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
+  N.on('mmgone', m => { const had = !!ON.mm, why = m && m.why; if (why === 'timeout') matchStat('gave up'); mmStop(); if (had && why === 'timeout') toast("You didn't accept in time. The search was cancelled."); else if (had && why === 'error') toast((m && m.msg) || 'The match search stopped. Try again in a moment.'); });
+  N.on('mmstart', () => { matchStat('found'); if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1, nb: !!ON.mm.nb }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
   // a Quick match room that never started (the other player didn't come, or left first): back in line with the same format and deck
   N.on('mmclosed', m => { ON.room = null; ON.match = null; ON.mm = null; MM.longOpen = false; toast(((m && m.why) || 'The match fell through.') + ' Back in line.'); const L = MM.last; if (L) mmFind(L.fmt, L.deck, L.bo, L.nb); else mmSync(); });
   N.on('closed', m => { if (ON.room && ON.room.mm) { ON.room = { ...ON.room, live: false }; mmOppGone(); if (onScreen()) paint(); return; }   // after a Quick match: the other player went on; the result screen stays with Find another match
