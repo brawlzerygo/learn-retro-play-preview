@@ -17,6 +17,9 @@ html.hybrid #stage#stage:not(.m) #s-practice .pz-prt{bottom:140px;grid-template-
 html.hybrid #stage#stage:not(.m) #s-practice .pz-prt .pz-bt3{height:auto;min-height:0}
 html.hybrid #stage#stage:not(.m) #s-online .pz-onQ{height:calc(508px + var(--tall,0px))}
 html.hybrid #stage#stage:not(.m) #s-online :is(.pz-onP,.pz-onF,.pz-onD2){top:auto;bottom:140px;height:306px}
+/* Your online duels: the record stays put, the list under it scrolls and shows three whole rows (Zack, 2026-12-23: "cant scroll/cut off") */
+html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-ol{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-rw{box-sizing:border-box;height:62px;min-height:62px;padding-top:0;padding-bottom:0}
 html.hybrid #stage#stage:not(.m) #s-player #ppBody{bottom:118px!important;height:auto!important}
 html.hybrid #stage#stage:not(.m) #s-build .bpw,html.hybrid #stage#stage:not(.m) #s-build :is(#bRead,#czoom){height:calc(808px + var(--tall,0px))}
 html.hybrid #stage#stage:not(.m) #s-build #bDeck{bottom:148px}
@@ -41,6 +44,7 @@ html.hybrid #stage#stage:not(.m) :is(#s-pick,#s-mode,#s-match) .hdMenu .body{bot
 html.sk #stage:not(.m) #supHost{position:absolute!important;inset:0!important;height:auto!important;z-index:60;background:none!important;pointer-events:none}
 html.sk #stage #supHost:not(:has(.supx)),html.sk #stage.m #supHost{display:none!important}
 html.sk #stage:not(.m) #supHost .supx{pointer-events:auto}
+html.sk #stage:not(.m) #supHost{z-index:200!important}   /* over the full Boards page too, which sits at 120 */
 /* Deck Builder (Zack, 2026-12-23: "deckbuilder needs to be in the center", "this can be smaller"): the name sits in the middle of the top bar like every page,
    the tabs sit under it, the panels start at 120 and their controls stay close together, so the cards give up as little as possible */
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-12px}

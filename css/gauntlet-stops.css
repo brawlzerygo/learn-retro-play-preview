@@ -950,8 +950,8 @@ html.m #stage .sbx .sb-trade .sb-sw b{font-size:13px;max-width:90px}
 #stage .sbx .sb-tp{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font:700 13px "Space Mono";color:#2a1c12}#stage .sbx .sb-tp .gi{width:14px;height:14px}
 /* phone pass (Zack, 2026-12-13): the stop's floating title bar overlapped the run strip on iPhones; the back key now sits in the strip's row
    and goes back one screen. The machine's own back key stays in the page (the back key uses it) but is hidden on phones. */
-html.m #stage .sbx .pm-top{top:10px}
-html.m #stage .sbx .pm-scroll{top:84px}
+html.m #stage .sbx .pm-top{top:68px}
+html.m #stage .sbx .pm-scroll{top:142px}
 html.m #stage .sbx .pm-bar{display:flex;align-items:center;gap:10px}
 html.m #stage .sbx .pm-bar>.gstrip{flex:1;min-width:0;margin:0}
 html.m #stage .sbx .pm-bk{flex:none;width:56px;height:56px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}

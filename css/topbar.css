@@ -34,6 +34,13 @@
 #stage .tbar .tbLv>b:not(.tbMail){position:absolute;right:-7px;bottom:-5px;min-width:26px;height:22px;padding:0 5px;border-radius:11px;background:#2a1b11;box-shadow:0 0 0 2px #fc8b43;color:#ffb060;font:700 13px 'Space Grotesk',sans-serif;display:grid;place-items:center}
 #stage .tbar .tbMail{position:absolute;left:36px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff5b1f;color:#fff;font:700 12px 'Space Grotesk',sans-serif;display:grid;place-items:center;box-shadow:0 0 0 2px #1a110b}
 #stage .tbar .tbMid{display:flex;align-items:center;justify-content:center;gap:22px;min-width:0}
+#stage .tbar .tbMid{position:relative}
+/* the page name stays in the center; its tabs or keys sit on a row under it */
+#stage .tbar .tbUn{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap}
+#stage .tbar .tbUn :is(.tbChip,.tbChip button,button.tbk,.tbTu button.tbk){height:38px;font-size:15.5px!important}
+#stage .tbar .tbUn .tbSeg{padding:3px}
+#stage .tbar .tbUn .tbSeg :is(button,.tbSeat){height:32px;font-size:15.5px}
+#stage .tbar .tbUn .tbSeats i{width:24px;height:24px}
 #stage .tbar .tbTtl{font:700 34px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:#fff1dc;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #stage .tbar .tbTtl:has(.tbW){display:flex;align-items:center;gap:.33em;font-size:33px;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
 #stage .tbar .tbTtl img{width:1.33em;height:1.33em;flex:none}
@@ -131,3 +138,11 @@ html.hybrid #four #hp.wide .identity#identity,#stage #four #hp.wide .identity{di
 /* Random keeps two copies of its Life Points row, one over the other: only the top one shows */
 #stage:not(.m) #s-random:has(.skintro .r2row) .draft>.r2row{visibility:hidden}
 #lrCards .lc-inspector ~ .lc-inner header .tbar [data-wallet]{visibility:hidden}
+/* the Gauntlet's run facts and its Pause and Give up keys, under the name */
+#stage .tbar .gxRun b{font-weight:700;color:#fff1dc}
+#stage .tbar .gxRun>span{display:flex;align-items:center;gap:6px}
+#stage .tbar .gxRun>span+span{padding-left:14px;border-left:1px solid #4a3628;height:38px}
+#stage .tbar .gxRun svg{color:#ffb21f}
+#stage .tbar .gxRun .hearts{display:flex;gap:4px}
+#stage .tbar .gxRun .hearts svg{fill:#ff5b1f;color:#ff5b1f}
+#stage .tbar .gxRun .hearts svg.gone{fill:none;color:#6b5040}
