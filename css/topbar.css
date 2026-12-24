@@ -72,10 +72,18 @@
 #stage .tbar.long .tbName b{display:none}
 #stage .tbar.long .tbName>span,#stage .tbar.long .tbName>span *{overflow:visible;text-overflow:clip}
 #stage .tbar.sizing .tbName>span,#stage .tbar.sizing .tbName>span *{overflow:visible;flex:none;max-width:none;width:max-content}
-#stage .tbar.tbph.tbhm.long{gap:8px}
-#stage .tbar.tbph.long button.tbMe{gap:9px}
-#stage .tbar.tbph.long .tbg button.tbk:not(.ic){padding:0 7px;gap:4px}
-#stage .tbar.tbph.long .tbg button.tbk.ic{width:40px}
+/* phones, Home and Profile: a smaller packs, tickets and friends group (Zack, 2026-12-23). It is drawn 36 px tall; each button still takes a 44 px tap */
+#stage .tbar.tbph.tbhm{gap:10px}
+#stage .tbar.tbph.tbhm.long button.tbMe{gap:9px}
+#stage .tbar.tbph.tbhm .tbg{position:relative;height:44px;background:none;box-shadow:none;overflow:visible;flex:none}
+#stage .tbar.tbph.tbhm .tbg::before{content:'';position:absolute;inset:4px 0;border-radius:9px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333}
+#stage .tbar.tbph.tbhm .tbg button.tbk{position:relative;height:44px;padding:0 7px;gap:4px;font-size:13.5px!important}
+#stage .tbar.tbph.tbhm .tbg button.tbk.ic{width:38px;padding:0}
+#stage .tbar.tbph.tbhm .tbg button.tbk~button.tbk{border-left:0;background:linear-gradient(#5a4333,#5a4333) left center/1px 34px no-repeat}
+#stage .tbar.tbph.tbhm .tbg svg{width:17px;height:17px}
+#stage .tbar.tbph.tbhm .tbPack{width:14px}
+#stage .tbar.tbph.tbhm .tbg .tbn[data-n="packs"]{min-width:18px;height:18px;font-size:11.5px;padding:0 4px}
+#stage .tbar.tbph.tbhm .tbFr .tbn{top:5px;right:1px}
 #stage .tbar.tbph .tbName{font-size:15px;gap:6px}
 #stage .tbar.tbph .tbName b{font-size:11px}
 #stage .tbar.tbph .tbXp{height:4px;margin:4px 0}
