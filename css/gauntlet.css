@@ -64,6 +64,11 @@
 #stage#stage #s-gauntlet .gx .g-ops.g-c3{grid-template-columns:repeat(3,1fr)}
 #stage#stage #s-gauntlet .gx .g-ops.g-c2{grid-template-columns:repeat(2,1fr)}
 #stage#stage #s-gauntlet .gx .g-ops.g-c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* every format in one row, and the list scrolls when it runs out of room: with 6 formats in two rows, Build your deck fell below the panel and nobody on a computer could pick their own deck (a player's report, 2026-12-23) */
+#stage#stage #s-gauntlet .gx .g-ops.g-cf{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+#stage#stage:not(.m) #s-gauntlet .gx .g-cf .g-fopt .g-fn{left:10px;right:8px;font-size:20px;line-height:1.1}
+#stage#stage:not(.m) #s-gauntlet .gx .g-cf .g-fopt span{padding:8px 10px 10px;font-size:14px}
+#stage#stage:not(.m) #s-gauntlet .gx .g-setup .g-rows{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
 #stage#stage #s-gauntlet .gx .g-note{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 15px 'Space Grotesk';color:#7a3a20}
 #stage#stage #s-gauntlet .gx .g-note .g-gi{width:18px;height:18px;color:var(--or)}
 /* a note straight on the city map (Pick a starter deck) reads light, like on phones; the dark rust is for cream panels (2026-12-15 playtest: it was near invisible) */
