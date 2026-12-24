@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Phones"],"group":"Duel","bug":"With 10 or more cards in hand on a phone, only 7 were on screen.","fix":"Up to 12 cards now show at once. Bigger hands still swipe.","dc":"Up to 12 cards in hand show at once on phones"},
       {"cards":["Gauntlet"],"group":"Gauntlet","bug":"Space didn't swap the cards you picked while siding or editing your deck in the Gauntlet.","fix":"Space swaps them.","dc":"Space swaps the picked cards while siding or editing your deck"},
       {"cards":["T.G. Striker","T.G. Rush Rhino","T.G. Warwolf"],"group":"The CPU","bug":"The CPU sometimes skipped a free search, such as a T.G. monster's End Phase effect.","fix":"It always takes a search that costs nothing, at every level.","dc":"Always takes a free search, such as a T.G. monster's in the End Phase"},
       {"cards":["Gachi Gachi Gantetsu","Wind-Up Zenmaines"],"group":"The CPU","bug":"The CPU let Gachi Gachi Gantetsu be destroyed with Xyz Materials still under it.","fix":"It now detaches a material to save it, and it can use other effects that detach.","dc":"Now detaches Xyz Material to save monsters like Gachi Gachi Gantetsu"},
