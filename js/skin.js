@@ -74,7 +74,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   function draw() {
     if (!self.drawHybrid) return;
     const s = document.querySelector('#s-title'); if (!s) return;
-    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (q('#verNum')?.textContent || '').trim();
+    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (document.querySelector('#verNum')?.textContent || '').trim();
     const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
     let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
     if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
@@ -94,10 +94,11 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `${self.lrBarHome()}
       <div class="fcon"></div>
-      <span class="flbl" style="left:42px;top:934px">JOIN THE COMMUNITY</span>
-      <div class="foot feq" style="left:40px;top:962px;width:1262px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
-      <div class="foot fact" style="right:40px;top:960px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
-      <div class="foot fbot" style="left:44px;right:44px;top:1046px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>`;
+      <span class="flbl" style="left:42px;top:996px">JOIN THE COMMUNITY</span>
+      <div class="foot feq" style="left:262px;top:996px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
+      <div class="foot fsup" style="left:1235px;top:996px;transform:translateX(-50%)"><div class="k" data-c="#supOpen">${ic('heart')}Support LR</div></div>   <!-- its own button, midway between the links and Report a problem (Zack, 2026-12-23) -->
+      <div class="foot fact" style="right:40px;top:996px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
+      <div class="foot fbot" style="left:42px;right:42px;top:1050px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     d.id = 'four';
     self.drawHybrid(d);
     if (self.supRe) self.supRe(d);

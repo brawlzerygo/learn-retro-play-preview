@@ -442,8 +442,8 @@ html.m.sk .skh .case.colt{outline-width:3px;outline-offset:4px}
 #stage[data-scr=coll] #gBack,#stage[data-scr=coll] .gbackbar,#stage[data-scr=coll] #pfHr,#stage[data-scr=coll] > .acctk.cnr{display:none!important}
 /* Menu background: carved sandstone in place of the daily monsters (Zack, 2026-12-23, preview trial). Same picture in light and dark mode.
    The Gauntlet's stops keep their own rooms. */
-html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=983&b=1798077975) center/cover no-repeat!important}
-html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=983&b=1798077975)!important}
+html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=984&b=1798079403) center/cover no-repeat!important}
+html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=984&b=1798079403)!important}
 html.sk #stage#stage .menubg:not(#s-gstop *) .xbg>:is(.fm,.ov,.vg){display:none!important}
 html.sk #stage#stage .screen:not(#s-gstop,#s-gauntlet,#s-duel)>:is(.lamp,.rays,.dust){display:none!important}
 html.sk.hybrid #stage#stage#stage #s-settings>.menubg{display:block!important}   /* an older rule hid it, so Settings was flat black */

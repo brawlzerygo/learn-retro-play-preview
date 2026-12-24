@@ -1,13 +1,13 @@
 /* Cards: the approved look (play/mockups/cards-look, 2026-12-21). One header, one set of keys, one tile for every screen in Cards.
    Loaded after cards.css, card-books.css and card-opening.css, which still hold the shared pieces (foils, reveals, binder pages in trades). */
-#stage[data-scr=cards]:not(.m){height:calc(1080px + var(--room,0px))!important}
+#stage[data-scr=cards]:not(.m){height:calc(1080px + var(--tall,0px))!important}
 html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage[data-scr=cards]:has(#lrCards .lc-inspector:not([hidden])) #skFoot{visibility:hidden}
 #stage:not(.m) #lrCards .onPhone,#stage.m #lrCards .onWeb{display:none!important}
 #stage #lrCards#lrCards{background:none}
 #stage.m #lrCards#lrCards {background:none}
 #stage #lrCards#lrCards .lc-inner{max-width:none;margin:0;padding:0;gap:0}
-#stage:not(.m) #lrCards#lrCards .lc-inner{padding-bottom:159px}
+#stage:not(.m) #lrCards#lrCards .lc-inner{padding-bottom:112px}
 #stage #lrCards#lrCards main{container-type:size;position:relative;scrollbar-width:none}
 #stage:not(.m) #lrCards#lrCards main{padding:22px 40px 16px}
 #stage:not(.m) #lrCards#lrCards .album.album{padding:0;grid-template-columns:600px 1220px}
@@ -17,7 +17,7 @@ html.sk #stage:not(.m)[data-scr=cards] #skFoot{display:block}
 #stage.m #lrCards#lrCards .lcBar{padding:8px 16px 0;position:relative;z-index:4}
 #stage:not(.m) #lrCards#lrCards .lcBar+main{padding-top:4px;margin-top:-4px}
 #stage.m #lrCards#lrCards .lcBar+main{padding-top:4px}
-#stage #lrCards#lrCards output:not(:empty){position:absolute;left:50%;bottom:180px;transform:translateX(-50%);z-index:8;padding:12px 22px;border-radius:9px;background:#0f0906f2;box-shadow:0 0 0 1px #5d4636;font-weight:600;max-width:92%}
+#stage #lrCards#lrCards output:not(:empty){position:absolute;left:50%;bottom:122px;transform:translateX(-50%);z-index:8;padding:12px 22px;border-radius:9px;background:#0f0906f2;box-shadow:0 0 0 1px #5d4636;font-weight:600;max-width:92%}
 #stage.m #lrCards#lrCards output:not(:empty){bottom:12px;padding:10px 16px;font-size:14px}
 
 /* header */
