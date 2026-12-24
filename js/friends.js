@@ -2,16 +2,16 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=974&b=1798073338';
-import { xpRank } from './xp.js?v=974&b=1798073338';
-import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=974&b=1798073338';
+import { GI } from './xpicons.js?v=976';
+import { xpRank } from './xp.js?v=976';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=976';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=974&b=1798073338').catch(()=>import('./trade-room.js?v=974&b=1798073338&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=976').catch(()=>import('./trade-room.js?v=976&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     fdr:id=>!!FR.data?.friends.find(f=>f.id===id)?.fdr,
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
@@ -354,9 +354,12 @@ function inviteGone(m) { if (invHeld && invHeld.code === m.code) invHeld = null;
 
 /* ---------- pieces for the Online home (duel-simulator places them): the phone row and the computer card ---------- */
 const onlineN = () => (FR.data ? FR.data.friends.filter(f => stOf(f) !== 'off').length : Object.values(FR.st).filter(s => s && s !== 'off').length);
+let homeAsk = 0;
 export function homeList() {
-  const D = FR.data, show = D ? onF().slice(0, G.MOBILE ? 4 : 8) : [], n = onlineN(), r = nReq();
-  return `<div class="frpiece" data-frhome="list">${pz(`<div class="cpr">${cap('Friends online', n)}<button type="button" class="lk" data-a="open">${r ? `${r} request${r === 1 ? '' : 's'}` : 'See all'}</button></div>${show.map(f => `<div class="rw">${pic(f, 44)}<div class="wh"><b>${nmH(f)}</b>${stS(f)}</div>${live(f)}</div>`).join('') || `<p class="say">${signedIn() ? 'No friends online right now.' : 'Sign in to add friends.'}</p>`}`)}</div>`;
+  const D = FR.data, show = D ? onF().slice(0, G.MOBILE ? 4 : 8) : [], n = onlineN(), r = nReq(), wait = !D && n > 0 && signedIn();
+  // someone is on, but their names were only loaded by the Friends page: the count said 1 over an empty list (found 2026-12-23). Asked once, then at most every 30 s
+  if (wait && !TEST && Date.now() - homeAsk > 30000) { homeAsk = Date.now(); needFriends().then(() => { if (FR.data) homePaint(); }); }
+  return `<div class="frpiece" data-frhome="list">${pz(`<div class="cpr">${cap('Friends online', n)}<button type="button" class="lk" data-a="open">${r ? `${r} request${r === 1 ? '' : 's'}` : 'See all'}</button></div>${show.map(f => `<div class="rw">${pic(f, 44)}<div class="wh"><b>${nmH(f)}</b>${stS(f)}</div>${live(f)}</div>`).join('') || (G.MOBILE ? `<p class="say">${signedIn() ? (wait ? 'Loading your friends…' : 'No friends online right now.') : 'Sign in to add friends.'}</p>` : `<div class="zero"><p>${signedIn() ? (wait ? 'Loading your friends…' : 'No friends online right now.') : 'Sign in to add friends.'}</p>${signedIn() && !wait ? `<button type="button" class="b" data-a="add">${ic('add')}Add a friend</button>` : ''}</div>`)}`)}</div>`;
 }
 
 /* ---------- the header's Friends key and its quick panel (Zack, 2026-12-10: "needs to be an easy way to add friends and see online status
@@ -474,7 +477,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=974&b=1798073338'),import('../mockups/trade-rooms/practice.js?v=974&b=1798073338')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=976'),import('../mockups/trade-rooms/practice.js?v=976')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { FR.tab = tab || 'friends'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeList, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
@@ -494,7 +497,7 @@ export function initFriends(g) {
     if (!e.target.closest('#frQuick .pz-qk')) quickClose(); }, true);
   document.addEventListener('keydown', e => { if (QK && e.key === 'Enter' && e.target.id === 'frqIn') { e.preventDefault(); const b = document.querySelector('#frQuick [data-q="add"]'); if (b) quickAct('add', b); } });
   addEventListener('lr:show', () => quickClose());
-  document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open') return API.open(); if (b.dataset.a === 'watch') { const p = friendOf(b.dataset.id); if (p && G.watch) G.watch(p, watchOf(p)); return; } if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
+  document.addEventListener('click', e => { const b = e.target.closest('.frpiece [data-a]'); if (!b) return; if (b.dataset.a === 'open' || b.dataset.a === 'add') return API.open(b.dataset.a === 'add' ? 'add' : undefined); if (b.dataset.a === 'watch') { const p = friendOf(b.dataset.id); if (p && G.watch) G.watch(p, watchOf(p)); return; } if (b.dataset.a === 'invite') { const p = friendOf(b.dataset.id); if (p && stOf(p) === 'on') inviteTap(p); } });
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (QK) { e.stopImmediatePropagation(); e.preventDefault(); return quickClose(); } if (INV) { e.stopImmediatePropagation(); e.preventDefault(); return inviteClose(); }
     if (onScreen() && (FR.block || FR.menu || FR.sheet) && !document.querySelector('.dlg, .cfdlg')) { e.stopImmediatePropagation(); e.preventDefault(); back(); } }, true);
   addEventListener('lr:show', e => {

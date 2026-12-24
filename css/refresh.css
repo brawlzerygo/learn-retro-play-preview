@@ -303,13 +303,54 @@
 #stage .pfp.pzm .pz-tt{padding-top:12px;padding-bottom:12px}
 
 /* ---- Online and its rooms ---- */
-#stage .onp .pz-onQ{left:42px;top:104px;width:1090px;height:622px}
-#stage .onp .pz-onP{left:1156px;top:104px;width:722px;height:152px}
-#stage .onp .pz-onF{left:1156px;top:278px;width:722px;height:290px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
-#stage .onp .pz-onW{left:1156px;top:590px;width:722px;height:136px}
+/* the Online page on computers: a stage across the top, three panels under it (layout B, 2026-12-23) */
+#stage .onp .pz-onQ{left:42px;top:104px;width:1836px;height:566px}
+#stage .onp .pz-onP,#stage .onp .pz-onF,#stage .onp .pz-onD2{top:694px;height:344px}
+#stage .onp .pz-onP{left:42px;width:520px}
+#stage .onp .pz-onF{left:586px;width:634px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .onp .pz-onD2{left:1244px;width:634px}
+#stage .onp .pz-pa{position:absolute;inset:0;background-size:cover;background-position:50% 22%}
+#stage .onp .pz-pa:after{content:'';position:absolute;inset:0;background:linear-gradient(#1a130f33,#1a130ff5 62%)}
+#stage .onp .pz-pa+div{position:absolute;left:0;right:0;bottom:24px}
+#stage .onp:not(.pzm) :is(.pz-onF,.pz-onD2) .pz-rw{min-height:72px}
+#stage .onp .pz-onD2{display:flex;flex-direction:column}
+#stage .onp .pz-os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 22px 8px}
+#stage .onp .pz-os .pz-bx{padding:6px 14px}
+#stage .onp .pz-os .pz-bx b{font-size:22px;line-height:1.2;white-space:nowrap}
+#stage .onp .pz-os .pz-bx small{margin:0;font:400 13px 'Space Mono',monospace}
+#stage .onp .pz-ol{flex:1;min-height:0;overflow:hidden}
+#stage .onp .pz-ol .pz-wl{width:38px;height:38px;font-size:18px}
+#stage .onp .pz-ol .pz-wh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage .onp .pz-ol .pz-lv{white-space:nowrap}
+#stage .onp .pz-stg{position:absolute;inset:0}
+#stage .onp:not(.pzm) .pz-onF:has(.pz-zero),#stage .onp:not(.pzm) .pz-onF:has(.pz-zero)>.frpiece{display:flex;flex-direction:column}
+#stage .onp:not(.pzm) .pz-onF:has(.pz-zero)>.frpiece{flex:1}
+#stage .onp .pz-zero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 50px 24px;text-align:center;font-size:18px;line-height:1.4;color:#d6c3aa}
+#stage .onp .pz-stg .pz-vst{position:absolute;inset:0;gap:0}
+#stage .onp .pz-stg .pz-vt{height:100%;border:0;border-radius:0}
+#stage .onp .pz-stg .pz-vt:after{background:linear-gradient(#0f0a0799,transparent 24%,transparent 45%,#0f0a07f2 80%)}
+#stage .onp .pz-stg .pz-va{background-position:50% 25%!important}
+#stage .onp .pz-stg .pz-me:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#0f0a07d9,#0f0a0799 26%,transparent 48%,transparent 78%,#1b110c)}
+#stage .onp .pz-stg .pz-vb img{height:54%;margin-top:73px}
+#stage .onp .pz-stg .pz-vw{z-index:2;left:34px;right:120px;bottom:126px}
+#stage .onp .pz-stg .pz-vt:not(.pz-me) .pz-vw{left:120px;right:34px;align-items:flex-end}
+#stage .onp .pz-stg .pz-vw b{font-size:38px}
+#stage .onp .pz-vn{display:flex;align-items:center;gap:24px;max-width:100%}
+#stage .onp .pz-cg{flex:none;height:46px;padding:0 18px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(#fff6e6,#ecdcc0);color:#1a130f;font-weight:700;font-size:17px;box-shadow:0 3px 0 #0006}
+@media(hover:hover){#stage .onp .pz-me:hover .pz-cg{background:#fff}}
+#stage .onp .pz-stg .pz-vd{width:112px;height:112px;margin:0 0 102px;font-size:36px}
+#stage .onp .pz-stg>.pz-qh{position:absolute;left:34px;top:22px;z-index:2;pointer-events:none}
+#stage .onp .pz-stg .pz-rk{position:absolute;right:34px;top:26px;z-index:2;background:#1a130fcc;font-size:12.5px;padding:7px 11px}
+#stage .onp .pz-stg .pz-qk{position:absolute;left:34px;right:34px;bottom:28px;z-index:2;grid-template-columns:1fr 1fr 1.3fr}
+#stage .onp .pz-stg .pz-qk .pz-dd,#stage .onp .pz-stg .pz-find{height:66px}
+#stage .onp .pz-stg .pz-find{font-size:22px}
+#stage .onp:not(.pzm) .pz-stg .pz-qk .pz-dd svg{top:22px}
+#stage .onp .pz-stg.pz-out>.pz-qh{top:auto;bottom:128px}
+#stage .onp .pz-stg.pz-out>.pz-qh b{font-size:42px}
+#stage .onp .pz-stg.pz-out>.pz-two{position:absolute;left:34px;bottom:34px;width:640px;z-index:2}
+#stage .onp .pz-stg.pz-out .pz-b{height:62px;font-size:19px}
 #stage .onp .pz-onJ{left:630px;top:170px;width:660px;height:auto}
 #stage .onp .pz-onD{padding:0 22px 14px;font-size:16px;color:#c9b59b}
-#stage .onp .pz-onP .pz-cp,#stage .onp .pz-onW .pz-cp{padding-top:16px}
 #stage .onp .pz-onP .pz-cp{padding-bottom:4px}
 #stage .onp .pz-onP .pz-onD{padding-bottom:11px}
 #stage .onp .pz-qm{position:relative;display:grid;gap:14px;padding:28px 30px}
@@ -431,7 +472,6 @@
 #stage .onp.pzm .pz-vt>svg{right:7px;bottom:21px;width:20px;height:20px}
 #stage .onp.pzm .pz-vd{width:46px;height:46px;margin-bottom:44px;font-size:16px}
 #stage .onp.pzm .pz-qk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#stage .onp.pzm .pz-qk>:first-child{grid-column:1/-1}
 #stage .onp.pzm .pz-dk{height:64px}
 #stage .onp.pzm .pz-dk .pz-mc{width:34px;height:49px}
 #stage .onp.pzm .pz-dk .pz-b{height:42px}

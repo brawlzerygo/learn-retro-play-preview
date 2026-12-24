@@ -43,3 +43,13 @@ export function onlineMatches(uid, name = (f, n) => n) {
   }
   close(); return out;
 }
+
+/* the Online page's own panel: the record as Profile counts it (a best of three is one result, one still being played is left out) and the last few duels */
+export function onlineRecord(ms, n = 3) {
+  const U = []; for (const m of ms) { const last = U[U.length - 1]; if (m.mid && last && last.mid === m.mid) { last.games.push(m); continue; } U.push({ mid: m.mid || null, games: [m] }); }
+  const rows = U.map(u => { const g = u.games[0], sc = u.mid ? g.mscore || [0, 0] : null, result = !sc ? g.result : Math.max(...sc) < 2 ? 'open' : sc[0] > sc[1] ? 'win' : 'loss';
+    return { result, you: g.you, cpu: g.cpu, at: u.games[u.games.length - 1].at, turns: g.turns, quick: g.level === 'quick', score: sc && sc.join('-') }; });
+  const D = rows.filter(r => r.result !== 'open'), w = D.filter(r => r.result === 'win').length, l = D.filter(r => r.result === 'loss').length, first = D.length && D[0].result !== 'draw' ? D[0].result : null;
+  let run = 0; for (const r of D) { if (r.result !== first) break; run++; }
+  return { n: rows.length, w, l, d: D.length - w - l, rate: D.length ? Math.round(w / D.length * 100) : null, run, runWon: first === 'win', rows: rows.slice(0, n) };
+}
