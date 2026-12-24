@@ -3,19 +3,19 @@
    js/owned.js. Fixed unlocks: a stage's board and sleeve the first time its boss is beaten (any format, any setting; losing the run later
    keeps them), Retro City's board and sleeve on a clear, their night and gold versions on a Hardcore clear. On top: one random drop per
    boss win and per clear (js/xp.js gxDrop: titles, badge styles; boards never drop), the format's champion badge and the clear titles. */
-import * as RUN from './gauntlet-run.js?v=990&b=1798082823';
-import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=990&b=1798082823';
-import { own, earned as has, list, GX_BOARDS, SET_SLEEVES } from './owned.js?v=990&b=1798082823';
-import { SHOP_BOARDS } from './sleeve-set.js?v=990&b=1798082823';
-import { dropCtx, gauntletLeft } from './gauntlet-drops.js?v=990&b=1798082823';
-import { boosters } from './card-rewards.js?v=990&b=1798082823';
+import * as RUN from './gauntlet-run.js?v=991&b=1798083851';
+import { GX_POOL, gxCtx, gxCan, gxDrop, gxChamp, gxLegend } from './xp.js?v=991&b=1798083851';
+import { own, earned as has, list, GX_BOARDS, SET_SLEEVES } from './owned.js?v=991&b=1798083851';
+import { SHOP_BOARDS } from './sleeve-set.js?v=991&b=1798083851';
+import { dropCtx, gauntletLeft } from './gauntlet-drops.js?v=991&b=1798083851';
+import { boosters } from './card-rewards.js?v=991&b=1798083851';
 
 const BOSS = { 3: { board: 'gx_b_shop', sleeve: 'gx_sl_tetsu', who: 'Old Man Tetsu', stage: 'Locals' },
   9: { board: 'gx_b_hall', sleeve: 'gx_sl_mirai', who: 'Mirai Kurogane', stage: 'Regionals' },
   13: { board: 'gx_b_arena', sleeve: 'gx_sl_yoru', who: 'Dr. Yoru Shinsei', stage: 'Nationals' } };
 // The reward reveal uses the same landscape capture as the table gallery.
 export const BOARD_ART = GX_BOARDS;
-export const boardArt = id => Object.hasOwn(BOARD_ART, id) || Object.hasOwn(SHOP_BOARDS, id) ? `assets/gallery/${BOARD_ART[id] || id}-web.jpg?v=3&b=1798082823` : '';
+export const boardArt = id => Object.hasOwn(BOARD_ART, id) || Object.hasOwn(SHOP_BOARDS, id) ? `assets/gallery/${BOARD_ART[id] || id}-web.jpg?v=3&b=1798083851` : '';
 const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison', tengu: 'Tengu', redu: 'REDU', hat: 'HAT' };
 const CHAMP_KEY = () => RUN.profileKey('lrplay:gauntlet:champ');
 const KIND = { title: 'Title', board: 'Board', sleeve: 'Sleeve', style: 'Badge style', badge: 'Badge', pack: 'Card pack' };
