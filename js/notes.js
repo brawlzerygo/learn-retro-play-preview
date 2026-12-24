@@ -167,6 +167,7 @@ export const NOTES = [
     { t: 'Tokens have rarities. Open the new Token Pack, or buy one in the Market. They go up to Legendary.', shot: '199/tokens-889', tour: 'tokens-889' },
     { t: 'Your tokens show their rarity in duels, online too. One copy covers every token of that name.', shot: '199/tokduel-889', notour: 'nothing moved on the board' },
     { t: 'When a card on the field targets something, a trail of light runs to it until the effect resolves.', shot: '199/target-889', notour: 'nothing moved on the board' },
+    { t: 'The Rules check always tells you why you can\'t make a play, in plain English.', shot: '199/why-889', notour: 'same button, new words' },
     { t: 'Use an alternate artwork you own and the original in the same deck, even in different rarities.', shot: '199/arts-889', notour: 'the Artwork picker is where it was' },
     { t: 'On phones, Home has its own button after a duel.', shot: '199/endhome-889', has: 'phone', notour: 'one labeled button beside Rematch' },
     { t: 'On ultrawide monitors, the board and backgrounds fill the screen.', shot: '199/wide-889', has: 'web', notour: 'every button is where it was' },
