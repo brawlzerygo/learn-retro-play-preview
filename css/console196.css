@@ -2,7 +2,7 @@
 #four{background:#110c09!important}
 #four::before,#four::after,#four>.sign:after{display:none!important}
 #four .k,#four .sign,#four .fcon{box-shadow:none!important;text-shadow:none!important}
-#four .k.o{background:#f45b19!important}
+#four .k.o{background:#e8561c!important}
 #four .k.y{background:#ffb62a!important}
 #four .k.d{background:#30221a!important}
 
@@ -27,7 +27,7 @@
 #hp .copy{left:20px;bottom:23px;z-index:2}
 #hp .big{font-size:58px;letter-spacing:-.055em;line-height:1.04;font-weight:700}
 #hp .hsub{font-size:13px;margin-top:5px;color:#ffe7cc}
-:is(#hp,.cxHome) .cta{display:inline-flex;align-items:center;justify-content:center;gap:20px;padding:0 20px;height:43px;border-radius:8px;background:linear-gradient(#ff8139,#f25010);box-shadow:inset 0 1px #ffbd87,0 2px #913512;color:white;font-size:16px;font-weight:700;margin-top:16px}
+:is(#hp,.cxHome) .cta{display:inline-flex;align-items:center;justify-content:center;gap:20px;padding:0 20px;height:43px;border-radius:8px;background:#e8561c;box-shadow:inset 0 1px #ffbd87,0 2px #913512;color:white;font-size:16px;font-weight:700;margin-top:16px}
 #hp .cta span{font-size:12px}
 #hp .homeTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;inset:349px 15px 0}
 :is(#hp,.cxHome) .dest{position:relative;overflow:hidden;background:#291d17;border-radius:10px}
@@ -96,7 +96,7 @@
 html.hybrid #stage:not(.m)::before{display:none!important}
 #four #hp button,#homeSwitch button,#homeSwitch input{appearance:none;border:0;padding:0;margin:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;box-sizing:border-box;text-transform:none;letter-spacing:normal}
 #four #hp button.dest{background:#291d17}
-#four #hp button.cta{margin-top:14px;padding:0 20px;background:linear-gradient(#ff8139,#f25010);font-size:16px;font-weight:700;color:white}
+#four #hp button.cta{margin-top:14px;padding:0 20px;background:#e8561c;font-size:16px;font-weight:700;color:white}
 #four #hp button.loadout{padding:0 14px;background:#2b1e17;border:1px solid #664733}
 #four #hp.wide button.cta{font-size:19px;margin-top:20px}
 #four #hp.wide button.loadout{padding:0 9px}
@@ -258,7 +258,7 @@ html.hybrid #stage #skFoot.fullCommunity{height:1080px!important;pointer-events:
 html.hybrid #stage:not(.m):has(:is(#s-settings,#s-deck).on) #skFoot.fullCommunity{display:block}
 html.hybrid #stage #skFoot.fullCommunity .foot{pointer-events:auto}
 html.hybrid #stage #skFoot.fullCommunity :is(.k,.fcon),html.hybrid #s-settings .mz .k{text-shadow:none!important;box-shadow:none!important}
-html.hybrid #stage #skFoot .k.o{background:#f45b19!important}
+html.hybrid #stage #skFoot .k.o{background:#e8561c!important}
 html.hybrid #stage #skFoot .k.y{background:#ffb62a!important}
 html.hybrid #stage #skFoot .k.d{background:#30221a!important}
 html.hybrid #stage:not(.m) #s-deck#s-deck.skd3 .dcol.live>.dk-wrap{bottom:176px!important}
@@ -523,7 +523,7 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bPool .poolTools button{flex:auto;min-
 .qpLevels,.qpLife{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qpPanel .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}
 .qpPanel .qpSetup button[aria-pressed=true]{background:#4f2714;color:#ffac77;border-color:#ff833e}
-.qpPanel .qpSetup .qpStart{width:100%;background:linear-gradient(#ff8139,#f25010);color:white;border-color:#ff985c;font-size:17px;margin-top:22px}
+.qpPanel .qpSetup .qpStart{width:100%;background:#e8561c;color:white;border-color:#ff985c;font-size:17px;margin-top:22px}
 .qpPanel .qpSetup button:active{transform:scale(.98)}
 @media(min-width:900px){body .studySheet.qpPanel{inset:0;margin:auto;border-radius:16px}}
 html.m.sk #stage.m .modeTop{display:block;flex:none;width:100%;padding:0 0 2px;box-sizing:border-box}
@@ -546,7 +546,7 @@ html.hybrid.m.sk #stage.m #s-random.skrun[data-step=theme] #rndBody .tscroll{pad
 /* Quick Play (A, Matchup): two deck pictures with VS between them; Computer and Online tabs */
 html:not(.m) .studySheet.qpPlay{inset:0;margin:auto;border-radius:18px}
 .qpPlay .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}
-.qpPlay .qpSetup .qpStart{background:linear-gradient(#ff8139,#f25010);color:#fff;border-color:#ff985c}
+.qpPlay .qpSetup .qpStart{background:#e8561c;color:#fff;border-color:#ff985c}
 .qpPlay .qpSetup button:active{transform:scale(.98)}
 html .studySheet.qpPlay{width:min(100%,860px);max-height:96dvh;background:#1a130f;border:1.5px solid #6a4838}
 html:not(.m) .studySheet.qpPlay{width:min(860px,calc(100vw - 32px))}

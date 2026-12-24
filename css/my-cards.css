@@ -84,9 +84,9 @@
 #stage #lrCards#lrCards .mc .mc-rl button[aria-pressed=true]{background:#2c1c13;box-shadow:inset 0 0 0 2px #ff6a26}
 #stage #lrCards#lrCards .mc-rl u{width:12px;height:12px;border-radius:50%;background:var(--tone);flex:none}
 #stage #lrCards#lrCards .mc-rl span:not(.mc-tk){flex:1;font-size:14.5px;color:#c9b59b}
-#stage #lrCards#lrCards .mc .mc-b{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:50px;border:0;border-radius:10px;background:linear-gradient(#fbf4e4,#e6d8bd);box-shadow:inset 0 -3px 0 #cdbb98;color:#2a1c12;font-size:16px;font-weight:700;padding:0 14px;white-space:nowrap}
+#stage #lrCards#lrCards .mc .mc-b{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:50px;border:0;border-radius:10px;background:#f3ead9;box-shadow:inset 0 -3px 0 #cdbb98;color:#2a1c12;font-size:16px;font-weight:700;padding:0 14px;white-space:nowrap}
 #stage #lrCards#lrCards .mc .mc-b svg{width:17px;height:17px}
-#stage #lrCards#lrCards .mc .mc-b.mc-o{background:linear-gradient(#ff7a35,#f0541a);box-shadow:inset 0 -3px 0 #b83a0c;color:#fff;font-size:18px}
+#stage #lrCards#lrCards .mc .mc-b.mc-o{background:#e8561c;box-shadow:inset 0 -3px 0 #b83a0c;color:#fff;font-size:18px}
 #stage #lrCards#lrCards .mc .mc-b:disabled{opacity:.5;cursor:default}
 #stage #lrCards#lrCards .mc-b .mc-tk{color:inherit}
 #stage #lrCards#lrCards .mc .mc-sp .mc-b{width:auto;height:44px;font-size:15px}

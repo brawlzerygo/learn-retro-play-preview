@@ -8,7 +8,7 @@
 #stage .tbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #stage .tbar button.tbk{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 17px;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;color:#fff1dc;font:600 18px 'Space Grotesk',sans-serif!important;position:relative}
 #stage .tbar button.tbk.ic{width:52px;padding:0}
-#stage .tbar button.tbk.or{background:linear-gradient(#ff7a3a,#f4530f);box-shadow:none;color:#fff}
+#stage .tbar button.tbk.or{background:#e8561c;box-shadow:none;color:#fff}
 #stage .tbar .tbg{display:flex;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;overflow:hidden}
 #stage .tbar .tbg button.tbk{background:none;box-shadow:none;border-radius:0}
 #stage .tbar .tbg button.tbk~button.tbk{border-left:1px solid #5a4333}
@@ -54,7 +54,7 @@
 #stage .tbar .tbLogo em{font-style:normal;color:#ff6a2b}
 #stage .tbar .tbSeg{display:flex;gap:3px;padding:4px;border-radius:10px;background:#1a110b;box-shadow:inset 0 0 0 1px #4a3628;flex:none}
 #stage .tbar .tbSeg button{padding:0 14px;height:39px;display:flex;align-items:center;border-radius:7px;color:#d8c5af;font:600 16px 'Space Grotesk',sans-serif}
-#stage .tbar .tbSeg button.on{background:linear-gradient(#ff7a3a,#f4530f);color:#fff}
+#stage .tbar .tbSeg button.on{background:#e8561c;color:#fff}
 #stage .tbar .tbTu{display:flex;flex:none}
 #stage .tbar .tbTu button.tbk{height:44px;font-size:16px!important}
 #stage .tbar .tbTu button.tbk.ic{width:40px}
@@ -109,7 +109,7 @@
 #stage .tbar.tbph .tbMail{left:28px;top:0;min-width:17px;height:17px;font-size:10.5px}
 
 #stage .tbar .tbSeats :is(button,.tbSeat){display:flex;align-items:center;gap:9px;height:39px;padding:0 14px;border-radius:7px;color:#d8c5af;font:600 16px 'Space Grotesk',sans-serif}
-#stage .tbar .tbSeats .on{background:linear-gradient(#ff7a3a,#f4530f);color:#fff}
+#stage .tbar .tbSeats .on{background:#e8561c;color:#fff}
 #stage .tbar .tbSeats i{width:28px;height:28px;border-radius:6px;background-size:cover;background-position:center 20%;flex:none}
 #stage .tbar .tbSeats button span{overflow:hidden;text-overflow:ellipsis;max-width:170px}
 #stage .tbar .tbSeats u{color:#ff9750;text-decoration:none}

@@ -19,7 +19,9 @@ button:active{transform:translateY(1px)}
 header button{font-size:24px;width:44px;line-height:1}
 .row button{flex:1}
 button[aria-pressed=true]{color:#ffb27f;border-color:#ff7828;background:#48220d}
-button.primary:enabled{background:linear-gradient(#ff822d,#ed500e);border-color:#ffa451;color:white}
+/* same key as css/keys.css, which can't reach inside this panel */
+button.primary{font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.05em;border-radius:8px;font-size:13px}
+button.primary:enabled{background:#e8561c;border-color:#e8561c;color:#fff;box-shadow:0 4px 0 #7c2a08}button.primary:active:enabled{transform:translateY(3px);box-shadow:0 1px 0 #7c2a08}
 p{margin:0;line-height:1.35}
 .prizes{align-items:stretch}
 .prizes button{font-size:13px;padding:6px}

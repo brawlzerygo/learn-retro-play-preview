@@ -3,11 +3,11 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=996&b=1798089033';
-import { sleevePrice } from './sleeve-set.js?v=996&b=1798089033';
-import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=996&b=1798089033';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=996&b=1798089033';
-const openArt = () => import('./art-picker.js?v=996&b=1798089033').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, sleeveUrl } from './owned.js?v=997&b=1798089125';
+import { sleevePrice } from './sleeve-set.js?v=997&b=1798089125';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, inDuel } from './collection-view.js?v=997&b=1798089125';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=997&b=1798089125';
+const openArt = () => import('./art-picker.js?v=997&b=1798089125').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;
@@ -76,7 +76,7 @@ const HCSS = () => `
   .obj{position:absolute;width:540px;height:340px}
   .obj *{box-sizing:border-box}
   .bay{position:absolute;border-radius:10px 10px 0 0;background:linear-gradient(#1a110b,#24160d 70%,#2c1a0e);box-shadow:inset 0 10px 24px rgba(0,0,0,.7),inset 0 -14px 20px rgba(0,0,0,.5)}
-  .tagx{position:absolute;z-index:6;display:flex;align-items:center;gap:14px;background:linear-gradient(#fbf4e4,#e6d8bd);color:#2a1c12;border:2px solid #2a1c12;border-radius:6px;box-shadow:0 5px 0 #150d08,0 10px 16px rgba(0,0,0,.45);padding:8px 14px}
+  .tagx{position:absolute;z-index:6;display:flex;align-items:center;gap:14px;background:#f3ead9;color:#2a1c12;border:2px solid #2a1c12;border-radius:6px;box-shadow:0 5px 0 #150d08,0 10px 16px rgba(0,0,0,.45);padding:8px 14px}
   .tagx .ti{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:#fff7ec;border:2px solid #2a1c12;flex:none}
   .tagx .ti svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .tagx .tn b{display:block;font:700 22px/1 'Space Grotesk'}

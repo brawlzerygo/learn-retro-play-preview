@@ -31,7 +31,7 @@
 #enterDuel .tossk:focus-visible{outline:none;border-color:#ffb45c}
 @media (hover:hover){#enterDuel .tossk:hover{border-color:#ffb45c}}
 #enterDuel .tossk:active{transform:scale(.94)}
-#enterDuel .tossk.sel{background:linear-gradient(#ff7a35,#f4581a);border-color:#ffb45c}
+#enterDuel .tossk.sel{background:#e8561c;border-color:#ffb45c}
 #enterDuel .en-fl{background:#fff1d6;opacity:0;pointer-events:none}
 #enterDuel .en-vh{overflow:hidden;opacity:0;pointer-events:none}
 #enterDuel .en-ln{background:repeating-linear-gradient(0deg,#0000 0 3px,#0005 3px 5px)}

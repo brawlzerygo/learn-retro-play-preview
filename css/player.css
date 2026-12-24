@@ -62,7 +62,7 @@
 #stage .ppx .f-dck+.f-dck{border-top:1px solid #e2d6c2}
 #stage .ppx .f-ptabs5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #stage .ppx .f-tk{height:44px;border-radius:9px;display:grid;place-items:center;font:700 15px 'Space Grotesk';color:#f3ead9;background:linear-gradient(#3a2a20,#261a12);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705}
-#stage .ppx .f-tk.f-on{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #0d0805}
+#stage .ppx .f-tk.f-on{background:#e8561c;color:#fff7ec;box-shadow:0 4px 0 #0d0805}
 #stage .ppx .f-lbrow{display:flex;align-items:center;gap:10px;padding:6px 8px;min-height:54px;border-radius:9px}
 #stage .ppx .f-lbrow+.f-lbrow{border-top:1px solid #e2d6c2}
 #stage .ppx .f-lbrow .f-pl0{width:30px;font:700 14px 'Space Mono';color:#7a6250;text-align:center;flex:none}
@@ -72,7 +72,7 @@
 #stage .ppx .f-dd{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:9px;border:2px solid #f0500f;background:#fffaf0;font:700 15px 'Space Grotesk'}
 /* option C: the player card */
 #stage .ppx .f-pcd{position:relative;width:var(--w,300px);aspect-ratio:421/614;border-radius:calc(var(--w,300px)*.035);padding:calc(var(--w,300px)*.045);background:linear-gradient(160deg,#5fc4b8,#2f8a80 45%,#1f5f58);border:2px solid #0d0805;box-shadow:0 8px 0 #0d0805,0 24px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:calc(var(--w,300px)*.022);--u:calc(var(--w,300px)/300)}
-#stage .ppx .f-pcd .f-nb{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;border-radius:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*8);box-shadow:inset 0 -3px 0 #cdbb98}
+#stage .ppx .f-pcd .f-nb{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f3ead9;border:2px solid #1d130c;border-radius:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*8);box-shadow:inset 0 -3px 0 #cdbb98}
 #stage .ppx .f-pcd .f-nb b{font:700 calc(var(--u)*19) 'Space Grotesk';color:#2a1c12;white-space:nowrap}
 #stage .ppx .f-pcd .f-att{width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a3d,#e8501a);border:2px solid #1d130c;display:grid;place-items:center;font:700 calc(var(--u)*10) 'Space Mono';color:#fff7ec;flex:none}
 #stage .ppx .f-pcd .f-lvs{display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--u)*6);font:700 calc(var(--u)*11) 'Space Mono';color:#fff7ec;letter-spacing:.08em;padding-right:calc(var(--u)*2);height:calc(var(--u)*14)}
@@ -112,7 +112,7 @@
 #stage .ppx .f-bp{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 2px 7px;border-radius:10px;border:2px solid transparent;min-width:0}
 #stage .ppx .f-bp .f-bdg .f-bn{white-space:normal;font-size:11px;line-height:1.1;min-height:24px}
 #stage .ppx .f-bp.f-on{border-color:#f0500f;background:#ffe9da}
-#stage .ppx .f-bp .f-ck{position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#f0500f;border:2px solid #1d130c;display:grid;place-items:center;font:700 11px 'Space Mono';color:#fff7ec;z-index:2}
+#stage .ppx .f-bp .f-ck{position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#e8561c;border:2px solid #1d130c;display:grid;place-items:center;font:700 11px 'Space Mono';color:#fff7ec;z-index:2}
 #stage .ppx .f-bp.f-lk .f-bdg{opacity:.38;filter:grayscale(1)}
 #stage .ppx .f-bp .f-lkb{position:absolute;top:30px;left:50%;margin-left:-12px;width:24px;height:24px;border-radius:50%;background:#2a1c12;display:grid;place-items:center;z-index:2}
 #stage .ppx .f-bp .f-lkb svg{width:13px;height:13px;stroke:#f3ead9;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -190,7 +190,7 @@
 #stage .xv .xv-row[data-pn]:hover{background:#fff3e6}
 #stage .xv .xv-row[data-pn]:focus-visible{outline:3px solid #ffb27a;outline-offset:-3px}
 /* phones: Profile's player card gets a Your player card key under the name (the Player page's View player card key) */
-#stage.m #pfBody .pfpc .pfpck{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 14px;height:46px;padding:0 14px;border-radius:9px;font:700 16px 'Space Grotesk';color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;cursor:pointer}
+#stage.m #pfBody .pfpc .pfpck{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 14px;height:46px;padding:0 14px;border-radius:9px;font:700 16px 'Space Grotesk';color:#2a1c12;background:#f3ead9;border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;cursor:pointer}
 #stage.m #pfBody .pfpc .pfpck svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #stage.m #pfBody .pfpc .pfpck .pfpch{margin-left:auto;width:18px;height:18px;stroke:#7a6250}
 #stage.m #pfBody .pfpc .pfpck:active{transform:translateY(2px)}

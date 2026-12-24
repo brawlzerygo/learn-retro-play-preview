@@ -62,7 +62,7 @@ html.h192 #stage:not(.m) #pfBody > .pmain.pfxrw > .xv > .xv-pn > .xv-pb{height:c
 #stage:not(.m) #s-stats > .stg{position:absolute;left:470px;top:112px;width:372px;height:42px;z-index:6}
 #stage:not(.m) #s-stats:not(.inpf) > .stg{left:40px;top:100px}
 #stage.m .stg{height:48px;margin:0 0 10px}
-#stage.m .stg .on{background:linear-gradient(#ff7a3a,#f0500f);color:#fff}
+#stage.m .stg .on{background:#e8561c;color:#fff}
 #stage.m .stg .on i{color:#ffe3d2}
 /* a side with no duels yet */
 #stage .ste{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-family:'Space Grotesk',sans-serif;color:#2a1c12}
@@ -70,7 +70,7 @@ html.h192 #stage:not(.m) #pfBody > .pmain.pfxrw > .xv > .xv-pn > .xv-pb{height:c
 html #stage#stage #stBody .stbox .ste p{margin:0!important;font:400 19px/1.45 'Space Grotesk',sans-serif!important;letter-spacing:0!important;color:#5a4636!important;opacity:1!important}
 #stage .ste div{display:flex;gap:12px;margin-top:8px}
 #stage .ste button{all:unset;box-sizing:border-box;height:48px;padding:0 22px;border-radius:10px;border:2px solid #2a1c12;font:700 16px 'Space Grotesk',sans-serif;background:#fffaf0;color:#2a1c12;box-shadow:0 4px 0 #2a1c12;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-#stage .ste button.o{background:linear-gradient(#ff7a3d,#f0500f);color:#fff}
+#stage .ste button.o{background:#e8561c;color:#fff}
 #stage .ste button:focus-visible{outline:2px solid #ff7a3a;outline-offset:3px}
 #stage.m .ste b{font-size:22px}
 html #stage#stage.m #stBody .stbox .ste p{font-size:16px!important}

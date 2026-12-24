@@ -62,8 +62,8 @@ html.sk .skh .sign img{width:40px;height:40px}
 html.sk .skh .sign b{font-size:34px;letter-spacing:.01em;font-weight:700}
 html.sk .skh .sign b i{font-style:normal;color:#ff5b1f}
 html.sk .skh .sign:after{content:'';position:absolute;left:16px;right:16px;bottom:5px;height:5px;background:linear-gradient(#ff5b1f 0 50%,#f59e0b 50% 100%);border-radius:1px}
-html.sk .skh .k{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 20px;border-radius:9px;font:700 17px 'Space Grotesk';color:#2a1c12;background:linear-gradient(#fbf4e4,#e6d8bd);border:2px solid #2a1c12;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4);white-space:nowrap}
-html.sk .skh .k.o{background:linear-gradient(#ff7a3d,#f0500f);color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)}
+html.sk .skh .k{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 20px;border-radius:9px;font:700 17px 'Space Grotesk';color:#2a1c12;background:#f3ead9;border:2px solid #2a1c12;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4);white-space:nowrap}
+html.sk .skh .k.o{background:#e8561c;color:#fff7ec;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)}
 html.sk .skh .k.y{background:linear-gradient(#ffc54a,#f0a010);box-shadow:inset 0 2px 0 #ffe09a,inset 0 -4px 0 #c47e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)}
 html.sk .skh .k.d{background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 6px 0 #0b0705,0 12px 18px rgba(0,0,0,.4)}
 html.sk .skh .k kbd{font:700 11px 'Space Mono';border:1.5px solid currentColor;border-radius:4px;padding:1px 5px;opacity:.6}
@@ -128,11 +128,11 @@ html.sk .skh .scr .band,html.sk .skh .scr canvas,html.sk .skh .scr .fl{z-index:1
 html.m.sk body #mTabs#mTabs{background:linear-gradient(#8e4f22,#6f3d19)!important;box-shadow:inset 0 4px 0 #cf8646!important;border:0!important}
 
 /* Back, Full screen and Sign in on every menu: the mock-up's tape keys (.k and .k.o) */
-html.sk body:not(:has(#s-duel.on)) #gBack,html.sk body:not(:has(#s-duel.on)) .fsc{background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;color:#2a1c12!important;border-radius:9px!important;font-weight:700!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk body:not(:has(#s-duel.on)) #gBack,html.sk body:not(:has(#s-duel.on)) .fsc{background:#f3ead9!important;border:2px solid #2a1c12!important;color:#2a1c12!important;border-radius:9px!important;font-weight:700!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 html.sk body:not(:has(#s-duel.on)) #gBack::before{background:none!important;border:0!important;box-shadow:none!important}
-html.sk body:not(:has(#s-duel.on)) .acctk.cnr{background:linear-gradient(#ff7a3d,#f0500f)!important;border:2px solid #2a1c12!important;color:#fff7ec!important;border-radius:9px!important;font-weight:700!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk body:not(:has(#s-duel.on)) .acctk.cnr{background:#e8561c!important;border:2px solid #2a1c12!important;color:#fff7ec!important;border-radius:9px!important;font-weight:700!important;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 html.sk #setList{background:rgba(13,9,7,.93)!important;border-radius:8px}
-html.sk body:not(:has(#s-duel.on)) .acctk{background:linear-gradient(#ff7a3d,#f0500f)!important;border:2px solid #2a1c12!important;color:#fff7ec!important;border-radius:9px!important;font-weight:700!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk body:not(:has(#s-duel.on)) .acctk{background:#e8561c!important;border:2px solid #2a1c12!important;color:#fff7ec!important;border-radius:9px!important;font-weight:700!important;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 
 /* ================= MODE, FORMAT, MATCH, RANDOM & JANK (step 1), built from the mock-up's pickTiles(): js/skin.js draws .skp over the real screen ================= */
 html.sk .screen.skd:not(.pedit) > :is(.crumbs,.htitle,.fmt-row,.keybar,.draft,.lpopt){visibility:hidden!important;pointer-events:none!important}
@@ -181,10 +181,10 @@ html.sk #s-practice .prbig .art::after{content:"";position:absolute;inset:0;bord
 html.sk #s-practice .prbig .in{flex:none;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:0 12px!important;padding:16px 20px 20px!important;background:#fbf4e4;color:#2a1c12;border-radius:0 0 12px 0}
 html.sk #s-practice .prbig .in b{flex:1 1 100%;font:700 28px/1.1 'Space Grotesk',sans-serif!important;color:#2a1c12}
 html.sk #s-practice .prbig .in p{flex:1 1 100%;font-size:15px!important;line-height:1.4!important;margin:6px 0 14px!important;color:#2a1c12!important;opacity:.85}
-html.sk #stage #s-practice#s-practice .prhome .gb{width:auto!important;flex:none;min-height:0!important;height:50px!important;padding:0 20px!important;gap:10px!important;border-radius:9px!important;font:700 17px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;transform:none}
+html.sk #stage #s-practice#s-practice .prhome .gb{width:auto!important;flex:none;min-height:0!important;height:50px!important;padding:0 20px!important;gap:10px!important;border-radius:9px!important;font:700 17px 'Space Grotesk',sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:#2a1c12!important;background:#f3ead9!important;border:2px solid #2a1c12!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important;transform:none}
 html.sk #stage #s-practice#s-practice .prhome .gb::before,html.sk #stage #s-practice#s-practice .prhome .gb .shine{display:none!important}
 html.sk #stage #s-practice#s-practice .prhome .gb svg{width:20px!important;height:20px!important;color:inherit!important}
-html.sk #stage #s-practice#s-practice .prhome .gb.pri{color:#fff7ec!important;background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
+html.sk #stage #s-practice#s-practice .prhome .gb.pri{color:#fff7ec!important;background:#e8561c!important;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
 html.sk #stage #s-practice#s-practice .prhome .gb:active{transform:translateY(3px)}
 html.sk #s-practice .prcol.wide{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0!important;background:#1c1410;border:5px solid #3a2a20;border-radius:14px;box-shadow:0 8px 0 #150d08,0 20px 30px rgba(0,0,0,.45);padding:26px 28px;box-sizing:border-box}
 html.sk #s-practice .prhd{flex:none;gap:14px;margin-bottom:18px}
@@ -273,8 +273,8 @@ html.sk .skp .case[data-c]{cursor:pointer}
 html.m.sk .skh .tv .ant{left:76%}html.m.sk .skh .tv .ant:before,html.m.sk .skh .tv .ant:after{height:calc(70px*var(--b))}html.m.sk .skh .tv .ant:after{height:calc(60px*var(--b))}
 /* Play as row (Draft, Sealed, Random & Jank) as tape keys, from the mock-up's draft91 */
 html.sk .r2row .r2lab{font:700 13px 'Space Mono'!important;letter-spacing:.2em!important;color:#ffb21f!important;text-transform:uppercase}
-html.sk .r2row .r2k{background:linear-gradient(#fbf4e4,#e6d8bd)!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:9px!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08!important}
-html.sk .r2row .r2k.on{background:linear-gradient(#ff7a3d,#f0500f)!important;color:#fff7ec!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 6px 0 #150d08!important}
+html.sk .r2row .r2k{background:#f3ead9!important;color:#2a1c12!important;border:2px solid #2a1c12!important;border-radius:9px!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 6px 0 #150d08!important}
+html.sk .r2row .r2k.on{background:#e8561c!important;color:#fff7ec!important;box-shadow:0 6px 0 #150d08!important}
 html.sk .r2row .r2k :is(b,small,svg,.r2ic,.r2ck){color:inherit!important;background:none!important;box-shadow:none!important;border:0!important}
 html.sk .r2row .r2k small{opacity:.8}
 html.sk .r2row .r2note{color:#f3ead9!important;opacity:.75}
@@ -324,10 +324,10 @@ html.sk body:has(#stage .pn.dlg,#stage .veil) #skFoot{z-index:2}
 html.sk #stage:not(.m) :is(#s-draft,#s-sealed,#s-random) > .draft{padding-bottom:90px!important;box-sizing:border-box!important}
 /* leftover buttons (Zack, 2026-12-07): every plain game button outside the duel that no screen rule has restyled yet wears the tape-key look. Look only: no size, padding, font size or position changes. */
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb{color:#2a1c12!important;text-shadow:none!important;filter:none!important;font-family:'Space Grotesk',sans-serif!important}
-html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb::before{clip-path:none!important;transform:none!important;border-radius:9px!important;background:linear-gradient(#fbf4e4,#e6d8bd)!important;border:2px solid #2a1c12!important;box-sizing:border-box!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb::before{clip-path:none!important;transform:none!important;border-radius:9px!important;background:#f3ead9!important;border:2px solid #2a1c12!important;box-sizing:border-box!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 4px 0 #150d08!important}
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb::after,html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb .shine{display:none!important}
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.pri{color:#fff7ec!important}
-html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.pri::before{background:linear-gradient(#ff7a3d,#f0500f)!important;box-shadow:inset 0 2px 0 #ffa678,inset 0 -4px 0 #c43e08,0 4px 0 #150d08!important}
+html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.pri::before{background:#e8561c!important;box-shadow:0 4px 0 #150d08!important}
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:is(.dtoss,.x,.rd)::before{background:linear-gradient(#3a2a20,#261a12)!important;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 4px 0 #0b0705!important}
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb:is(.dtoss,.x,.rd){color:#f3ead9!important}
 html.sk body:not(:has(#s-duel.on)) #stage:not(.m) .gb.on:not(.pri)::before{background:linear-gradient(#ffd45a,#f5b21a)!important;box-shadow:inset 0 2px 0 #ffe9a0,inset 0 -4px 0 #c98c0a,0 4px 0 #150d08!important}
@@ -442,8 +442,8 @@ html.m.sk .skh .case.colt{outline-width:3px;outline-offset:4px}
 #stage[data-scr=coll] #gBack,#stage[data-scr=coll] .gbackbar,#stage[data-scr=coll] #pfHr,#stage[data-scr=coll] > .acctk.cnr{display:none!important}
 /* Menu background: carved sandstone in place of the daily monsters (Zack, 2026-12-23, preview trial). Same picture in light and dark mode.
    The Gauntlet's stops keep their own rooms. */
-html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=996&b=1798089033) center/cover no-repeat!important}
-html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=996&b=1798089033)!important}
+html.sk #stage#stage .menubg:not(#s-gstop *) .xbg{background:#3a2813 url(../assets/menu/stone-sand-web.webp?v=997&b=1798089125) center/cover no-repeat!important}
+html.sk #stage#stage.m .menubg:not(#s-gstop *) .xbg{background-image:url(../assets/menu/stone-sand-phone.webp?v=997&b=1798089125)!important}
 html.sk #stage#stage .menubg:not(#s-gstop *) .xbg>:is(.fm,.ov,.vg){display:none!important}
 html.sk #stage#stage .screen:not(#s-gstop,#s-gauntlet,#s-duel)>:is(.lamp,.rays,.dust){display:none!important}
 html.sk.hybrid #stage#stage#stage #s-settings>.menubg{display:block!important}   /* an older rule hid it, so Settings was flat black */

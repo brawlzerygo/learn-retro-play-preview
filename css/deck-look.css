@@ -38,8 +38,8 @@
 #stage .deckLook strong{display:block;font:700 17px 'Space Grotesk',sans-serif;color:#f7ecda}
 #stage .dlk2{display:flex;gap:14px}
 #stage .dlkft .dlk2 button{padding:0 24px}
-#stage .deckLook .dlk2 button{height:50px;border-radius:9px;font:700 16px 'Space Grotesk',sans-serif;background:linear-gradient(#fbf4e4,#e6d8bd);color:#2a1c12;box-shadow:inset 0 -3px 0 #cdbb98}
-#stage .deckLook .dlk2 button.p{background:linear-gradient(#ff7a35,#f0541a);color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}
+#stage .deckLook .dlk2 button{height:50px;border-radius:9px;font:700 16px 'Space Grotesk',sans-serif;background:#f3ead9;color:#2a1c12;box-shadow:inset 0 -3px 0 #cdbb98}
+#stage .deckLook .dlk2 button.p{background:#e8561c;color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}
 #stage .deckLook .dlk2 button:disabled{opacity:.45;cursor:default}
 #stage .deckLook .dlkw{display:flex;align-items:center;gap:14px;min-height:44px;text-align:left;font:600 15px 'Space Grotesk',sans-serif;color:#f7ecda}
 #stage .dlksw{display:flex;flex-direction:column;margin:-8px 12px -8px 0}

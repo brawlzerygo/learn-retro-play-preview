@@ -4,8 +4,8 @@
    keeps what is open.
    Light on purpose: only the open set's small pictures load (assets/sleeves/s, 210 px), the full picture only for the sleeve being previewed, the set list
    is one strip (assets/sleeves/sets.webp), and "In a duel" is a still of your own board (assets/scenes/sleeve-<board>.webp) with the sleeve laid on it. */
-import { sleeveUrl } from './owned.js?v=996&b=1798089033';
-import { SLEEVE_SETS } from './sleeve-set.js?v=996&b=1798089033';
+import { sleeveUrl } from './owned.js?v=997&b=1798089125';
+import { SLEEVE_SETS } from './sleeve-set.js?v=997&b=1798089125';
 const SMALL_V = 1, BOARD_V = 2;   // raise when tools/make_sleeve_small.py or tools/shot_sleeve_boards.mjs makes new pictures
 export const sleeveSmall = id => (id && sleeveUrl(id) !== 'img/back.webp' ? sleeveUrl(id).replace('assets/sleeves/', 'assets/sleeves/s/').replace('.v2.webp', '.webp').replace(/\?.*$/, '') : 'assets/sleeves/s/back.webp') + '?v=' + SMALL_V;
 const STRIP = ['Starter', 'Gauntlet', ...SLEEVE_SETS.map(s => s[0])];   // the strip's rows, in the order the tool writes them
@@ -44,7 +44,7 @@ export const viewCSS = m => `
   .vw button.set.on{background:#3b281c;border-color:#ff6a2a}
   .vw button.set{position:relative}.vw .set b{white-space:nowrap}.vw .set .rch{position:absolute;right:10px;bottom:9px;padding:2px 8px;border-radius:999px;font:700 12px/1.25 'Space Grotesk',sans-serif;font-style:normal;white-space:nowrap}
   .vw .kick{font:700 14px 'Space Mono',monospace;letter-spacing:.04em}
-  .vw button.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:62px;border-radius:10px;background:linear-gradient(#ff7a35,#f4581a);font-weight:700;font-size:20px;line-height:1.15;box-shadow:0 4px 0 #9c3208;color:#fff8ee}
+  .vw button.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:62px;border-radius:10px;background:#e8561c;font-weight:700;font-size:20px;line-height:1.15;box-shadow:0 4px 0 #9c3208;color:#fff8ee}
   .vw button.btn.dkk{background:#33241a;border:1px solid #5a4333;box-shadow:none}
   .vw button.btn[disabled]{cursor:default;opacity:1;color:#fff8ee}
   .vw .btn:not([disabled]):active{transform:translateY(2px)}

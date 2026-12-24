@@ -12,7 +12,7 @@
 #stage #s-trade .lrTrade .row button{flex-shrink:0}
 /* keys */
 #stage #s-trade .lrTrade .lc-inner button:not(.tbar *,.pocket,.slot,.swapCard,.flat,.link,.ask>:first-child),#stage #s-trade .lrTrade .sheet button:not(.flat){display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;background:linear-gradient(#3b2a1f,#2c1e15);border:1px solid #5f4736;color:#fff1dc;font-weight:600;white-space:nowrap;box-shadow:0 4px 10px #0007}
-#stage #s-trade .lrTrade .lc-inner button.on:not(.tbar *,.pocket,nav *),#stage #s-trade .lrTrade .sheet button.on{background:linear-gradient(#ff7a35,#f0500f)!important;border-color:#ff9a5c!important;color:#fff!important;font-weight:700!important}
+#stage #s-trade .lrTrade .lc-inner button.on:not(.tbar *,.pocket,nav *),#stage #s-trade .lrTrade .sheet button.on{background:#e8561c!important;border-color:#ff9a5c!important;color:#fff!important;font-weight:700!important}
 #stage #s-trade .lrTrade .lc-inner button.go{background:linear-gradient(#93ebb3,#5fcb87)!important;border-color:#baf7cf!important;color:#0f2b1a!important;font-weight:700!important}
 #stage #s-trade .lrTrade .library nav button.on,#stage #s-trade .lrTrade .lc-inner [data-op=hide],#stage #s-trade .lrTrade .findKey.on{border-color:#ff8a4a!important;color:#ffc39a!important;background:linear-gradient(#5a2d15,#40200f)!important}
 #stage #s-trade .lrTrade button:disabled{opacity:.6}

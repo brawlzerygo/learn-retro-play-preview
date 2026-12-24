@@ -8,7 +8,7 @@ html.sk #stage.m .k:is([data-c="#a2hs"],[data-c="#cfInvite"])>span:first-child{c
 #stage.m .easyTools button svg,#stage.m .folderLink svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #stage.m .easyTools button:disabled{opacity:.5}
 #stage.m .easyTools button:active{translate:0 1px}
-#stage.m .easyTools button.pri{background:linear-gradient(#ff8846,#fc510d);color:#20120b;border-color:#fc7431;box-shadow:0 3px #982d06,inset 0 1px #fff5}
+#stage.m .easyTools button.pri{background:#e8561c;color:#20120b;border-color:#fc7431;box-shadow:0 3px #982d06,inset 0 1px #fff5}
 #stage.m .easyTools button.on,#stage.m #bDeck .d3lt2 button.on{border-color:#ff763d;background:#502410;color:#ff9960}
 #stage.m #bDeck .d3lt2{align-items:center;gap:7px;margin:6px 0 2px}
 #stage.m #bDeck .d3lt2 button{min-height:35px;font:700 11px 'Space Mono',monospace}
@@ -33,7 +33,7 @@ html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel{gap:3px!importan
 html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel .orb{width:46px;height:46px;margin-top:-26px;flex:none;border-width:3px;box-shadow:0 2px 0 #1d130c,inset 0 2px #ffbb80}
 html.m.sk.v192 body #stage.m:not(.ml) #mTabs#mTabs button.mduel .orb svg{width:23px!important;height:23px!important}
 #stage.m #bDeck .d3yd .mainTools{align-items:center;gap:6px;letter-spacing:.035em}
-#stage.m #bDeck .mainTools button{display:inline-flex;margin-left:auto;align-items:center;justify-content:center;gap:3px;min-height:34px;padding:0 9px;background:linear-gradient(#ff8846,#fc510d);color:#24140a;border:1px solid #fc7431;border-radius:8px;box-shadow:0 2px #9a330a,inset 0 1px #fff6;font:700 13px 'Space Grotesk',sans-serif;white-space:nowrap}
+#stage.m #bDeck .mainTools button{display:inline-flex;margin-left:auto;align-items:center;justify-content:center;gap:3px;min-height:34px;padding:0 9px;background:#e8561c;color:#24140a;border:1px solid #fc7431;border-radius:8px;box-shadow:0 2px #9a330a,inset 0 1px #fff6;font:700 13px 'Space Grotesk',sans-serif;white-space:nowrap}
 #stage.m #bDeck .mainTools button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #stage.m #bDeck .d3yd .mainTools{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:1px 6px;letter-spacing:.09em}
 #stage.m #bDeck .mainTools span{grid-column:1;grid-row:2;white-space:nowrap}
@@ -70,7 +70,7 @@ html.m.sk #stage.m #s-build.dk3 :is(.embeddedDecks .dksearch,.blists .lsearch) s
 #stage.m #s-build #bDeck .mainTools #deckActions,#stage.m #s-build .easyTools button:not(.on,.pri),#stage.m #s-build .embeddedDecks :is(.wk.ic,.mdsortb),#stage.m #s-build #bDeck .d3lt2 button:not(.on){
  background:linear-gradient(#422f23,#291c14);border:1px solid #533b2a;border-radius:9px;color:#f8edd7;box-shadow:inset 0 1px #624937,inset 0 -3px #1b110a,0 2px #090604}
 #stage.m #s-build #bDeck .mainTools #findAdd,#stage.m #s-build .embeddedDecks .wk.pri{
- background:linear-gradient(#ff813d,#f45310);border:1px solid #9a380c;border-radius:9px;color:#fff9ec;text-shadow:0 1px #863715;box-shadow:inset 0 2px #ffae73,inset 0 -3px #bd400b,0 2px #0d0805}
+ background:#e8561c;border:1px solid #9a380c;border-radius:9px;color:#fff9ec;text-shadow:0 1px #863715;box-shadow:inset 0 2px #ffae73,inset 0 -3px #bd400b,0 2px #0d0805}
 #stage.m #s-build #bDeck .d3lt2 button{letter-spacing:0;text-transform:uppercase}
 html.m.sk #stage.m #s-build.dk3 .blists .ldeck{border-radius:10px!important;background:#241a14!important;border:1px solid #4d3928!important;box-shadow:0 3px #090504!important}
 html.m.sk #stage.m #s-build.dk3 .blists .lname{color:#fff1db!important;font:700 15px/1.15 'Space Grotesk'!important;text-transform:none!important}
@@ -113,7 +113,7 @@ html.m.sk #stage.m #s-build.dk3 #bPool .pc>.skadd:before{content:'';position:abs
 #cardFinder header{font-size:21px}
 #cardFinder header span{font:700 11px 'Space Mono';background:#f6dfc5;color:#29190d;padding:2px 8px;border-radius:20px}
 #cardFinder button{justify-content:center;font:700 14px 'Space Grotesk';border:1px solid #58402f;border-radius:10px;background:#342418;color:#f7e4c8;padding:0 12px;height:36px;cursor:pointer}
-#cardFinder :is(.cfDone,.cfRow button,[aria-pressed=true]){background:linear-gradient(#ff853d,#ef5013);border:1px solid #ff9350;color:white;box-shadow:0 3px #a93d0d,inset 0 1px #ffc18c}
+#cardFinder :is(.cfDone,.cfRow button,[aria-pressed=true]){background:#e8561c;border:1px solid #ff9350;color:white;box-shadow:0 3px #a93d0d,inset 0 1px #ffc18c}
 #cardFinder .cfDone{margin-left:auto;padding:0 18px}
 #cardFinder label{border:2px solid #856549;border-radius:11px;background:#fff6e7;padding:0 10px;color:#372315}
 #cardFinder label:focus-within{border-color:#ff823d}
@@ -139,7 +139,7 @@ html.m.sk body #stage.m #s-build.dk3 :is(#bDeck .mainTools #findAdd,#bDeck .d3lt
 html.m.sk body #stage.m #s-build.dk3 #bDeck .mainTools #deckActions{width:35px!important;padding:0!important}
 html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2 #lowAdd{flex:none}
 html.m.sk body #stage.m #s-build.dk3 #bDeck .d3lt2 button{padding:0 5px!important;font-size:12px!important}
-html.m.sk body #stage.m #s-build.dk3 :is(.mineTools button.pri,.embeddedDecks .mdpr .wk.pri),#cardFinder .cfDone,.toolKey.hot{color:#fff!important;background:linear-gradient(#ff803c,#ee5416)!important;border-color:#fa8047!important;box-shadow:inset 0 1px #ffb075,0 2px #9c340e!important}
+html.m.sk body #stage.m #s-build.dk3 :is(.mineTools button.pri,.embeddedDecks .mdpr .wk.pri),#cardFinder .cfDone,.toolKey.hot{color:#fff!important;background:#e8561c!important;border-color:#fa8047!important;box-shadow:inset 0 1px #ffb075,0 2px #9c340e!important}
 #stage .mainTools b[data-kind],#stage .d3st{cursor:pointer}
 @media(min-width:1000px){
 html.m.sk body #stage.m.dk3 #s-build.dk3{--gap:22px;--pool:32%;--read:23%;--dkt:12px;background:#110c09!important}
@@ -166,7 +166,7 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bListsPanel .lgrid{grid-template-colum
 #stage.m.dk3 #s-build .pc:hover img,#stage.m.dk3 #bDeck .x:hover img{outline:2px solid #ff863e}
 #stage.m.dk3 .xv.dk3s{max-width:480px!important;margin-inline:auto}
 }
-:root{--lr-dark:linear-gradient(#39291f,#281c15);--lr-orange:linear-gradient(#ff813e,#ef5516);--lr-edge:#594232;--lr-paper:#fff2df;--lr-font:700 13px 'Space Grotesk',sans-serif}
+:root{--lr-dark:linear-gradient(#39291f,#281c15);--lr-orange:#e8561c;--lr-edge:#594232;--lr-paper:#fff2df;--lr-font:700 13px 'Space Grotesk',sans-serif}
 html.m.sk body #stage.m :is(#pfBody .pfxt button,#rkBody .mr-sl button,#rkBody .tabs5 button,#rkBody .pseg button,#s-build:not(.dk3) #mbTabs button,.xv .tabs5 button,.xv .xv-k.xv-d,.xv .xv-k.xv-o,#pfBody .akey,#pfBody .pseg button,#s-build .lhead button:not(#lQx)){
  font:var(--lr-font)!important;border-radius:8px!important;background:var(--lr-dark)!important;border:1px solid var(--lr-edge)!important;box-shadow:0 2px #0f0905,inset 0 1px #fff1!important;color:#f3e5cf!important;text-shadow:none!important;letter-spacing:normal!important
 }
@@ -526,7 +526,7 @@ html.calmDuel #s-duel :is(.fx-amb,.dial,.hc,.banb,.ct){animation-play-state:paus
 #lrGuide button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 #lrGuide button:not(:disabled):hover{border-color:var(--warm)}
 #lrGuide button:active{filter:brightness(.88)}
-#lrGuide button.primary{background:linear-gradient(#ff8035,#eb5010);border-color:#ffae71;color:#fff}
+#lrGuide button.primary{background:#e8561c;border-color:#ffae71;color:#fff}
 #lrGuide button.choice{display:block;width:100%;text-align:left;margin:8px 0 0}
 #lrGuide button small{display:block;font:500 14px/1.4 'Space Grotesk',sans-serif;color:#ead4c1;margin-top:3px}
 #lrGuide button.primary small{color:white}

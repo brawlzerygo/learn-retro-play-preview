@@ -50,7 +50,7 @@
 #stage .ttz .pg u i{display:block;height:100%;background:#ff7a2a}
 #stage .ttz .pg b{font:700 10.5px 'Space Mono';color:#b83a06;white-space:nowrap}
 #stage .ttz .got{font:700 10.5px 'Space Mono';color:#2f8a5a;margin-top:4px;display:flex;gap:6px;align-items:center}
-#stage .ttz .eqt{font:700 9px 'Space Mono';letter-spacing:.1em;color:#fff;background:#f0500f;border:1.5px solid #1d130c;border-radius:4px;padding:1px 5px}
+#stage .ttz .eqt{font:700 9px 'Space Mono';letter-spacing:.1em;color:#fff;background:#e8561c;border:1.5px solid #1d130c;border-radius:4px;padding:1px 5px}
 #stage .ttz .rwgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #stage .ttz .rt3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #stage .ttz .tile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:10px 6px 9px;border-radius:10px;border:2px solid #d8cab2;background:#fffaf0;min-width:0;position:relative}
@@ -106,7 +106,7 @@
 #stage .lsz .wd b{font:700 10px 'Space Mono';letter-spacing:.1em;color:#7a6250}
 #stage .lsz .wd span{width:100%;aspect-ratio:1;max-width:38px;border-radius:9px;border:2px solid #1d130c;display:grid;place-items:center;background:#e9dfcc}
 #stage .lsz .wd span svg{width:60%;height:60%;stroke:#fff7ec;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-#stage .lsz .wd.on span{background:linear-gradient(#ff7a3d,#f0500f);box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}
+#stage .lsz .wd.on span{background:#e8561c;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}
 #stage .lsz .wd.today span{outline:3px solid #f5c33b;outline-offset:2px}
 #stage .lsz .wd.todo span{background:#fffaf0;border-style:solid;border-color:#cdbb98}
 #stage .lsz .big{font:700 30px/1 'Space Grotesk'}
@@ -123,7 +123,7 @@
 #stage:not(.m) #lsPop .lsbox{left:50%;right:auto;width:420px;top:50%;transform:translate(-50%,-50%)}
 #stage #lsPop .lsttl{color:#fff7ec;font-size:26px;font-weight:700;text-align:center}
 #stage #lsPop .xv-k.xv-o{height:50px;font-size:17px;cursor:pointer}
-#stage .lsz .lsplus{font:700 9px 'Space Mono';background:#f0500f;color:#fff7ec;border-radius:5px;padding:2px 4px;vertical-align:2px}
+#stage .lsz .lsplus{font:700 9px 'Space Mono';background:#e8561c;color:#fff7ec;border-radius:5px;padding:2px 4px;vertical-align:2px}
 /* Profile on phones with the Rewards tab: six tabs in two rows of three (My reports and Account stay) */
 html.h192 #stage.m :is(#pfBody,.pfm) .ptabs.p5.p6{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:8px}
 /* the title under the name on Profile: the skin's "every span in a Profile card is dark" rule (html.sk ... :is(h2,...,span)) would win otherwise */

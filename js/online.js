@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=996&b=1798089033';
-import { xpRank } from './xp.js?v=996&b=1798089033';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=996&b=1798089033';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=996&b=1798089033';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=996&b=1798089033';
+import { GI } from './xpicons.js?v=997&b=1798089125';
+import { xpRank } from './xp.js?v=997&b=1798089125';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=997&b=1798089125';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=997&b=1798089125';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=997&b=1798089125';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -1103,7 +1103,7 @@ async function mmDemo(st = 'home', o = {}) {
 const SAK = 56120475;
 function demoBoard(M, live) {   // the mock-up's own patches of the game's board (hand backs, phase plates, the prompt, Pass); the game draws these itself
   if (M) return `${[-9, -4.5, 0, 4.5, 9].map((r, i) => `<span class="ov" style="left:${120 + i * 30}px;top:${36 + Math.abs(i - 2) * 2}px;width:44px;height:63px;border-radius:4px;background:url(img/back.webp) 0 0/100% 100%;transform:rotate(${r}deg);box-shadow:0 3px 6px rgba(0,0,0,.5)"></span>`).join('')}
-  ${live ? `<div class="ov" style="left:128px;top:367px;width:31px;height:20px;background:#221a14;display:grid;place-items:center;font:500 10.5px 'Space Grotesk';color:#8f8273">M1</div><div class="ov" style="left:234px;top:367px;width:28px;height:19px;border-radius:5px;background:linear-gradient(#ff7a3d,#f0500f);display:grid;place-items:center;font:700 10.5px 'Space Grotesk';color:#fff7ec">BP</div><div class="ov" style="left:268px;top:558px;width:102px;height:39px;background:#241b14;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 22px/1 'Space Grotesk';color:#ffb24a">Battle</b><span class="mono" style="font-size:9px;letter-spacing:.2em;color:#ffb24a;margin-top:3px">TURN 3</span></div>
+  ${live ? `<div class="ov" style="left:128px;top:367px;width:31px;height:20px;background:#221a14;display:grid;place-items:center;font:500 10.5px 'Space Grotesk';color:#8f8273">M1</div><div class="ov" style="left:234px;top:367px;width:28px;height:19px;border-radius:5px;background:#e8561c;display:grid;place-items:center;font:700 10.5px 'Space Grotesk';color:#fff7ec">BP</div><div class="ov" style="left:268px;top:558px;width:102px;height:39px;background:#241b14;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 22px/1 'Space Grotesk';color:#ffb24a">Battle</b><span class="mono" style="font-size:9px;letter-spacing:.2em;color:#ffb24a;margin-top:3px">TURN 3</span></div>
   <div class="ov" style="left:277px;top:232px">${card(SAK, 40)}</div>
   <div class="ov" style="left:9px;top:182px;width:372px;height:48px;background:#1d1611;border-left:6px solid #ff5b1f;border-radius:4px;display:flex;align-items:center;gap:9px;padding:0 10px 0 8px"><div style="width:36px;flex:none"></div>${card(SAK, 22)}<div style="flex:1;min-width:0;color:#fff7ec;font-weight:700;font-size:13.5px;line-height:1.2">tboned activated Sakuretsu Armor. Respond?</div></div>
   <div class="ov" style="left:17px;top:554px;width:42px;height:44px;border-radius:9px;background:#2b211a;border:1px solid #4a3c31;display:grid;place-items:center;color:#e9dccb">${lu('log')}</div>
@@ -1112,7 +1112,7 @@ function demoBoard(M, live) {   // the mock-up's own patches of the game's board
   <div class="ov" style="left:1531px;top:418px;width:140px;height:84px;background:#261d16;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 34px/1 'Space Grotesk';color:#ffb24a">BATTLE</b><span class="mono" style="font-size:11px;letter-spacing:.2em;color:#ffb24a;margin-top:6px">TURN 3</span></div>
   <div class="ov" style="left:270px;top:418px;width:96px;height:84px;background:#2b2118;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font:700 44px/1 'Space Grotesk';color:#ffb24a">3</b><span class="mono" style="font-size:10px;letter-spacing:.2em;color:#ffb24a;margin-top:6px">TURN</span></div>
   <div class="ov" style="left:798px;top:442px;width:86px;height:38px;background:#262019;display:grid;place-items:center;font:500 18px 'Space Grotesk';color:#8f8273">Main 1</div>
-  <div class="ov" style="left:1044px;top:443px;width:78px;height:36px;border-radius:7px;background:linear-gradient(#ff7a3d,#f0500f);display:grid;place-items:center;font:700 18px 'Space Grotesk';color:#fff7ec">Battle</div>
+  <div class="ov" style="left:1044px;top:443px;width:78px;height:36px;border-radius:7px;background:#e8561c;display:grid;place-items:center;font:700 18px 'Space Grotesk';color:#fff7ec">Battle</div>
   <div class="ov" style="left:1178px;top:98px">${card(SAK, 104, 146)}</div>
   <div class="ov" style="left:604px;top:102px;width:712px;height:52px;background:#1d1611;border-left:6px solid #ff5b1f;display:flex;align-items:center;gap:12px;padding:0 8px 0 10px"><div style="width:40px;flex:none"></div><div style="flex:1;color:#fff7ec;font-weight:700;font-size:19px">tboned activated Sakuretsu Armor on Black Luster Soldier. Respond?</div></div>
   <div class="ov" style="left:1497px;top:518px;width:208px;height:46px;border-radius:8px;background:linear-gradient(#3a2a20,#261a12);border:1px solid #55402f;display:flex;align-items:center;justify-content:center;gap:12px;color:#f3ead9;font:700 19px 'Space Grotesk'">Pass <span class="mono" style="font-size:11px;background:#120c08;border-radius:4px;padding:3px 6px">SPACE</span></div>` : '';

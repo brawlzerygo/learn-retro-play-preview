@@ -25,7 +25,7 @@
 :is(#lrCards,.lrTrade) button:disabled{cursor:default;color:#d1bfae}
 :is(#lrCards,.lrTrade) nav{padding:4px;border-radius:14px;background:#211710;border:1px solid #503d30}
 :is(#lrCards,.lrTrade) nav button{background:transparent;border-color:transparent;flex:1;padding:6px 2px;font-size:clamp(14px,3.7vw,17px)}
-:is(#lrCards,.lrTrade,.lrTradeInvite) button.on{background:linear-gradient(#ff8138,#ed510e);color:white;border-color:#ffa678}
+:is(#lrCards,.lrTrade,.lrTradeInvite) button.on{background:#e8561c;color:white;border-color:#ffa678}
 :is(#lrCards,.lrTrade) button.sel{color:#ffa76c;border-color:#fa732e;background:#48220e}
 :is(#lrCards,.lrTrade) main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#916548 transparent}
 #lrCards .lc-filter{position:sticky;top:0;background:#140d09;z-index:2;padding-bottom:12px}
@@ -173,7 +173,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #deckUnlock small{display:block;font-size:12px;color:#ffbf66;margin-top:3px}
 #deckUnlock button[aria-pressed=true]{background:#56270f;border-color:#ff873c;color:#ffb27a}
 #deckUnlock p{display:grid;place-content:center;min-height:2.6em;color:#f4dfc7;margin:9px 0;font-size:14px}
-#deckUnlock [data-spend]{background:linear-gradient(#ff7f33,#ee5310);color:white;flex:2;border-color:#ff975e}
+#deckUnlock [data-spend]{background:#e8561c;color:white;flex:2;border-color:#ff975e}
 #deckUnlock [data-back]{flex:1}
 #deckUnlock button:disabled{opacity:.5;cursor:default}
 @media(prefers-reduced-motion:no-preference){#deckUnlock[open]{animation:unlockIn .22s ease-out}@keyframes unlockIn{from{opacity:0;transform:translateY(16px)}}}
@@ -186,7 +186,7 @@ html.m.sk #four .tnrow .cardWallet{translate:0 5px;min-height:35px;padding:0 9px
 #lrCards .cardsWelcome p{margin:12px 0 20px;color:#ead8c7}
 #lrCards .cardsWelcome footer{display:grid;grid-template-columns:1fr 1.65fr;gap:10px}
 #lrCards .cardsWelcome button{font:inherit;font-weight:700;color:inherit;background:#382619;border:1px solid #79543b;border-radius:11px;min-height:44px}
-#lrCards .cardsWelcome [data-next]{background:linear-gradient(#ff823b,#eb510c);color:white;border-color:#ff9853}
+#lrCards .cardsWelcome [data-next]{background:#e8561c;color:white;border-color:#ff9853}
 @media(prefers-reduced-motion:no-preference){.cardsWelcome[open]{animation:welcomeCards .22s ease-out}}
 @keyframes welcomeCards{from{opacity:0;transform:translateY(12px)}}
 
