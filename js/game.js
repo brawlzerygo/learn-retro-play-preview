@@ -1,16 +1,16 @@
-import {playerGuides} from './playerGuides.js?v=994&b=1798087021';
-import {drawSteps,resetSteps,stepKey} from './deck-steps.js?v=994&b=1798087021';   // Pick your decks on computers, step by step
-import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs,dismissRanks} from './rankSelect.js?v=994&b=1798087021';
+import {playerGuides} from './playerGuides.js?v=995&b=1798087520';
+import {drawSteps,resetSteps,stepKey} from './deck-steps.js?v=995&b=1798087520';   // Pick your decks on computers, step by step
+import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs,dismissRanks} from './rankSelect.js?v=995&b=1798087520';
 /* Learn Retro: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=994&b=1798087021';
-import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=994&b=1798087021';
-import * as S from './sfx.js?v=994&b=1798087021';
-import * as FX from './fx.js?v=994&b=1798087021';
-import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=994&b=1798087021';
+import { Table } from './table.js?v=995&b=1798087520';
+import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=995&b=1798087520';
+import * as S from './sfx.js?v=995&b=1798087520';
+import * as FX from './fx.js?v=995&b=1798087520';
+import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=995&b=1798087520';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=994&b=1798087021';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=995&b=1798087520';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -18,40 +18,40 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=994&b=1798087021';
-import { paintMenuBg } from './menubg.js?v=994&b=1798087021';
-import { initAccount, account as ACCT } from './account.js?v=994&b=1798087021';
-import { postDuel } from './post-duel.js?v=994&b=1798087021';
-import * as BFX from './boardfx.js?v=994&b=1798087021';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import './popups.js?v=994&b=1798087021';
-import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=994&b=1798087021';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=994&b=1798087021';
-import { initFriends } from './friends.js?v=994&b=1798087021';
-import { initCollection } from './collection.js?v=994&b=1798087021';
-import { initKari } from './kari.js?v=994&b=1798087021';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=994&b=1798087021';
-import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=994&b=1798087021';
-import { deckLook } from './deck-look.js?v=994&b=1798087021';
-import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=994&b=1798087021';   // Deck look (1.98.1)
-import { GX_POOL } from './xp.js?v=994&b=1798087021'; import { boosters } from './card-rewards.js?v=994&b=1798087021';   // names in the badge style pop-up
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=994&b=1798087021';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=994&b=1798087021';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=994&b=1798087021';
-import { initOnline } from './online.js?v=994&b=1798087021';
-import { metaGroup } from './meta.js?v=994&b=1798087021';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=994&b=1798087021';
-import { packDeck, unpackDeck } from './share-deck.js?v=994&b=1798087021';
-import { initWatch } from './watch.js?v=994&b=1798087021';
-import { makeRelay } from './relay.js?v=994&b=1798087021';
-import * as ENTER from './entrance.js?v=994&b=1798087021';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
-import { tossCoins } from './coin.js?v=994&b=1798087021';
-import { onlineMatches, onlineFetch, onlineState, onlineUse, onlineRecord } from './stats-online.js?v=994&b=1798087021';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=995&b=1798087520';
+import { paintMenuBg } from './menubg.js?v=995&b=1798087520';
+import { initAccount, account as ACCT } from './account.js?v=995&b=1798087520';
+import { postDuel } from './post-duel.js?v=995&b=1798087520';
+import * as BFX from './boardfx.js?v=995&b=1798087520';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import './popups.js?v=995&b=1798087520';
+import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=995&b=1798087520';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=995&b=1798087520';
+import { initFriends } from './friends.js?v=995&b=1798087520';
+import { initCollection } from './collection.js?v=995&b=1798087520';
+import { initKari } from './kari.js?v=995&b=1798087520';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=995&b=1798087520';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=995&b=1798087520';
+import { deckLook } from './deck-look.js?v=995&b=1798087520';
+import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=995&b=1798087520';   // Deck look (1.98.1)
+import { GX_POOL } from './xp.js?v=995&b=1798087520'; import { boosters } from './card-rewards.js?v=995&b=1798087520';   // names in the badge style pop-up
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=995&b=1798087520';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=995&b=1798087520';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=995&b=1798087520';
+import { initOnline } from './online.js?v=995&b=1798087520';
+import { metaGroup } from './meta.js?v=995&b=1798087520';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=995&b=1798087520';
+import { packDeck, unpackDeck } from './share-deck.js?v=995&b=1798087520';
+import { initWatch } from './watch.js?v=995&b=1798087520';
+import { makeRelay } from './relay.js?v=995&b=1798087520';
+import * as ENTER from './entrance.js?v=995&b=1798087520';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
+import { tossCoins } from './coin.js?v=995&b=1798087520';
+import { onlineMatches, onlineFetch, onlineState, onlineUse, onlineRecord } from './stats-online.js?v=995&b=1798087520';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=994&b=1798087021';
-import { initGauntlet } from './gauntlet.js?v=994&b=1798087021';
-import * as GRUN from './gauntlet-run.js?v=994&b=1798087021';
-import { initStops, openStop, dropStop } from './gauntlet-stops.js?v=994&b=1798087021';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=995&b=1798087520';
+import { initGauntlet } from './gauntlet.js?v=995&b=1798087520';
+import * as GRUN from './gauntlet-run.js?v=995&b=1798087520';
+import { initStops, openStop, dropStop } from './gauntlet-stops.js?v=995&b=1798087520';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -358,7 +358,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=994&b=1798087021`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=995&b=1798087520`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -474,7 +474,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1798087021':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1798087520':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -736,7 +736,7 @@ $('#setList').onclick = e => { if (e.target.closest('a')) return; const row = e.
 renderSettings();
 
 /* ---------- data ---------- */
-import './tengu.js?v=859&b=1798087021';
+import './tengu.js?v=859&b=1798087520';
 const FM = window.FORMATS, TOKEN_ART = window.TOKEN_ART;
 for (const f of Object.keys(FM)) if (!FMTS.includes(f)) delete FM[f];   // a format whose switch is off (js/formats.js)
 // Browser catalog only. Preserve the curated simulation tiers for Gauntlet and draft.
@@ -798,7 +798,7 @@ const backOf = p => sleeveUrl(p === 0 ? mySleeve() : SEATSLV && SEATSLV[1]);
 const dressTable = () => { $('#ohand').style.setProperty('--opb', `url("${new URL(backOf(1), document.baseURI).href}")`); if (!table) return; table.setSleeve(backOf(0), 1, sleeveSide(mySleeve())); table.setSleeve(backOf(1), -1, sleeveSide(SEATSLV && SEATSLV[1])); };
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=994&b=1798087021';
+import { scanId } from './alternate-art.js?v=995&b=1798087520';
 const artUrl0 = id => self.tenguFace?.(id) || (id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`);
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -826,7 +826,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=994&b=1798087021' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=995&b=1798087520' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -1004,6 +1004,7 @@ document.addEventListener('click', async e => { if (!e.target.closest('.crumbs [
 self.lrTop = async (k, el) => { S.unlock();
   if (k === 'back') return $('#gBack').click(); if (k === 'me') return self.lrAcct && self.lrAcct(el); if (k === 'logo') return $('#s-title .ttl-logo').click();
   if (k === 'fs') return $('#fsCorner')?.click(); if (k === 'inst') return $('#instTop').click(); if (k === 'dark') return dkToggle(); if (k === 'cap') return $('#tuChip')?.click(); if (k === 'tux') return $('#tuChip .tux')?.click();
+  if (k === 'rep') { S.play('click'); return reportForm({ kind: 'general', v: +CACHE_V, screen: cur === 'gauntlet' && GXUI ? GXUI.where() : cur }, true); }   // the Gauntlet's Report a problem
   if (k === 'set') { if (cur !== 'settings') { S.play('click'); show('settings'); } return; }
   if (k !== 'packs' || !window.lrCards || $('#lrCards')) return; if (cur === 'coll' || cur === 'cards') { S.play('click'); return window.lrCards.open('packs'); }
   if (!(await leaveRun())) return; if (cur === 'build' && B.dirty && !(await ask('Leave without saving?', 'Leave'))) return; S.play('click'); show('coll'); requestAnimationFrame(() => window.lrCards.open('packs')); };
@@ -9814,7 +9815,7 @@ async function pdShow(keys, o = {}) {
 }
 // where the five pieces sit in the winner's hand on screen; the opponent's hand is a row at the top edge
 async function exodiaWin(w) {
-  try { const { exodia, IDS } = await import('./exodia-win.js?v=994&b=1798087021'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
+  try { const { exodia, IDS } = await import('./exodia-win.js?v=995&b=1798087520'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
     w.off(); return await exodia({ host: stage, W, H, scale: k, win, still: REDUCED, gone: () => w !== PDW, play: n => S.play(n), word: () => endSting(win), pics: IDS.map(i => (X[i] && X[i].img) || artUrl(i)),
       hand: IDS.map((i, n) => X[i] || (win ? { x: W / 2 + (n - 2) * (MOBILE ? 52 : 130), y: H - (MOBILE ? 90 : 110), w: MOBILE ? 62 : 120, r: (n - 2) * .05 } : { x: W / 2 + (n - 2) * (MOBILE ? 34 : 90), y: MOBILE ? 84 : 60, w: MOBILE ? 38 : 80, r: Math.PI })) });
   } catch (e) { console.error('exodia', e); return null; }
@@ -10154,6 +10155,62 @@ async function sideScreen() {
   const idAt = t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; };
   sideRead(p, f, idAt);
 }
+/* the siding screen for matches that are not Pick your match: online rooms, Quick matches and the Gauntlet (a player's report, Dec 23, 2026: "siding
+   is also a bad and different mechanism"). info.gx, the Gauntlet's: { back: the Back key's text, dirty: this deck was already sided this match, plan }.
+   Resolves null for Back or Cancel, { reset: true } to go back to game 1's deck, else the deck as sided */
+const sideMatch = (f, src, info) => new Promise(res => {
+    const main = src.main.map(String), side = (src.side || []).map(String), extra = (src.extra || []).map(String), ML = main.length;
+    const gx = info.gx, asks = info.mm || gx, xOk = !!(gx || NET.lobby && NET.lobby.sx), deck = xOk ? [...main, ...extra] : main; let pairs = [], selM = [], selS = [];   // xOk: the room takes Extra Deck swaps (R-1746); an older room refuses them
+    // info.mm: a Quick match best of three (1.94), like siding against the computer: no Cancel, the loser picks who goes first (info.pick),
+    // Start game N asks first, then the screen stays up, waiting, until the next game starts (sideClose) or the other player leaves
+    let firstPick = 0, waiting = false, goOk = false;
+    const spo = { k: spKey(f, src), main: deck, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => gx ? gx.plan : askText('Name this side plan', '', 'vs Blackwing') };   // side plans: the player names them online
+    const old = $('#sideScr'); if (old) old.remove();
+    const p = document.createElement('div'); p.className = 'pn sidescr onside'; p.id = 'sideScr'; stage.appendChild(p); if (gx?.map) { p.classList.add('gxside'); p.style.setProperty('--map', `url(${new URL(gx.map, location.href)})`); }
+    const rows = sidingRows(f, deck, side, () => ({ pairs, selM, selS }));
+    const done = v => { document.removeEventListener('keydown', onKey, true); spClose(); p.remove(); res(v); };
+    const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), ok = !!pu, pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
+      const keep = [p.scrollTop, ...[...p.querySelectorAll('.sb, .col')].map(e => e.scrollTop)];   // a tap redraws the screen: keep where the lists were scrolled (Discord, 2026-12-16: on phones each tap jumped the cards back to the top)
+      const ob = p.querySelector('[data-sdbig]'), big = ob ? [ob.innerHTML, ob.className] : null;   // the big siding clock comes back empty on a redraw and :empty hides it, so the cards jumped up and back down on every click until the clock refilled (Discord, 2026-12-17: "Side deck shifting... broken again")
+      p.innerHTML = `<div class="sh"><h2 class="disp">Game ${info.game} · Side your deck ${gx ? '' : '<button data-online-memo type="button" class="gb sm memoKey" data-memo>Notes</button>'}</h2><div class="sc"><b>You ${info.score[0]}</b> – <b>${info.score[1]}</b> ${esc(info.them || 'Opponent')}</div><div class="sdbig" data-sdbig></div>
+        <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.${xOk && extra.length ? ` ${xlName(f)} Deck cards swap with ${xlName(f)} Deck monsters from your Side Deck.` : ''}` : 'This deck has no Side Deck, so it stays as it is for this match.'}</p></div>
+        ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> ${sdCount(f, deck, ML, selM)} <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${sdHint(f, deck, side, selM, selS, xOk)}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length || gx?.dirty ? '' : 'disabled'}${gx ? ' title="Back to the deck you played in game 1"' : ''}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + pu.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
+        <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span>${side.length ? rows.button() : ""}<i>${pm ? `${pm} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}${deck.length > ML ? `<div class="dsec"><span class="dsl">${xlName(f)} Deck · ${extra.length}</span><i>${px ? `${px} swapped in` : ''}</i></div>${rows(extra, 'm', extra.length, ML)}` : ''}</div>
+        ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
+        ${gx ? `<div class="sf"><span class="who">${esc(info.who || '')}</span><button class="gb" data-cancel><svg><use href="#i-back"/></svg>${esc(gx.back)}<span class="shine"></span></button><button class="gb pri" data-go${MOBILE ? '' : ' style="margin-left:0"'}><svg><use href="#i-swords"/></svg>Start game ${info.game}<span class="shine"></span></button></div>`
+        : info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
+        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; { const nb = big && p.querySelector('[data-sdbig]'); if (nb) { nb.innerHTML = big[0]; nb.className = big[1]; } } { const els = [p, ...p.querySelectorAll('.sb, .col')]; keep.forEach((t, i) => { if (els[i] && t) els[i].scrollTop = t; }); } };
+    const onKey = e => { if (!p.isConnected) return document.removeEventListener('keydown', onKey, true);
+    if(document.querySelector('dialog.duelUtility[open]'))return;
+      if (spOpen()) { if (e.key === 'Escape' && $('#spMenu')) { e.preventDefault(); e.stopPropagation(); spClose(); } return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return info.mm ? undefined : done(null); }
+      if (e.code !== 'Space' && e.key !== ' ') return; if (e.target && e.target.closest && e.target.closest('input,textarea')) return;
+      e.preventDefault(); e.stopPropagation(); if (e.repeat) return; const sw = p.querySelector('[data-swap]'); if (sw && !sw.disabled) sw.click(); };
+    document.addEventListener('keydown', onKey, true);
+    p.onclick = e => {
+      if (e.target.closest('[data-cancel]')) { S.play('click'); return done(null); }
+      if (info.mm && e.target.closest('[data-leave]')) { S.play('click'); ask('Leave this match? It ends here for both of you.', 'Leave match', 'Keep playing').then(y => { if (y && p.isConnected) done({ leave: true }); }); return; }
+      if (waiting) return;
+      if (spClick(e, spo)) return;
+      const fp = e.target.closest('[data-fp]'); if (fp) { firstPick = +fp.dataset.fp; S.play('click'); return draw(); }
+      if (e.target.closest('[data-clr]')) { selM = []; selS = []; S.play('click'); return draw(); }
+      if (e.target.closest('[data-reset]')) { if (gx?.dirty) { S.play('click'); return done({ reset: true }); } pairs = []; selM = []; selS = []; S.play('click'); return draw(); }
+      if (e.target.closest('[data-sdsort]')) { rows.toggle(); return draw(); }
+      if (e.target.closest('[data-swap]')) { const pu = sdPairUp(f, deck, side, selM, selS); if (!pu) return; pairs.push(...pu); selM = []; selS = []; S.play('select'); return draw(); }
+      if (e.target.closest('[data-go]')) { const nd = [...deck], ns = [...side]; for (const [mi, si] of pairs) { nd[mi] = side[si]; ns[si] = deck[mi]; } const nm = nd.slice(0, ML);
+        const together = ids => { const first = new Map(); ids.forEach((id, i) => { if (!first.has(id)) first.set(id, i); }); return ids.map((id, i) => [id, i]).sort((a, b) => first.get(a[0]) - first.get(b[0]) || a[1] - b[1]).map(x => x[0]); };
+        const v = { ...src, main: together(nm).map(Number), ...(deck.length > ML ? { extra: together(nd.slice(ML)).map(Number) } : {}), side: together(ns).map(Number), swapped: pairs.length };
+        if (asks) { if (!goOk) { const pend = selM.length + selS.length, n = pairs.length;   // the computer's siding asks first too
+            ask(pend ? `You picked ${pend} card${pend === 1 ? '' : 's'} but didn't swap ${pend === 1 ? 'it' : 'them'}. Start game ${info.game} anyway? Picked cards stay where they are.` : `Done siding? ${n ? `${n} card${n === 1 ? '' : 's'} swapped` : 'No cards swapped'}.`, `Start game ${info.game}`, 'Keep siding')
+              .then(ok => { if (ok && p.isConnected) { goOk = true; p.querySelector('[data-go]').click(); } }); return; }
+          if (gx) { S.play('click'); return done(v); }
+          S.play('click'); waiting = true; selM = []; selS = []; draw(); return res({ ...v, first: firstPick }); }
+        S.play('click'); return done(v); }
+      const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
+      const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
+      const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i); draw(); };
+    sideRead(p, f, t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; });
+    draw(); });
 /* reading a card on a siding screen, shared by the computer match (sideScreen) and online matches (OA.sideDeck): on computers pointing at a card
    shows it big with its text; on phones press and hold opens the card sheet (a Discord report, 2026-12-15: online siding only read cards on right-click) */
 function sideRead(p, f, idAt) {
@@ -10327,9 +10384,13 @@ const DPOOLS = {
   goat: { group: 'Goat', fmt: 'goat', name: 'Goat', art: 73915051, tag: 'Format', blurb: 'Every playable card from the Goat deck lists. Summer 2005: Scapegoat, Chaos and control.', roll: [50, 30, 15, 5] },
   allstars: { group: 'Goat', fmt: 'goat', name: 'Goat All-Stars', art: 63519819, tag: 'Learn Retro mix', blurb: 'Only the Goat cards that two or more top decks run, with Ultra Rares twice as often. Stronger picks, harder choices.', roll: [40, 30, 20, 10], tiers: ['A', 'B', 'T'], minDecks: 2 },
   pc: { group: 'Perfect Circle', fmt: 'pc', name: 'Perfect Circle', art: 47297616, tag: 'Format', blurb: 'Every playable card from the Perfect Circle deck lists. September 2007: Monarchs, Gadgets, Six Samurai and Gladiator Beasts.', roll: [50, 30, 15, 5] },   // v1.95; its boxes use the untuned fallbacks until a balance run gives it a BOX_MIX line
+  pcstars: { group: 'Perfect Circle', fmt: 'pc', name: 'Perfect Circle All-Stars', art: 27346636, tag: 'Learn Retro mix', blurb: 'Only the Perfect Circle cards that two or more Top 5, Competitive or Rogue decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Competitive', 'Rogue'], minDecks: 2 },   // All-Stars for every format (in-game idea I-2380, Dec 23, 2026)
   tengu: { group: 'Tengu', fmt: 'tengu', name: 'Tengu', art: 15341821, tag: 'Format', blurb: 'September 2011. Xyz, Synchros and Plants.', roll: [50, 30, 15, 5] },
+  tengustars: { group: 'Tengu', fmt: 'tengu', name: 'Tengu All-Stars', art: 10802915, tag: 'Learn Retro mix', blurb: 'Only the Tengu cards that two or more Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Competitive'], minDecks: 2 },
   redu: { group: 'REDU', fmt: 'redu', name: 'REDU', art: 81122844, tag: 'Format', blurb: 'October 2012. Wind-Ups, Dino Rabbit and Inzektors.', roll: [50, 30, 15, 5] },
+  redustars: { group: 'REDU', fmt: 'redu', name: 'REDU All-Stars', art: 25341652, tag: 'Learn Retro mix', blurb: 'Only the REDU cards that two or more Top 5, Competitive or Rogue decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Competitive', 'Rogue'], minDecks: 2 },
   hat: { group: 'HAT', fmt: 'hat', name: 'HAT', art: 85103922, tag: 'Format', blurb: 'July 2014. Hands, Artifacts and Traptrix.', roll: [50, 30, 15, 5] },
+  hatstars: { group: 'HAT', fmt: 'hat', name: 'HAT All-Stars', art: 48739166, tag: 'Learn Retro mix', blurb: 'Only the HAT cards that two or more Top 5 or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Competitive'], minDecks: 2 },
   edison: { group: 'Edison', fmt: 'edison', name: 'Edison', art: 44508094, tag: 'Format', blurb: 'Every playable card from the Edison deck lists. April 2010: Synchros, Blackwings, Plants.', roll: [50, 30, 15, 5] },
   edstars: { group: 'Edison', fmt: 'edison', name: 'Edison All-Stars', art: 7391448, tag: 'Learn Retro mix', blurb: 'Only the Edison cards that two or more Top 10 or Competitive decks run, with Ultra Rares twice as often.', roll: [40, 30, 20, 10], tiers: ['Top 5', 'Best', 'Competitive'], minDecks: 2 },   // the deck lists' Best tier became Top 5 (R-1295): the pool had dropped the 5 strongest decks
   synchro: { group: 'Edison', fmt: 'edison', era: 'synchro', name: 'Synchro Era', art: 73580471, tag: 'Learn Retro mix', blurb: 'Edison with only the cards first released in 2008 or later. No Goat-era staples, just the Synchro years.', roll: [50, 30, 15, 5] },
@@ -11389,7 +11450,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1798087021 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1798087520 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11639,7 +11700,7 @@ ACCTG.myBoard = () => selectedTable();   // the mat your offer lies on (js/trade
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), cur: selectedTable(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=994&b=1798087021').then(({install})=>{
+  import('./cards.js?v=995&b=1798087520').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,boardName:v=>SETROWS.find(x=>x.k==='table').lab(v).replace(/\u00a0/g,' '),boardGlow:v=>boardGlow(v),
       useBoard(v){if(!tableUnlocked(v))return false;SET.table=v;saveSet()},
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up
@@ -11667,7 +11728,7 @@ function gauntletDeckMenu(f, button, selected, apply) {
   ])];
   return folderPick('Show folder',rows,button,apply);
 }
-GXUI = initGauntlet({ async wearTitle(id) {
+GXUI = initGauntlet({ sideDeck: sideMatch, async wearTitle(id) {
     if (!ACCT.st().uid || !ACCTG.titlePick) return false;
     const uid = ACCT.st().uid;
     await ACCT.flushOwned();
@@ -11751,57 +11812,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
     QE.onDone = key => { SEL.rule = rule0; const d = deckByKey(f, key); res(d ? onlineDeck(f, d, nb) : null); }; });
   /* online best of three: side your deck between games, the same screen as a computer match (Zack, 2026-12-11: "best of three should be
      formatted vs cpu with same decks side decking etc"). Only Main/Side swaps; the room checks the list against game 1's deck. */
-  OA.sideDeck = (f, src, info) => new Promise(res => {
-    const main = src.main.map(String), side = (src.side || []).map(String), extra = (src.extra || []).map(String), ML = main.length;
-    const xOk = !!(NET.lobby && NET.lobby.sx), deck = xOk ? [...main, ...extra] : main; let pairs = [], selM = [], selS = [];   // xOk: the room takes Extra Deck swaps (R-1746); an older room refuses them
-    // info.mm: a Quick match best of three (1.94), like siding against the computer: no Cancel, the loser picks who goes first (info.pick),
-    // Start game N asks first, then the screen stays up, waiting, until the next game starts (sideClose) or the other player leaves
-    let firstPick = 0, waiting = false, goOk = false;
-    const spo = { k: spKey(f, src), main: deck, side, pairs: () => pairs, set: pr => { pairs = pr; selM = []; selS = []; draw(); }, redraw: () => draw(), name: () => askText('Name this side plan', '', 'vs Blackwing') };   // side plans: the player names them online
-    const old = $('#sideScr'); if (old) old.remove();
-    const p = document.createElement('div'); p.className = 'pn sidescr onside'; p.id = 'sideScr'; stage.appendChild(p);
-    const rows = sidingRows(f, deck, side, () => ({ pairs, selM, selS }));
-    const done = v => { document.removeEventListener('keydown', onKey, true); spClose(); p.remove(); res(v); };
-    const draw = () => { const pu = sdPairUp(f, deck, side, selM, selS), ok = !!pu, pm = pairs.filter(q => q[0] < ML).length, px = pairs.length - pm;
-      const keep = [p.scrollTop, ...[...p.querySelectorAll('.sb, .col')].map(e => e.scrollTop)];   // a tap redraws the screen: keep where the lists were scrolled (Discord, 2026-12-16: on phones each tap jumped the cards back to the top)
-      const ob = p.querySelector('[data-sdbig]'), big = ob ? [ob.innerHTML, ob.className] : null;   // the big siding clock comes back empty on a redraw and :empty hides it, so the cards jumped up and back down on every click until the clock refilled (Discord, 2026-12-17: "Side deck shifting... broken again")
-      p.innerHTML = `<div class="sh"><h2 class="disp">Game ${info.game} · Side your deck <button data-online-memo type="button" class="gb sm memoKey" data-memo>Notes</button></h2><div class="sc"><b>You ${info.score[0]}</b> – <b>${info.score[1]}</b> ${esc(info.them || 'Opponent')}</div><div class="sdbig" data-sdbig></div>
-        <p class="mute">${side.length ? `${TOUCH ? 'Tap' : 'Click'} the Main Deck cards to take out and the same number of Side Deck cards to bring in, then Swap. Your Main Deck stays at ${main.length}.${xOk && extra.length ? ` ${xlName(f)} Deck cards swap with ${xlName(f)} Deck monsters from your Side Deck.` : ''}` : 'This deck has no Side Deck, so it stays as it is for this match.'}</p></div>
-        ${side.length ? `<div class="swbar"><span class="swc"><b class="o">${selM.length}</b> ${sdCount(f, deck, ML, selM)} <i>·</i> <b class="n">${selS.length}</b> in from Side</span><span class="swh">${sdHint(f, deck, side, selM, selS, xOk)}</span>${spBtns(spo.k, pairs.length)}<button class="gb sm" data-reset ${pairs.length ? '' : 'disabled'}>Reset deck<span class="shine"></span></button><button class="gb sm" data-clr ${selM.length || selS.length ? '' : 'disabled'}>Clear<span class="shine"></span></button><button class="gb sm pri" data-swap ${ok ? '' : 'disabled'}><svg><use href="#i-redo2"/></svg>Swap${ok ? ' ' + pu.length : ''}${TOUCH ? '' : '<kbd>Space</kbd>'}<span class="shine"></span></button></div>` : ''}
-        <div class="sb"><div class="col"><div class="dsec"><span class="dsl">Main Deck · ${main.length}</span>${side.length ? rows.button() : ""}<i>${pm ? `${pm} swapped in` : ''}</i></div>${rows(main, 'm', main.length)}${deck.length > ML ? `<div class="dsec"><span class="dsl">${xlName(f)} Deck · ${extra.length}</span><i>${px ? `${px} swapped in` : ''}</i></div>${rows(extra, 'm', extra.length, ML)}` : ''}</div>
-        ${side.length ? `<div class="col"><div class="dsec"><span class="dsl">Side Deck · ${side.length}</span><i>${pairs.length ? `${pairs.length} swapped out` : ''}</i></div>${rows(side, 's', 15)}</div>` : ''}</div>
-        ${info.mm ? `<div class="sf"><span class="who">${waiting ? `Waiting for ${esc(info.them || 'your opponent')} to finish siding…` : esc(info.who || '')}</span>${info.pick && !waiting ? `<div class="kswitch"><button data-fp="0" class="${firstPick === 0 ? 'on' : ''}">Go first</button><button data-fp="1" class="${firstPick === 1 ? 'on' : ''}">Go second</button></div>` : ''}<button class="gb" data-leave>Leave match<span class="shine"></span></button><button class="gb pri" data-go${waiting ? ' disabled' : ''}><svg><use href="#i-check"/></svg>${waiting ? 'Waiting…' : `Start game ${info.game}`}<span class="shine"></span></button></div>`
-        : `<div class="sf"><span class="who">Ready up when you're done. Your friend sides at the same time.</span><button class="gb" data-cancel>Cancel<span class="shine"></span></button><button class="gb pri" data-go><svg><use href="#i-check"/></svg>Done siding<span class="shine"></span></button></div>`}`; { const nb = big && p.querySelector('[data-sdbig]'); if (nb) { nb.innerHTML = big[0]; nb.className = big[1]; } } { const els = [p, ...p.querySelectorAll('.sb, .col')]; keep.forEach((t, i) => { if (els[i] && t) els[i].scrollTop = t; }); } };
-    const onKey = e => { if (!p.isConnected) return document.removeEventListener('keydown', onKey, true);
-    if(document.querySelector('dialog.duelUtility[open]'))return;
-      if (spOpen()) { if (e.key === 'Escape' && $('#spMenu')) { e.preventDefault(); e.stopPropagation(); spClose(); } return; }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return info.mm ? undefined : done(null); }
-      if (e.code !== 'Space' && e.key !== ' ') return; if (e.target && e.target.closest && e.target.closest('input,textarea')) return;
-      e.preventDefault(); e.stopPropagation(); if (e.repeat) return; const sw = p.querySelector('[data-swap]'); if (sw && !sw.disabled) sw.click(); };
-    document.addEventListener('keydown', onKey, true);
-    p.onclick = e => {
-      if (e.target.closest('[data-cancel]')) { S.play('click'); return done(null); }
-      if (info.mm && e.target.closest('[data-leave]')) { S.play('click'); ask('Leave this match? It ends here for both of you.', 'Leave match', 'Keep playing').then(y => { if (y && p.isConnected) done({ leave: true }); }); return; }
-      if (waiting) return;
-      if (spClick(e, spo)) return;
-      const fp = e.target.closest('[data-fp]'); if (fp) { firstPick = +fp.dataset.fp; S.play('click'); return draw(); }
-      if (e.target.closest('[data-clr]')) { selM = []; selS = []; S.play('click'); return draw(); }
-      if (e.target.closest('[data-reset]')) { pairs = []; selM = []; selS = []; S.play('click'); return draw(); }
-      if (e.target.closest('[data-sdsort]')) { rows.toggle(); return draw(); }
-      if (e.target.closest('[data-swap]')) { const pu = sdPairUp(f, deck, side, selM, selS); if (!pu) return; pairs.push(...pu); selM = []; selS = []; S.play('select'); return draw(); }
-      if (e.target.closest('[data-go]')) { const nd = [...deck], ns = [...side]; for (const [mi, si] of pairs) { nd[mi] = side[si]; ns[si] = deck[mi]; } const nm = nd.slice(0, ML);
-        const together = ids => { const first = new Map(); ids.forEach((id, i) => { if (!first.has(id)) first.set(id, i); }); return ids.map((id, i) => [id, i]).sort((a, b) => first.get(a[0]) - first.get(b[0]) || a[1] - b[1]).map(x => x[0]); };
-        const v = { ...src, main: together(nm).map(Number), ...(deck.length > ML ? { extra: together(nd.slice(ML)).map(Number) } : {}), side: together(ns).map(Number), swapped: pairs.length };
-        if (info.mm) { if (!goOk) { const pend = selM.length + selS.length, n = pairs.length;   // the computer's siding asks first too
-            ask(pend ? `You picked ${pend} card${pend === 1 ? '' : 's'} but didn't swap ${pend === 1 ? 'it' : 'them'}. Start game ${info.game} anyway? Picked cards stay where they are.` : `Done siding? ${n ? `${n} card${n === 1 ? '' : 's'} swapped` : 'No cards swapped'}.`, `Start game ${info.game}`, 'Keep siding')
-              .then(ok => { if (ok && p.isConnected) { goOk = true; p.querySelector('[data-go]').click(); } }); return; }
-          S.play('click'); waiting = true; selM = []; selS = []; draw(); return res({ ...v, first: firstPick }); }
-        S.play('click'); return done(v); }
-      const t = e.target.closest('[data-z]'); if (!t) return; const z = t.dataset.z, i = +t.dataset.i; S.play('click');
-      const pi = pairs.findIndex(q => (z === 'm' ? q[0] : q[1]) === i); if (pi >= 0) { pairs.splice(pi, 1); return draw(); }
-      const L = z === 'm' ? selM : selS, k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i); draw(); };
-    sideRead(p, f, t => { const z = t.dataset.z, i = +t.dataset.i, pr = pairs.find(q => (z === 'm' ? q[0] : q[1]) === i); return pr ? (z === 'm' ? side[pr[1]] : deck[pr[0]]) : (z === 'm' ? deck : side)[i]; });
-    draw(); });
+  OA.sideDeck = sideMatch;
   OA.sideClose = () => { const x = $('#sideScr.onside'); if (x) x.remove(); };
   OA.plays = () => (OG.plays() || []).map(p => ['T' + (p.turn || '?'), p.text]);
   OA.duelLog = () => { const l = OG.lastLog; OG.lastLog = null; return l; };

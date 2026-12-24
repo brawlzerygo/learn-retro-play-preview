@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Gauntlet siding"],"group":"Gauntlet","bug":"Between games of a match, the Side Deck button was tiny and siding worked differently from online matches.","fix":"The siding screen from online matches now opens after each game, with side plans and Extra Deck swaps.","dc":"Gauntlet: siding between games now works like online matches"},
+      {"cards":["Report a problem"],"group":"Gauntlet","bug":"There was no way to report a problem in the Gauntlet before a duel.","fix":"Every Gauntlet screen now has a Report a problem button at the top.","dc":"Gauntlet: Report a problem is at the top of every screen"},
       {"cards":["Gauntlet themes"],"group":"Gauntlet","bug":"Mermails, Inzektors, Bujin, Madolche and Traptrix had a blank theme picture.","fix":"All five show their picture.","dc":"Gauntlet: the five themes with a blank picture show it now"},
       {"cards":["Battle Phase"],"group":"Duels","bug":"Picking a monster to attack with also showed large buttons for things it couldn't do.","fix":"A monster that can attack now shows only what it can do.","dc":"Battle Phase: a monster that can attack no longer shows buttons for things it can't do"},
       {"cards":["Gauntlet draft"],"group":"Gauntlet","bug":"The first card was already selected at every draft pick.","fix":"Nothing is selected until you choose a card.","dc":"Gauntlet draft: no card is selected until you choose one"},

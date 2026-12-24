@@ -24,6 +24,7 @@
 #stage .pz.pzm .pz-pck{padding:16px 12px 14px}#stage .pz.pzm .pz-pck .pz-b{height:44px}
 #stage .pz .pz-cpr{display:flex;justify-content:space-between;align-items:center;padding-right:22px}
 #stage .pz.pzm .pz-cpr{padding-right:12px}
+#stage .pz.pzm .pz-cpr>.pz-cp{padding-right:0}
 #stage .pz .pz-cp{white-space:nowrap}
 #stage .pz .pz-cpr>.pz-lv{padding-top:9px}
 #stage .pz .pz-av i.pz-nopic{display:grid;place-items:center}

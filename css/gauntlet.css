@@ -439,7 +439,7 @@
 #stage#stage #s-gauntlet .gx .g-rr.g-e{background:linear-gradient(#d7b8ff,#b88af5);color:#3a1670}
 #stage#stage #s-gauntlet .gx .g-rr.g-l{background:linear-gradient(#fff1b0,#f2b41e);color:#5a3a00}
 #stage#stage #s-gauntlet .gx .g-rr.g-m{background:linear-gradient(90deg,#ffb3c1,#ffe9a8,#b6f5d8,#b3dcff,#dcc0ff);color:#2a1440}
-#stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2a1f18,#0d0a08 72%)}
+#stage#stage #s-gauntlet .gx .g-stg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(42,31,24,.55),rgba(13,10,8,.6) 72%)}
 #stage#stage #s-gauntlet .gx .g-stcap{font:700 15px 'Space Mono';letter-spacing:.24em;text-transform:uppercase;color:#ffb21f;margin-bottom:22px}
 #stage#stage #s-gauntlet .gx .g-stimg{width:1300px;filter:drop-shadow(0 26px 40px rgba(0,0,0,.6))}
 #stage#stage #s-gauntlet .gx .g-stl{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:30px}
@@ -453,7 +453,7 @@
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stl span{height:40px;font-size:14px}
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo{flex-direction:column;gap:12px;width:100%;margin-top:24px}
 #stage#stage #s-gauntlet .gx .g-stg.g-m .g-stgo .g-k{width:100%;height:56px}
-#stage#stage #s-gauntlet .gx .g-rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#2a1f18,#0a0806 70%);overflow:hidden;color:#fbf4e4;text-align:center}
+#stage#stage #s-gauntlet .gx .g-rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,rgba(42,31,24,.7),rgba(10,8,6,.66) 70%);overflow:hidden;color:#fbf4e4;text-align:center}
 #stage#stage #s-gauntlet .gx .g-rv .g-rays{position:absolute;left:50%;top:42%;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 30%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.9;pointer-events:none}
 #stage#stage #s-gauntlet .gx .g-rv>*:not(.g-rays){position:relative}
 #stage#stage #s-gauntlet .gx .g-rvskip{position:absolute!important;z-index:3;cursor:pointer;right:40px;top:34px;font:700 16px 'Space Grotesk';color:#cdbb98;border:2px solid #5a4a3e;border-radius:9px;padding:12px 18px}
@@ -978,7 +978,7 @@
  .g-intro .g-rivalwide .g-cap{color:#ffcf62}
  .g-intro .g-rivalwide .g-ti{color:#f2debf}
  .g-intro .g-rivalwide h1{color:white}
- .g-stg{background:radial-gradient(ellipse at 50% 42%,#492e1c,#130c09 70%)}
+ .g-stg{background:radial-gradient(ellipse at 50% 42%,rgba(73,46,28,.5),rgba(19,12,9,.62) 70%)}
  .g-stg .g-stimg{max-height:44%;width:auto;max-width:90%;border-radius:15px;border:2px solid #e5ac5c;filter:none;object-fit:contain}
  .g-stg.g-m .g-stimg{max-width:100%;max-height:32%;width:auto}
  .g-stg.g-m .g-stcap{font-size:12px;letter-spacing:.09em;margin-bottom:12px}
@@ -1158,3 +1158,9 @@
 /* cards that open the card reader on a tap */
 #stage [data-rd]{cursor:pointer}
 #stage [data-rd]:focus-visible{outline:3px solid #ff6a1f;outline-offset:2px}
+/* the city map behind a stop (Card Shop, Arcade, Between duels), the same as the Gauntlet's other screens */
+#stage#stage #s-gstop .gsMap{position:absolute;inset:0;overflow:hidden;background:#0d0a08;pointer-events:none}
+#stage#stage #s-gstop .gsMap i{position:absolute;inset:0;background-size:cover;background-position:center top;filter:saturate(.85);opacity:.55;image-rendering:pixelated}
+#stage#stage #s-gstop .gsMap::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(23,18,15,.35),rgba(13,10,8,.82) 80%)}
+/* siding between games of a Gauntlet match lies over the city map too */
+#stage#stage .sidescr.gxside::before{background:linear-gradient(rgba(13,10,8,.72),rgba(13,10,8,.84)),var(--map) center top/cover #0d0a08!important}
