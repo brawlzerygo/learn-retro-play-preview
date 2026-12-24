@@ -165,6 +165,7 @@ export const NOTES = [
     { t: 'Quick Play on Home and Quick match on the Online page have a new look: pick your deck, then duel the computer or a random player online. Quick Play remembers your last choices.', shot: '199/quick' },
     { t: 'Buy several packs of a set at once in the pack shop.', shot: '199/buy-packs' },
     { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal' },
+    { t: '48 more cards from the Duelist Kingdom and Battle City era, for No banlist and the Duelist Kingdom and Battle City card pools.', noshot: 'More cards on screens players know.' },
   ] },
   { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [
     { t: 'Online duels now have full replays, for both players. Tap Watch replay when the duel ends. See your opponent\'s hand and Set cards, read every move, and save the whole duel as a file or a text log. In a best of three, replays open when the match is over.', shot: '1981/online-replay' },

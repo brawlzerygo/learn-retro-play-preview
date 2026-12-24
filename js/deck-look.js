@@ -3,8 +3,8 @@
    the saved deck as look: { sl, bd }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show.
    Everything owned is on one screen (Zack, 2026-12-22: "should be able to view all yours on one screen and select"; pictures pick-web, pick-phone):
    the tiles take the biggest size that still shows them all; at the smallest size the grid scrolls down. Phones have Sleeves, Boards and Rarities tabs. */
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=979&b=1798076002';
-import { sleeveSmall } from './collection-view.js?v=979&b=1798076002';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, has, equipped } from './owned.js?v=980';
+import { sleeveSmall } from './collection-view.js?v=980';
 
 export const sleeveName = id => id === '' ? 'Normal back' : SLEEVES[id] || (GX_SLEEVES[id] || SET_SLEEVES[id] || [id])[0];
 const ownedSleeves = () => [...new Set([...Object.keys(SLEEVES), ...Object.keys(SET_SLEEVES), ...Object.keys(GX_SLEEVES)])].filter(id => has('sleeve', id)).concat('');
