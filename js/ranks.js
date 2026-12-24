@@ -1,11 +1,11 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=1019&b=1798102948';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=1019&b=1798102948';
+import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=1020&b=1798107804';
+import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=1020&b=1798107804';
 /* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
    Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
    v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
    (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
    held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL, TR_TITLES } from './xp.js?v=1019&b=1798102948'; import { TOURNEY_ON } from './tournament-run.js?v=1019&b=1798102948';
+import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=1020&b=1798107804';
 // 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
 // server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
 const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
@@ -15,9 +15,9 @@ const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10
 // in this file is your own level; other players' levels come from the server.
 const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
 const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=1019&b=1798102948';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=1019&b=1798102948';
-import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=1019&b=1798102948';   // Perfect Circle's boards and lists open with 1.94
+import { GI } from './xpicons.js?v=1020&b=1798107804';
+import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=1020&b=1798107804';
+import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=1020&b=1798107804';   // Perfect Circle's boards and lists open with 1.94
 
 let G = null;
 const LK = 'lrplay:xp';
@@ -179,12 +179,11 @@ for (const [id, [kind]] of Object.entries(GX_POOL)) if (kind === 'title') {
     gx_final: 'Clear Hardcore on Advanced or higher in best of three' }[id];
   BHOW[id] = ['crown', hint || (id.endsWith('_champ') ? 'Clear the Gauntlet in this format' : 'Gauntlet reward')];
 }
-for (const id of Object.values(TR_TITLES)) BHOW[id] = ['trophy', 'Win a tournament in this format'];
 const BADGEV = Object.fromEntries(Object.keys(BADGES).map(id => [id, [BHOW[id][0], RCOL[BADGES[id][1]], BHOW[id][1]]]));
 const BADGE_GOT = Object.fromEntries(Object.keys(BADGES).map(id => [id, 'Title unlocked: ' + BADGES[id][0]]));
 const BNAME = Object.fromEntries(Object.keys(BADGES).map(id => [id, BADGES[id][0]])), BRAR = id => BADGES[id] ? BADGES[id][1] : 'c';
 const tutGot = () => { try { return !!localStorage.getItem('lrplay:tutdone'); } catch (e) { return false; } };
-const BIDS = Object.keys(BADGES).filter(id => TOURNEY_ON || !id.startsWith('tr_'));   // the Champion titles come with tournaments
+const BIDS = Object.keys(BADGES);
 // the title, colored by its rarity (the mock-up's .ttl; dark: on a dark card)
 const ttl = (id, fs) => `<span class="ttl ${BRAR(id)}"${fs ? ` style="font-size:${fs}px"` : ''}>${esc(BNAME[id] || 'Rookie')}</span>`;
 const mbx = id => `<div class="mb" style="--c:${BADGEV[id][1]}">${ico(BADGEV[id][0])}</div>`;
@@ -583,7 +582,7 @@ function part(k, owned, lv, head) {
   if (k === 'ch') return sec(head ? "Today's challenges" : 'Today', `New in ${hoursTo(ch.dayEnds)}`) + (ch.day || []).map(chRow).join('') + (ch.week ? sec('This week', 'Ends Monday') + chRow(ch.week) : '');
   if (k === 'nb') { const L = nextBadges(owned, lv); return (head ? cap('Next badges') : '') + (L.length ? L.map(([id, prog, p, left]) => `<button type="button" class="nbk" data-bd="${id}">${line(esc(BNAME[id]), esc(prog.replace(' / ', ' of ')), p, '', esc(BADGEV[id][2]) + (left ? ' · ' + left : ''))}</button>`).join('') : say('Every badge with a count is yours. The rest come from special wins.')); }
   const R = (me.recent || []).slice(0, 4);
-  return (head ? cap('Recent XP') : '') + (R.length ? R.map(r => { if ((r.lines || [])[0]?.k === 'TR') return `<div class="rw rx"><span class="wl W">W</span><div class="wh"><b>Tournament won</b><span class="lv">${esc(FMTNAME[r.fmt] || r.fmt)}</span></div><b class="xx">+${r.xp}</b></div>`; const w = r.result === 'win', bon = (r.lines || []).filter(l => !['W', 'L', 'WL'].includes(l.k)).map(l => l.label.replace(/ by your turn 5| from 1000 LP or less/, '')).join(' · ');
+  return (head ? cap('Recent XP') : '') + (R.length ? R.map(r => { const w = r.result === 'win', bon = (r.lines || []).filter(l => !['W', 'L', 'WL'].includes(l.k)).map(l => l.label.replace(/ by your turn 5| from 1000 LP or less/, '')).join(' · ');
     return `<div class="rw rx"><span class="wl ${w ? 'W' : 'L'}">${w ? 'W' : 'L'}</span><div class="wh"><b>${w ? 'Win' : 'Loss'} vs ${LVNAME[r.level] || 'Computer'}</b><span class="lv">${esc([FMTNAME[r.fmt] || r.fmt, ...(r.modes || []).filter(m => m && m !== 'standard').map(m => MODE_NAME[m] || m[0].toUpperCase() + m.slice(1)), bon].filter(Boolean).join(' · '))}</span></div><b class="xx">+${r.xp}</b></div>`; }).join('') : say('Finish a duel to see the XP it earned here.'));
 }
 function tabPanel(owned, lv) {
@@ -639,8 +638,6 @@ async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
   acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total, me.off); acctPaint();
     if(!RK.me){RK.me=me; if(me.title)titleKeep(me.title); tutSync(); G.refreshCollection?.()}
   } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
-// XP given outside a duel (a tournament's prize): read the new total
-self.lrXpFresh = async () => { RK.me = null; MEMO.clear(); const me = await call(ME); if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); if (me.title) titleKeep(me.title); acctPaint(); } };
 // Profile's level strip (Zack, 2026-12-08: "add the level ui on the account screen"): rank, level, the bar to the next level; tap opens Ranks
 // Profile's level line and bar
 const pfLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };

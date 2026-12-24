@@ -460,6 +460,12 @@
 #stage .onp .pz-dn{padding:0 22px;display:flex;flex-direction:column;gap:4px;min-width:0}
 #stage .onp .pz-dn b{font-size:27px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stage .onp .pz-dg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:20px 22px}
+#stage .onp .pz-rdkl{padding:16px 22px 0}
+#stage .onp .pz-rdkm{display:grid;gap:4px}
+#stage .onp .pz-rdkr{display:flex}
+#stage .onp .pz-rdkl img{flex:none;display:block;aspect-ratio:421/614;border-radius:3px}
+#stage .onp .pz-rdkr img+img{box-shadow:-2px 0 3px #0008}
+#stage .onp .pz-rdkc{margin:9px 0 5px;font:700 12px/12px 'Space Mono',monospace;color:#c9b8a4}
 #stage .onp .pz-dg img{width:100%;border-radius:4px;display:block}
 #stage .onp .pz-bot{position:absolute;left:22px;right:22px;bottom:22px;gap:10px}
 #stage .onp .pz-bk{margin-top:20px}

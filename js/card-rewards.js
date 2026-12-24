@@ -1,15 +1,15 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=1019&b=1798102948'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=1020&b=1798107804'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=1019&b=1798102948';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=1020&b=1798107804';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {fmtOn} from './formats.js?v=1019&b=1798102948';
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=1019&b=1798102948';
+import {fmtOn} from './formats.js?v=1020&b=1798107804';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=1020&b=1798107804';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
 export const cost=r=>r===4?2000:price[r];
-export const tradeValue=r=>[5,10,25,60,150][r];
+export const tradeValue=r=>[1,5,20,50,150][r];   // Common to Mythic (Zack, 2026-12-24; was 5, 10, 25, 60, 150)
 // The nth occurrence in Main / Extra / Side is one cosmetic slot. Legacy
 // numeric preferences still fill as many slots as the player owns.
 export function copyRanks(s,id,pref,total){

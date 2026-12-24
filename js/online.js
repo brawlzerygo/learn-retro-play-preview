@@ -8,12 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { stat, roomMode } from './stats.js?v=1019&b=1798102948';
-import { GI } from './xpicons.js?v=1019&b=1798102948';
-import { xpRank } from './xp.js?v=1019&b=1798102948';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1019&b=1798102948';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1019&b=1798102948';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1019&b=1798102948';
+import { GI } from './xpicons.js?v=1020&b=1798107804';
+import { xpRank } from './xp.js?v=1020&b=1798107804';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1020&b=1798107804';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1020&b=1798107804';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1020&b=1798107804';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -374,10 +373,19 @@ const deckOf = () => ON.deck || { name: 'Pick a deck', cards: [], size: 0 };
 const deckLine = d => d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${d.swapped} card${d.swapped === 1 ? '' : 's'} sided in · ${d.size} cards` : `${d.size} cards · ${limMode() ? limPool(rulesOf())[1] + (limMode() === 'draft' ? ' draft' : ' sealed') : roomNb() ? 'No banlist' : RULE('fmt')[3](rulesOf().fmt) + ' legal'}`;
 // the deck's own cards, its three key cards first
 const deckPics = d => { const m = ((d.src && d.src.main) || []).map(c => String(Array.isArray(c) ? c[0] : (c && c.id) || c)); return [...new Set([...(d.cards || []).map(String), ...m])].filter(c => /^\d+$/.test(c)).slice(0, 12); };
+/* web: the whole deck, every copy, with the Extra and Side Deck under it (Zack, 2026-12-24: "this should show the entire deck"). The Main Deck's cards are
+   as large as fit the panel's 552 x 580. A Sealed or Draft deck's leftover cards (more than 15) are not a Side Deck, so they stay out. */
+const deckGrid = d => { const ids = l => (l || []).map(c => String(Array.isArray(c) ? c[0] : (c && c.id) || c)).filter(c => /^\d+$/.test(c)), S = d.src || {}, m = ids(S.main);
+  if (!m.length) return `<div class="dg">${deckPics(d).map(c => `<img src="${IMG(c)}" alt="">`).join('')}</div>`;
+  const W = 552, G = 4, wide = k => (W - G * (k - 1)) / k, high = k => wide(k) * 614 / 421 + G, under = [['Extra Deck', ids(S.extra)], ['Side Deck', ids(S.side)]].filter(x => x[1].length && x[1].length <= 15);
+  let k = 6; while (k < 15 && Math.ceil(m.length / k) * high(k) + under.length * (high(k) + 26) > 580) k++;
+  const w = wide(k), img = (c, x) => `<img src="${IMG(c)}" alt="" style="width:${w.toFixed(2)}px${x ? `;margin-left:${x.toFixed(2)}px` : ''}">`;
+  const row = l => { const x = l.length > 1 ? Math.min(G, (W - w * l.length) / (l.length - 1)) : 0; return `<div class="rdkr">${l.map((c, i) => img(c, i ? x : 0)).join('')}</div>`; };   // Extra and Side: one row each, overlapping only when they don't fit side by side
+  return `<div class="rdkl"><div class="rdkm" style="grid-template-columns:repeat(${k},${w.toFixed(2)}px)">${m.map(c => img(c)).join('')}</div>${under.map(([t, l]) => `<div class="rdkc">${t} · ${l.length}</div>${row(l)}`).join('')}</div>`; };
 const deckPanel = M => { const d = deckOf(), sub = `<span class="lv${d.problem ? ' red' : ''}"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${deckLine(d)}</span>`, ch = midMatch() ? 'Side deck' : 'Change';
   if (M && rndOk()) return `<div class="fd dk rm d3"><div class="wh"><small>Your deck</small><b>${esc(d.name)}</b>${sub}</div><div class="dk3">${B('', 'deck', ch)}${edOk() ? B('', 'dedit', pic('pen') + 'Edit') : ''}${B('', 'drand', pic('shuffle') + 'Random')}</div></div>`;
   if (M) return `<div class="fd dk rm"><div class="wh"><small>Your deck</small><b>${esc(d.name)}</b>${sub}</div>${B('', 'deck', midMatch() ? 'Side' : ch)}${edOk() ? B('i', 'dedit', pic('pen'), 0, 'aria-label="Edit deck"') : ''}</div>`;
-  return `${cap('Your deck')}<div class="dn"><b>${esc(d.name)}</b>${sub}</div><div class="dg">${deckPics(d).map(c => `<img src="${IMG(c)}" alt="">`).join('')}</div><div class="two bot${rndOk() ? ' tri' : ''}">${B('g', 'deck', midMatch() ? 'Side deck' : 'Change deck')}${edOk() ? B('g', 'dedit', pic('pen') + 'Edit deck') : ''}${rndOk() ? B('g', 'drand', pic('shuffle') + 'Random deck') : ''}</div>`; };
+  return `${cap('Your deck')}<div class="dn"><b>${esc(d.name)}</b>${sub}</div>${deckGrid(d)}<div class="two bot${rndOk() ? ' tri' : ''}">${B('g', 'deck', midMatch() ? 'Side deck' : 'Change deck')}${edOk() ? B('g', 'dedit', pic('pen') + 'Edit deck') : ''}${rndOk() ? B('g', 'drand', pic('shuffle') + 'Random deck') : ''}</div>`; };
 const rndOk = () => !midMatch() && !limMode() && !!API.randomDeck;   // Random deck (a player's idea, 2026-12-24): any prebuilt deck in the room's format
 /* edit your Main and Side Deck in the room without leaving it (Zack's Start building, 2026-12-13): the deck screen's quick edit opens over the room;
    Done comes back with the deck checked against the room's rules, the seat stays held, and an edit after Ready drops Ready until it's pressed again */

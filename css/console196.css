@@ -59,7 +59,7 @@
 #hp .down svg{color:#ffe7ce}
 #hp .homeTiles{top:382px}
 :is(#hp,.cxHome) .linktext{font-size:16px;gap:9px}
-:is(#hp,.cxHome) .tileart{background:linear-gradient(0deg,#110a06 0%,#140a07cc 32%,transparent 94%),var(--image) center 20%/cover}
+:is(#hp,.cxHome) .tileart{background:linear-gradient(0deg,#110a06 0%,#140a07cc 32%,transparent 94%),var(--image) center var(--y,20%)/cover}
 #hp.wide .identity{width:var(--rail);top:4px}
 #hp.wide .hero{inset:0 0 0 calc(var(--rail) + 20px);height:auto}
 #hp.wide .mainpic{bottom:0;background:linear-gradient(0deg,#150b08aa,transparent 28%),linear-gradient(90deg,#190f0d 2%,#190f0d9e 32%,transparent 68%),var(--face,url(../assets/art/72989439.webp)) right 18% / 95% auto no-repeat}
@@ -78,21 +78,6 @@
 
 #homeSwitch .dimming{position:absolute;inset:0;background:#0b050386;z-index:6}
 
-#homeSwitch .switcher{position:absolute;z-index:7;bottom:0;left:0;right:0;background:#211711;border-radius:20px 20px 0 0;border:1px solid #674634;padding:10px 18px 18px;box-shadow:0 0 24px #10070094}
-#homeSwitch .grip{width:43px;height:4px;border-radius:6px;background:#765b47;margin:0 auto 12px}
-#homeSwitch .switchhead{font-size:21px;display:flex;align-items:center;justify-content:space-between}
-#homeSwitch .switchhead span{font-size:24px;color:#dcc6aa}
-#homeSwitch .findDeck{display:flex;align-items:center;gap:9px;border-radius:9px;border:1px solid #725541;background:#160e0a;color:#c4ae97;padding:11px;margin:12px 0 15px;font-size:14px}
-#homeSwitch .deckOption{display:flex;align-items:center;gap:12px;height:60px;padding:7px 11px;border-bottom:1px solid #493327}
-#homeSwitch .deckOption .deckPic{width:40px;height:40px;flex:none;margin:0;border-radius:5px}
-#homeSwitch .deckOption[aria-pressed=true]{margin-top:8px;border-radius:9px;background:#442514;border:1px solid #ff792d}
-#homeSwitch .deckOption span{margin-left:auto;color:#ffa261;font-size:21px}
-#homeSwitch .manage{display:flex;gap:9px;align-items:center;justify-content:center;color:#ffa36b;margin-top:17px;font-size:14px}
-#homeSwitch.wide .switcher{inset:auto 0 0 auto;width:259px;border-radius:12px;padding:12px 14px}
-#homeSwitch.wide .grip{display:none}
-#homeSwitch.wide .switchhead{font-size:17px}
-#homeSwitch.wide .findDeck{margin:6px 0 10px;padding:7px}
-#homeSwitch.wide .deckOption{height:52px;font-size:14px}
 html.hybrid #stage:not(.m)::before{display:none!important}
 #four #hp button,#homeSwitch button,#homeSwitch input{appearance:none;border:0;padding:0;margin:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;box-sizing:border-box;text-transform:none;letter-spacing:normal}
 #four #hp button.dest{background:#291d17}
@@ -114,20 +99,8 @@ html.m.sk #four .tnc .tnscrim{z-index:2}
 #four #hp .mainpic{pointer-events:none}
 #homeSwitch{position:absolute;inset:0;z-index:250;font:600 15px/1.2 "Space Grotesk";color:#fff3df;text-align:left}
 #homeSwitch.wide{zoom:2}
-#homeSwitch.wide .switcher{right:20px;bottom:119px;width:262px}
 #homeSwitch.wide .dimming{background:transparent}
-#homeSwitch .switcher{display:flex;flex-direction:column;max-height:85%;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-#homeSwitch .tag{font:700 10px "Space Mono";color:#ff9750;margin-bottom:6px;letter-spacing:.1em}
 #homeSwitch svg{width:20px}
-#homeSwitch .optionsHome{max-height:270px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#775238 transparent;min-height:62px}
-#homeSwitch.wide .optionsHome{max-height:210px}
-#homeSwitch button.deckOption{width:100%;padding:7px 10px;border-bottom:1px solid #493327}
-#homeSwitch button.deckOption[aria-pressed=true]{background:#442514;border:1px solid #ff792d;margin-top:0}
-#homeSwitch .deckOption small{display:block;color:#d9bfa7;font-size:11px}
-#homeSwitch .deckOption div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#homeSwitch input.findDeck{padding:10px 12px;background:#150e0a;border:1px solid #725541;color:#fff0e1;width:100%;cursor:text;font-size:16px;margin:10px 0}
-#homeSwitch button.manage{color:#ffab70;margin-top:13px;min-height:30px}
-#homeSwitch button.closeHome{font-size:23px;width:36px;text-align:center}
 #homeSwitch button:hover{background:#493120}
 #homeSwitch .switcher{animation:hEnter .24s cubic-bezier(.2,.75,.2,1)}
 #homeSwitch.leaving .switcher{animation:hLeave .19s ease-in forwards}
@@ -235,9 +208,6 @@ html.hybrid #stage #s-deck#s-deck.skd3 #mReady .big .row button{box-shadow:none!
 #hp .identity .portrait{width:44px;height:44px;border:2px solid #fc8b43;border-radius:50%;flex:none;background-size:cover;background-position:center}
 #homeSwitch .optionsHome{touch-action:pan-y}
 
-#homeSwitch button.deckOption[aria-pressed=true]{background:#392419;border:1px solid #815130}
-#homeSwitch .deckOption svg.pickMark{width:15px;height:15px;flex:none;margin-left:auto;color:#e9ac7b}
-#homeSwitch .deckOption .favMark{font-size:11px;margin:0 4px 0 0;color:#ffc478}
 
 html.sk #stage:not(.m) #skFoot.fullCommunity .fcon{position:absolute;left:0;right:0;bottom:0;height:158px;background:linear-gradient(#1c1512,#120d0a);border-top:6px solid #5a3116;box-shadow:inset 0 2px 0 #7d4722,0 -3px 0 #2e1809,0 -18px 30px rgba(0,0,0,.45);box-sizing:border-box;pointer-events:none}
 html.sk #stage:not(.m) #skFoot.fullCommunity .fcon::after{content:'';position:absolute;left:0;right:0;bottom:46px;height:1px;background:rgba(243,234,217,.1)}
@@ -488,10 +458,6 @@ html.hybrid #stage:not(.m) #tuChip :is(b,.ic,.ar,.tux){color:#ffb881}
 html.hybrid #stage.m #czoom .btns:has(.copyStep) .gb{background:#37241b!important;color:#ffedda!important;border:1px solid #684631!important;box-shadow:none!important}
 html.hybrid #stage.m #czoom .btns:has(.copyStep) .gb::before,html.hybrid #stage.m #czoom .btns:has(.copyStep) .shine{display:none!important}
 html.hybrid #stage.m #czoom .btns:has(.copyStep) .gb:disabled{opacity:.6!important}
-#homeSwitch .deckHeading{margin:12px 0 5px 6px;color:#d8bfa6;font:700 12px/1.45 'Space Mono';letter-spacing:.08em;text-transform:uppercase}
-#homeSwitch .deckHeading:first-child{margin-top:0}
-#homeSwitch .deckHeading.starred{color:#ffb473}
-#homeSwitch .noStars{padding:0 6px 5px;font:500 14px/1.35 'Space Grotesk';color:#e1cbb6}
 /* Desktop has a 1920-unit stage, with a 2x coordinate system inside Home. */
 html.hybrid #stage:not(.m){--menuAir:clamp(0px,calc(var(--room,0px) * .1),60px)}
 html.hybrid #four #hp.wide .identity{top:5px;gap:9px}
@@ -507,7 +473,6 @@ html.hybrid #stage:not(.m) #s-mode .hdMenu .body>.lbl{margin:6px 0 0 24px!import
 html.hybrid #stage:not(.m) .hdMenu .body>.srow{margin-bottom:0!important;min-height:0}
 html.hybrid #stage:not(.m) .hdMenu .body>.srow>.case{height:100%!important;min-height:0}
 html.hybrid #stage:not(.m) .hdMenu .body>.srow>.case .art{background-size:cover!important}
-html.hybrid #four #hp.wide .mainpic{background-size:cover;background-position:center,center,62% 18%}
 html.m #stage[data-scr=title] #four .tnlogo{display:none}
 #bDeck .x.lrDrop{outline:2px solid #ff8c42!important;outline-offset:-2px;z-index:4}
 #bDeck .x.dragging{opacity:.47!important}
@@ -675,11 +640,11 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #four #hp.mob .hero .copy>.tag svg{display:none}
 #four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}
 
-#hp .hero .tenguLive{position:absolute;top:8px;right:8px;z-index:2;pointer-events:none;transform:rotate(12deg);width:104px;aspect-ratio:1}
+#hp .hero .tenguLive{position:absolute;top:6px;right:6px;z-index:2;pointer-events:none;transform:rotate(20deg);width:80px;aspect-ratio:1}
 #hp .hero .tenguLive svg{display:block;width:100%;height:100%;overflow:visible;stroke:none;filter:drop-shadow(0 3px 0 #5a1a0a66)}
 #hp .hero .tenguLive polygon{fill:#ffd21f}
 #hp .hero .tenguLive text{text-anchor:middle;font:italic 700 13.5px 'Space Grotesk',sans-serif;fill:#2a1c12;letter-spacing:.01em}
-#hp.wide .hero .tenguLive{top:14px;right:14px;width:136px}
+#hp.wide .hero .tenguLive{top:8px;right:8px;width:79px}
 /* the boards by category, under All, Owned and Locked (2026-12-22; mock-up mockups/collection-view/boards.js) */
 .galleryView [hidden]{display:none!important}
 .galleryView .bwrap{display:flex;flex-direction:column;min-height:0;min-width:0;gap:16px}
@@ -753,7 +718,7 @@ html.hybrid #four #hp.wide .homeTiles{inset:auto 0 0;width:auto;height:calc(90px
 #four #hp.wide .hsub{font-size:11.5px;margin-top:3px}
 #four #hp.wide .hsub br{display:none}
 #four #hp.wide .copy .tag{font-size:8px;letter-spacing:.14em}
-#four #hp.wide .mainpic{background:linear-gradient(0deg,#150b08f2,#150b08a0 14%,transparent 34%),linear-gradient(90deg,#190f0d 2%,#190f0d9e 32%,transparent 68%),var(--face,url(../assets/art/72989439.webp)) right 18%/95% auto no-repeat}
+html.hybrid #four #hp.wide .mainpic{background:url(../assets/home/duel.webp) center/cover no-repeat}
 #hp .homeBar,#hp .deckBar{position:absolute;display:flex;align-items:center;z-index:3}
 #four #hp :is(.homeBar,.deckBar) button[hidden],#four #hp .goOnline em[hidden]{display:none!important}
 #four #hp :is(.homeBar,.deckBar) :is(.cta,.hb){position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:0;width:auto;margin:0!important;white-space:nowrap;font-family:'Space Grotesk';font-weight:700;transition:background-color .16s,transform .16s}
@@ -778,15 +743,17 @@ html.hybrid #four #hp.wide .homeTiles{inset:auto 0 0;width:auto;height:calc(90px
 #four #hp.wide .format{font-size:6.5px;padding:1.5px 4.5px;flex:none}
 #four #hp.wide .down{margin-left:3px}
 #four #hp.wide .down svg.ui-chev{width:10px;height:10px}
-#four #hp.wide .tileart{background:var(--image) center 24%/cover}
+#four #hp.wide .tileart{background:var(--image) center var(--y,24%)/cover}
 #four #hp.wide .dest::after{content:"";position:absolute;inset:auto 0 0;height:46px;background:linear-gradient(transparent,#140b07ee 72%)}
 #four #hp.wide .linktext{z-index:1;inset:auto 10px 7px;gap:5.5px;font-size:11.5px;align-items:center}
 #four #hp.wide .linktext svg{width:12px;height:12px;color:#ff9a5a}
 #four #hp.wide .linktext>span{flex:1;display:flex;align-items:baseline;justify-content:space-between}
 #four #hp.wide .linktext small{margin:0;font-size:8px;color:#e8d8c2}
 /* phones: smaller buttons to look at, still 44px and up to tap */
-#four #hp.mob .mainpic{bottom:50px}
-#four #hp.mob .copy{top:19px}
+#four #hp.mob .mainpic{bottom:50px;background:linear-gradient(0deg,#150b08e0 6%,#150b0800 50%),url(../assets/home/duel-phone.webp) center/cover no-repeat}
+#four #hp.mob .copy{top:auto;bottom:113px}
+#four #hp.mob .hsub{white-space:nowrap}
+#four #hp.mob .hsub br{display:none}
 #hp.mob .homeBar{left:13px;right:13px;bottom:66px;gap:7px}
 #four #hp.mob :is(.homeBar,.deckBar) :is(.cta,.hb){height:34px;padding:0 10px;gap:6px;border-radius:8px;font-size:13px}
 #four #hp.mob :is(.homeBar,.deckBar) :is(.cta,.hb) svg.uiIcon{width:14px;height:14px}
@@ -802,3 +769,40 @@ html.hybrid #four #hp.wide .homeTiles{inset:auto 0 0;width:auto;height:calc(90px
 #four #hp.mob .selectedDeck{font-size:16px}
 #four #hp.mob .format{display:none}
 #four #hp.mob .selectedDeck{flex:0 1 auto}
+/* Your deck (Zack, 2026-12-24): a small list that opens from the deck button on Home; a sheet on phones. Mock-up home-art/posters.js; web sizes are doubled */
+#homeSwitch .switcher{--u:1px;position:absolute;z-index:7;display:flex;flex-direction:column;box-sizing:border-box;background:#1a120e;border:1.5px solid #6b4a35;box-shadow:0 14px 40px #000b;overflow:hidden}
+#homeSwitch.mob .switcher{left:0;right:0;bottom:0;height:min(600px,82%);border-width:1.5px 0 0;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+#homeSwitch.wide .switcher{--u:.5px;width:215px;border-width:.75px;border-radius:7px}
+#homeSwitch.wide :is(.grip,.switchhead){display:none}
+#homeSwitch .grip{width:43px;height:4px;border-radius:6px;background:#765b47;margin:8px auto 0;flex:none}
+#homeSwitch .switchhead{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 6px 0 14px}
+#homeSwitch .switchhead b{font-size:20px}
+#homeSwitch button.closeHome{width:44px;height:44px;display:grid;place-items:center}
+#homeSwitch .findRow{display:flex;gap:calc(8*var(--u));padding:calc(12*var(--u)) calc(12*var(--u)) calc(8*var(--u));flex:none}
+#homeSwitch.mob .findRow{padding-top:2px}
+#homeSwitch :is(.findDeck,.fmtPick){position:relative;display:flex;align-items:center;box-sizing:border-box;height:calc(44*var(--u));border-radius:calc(9*var(--u));background:#0f0a07;border:calc(1.5*var(--u)) solid #5a4333}
+#homeSwitch :is(.findDeck,.fmtPick):focus-within{border-color:#ff8a4c}
+#homeSwitch .findDeck{flex:1;min-width:0;gap:calc(9*var(--u));padding:0 calc(12*var(--u));cursor:text}
+#homeSwitch .findRow svg.uiIcon{width:calc(18*var(--u));height:calc(18*var(--u));flex:none;color:#ff8a4c}
+#homeSwitch .findDeck input{flex:1;min-width:0;width:0;height:100%;outline:0;font:500 calc(16*var(--u)) 'Space Grotesk';color:#f8ecd9;cursor:text}
+#homeSwitch .findDeck input::placeholder{color:#c9b59b;opacity:1}
+#homeSwitch .fmtPick{flex:none;width:calc(150*var(--u))}
+#homeSwitch .fmtPick select{appearance:none;width:100%;height:100%;margin:0;padding:0 calc(34*var(--u)) 0 calc(12*var(--u));border:0;outline:0;background:none;color:#f8ecd9;font:500 calc(16*var(--u)) 'Space Grotesk';text-overflow:ellipsis;cursor:pointer}
+#homeSwitch .fmtPick option{background:#1a120e;color:#f8ecd9}
+#homeSwitch .fmtPick svg.uiIcon{position:absolute;right:calc(11*var(--u));pointer-events:none}
+#homeSwitch .optionsHome{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#homeSwitch .deckHeading{margin:0;padding:calc(9*var(--u)) calc(14*var(--u)) calc(5*var(--u));color:#ff8a4c;font:700 calc(12*var(--u))/1.3 'Space Mono';letter-spacing:.1em;text-transform:uppercase}
+#homeSwitch .deckRow{display:flex;height:calc(46*var(--u));border-top:calc(1*var(--u)) solid #2c1f17;box-sizing:border-box}
+#homeSwitch.mob .deckRow{height:52px}
+#homeSwitch .deckHeading+.deckRow{border-top-color:transparent}
+#homeSwitch .deckRow.on{background:#3a2317;box-shadow:inset calc(3*var(--u)) 0 #ff6a26}
+#homeSwitch button.deckOption{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:calc(11*var(--u));padding:0 0 0 calc(12*var(--u))}
+#homeSwitch .deckPic{width:calc(36*var(--u));height:calc(36*var(--u));border-radius:calc(7*var(--u));flex:none}
+#homeSwitch .deckOption b{flex:1;font-size:calc(16*var(--u));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homeSwitch .deckOption small{font:400 calc(12*var(--u)) 'Space Mono';color:#d9c7ae}
+#homeSwitch button.starDeck{flex:none;width:calc(48*var(--u));height:100%;display:grid;place-items:center}
+#homeSwitch .starDeck svg.uiIcon{width:calc(20*var(--u));height:calc(20*var(--u));color:#8d7763;--star-fill:none}
+#homeSwitch .starDeck[aria-pressed=true] svg.uiIcon{color:#ffb347;--star-fill:currentColor}
+#homeSwitch :is(.deckOption,.starDeck,.manage,.closeHome):focus-visible{outline:calc(2*var(--u)) solid #ff974e;outline-offset:calc(-2*var(--u))}
+#homeSwitch .noDecks{margin:0;padding:calc(18*var(--u)) calc(14*var(--u));font-size:calc(16*var(--u));color:#d9c7ae}
+#homeSwitch button.manage{flex:none;height:calc(50*var(--u));border-top:calc(1.5*var(--u)) solid #3a2a20;text-align:center;font:700 calc(13*var(--u)) 'Space Mono';letter-spacing:.06em;text-transform:uppercase;color:#ffb98c}

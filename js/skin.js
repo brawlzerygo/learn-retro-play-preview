@@ -88,9 +88,9 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
       <div style="position:absolute;left:16px;right:16px;top:600px;display:flex;flex-direction:column;gap:12px;padding-bottom:20px">
         ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
         <div class="k o" data-c="#cfInvite" style="height:64px;justify-content:flex-start;gap:14px"><span style="border-radius:7px;padding:6px">${ic('share2')}</span><span style="text-align:left;line-height:1.15">Invite a friend<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Send them a link to the game</small></span></div>   <!-- same row as Add to home screen (Zack, 2026-12-23) -->
-        <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
+        <div class="f3"><div class="k sm o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k sm sup" data-c="#supOpen">${ic('heart')}Support LR</div></div>   <!-- the same three as on web (Zack, 2026-12-24) -->
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
-        <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>
+        <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `${self.lrBarHome()}
       <div class="fcon"></div>

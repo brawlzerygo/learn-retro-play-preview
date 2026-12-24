@@ -20,4 +20,9 @@ export const MINI_TOURS = [
       ['#lrCards .deckSelect', 'Leave out deck cards', 'Hide every card that is in one of your saved decks.']],
     phone: [
       ['#lrCards .deckSelect', 'Leave out deck cards', 'Hide every card that is in one of your saved decks.']] },
+  { id: 'home-885', at: '#hp .loadout', busy: '#homeSwitch',
+    web: [
+      ['#hp .loadout', 'Your deck', 'The deck list is smaller now. Press here to switch decks, pick a format, and star the ones you use most.']],
+    phone: [
+      ['#hp .loadout', 'Your deck', 'The deck list is smaller now. Tap here to switch decks, pick a format, and star the ones you use most.']] },
 ];
