@@ -1,4 +1,4 @@
-(() => { const url = 'data/card-text.js?v=1029', L = [], page = typeof document === 'object'; let T = null;
+(() => { const url = 'data/card-text.js?v=1029&b=1798138928', L = [], page = typeof document === 'object'; let T = null;
       const fill = ([f, cards]) => cards.forEach((c, i) => { Object.setPrototypeOf(c, Object.prototype); const [t, p] = T.f[f][i]; if (t >= 0) c.tx = T.s[t]; if (p >= 0) c.ps = T.s[p]; });
       self.LR_TEXT = t => { if (T) return; T = t; L.splice(0).forEach(fill); };
       const need = () => { if (T) return; try { if (page) { const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); (0, eval)(x.responseText); } else if (typeof importScripts === 'function') importScripts('../' + url); else throw Error('Load data/card-text.js as well'); } catch (e) { if (!page && typeof importScripts !== 'function') throw e; } };
