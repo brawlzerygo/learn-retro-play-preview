@@ -357,3 +357,14 @@
 #stage.m #lrCards#lrCards#lrCards .lcFive .lr-result .ptP.no{font-size:9.5px;letter-spacing:-.02em;padding:1px 3px}
 /* the shortest phones, after a trade: the card and its name move up a little, so both rows of keys stay clear of the bottom bar */
 @media(max-height:640px){#stage.m #lrCards#lrCards#lrCards .lcLast:has(.pt3 .ptLine:not(:empty)) .stage{margin-top:4px}#stage.m #lrCards#lrCards#lrCards .lcLast .pt3:has(.ptLine:not(:empty)){margin-top:22px}#stage.m #lrCards#lrCards#lrCards .lcLast:has(.pt3 .ptLine:not(:empty)) .lcInfo{margin-top:2px}}
+/* how many packs to buy */
+#stage #lrCards .buyCount{justify-content:flex-start;gap:10px;margin:2px 0 10px}
+#stage #lrCards .buyCount b{min-width:62px;text-align:center;white-space:nowrap}
+#stage #lrCards .buyCount .buyMax{width:auto;min-width:56px;padding:0 10px;font-size:15px}
+#stage.m #lrCards .buyCount{gap:6px;margin:2px 0 8px}
+#stage.m #lrCards .buyCount b{flex:1;min-width:0}
+#stage.m #lrCards .buyCount b i{display:none}
+#stage.m #lrCards .buyCount button{width:44px;min-width:44px;padding:0;flex:none}
+#stage.m #lrCards .packHero .heroInfo{min-width:0}
+#stage.m #lrCards .packHero .heroInfo>button{white-space:normal}
+#stage #lrCards .buyCount b i{font-style:normal}

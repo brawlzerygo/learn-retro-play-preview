@@ -536,20 +536,6 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bPool .poolTools button{flex:auto;min-
 #four #hp.mob .copy:has(.againCPU:not([hidden])) .hsub br{display:none}
 #four #hp.mob .copy:has(.againCPU:not([hidden])) .hsub{display:none}
 .qpPanel .qpSetup{font:600 16px 'Space Grotesk';color:#fff5e8;padding:6px 0 14px}
-.qpPanel .qpDeck{display:flex;align-items:center;gap:10px}
-.qpPanel .qpDeck .deckPic{width:44px;height:44px;flex:none;border-radius:9px}
-.qpPanel .qpPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
-.qpPanel .qpField{min-width:0}
-html.m .qpPanel .qpPair{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:0 8px}
-html.m .qpPanel .qpPair .rankSelect{font-size:14px;padding:0 10px;gap:6px}
-.qpPanel .qpSetup .rankSelect{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:0 13px;text-align:left}
-.qpPanel .qpSetup .rankSelect span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qpPanel .rankSelect svg{width:16px;height:16px;flex:none;fill:none;stroke:#ffaf75;stroke-width:2;transition:transform .2s}
-.qpPanel .rankSelect[aria-expanded=true] svg{transform:rotate(180deg)}
-.qpPanel .qpDeck .qpMenu{flex:1}
-.qpPanel .qpDeck #myMenu{left:-54px}
-.qpPanel .qpSetup>.qpField:first-child h4{margin-top:0}
-.qpPanel .qpSetup:has(.qpOpponent .qpChoice[aria-expanded=true]){padding-bottom:112px}
 .qpLevels,.qpLife{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qpPanel .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}
 .qpPanel .qpSetup button[aria-pressed=true]{background:#4f2714;color:#ffac77;border-color:#ff833e}
@@ -577,26 +563,97 @@ html.hybrid #four #hp.wide .hero .copy{top:50%;transform:translateY(-50%);left:3
 #four #hp.wide .homeActions :is(button.cta,button.quickCPU){margin:0;width:100%;min-width:0;box-sizing:border-box;height:40px;gap:12px;padding:0 10px;font-size:16px;justify-content:center;text-align:center}
 html.hybrid #four #hp.wide .copy button.loadout{position:relative;inset:auto;box-sizing:border-box;width:100%;height:55px;margin:10px 0 0}
 #four #hp.wide .copy .againCPU{margin-top:4px}
-.qpMenu{position:relative;min-width:0}
-.qpPanel .qpMenu .qpChoice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 13px;text-align:left}
-.qpChoice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qpChoice svg{color:#ffaf75;flex:none;transition:transform .2s}
-.qpChoice[aria-expanded=true] svg{transform:rotate(180deg)}
-.qpPanel :is(#oppMenu,#myMenu){position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:2;background:#24170f;border:1px solid #905e3b;border-radius:12px;padding:7px;box-shadow:0 10px 22px #10080380;transition:opacity .16s,transform .2s,visibility .2s}
-.qpPanel :is(#oppMenu,#myMenu)[inert]{opacity:0;pointer-events:none;transform:translateY(-6px);visibility:hidden}
-:is(#oppMenu,#myMenu) input{display:block;box-sizing:border-box;width:100%;height:39px;border:1px solid #805435;background:#130d09;color:#fff5e4;padding:0 10px;border-radius:7px;font:500 16px 'Space Grotesk'}
-:is(#oppMenu,#myMenu) input::placeholder{color:#c8b29e}
-.qpList{margin-top:5px;max-height:clamp(132px,28dvh,195px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#876044 transparent}
-:is(#oppMenu,#myMenu) .qpList button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;width:100%;text-align:left;background:none;border:0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
-:is(#oppMenu,#myMenu) .qpList button[aria-pressed=true],:is(#oppMenu,#myMenu) .qpList button:hover{color:#ffab73;background:#482616}
-.qpList small{color:#d6ba9c;flex:none;font-weight:500}
-.qpList p{font-size:14px;text-align:center}
-@media(prefers-reduced-motion:reduce){.qpPanel :is(#oppMenu,#myMenu),.qpChoice svg{transition:none}}
-
 #four #hp.wide .homeActions:has(.quickCPU[hidden]) .cta{grid-column:1/-1}
-.qpPanel .qpSetup:has(.qpOpponent .qpChoice[aria-expanded=true]) > :is(h4,.qpLevels,.qpLife,.qpPair,.qpStart){visibility:hidden}
-.qpPanel :is(#oppMenu,#myMenu) .qpList{max-height:184px}
-:is(#oppMenu,#myMenu) .qpList button{min-height:44px}
+
+/* Quick Play (A, Matchup): two deck pictures with VS between them; Computer and Online tabs */
+html:not(.m) .studySheet.qpPlay{inset:0;margin:auto;border-radius:18px}
+.qpPlay .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}
+.qpPlay .qpSetup .qpStart{background:linear-gradient(#ff8139,#f25010);color:#fff;border-color:#ff985c}
+.qpPlay .qpSetup button:active{transform:scale(.98)}
+html .studySheet.qpPlay{width:min(100%,860px);max-height:96dvh;background:#1a130f;border:1.5px solid #6a4838}
+html:not(.m) .studySheet.qpPlay{width:min(860px,calc(100vw - 32px))}
+.studySheet.qpPlay section{padding:0 26px 26px}
+.studySheet.qpPlay header{background:#1a130f;padding:20px 0 14px;font-size:28px}
+.qpPlay .toolKey.cfDone,.qpPlay .qpShut{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:grid!important;place-items:center;border:1.5px solid #4a3329!important;border-radius:10px!important;background:#241811!important;box-shadow:none!important;color:#fff6e6!important}
+.qpPlay .qpSetup{font:600 16px 'Space Grotesk';color:#fff6e6}
+.qpPlay svg:not(.uiIcon){flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qpPlay .qpTabs{display:flex;gap:6px}
+.qpPlay .qpSetup .qpTabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;border:1.5px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#1a130f;color:#c9b59b;font:600 17px 'Space Grotesk'}
+.qpPlay .qpSetup .qpTabs button[aria-selected=true]{background:#241811;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px #ff6a26}
+.qpPlay .qpBody{position:relative;display:flex;flex-direction:column;gap:14px;padding:18px;border:1.5px solid #6a4838;border-radius:13px;background:#241811}
+.qpPlay .qpTabs+.qpBody{border-radius:0 0 13px 13px}
+.qpVs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.qpPlay .qpSetup .qpTile{display:block;position:relative;box-sizing:border-box;width:100%;height:clamp(190px,27.8dvh,300px);padding:0;overflow:hidden;text-align:left;border:2px solid #6a4838;border-radius:13px;background:#0f0a07}
+.qpPlay .qpSetup .qpMine .qpTile{border-color:#ff6a26}
+.qpTile .qpArt,.qpTile .qpBack{position:absolute;inset:0}
+.qpTile .qpArt{transition:transform .25s}
+@media(hover:hover){.qpTile.qpChoice:hover .qpArt{transform:scale(1.035)}}
+.qpTile .qpBack{display:flex;justify-content:center;background:radial-gradient(circle at 50% 35%,#5b3420,#1b110c 72%)}
+.qpTile .qpBack img{height:59%;margin-top:7%;border-radius:7px;box-shadow:0 8px 18px #0009}
+.qpTile:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 42%,#0f0a07e8 82%)}
+.qpWho{position:absolute;z-index:1;left:16px;right:46px;bottom:13px;display:flex;flex-direction:column;gap:2px}
+.qpPlay .qpFoe>div.qpTile .qpWho{right:8px}
+.qpWho small{font:400 11.5px 'Space Mono';letter-spacing:.05em;text-transform:uppercase;color:#e8d8c2}
+.qpMine .qpWho small{color:#ffb98c}
+.qpWho .qpName{font:700 27px/1.1 'Space Grotesk';color:#fff6e6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.qpWho em{font:400 13px 'Space Mono';color:#e0cfba;min-height:17px}
+.qpTile>svg{position:absolute;z-index:1;right:13px;bottom:26px;color:#ffab78}
+.qpVs>.qpMine{grid-area:1/1}.qpVs>.qpFoe{grid-area:1/2}
+.qpDisc{grid-area:1/1/2/3;place-self:center;z-index:1;width:62px;height:62px;margin-bottom:36px;box-sizing:border-box;display:grid;place-items:center;border:2.5px solid #ff6a26;border-radius:50%;background:#1a130f;font:700 21px 'Space Grotesk';pointer-events:none}
+.qpKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.qpKeys.one{grid-template-columns:1fr}
+.qpPlay .qpSetup .pz-dd{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-content:center;gap:0 8px;width:100%;height:56px;padding:5px 14px;text-align:left;background:#0f0a07;border:1.5px solid #4a3329;border-radius:10px;color:#fff6e6}
+.qpPlay .pz-dd .pz-ddl{grid-column:1;font:400 11.5px 'Space Mono';letter-spacing:.05em;text-transform:uppercase;color:#c9b59b}
+.qpPlay .pz-dd b{grid-column:1;font:700 17px 'Space Grotesk';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qpPlay .pz-dd>svg{grid-column:2;grid-row:1/3;width:18px;height:18px;fill:none;stroke:#ffab78;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qpPlay .qpBody .qpStart,.qpPlay .qpBody .qpNew{width:100%;min-height:60px;margin:0;border-radius:11px;font-size:20px}
+.qpPlay .qpBody .qpNew{background:#f4ead9;color:#25190f;border-color:#f4ead9}
+.qpTwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.qpTwo button:is(.qpStart,.qpNew){font-size:17px!important}
+.qpSay{margin:0;font:500 15px/1.4 'Space Grotesk';color:#d9c8b0}
+.qpSay.red{color:#ff9a86}
+/* the deck list opens over the whole box */
+.qpDecks{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;gap:9px;padding:12px 14px;background:#1a130f;border-radius:inherit;transition:opacity .16s,transform .2s,visibility .2s}
+.qpDecks[inert]{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px)}
+.studySheet.qpPlay .qpDecks header{position:static;padding:0;font-size:19px;background:none}
+.studySheet.qpPlay .qpDecks input{box-sizing:border-box;flex:none;width:100%;max-width:none;height:46px;padding:0 13px;border:1.5px solid #4a3329;border-radius:10px;background:#0f0a07;color:#fff6e6;font:500 16px 'Space Grotesk'}
+.qpDecks input::placeholder{color:#c8b29e}
+.qpList{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:7px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+.qpPlay .qpSetup .qpList button{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:5px 12px 5px 6px;text-align:left;border:1.5px solid #3d2a1f;border-radius:10px;background:#0f0a07;color:#fff6e6;font:600 15.5px/1.2 'Space Grotesk'}
+.qpPlay .qpSetup .qpList button:hover{border-color:#8a5a3e}
+.qpPlay .qpSetup .qpList button[aria-pressed=true]{border-color:#ff6a26;color:#ffb98c;background:#2c170d}
+.qpList i{width:46px;height:46px;flex:none;border-radius:7px}
+.qpList b{flex:1;min-width:0;font:inherit;overflow-wrap:anywhere}
+.qpList small{flex:none;font:400 12px 'Space Mono';color:#d6ba9c}
+.qpPlay .qpSetup .qpList .moreOpp{grid-column:1/-1;justify-content:center;min-height:46px}
+.qpList p{grid-column:1/-1;font-size:15px;text-align:center}
+@media(prefers-reduced-motion:reduce){.qpDecks,.qpTile .qpArt{transition:none}}
+html.m .studySheet.qpPlay{width:100%;border-width:1.5px 0 0}
+html.m .studySheet.qpPlay section{padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
+html.m .studySheet.qpPlay header{padding:12px 0 8px;font-size:22px}
+html.m .qpPlay .qpSetup .qpTabs button{height:44px;font-size:15px}
+html.m .qpPlay .qpBody{padding:12px;gap:10px}
+html.m .qpVs{gap:8px}
+html.m .qpPlay .qpSetup .qpTile{height:clamp(146px,23.2dvh,196px)}
+html.m .qpWho{left:10px;right:30px;bottom:10px}
+html.m .qpWho .qpName{font-size:17.5px}
+html.m .qpWho small{font-size:11px;letter-spacing:0}
+/* a tile taller than it is wide: the art box is a square on the height, so the card's frame never shows */
+html.m .qpTile .qpArt{right:auto;left:50%;width:auto;height:100%;aspect-ratio:1;min-width:100%;transform:translateX(-50%)}
+html.m .qpTile:after{background:linear-gradient(transparent 30%,#0f0a07d9 62%,#0f0a07f2)}
+html.m .qpWho em{font-size:11.5px;min-height:15px}
+html.m .qpTile>svg{right:7px;bottom:21px;width:20px;height:20px}
+html.m .qpTile .qpBack img{height:52%;margin-top:6%}
+html.m .qpDisc{width:46px;height:46px;margin-bottom:44px;font-size:16px}
+html.m .qpKeys{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+html.m .qpKeys.one{grid-template-columns:1fr}
+html.m .qpKeys>:first-child{grid-column:1/-1}
+html.m .qpPlay .qpSetup .pz-dd{height:52px;padding:5px 11px}
+html.m .qpPlay .pz-dd b{font-size:15px}
+html.m .qpPlay .qpBody .qpStart,html.m .qpPlay .qpBody .qpNew{min-height:54px;font-size:18px}
+html.m .qpTwo button:is(.qpStart,.qpNew){font-size:15px!important}
+html.m .qpList{grid-template-columns:1fr}
+html.m .studySheet.qpPlay .qpDecks header{padding:0;font-size:18px}
 
 /* Sprite glyphs follow the text colour and cannot become system emoji on iOS. */
 svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{

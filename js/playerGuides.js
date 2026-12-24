@@ -2,7 +2,7 @@
 const clips = [
  ['find','Search & Considering','Open Add card. Try “Pot of Gred”, then open the artwork and choose Consider for this deck. Ideas stay on this device and don’t count toward your deck.'],
  ['deck','Edit copies & restore a save','On web, right-click to move a card to or from the Side Deck. Shift + right-click removes one copy. Open History → Revisions to compare a previous save before restoring it.'],
- ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick a format, your deck, opponent, level and Life Points before starting a computer duel.'],
+ ['quick','Active deck & Quick Play','On Home, open Active deck to search your lists. Choose Quick Play to pick a format and your deck, then duel the computer or a random player online.'],
  ['gauntlet','Start a Gauntlet run','Open Duel → Gauntlet. Choose your format, difficulty and Theme draft. Review the theme’s core cards, then choose one card at a time to round out your deck.'],
  ['pool','Browse the card pool','Under Cards, set Add to before tapping +. Filter by type or favorites. Available hides cards at their copy limit. Tap the page number to jump ahead.'],
  ['shortlist','Hold to add or consider','Hold a card or its + in the pool. Choose a legal quantity for your deck or Side Deck, or save the idea to Considering. Find that grid next to Fusion or Extra and Side on your phone.'],
@@ -24,7 +24,7 @@ const home = [
  ['#hp .identity','Your profile','Open your avatar to check your level, XP and profile.'],
  ['#hp .loadout','Pick your active deck','Open the deck name to switch decks. Favorites appear first.'],
  ['#hp .cta','Start a duel','Play now opens Computer, Online and Gauntlet. If a game is saved, use Resume or choose New duel.'],
- ['#hp .quickCPU','Quick Play','Choose a format, your deck, an opponent and a difficulty for a computer duel. Continue repeats your last setup when available.'],
+ ['#hp .quickCPU','Quick Play','Pick your deck and duel the computer or a random player online. Continue repeats your last computer setup when available.'],
  ['#hp .dest:first-child','Deck Builder','Open Decks to edit your active list, browse deck lists or organize your saved decks.'],
  ['#hp .dest:nth-child(2)','Ranks','Find the leaderboard and popular decks here. Use the dropdowns to narrow the results.'],
  ['#hp .dest:nth-child(4)','Collection','View the cards you’ve collected. You can replay these guides in Settings → Help & language.']

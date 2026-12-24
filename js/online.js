@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=970&b=1798071157';
-import { xpRank } from './xp.js?v=970&b=1798071157';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=970&b=1798071157';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=970&b=1798071157';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=970&b=1798071157';
+import { GI } from './xpicons.js?v=971';
+import { xpRank } from './xp.js?v=971';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=971';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=971';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=971';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -268,8 +268,8 @@ function mmHome() {   // the Online home is up
   if (!signedIn()) return; mmDeckLoad(); mmCounts();
   if (!MM.poll) MM.poll = setInterval(() => { if (!(onScreen() && ON.scr === 'home')) { clearInterval(MM.poll); MM.poll = null; return; } mmCounts(); }, 20000);
 }
-async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
-  const N = net(), f = f0 || mmFmt(); if (ON.mm) return; const d = freshDeck(f, d0 || MM.decks[f], mmNb());
+async function mmFind(f0, d0, b0, n0) {   // n0: no banlist (Quick Play on Home is always the format's banlist, whatever the Online page remembers). f0, d0: Find another match and a Quick match that fell through search again with the same format and deck
+  const N = net(), f = f0 || mmFmt(); if (ON.mm) return; const nb = n0 == null ? mmNb() : !!n0, d = freshDeck(f, d0 || MM.decks[f], nb);
   if (!N || !N.mmFind) return toast("Online matchmaking isn't open yet.");
   // Review/replay can leave Results without using the Quick Match exit buttons.
   // Retire only a completed matchmaking room. Never abandon a private room or a live match.
@@ -284,9 +284,9 @@ async function mmFind(f0, d0, b0) {   // f0, d0: Find another match and a Quick 
     return toast('Finish your current match first.');
   }
   if (!d) return toast('Pick a deck first.');
-  { const bad = API.deckCheck ? API.deckCheck(f, d, mmNb()) : d.problem; if (bad) { d.problem = bad; if (onScreen() && ON.scr === 'home') paint(); return toast("Can't search with this deck. " + bad, 6000); } }   // legal under the format's banlist before the search starts
-  const bo = +(b0 || mmBo()) === 3 ? 3 : 1, c = MM.cnt[f] || {}; ON.mm = { st: 'search', fmt: f, bo, nb: mmNb(), deck: d, t0: Date.now(), searching: mmSetupN(c, bo, mmNb()), online: c.online || 0, long: false }; MM.longOpen = false; mmSync();
-  let r; try { r = await N.mmFind({ fmt: f, bo, deck: d, nb: mmNb() }); } catch (e) { r = { error: e && e.message }; }
+  { const bad = API.deckCheck ? API.deckCheck(f, d, nb) : d.problem; if (bad) { d.problem = bad; if (onScreen() && ON.scr === 'home') paint(); return toast("Can't search with this deck. " + bad, 6000); } }   // legal under the format's banlist before the search starts
+  const bo = +(b0 || mmBo()) === 3 ? 3 : 1, c = MM.cnt[f] || {}; ON.mm = { st: 'search', fmt: f, bo, nb, deck: d, t0: Date.now(), searching: mmSetupN(c, bo, nb), online: c.online || 0, long: false }; MM.longOpen = false; mmSync();
+  let r; try { r = await N.mmFind({ fmt: f, bo, deck: d, nb }); } catch (e) { r = { error: e && e.message }; }
   if (r !== true && ON.mm && ON.mm.st === 'search') { ON.mm = null; toast((r && r.error) || "Couldn't start the search. Try again in a moment."); mmSync(); }
 }
 /* Quick match best of three, between games (spec: "Best of three works like it does against the computer"): straight to siding with the
@@ -543,7 +543,7 @@ async function act(a, el) {
   if (a === 'mmdeck') { if (ON.mm) return toast('Cancel your search to change your deck.'); if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const f = mmFmt(), d = await API.pickDeck(f, MM.decks[f], mmNb()); if (d) MM.decks[f] = d; return paint(); }
   if (a === 'mmfind') { mmAskNotify(); return mmFind(); }
   // after a Quick match: leave its room (never shown) and search again, or go to the Online home
-  if (a === 'mmagain' || a === 'mmhome') { const L = MM.last; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home'; paint(); if (a === 'mmagain' && L) return mmFind(L.fmt, L.deck, L.bo); return; }
+  if (a === 'mmagain' || a === 'mmhome') { const L = MM.last; if (N) N.leave(); ON.room = null; ON.match = null; unside(); ON.scr = 'home'; paint(); if (a === 'mmagain' && L) return mmFind(L.fmt, L.deck, L.bo, L.nb); return; }
   if (a === 'mmcancel') { if (ON.mm && N && N.mmCancel) N.mmCancel(); return mmStop(); }
   if (a === 'mmkeep') { MM.longOpen = false; return mmSync(); }
   if (a === 'mmcpu') { MM.longOpen = false; mmPaint(); return G.show && G.show('mode'); }
@@ -954,9 +954,9 @@ function bindNet(N) {
   N.on('mmfound', m => { const was = ON.mm || {}; ON.mm = { ...was, st: 'found', fmt: (m && m.fmt) || was.fmt || mmFmt(), bo: (m && m.bo) || was.bo || 1, deck: was.deck || MM.decks[(m && m.fmt) || mmFmt()] || null, t0: was.t0 || Date.now(), opp: (m && m.opp) || {}, until: (m && m.until) || Date.now() + 8000, accepted: false }; MM.longOpen = false; mmSync(); });
   N.on('mmback', m => { if (!ON.mm) return; ON.mm = { ...ON.mm, st: 'search', opp: null, until: null, accepted: false }; if (!(m && m.why === 'busy')) toast("They didn't accept. Back in line."); mmSync(); });   // busy: a match came as your computer duel started, you keep your place
   N.on('mmgone', m => { const had = !!ON.mm, why = m && m.why; mmStop(); if (had && why === 'timeout') toast("You didn't accept in time. The search was cancelled."); else if (had && why === 'error') toast((m && m.msg) || 'The match search stopped. Try again in a moment.'); });
-  N.on('mmstart', () => { if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1 }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
+  N.on('mmstart', () => { if (ON.mm) { ON.deck = ON.mm.deck; MM.last = { fmt: ON.mm.fmt, deck: ON.mm.deck, bo: ON.mm.bo || 1, nb: !!ON.mm.nb }; ON.mm = { ...ON.mm, st: 'starting' }; }   /* OA.onStart reads ON.deck */ MM.longOpen = false; mmSync(); });   // the duel itself is started by game.js; the screens just get out of the way
   // a Quick match room that never started (the other player didn't come, or left first): back in line with the same format and deck
-  N.on('mmclosed', m => { ON.room = null; ON.match = null; ON.mm = null; MM.longOpen = false; toast(((m && m.why) || 'The match fell through.') + ' Back in line.'); const L = MM.last; if (L) mmFind(L.fmt, L.deck, L.bo); else mmSync(); });
+  N.on('mmclosed', m => { ON.room = null; ON.match = null; ON.mm = null; MM.longOpen = false; toast(((m && m.why) || 'The match fell through.') + ' Back in line.'); const L = MM.last; if (L) mmFind(L.fmt, L.deck, L.bo, L.nb); else mmSync(); });
   N.on('closed', m => { if (ON.room && ON.room.mm) { ON.room = { ...ON.room, live: false }; mmOppGone(); if (onScreen()) paint(); return; }   // after a Quick match: the other player went on; the result screen stays with Find another match
     ON.room = null; ON.match = null; unside(); ON.busy = false; ON.invited.clear(); if (ON.scr === 'room' || ON.scr === 'result') ON.scr = 'home'; toast((m && m.msg) || 'The host closed the room.'); if (onScreen()) paint(); });
   N.on('error', e => { ON.busy = false; toast((e && e.message) || 'Something went wrong with the room.'); if (onScreen()) paint(); });
@@ -965,7 +965,14 @@ function bindNet(N) {
 /* What game.js wires in (all optional): me() -> the signed-in player, pickDeck(fmt, cur, nb) -> Promise<deck>, defaultDeck(fmt) -> Promise<deck>,
    plays() -> the rewind list [[turn label, text, locked]], review(over), onStart(room), onOver(over), onForfeit(), backTo.
    A deck is { name, fmt, size, cards: [three passcodes to show], problem? (why it can't be used), ...whatever G.net.ready/join needs }. */
-export const API = { show: onlineShow, act: a => act(a),
+/* Quick Play on Home (Zack, 2026-12-23): your deck and a format, always one duel under the format's banlist. The rest is on the Online page. */
+const quick = {
+  info: f => ({ busy: !!ON.mm, signed: signedIn(), online: MM.cnt[f] ? MM.cnt[f].online : null }),
+  load: async f => { if (!signedIn() || !net() || !net().mmCounts) return; try { const r = await net().mmCounts(f); if (r && r.online != null) MM.cnt[f] = { online: r.online, searching: r.searching || 0, by: r.by }; } catch (e) {} },
+  problem: (f, d) => (API.deckCheck ? API.deckCheck(f, d, false) : d && d.problem),
+  find: (f, d) => { if (ON.mm) return; mmAskNotify(); return mmFind(f, d, 1, false); },
+};
+export const API = { quick, show: onlineShow, act: a => act(a),
    // the same keys this screen has, for the picture after a duel (js/post-duel.js): [id, words, note, off, pulse]
    endKeys: () => { const m = ON.match, sent = ON.rematchSent, b = nm(themSeat() || (m && m.them) || { name: 'Your opponent' }), rep = API.canReport && API.canReport(), fr = m && /disabled/.test(resultFriend(m, themSeat() || m.them)) ? '' : m && resultFriend(m, themSeat() || m.them);
      if (!m || ON.scr !== 'result') return { mid: true, n: m ? m.duels.length + 1 : 2, rep, fr: !!fr };

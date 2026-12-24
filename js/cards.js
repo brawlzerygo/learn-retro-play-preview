@@ -1,21 +1,21 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance} from './card-art.js'
-import {unlockAll} from './founder.js?v=970&b=1798071157';
-import {artDialog} from './art-dialog.js?v=970&b=1798071157'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=970&b=1798071157';
-import {cardSync} from './card-sync.js?v=970&b=1798071157';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=970&b=1798071157';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=970&b=1798071157';
-import {packTrade,lock} from './pack-trade.js?v=970&b=1798071157';
-import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=970&b=1798071157';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=970&b=1798071157';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=970&b=1798071157';
-import {myCards} from './my-cards.js?v=970&b=1798071157';
-import {library,reconcile,palette} from './prints/shelf.js?v=970&b=1798071157';
-import {album} from './prints/album.js?v=970&b=1798071157';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=970&b=1798071157';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=970&b=1798071157';
-import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=970&b=1798071157';
+import {unlockAll} from './founder.js?v=971';
+import {artDialog} from './art-dialog.js?v=971'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=971';
+import {cardSync} from './card-sync.js?v=971';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=971';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=971';
+import {packTrade,lock} from './pack-trade.js?v=971';
+import {giveUp,own,ownedCopy,equip as wearSleeve} from './owned.js?v=971';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=971';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=971';
+import {myCards} from './my-cards.js?v=971';
+import {library,reconcile,palette} from './prints/shelf.js?v=971';
+import {album} from './prints/album.js?v=971';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=971';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=971';
+import {deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP} from './card-rewards.js?v=971';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -167,7 +167,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=970&b=1798071157';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=971';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -483,7 +483,7 @@ function open(G,screen,entry){
   try{xp=playerXP();if(!online()){snapshotLegacy(s);syncPackXP(s,xp);store(s)}}catch{return G.toast('Could not load pack progress.')}
   const setSizes=boosters.map((b,i)=>b.ids?.size??[...pool.values()].filter(c=>inTheme(i,c)).length);
   let contents=false,group='all',query='',offset=0;
-  let quantity=0,choosing=false,mix=new Map(),pack=null,redeeming=false,checkout=false,packScroll=0;
+  let quantity=0,buyN=1,choosing=false,mix=new Map(),pack=null,redeeming=false,checkout=false,packScroll=0;
   const directory={query:'',top:0};
   const picked=/^packs:(\d)$/.exec(entry);
   if(picked){entry='packs';if(!s.pending&&countPacks(s,+picked[1]))pack=+picked[1]}
@@ -1026,7 +1026,7 @@ function open(G,screen,entry){
       view='<div class="lc-grid"></div>';
     }else if(contents)view=contentsView();
     else if(tab==='packs'){
-      view=openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,mix,quantity,eligible:pack!==null&&!s.pending?packArt().length:0,keys:left=>PT.bar(left)});
+      view=openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,choosing,mix,quantity,buyN,eligible:pack!==null&&!s.pending?packArt().length:0,keys:left=>PT.bar(left)});
       if(look==='choices'&&G.MOBILE)foot='<div class="fpBar">'+mixBar(btn,s,mix)+'</div>';
       if(look==='multi')foot='<div class="lcDone" data-left="0">'+PT.bar(0)+'</div>';
     }else{
@@ -1334,21 +1334,28 @@ function open(G,screen,entry){
     }
     if(a==='feature'&&redeeming&&!checkout&&boosters[+v]){
       if(pack===+v)return;
-      pack=+v;draw();
+      pack=+v;buyN=1;draw();
       page.querySelector('.boosterRail [aria-pressed=true]')?.focus({preventScroll:true});
       return;
     }
     if(a==='choosePack'||a==='redeemPack'){
       packScroll=page.querySelector('main').scrollTop;
-      pack=Number(v);redeeming=a==='redeemPack';checkout=false;
+      pack=Number(v);redeeming=a==='redeemPack';checkout=false;buyN=1;
+    }
+    if(a==='buyN'&&redeeming&&!checkout){
+      const up=+v>buyN,max=e.target?.closest?.('.buyMax');
+      buyN=Math.max(1,Math.min(+v,Math.floor(s.tickets/boosters[pack].price)));draw();
+      const keys=[...page.querySelectorAll('.buyCount button')];(max?null:[keys[up?1:0]].find(k=>k&&!k.disabled)||keys[up?0:1])?.focus({preventScroll:true});
+      return;
     }
     if(a==='checkout'&&redeeming)checkout=true;
     if(a==='cancelPack')checkout=false;
     if(a==='purchasePack'){
-      if(choosing||!redeeming||!checkout||!await transact({action:'pack',index:pack},o=>buyPack(o,pack)))return;
+      const n=buyN;
+      if(choosing||!redeeming||!checkout||!await transact({action:'pack',index:pack,...(n>1?{quantity:n}:{})},o=>buyPack(o,pack,n)))return;
       lead=pack;   // the pack just added is the one shown first
       checkout=redeeming=false;pack=null;packScroll=0;
-      draw();page.querySelector('output').textContent='Added to your unopened packs.';return;
+      draw();page.querySelector('output').textContent=(n>1?n+' packs added':'Added')+' to your unopened packs.';buyN=1;return;
     }
     if(a==='quantity'&&!redeeming&&pack!==null&&!s.pending){
       quantity=Number(v);

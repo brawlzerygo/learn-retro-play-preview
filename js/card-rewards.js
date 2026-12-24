@@ -1,10 +1,10 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=970&b=1798071157'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=971'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=970&b=1798071157';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=971';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {fmtOn} from './formats.js?v=970&b=1798071157';
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=970&b=1798071157';
+import {fmtOn} from './formats.js?v=971';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=971';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -307,11 +307,22 @@ export function claimMix(s,picks){
   for(const [i,n] of picks){s.freeChoices-=n;setCount(s,i,countPacks(s,i)+n)}
   return true;
 }
-export function buyPack(s,i){
-  if(!Number.isInteger(i)||!packOn(i)||!(s.tickets>=boosters[i].price))return false;
-  s.tickets-=boosters[i].price;
-  setCount(s,i,countPacks(s,i)+1);
+// n packs of one set in one purchase: all of them or none (I-2361, 2026-12-23)
+export function buyPack(s,i,n=1){
+  if(!Number.isInteger(i)||!packOn(i)||!Number.isSafeInteger(n)||n<1||!(s.tickets>=boosters[i].price*n))return false;
+  s.tickets-=boosters[i].price*n;
+  setCount(s,i,countPacks(s,i)+n);
   return true;
+}
+// How many of n packs are account only, and the account-only tickets left: the same answer as buying them one at a time.
+export function boundPacks(bound,tickets,price,n=1){
+  let left=bound?.tickets||0,packs=0;
+  for(let k=1;k<=n&&left;k++){
+    const after=tickets-price*k;
+    if(!bound.first&&after>=left)continue;
+    left=bound.first?Math.max(0,left-price):after;packs++;
+  }
+  return {packs,left};
 }
 export function inTheme(i,card){
   const {ids,match}=boosters[i];
