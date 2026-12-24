@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=976&b=1798074616';
-import { xpRank } from './xp.js?v=976&b=1798074616';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=976&b=1798074616';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=976&b=1798074616';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=976&b=1798074616';
+import { GI } from './xpicons.js?v=977';
+import { xpRank } from './xp.js?v=977';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=977';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=977';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=977';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -989,7 +989,7 @@ function bindNet(N) {
 /* Quick Play on Home (Zack, 2026-12-23): your deck and a format, always one duel under the format's banlist. The rest is on the Online page. */
 const quick = {
   info: f => ({ busy: !!ON.mm, signed: signedIn(), online: MM.cnt[f] ? MM.cnt[f].online : null }),
-  load: async f => { if (!signedIn() || !net() || !net().mmCounts) return; try { const r = await net().mmCounts(f); if (r && r.online != null) MM.cnt[f] = { online: r.online, searching: r.searching || 0, by: r.by }; } catch (e) {} },
+  load: async f => { if (!signedIn() || !net() || !net().mmCounts) return; try { const r = await net().mmCounts(f); if (r && r.online != null) { MM.cnt[f] = { online: r.online, searching: r.searching || 0, by: r.by }; self.__lrOnCount = r.online; dispatchEvent(new Event('lr:oncount')); } } catch (e) {} },
   problem: (f, d) => (API.deckCheck ? API.deckCheck(f, d, false) : d && d.problem),
   find: (f, d) => { if (ON.mm) return; mmAskNotify(); return mmFind(f, d, 1, false); },
 };

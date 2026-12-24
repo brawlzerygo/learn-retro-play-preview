@@ -87,7 +87,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
     if (M()) d.innerHTML = `${tnBar()}
       <div style="position:absolute;left:16px;right:16px;top:600px;display:flex;flex-direction:column;gap:12px;padding-bottom:20px">
         ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
-        <div class="k d" data-c="#cfInvite" style="height:52px;justify-content:flex-start;gap:12px;padding:0 16px"><span style="display:grid;place-items:center">${ic('share2')}</span><span style="flex:1;text-align:left">Invite a friend</span><span style="display:grid;place-items:center;opacity:.7;transform:rotate(-90deg)">${ic('chev')}</span></div>   <!-- Invite a friend under the grid, a dark secondary row (share-the-game spec, v1.95) -->
+        <div class="k o" data-c="#cfInvite" style="height:64px;justify-content:flex-start;gap:14px"><span style="border-radius:7px;padding:6px">${ic('share2')}</span><span style="text-align:left;line-height:1.15">Invite a friend<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Send them a link to the game</small></span></div>   <!-- same row as Add to home screen (Zack, 2026-12-23) -->
         <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
         <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
         <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b><b data-c="#supOpen">SUPPORT LR</b></div>
@@ -116,6 +116,7 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   new MutationObserver(skLater(go)).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   addEventListener('lr:show', go);
+  addEventListener('lr:resume', go);   // a saved duel turns Play now into Resume
 })();
 
 // MODE, FORMAT, MATCH and RANDOM & JANK (step 1), built from the mock-up's pickTiles(): one shelf of tall tape cases under the mock's

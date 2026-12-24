@@ -1,8 +1,8 @@
 /* Mobile only. Keep skin variables and the actual game controls. */
 html.sk #stage.m .tv .rnew.live.sm{scale:.79;transform-origin:90% 15%}
 html.sk #stage.m .case .rnew{scale:.8;transform-origin:85% 15%}
-html.sk #stage.m [data-c="#a2hs"]{height:54px!important;background:linear-gradient(#483529,#2c2019)!important;color:#fff1d6!important;box-shadow:0 3px 0 #140d09!important;border:1px solid #72533b!important;font-size:16px!important;text-shadow:none!important}
-html.sk #stage.m [data-c="#a2hs"]>span:first-child{color:#ff8b4f!important;background:none!important}
+html.sk #stage.m .k:is([data-c="#a2hs"],[data-c="#cfInvite"]){height:54px!important;background:linear-gradient(#483529,#2c2019)!important;color:#fff1d6!important;box-shadow:0 3px 0 #140d09!important;border:1px solid #72533b!important;font-size:16px!important;text-shadow:none!important}
+html.sk #stage.m .k:is([data-c="#a2hs"],[data-c="#cfInvite"])>span:first-child{color:#ff8b4f!important;background:none!important}
 #stage.m .easyTools{display:flex;gap:8px;align-items:center;min-width:0}
 #stage.m :is(.easyTools,.d3lt2) button,#stage.m #bDeck .d3lt2 button{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px 'Space Grotesk',sans-serif;letter-spacing:normal;border:1px solid #584332;border-radius:9px;box-shadow:0 2px #100a06,inset 0 1px #fff1;color:#f5ead5;background:linear-gradient(#3b2b21,#281d16);min-height:39px;padding:0 9px;flex:1;white-space:nowrap;touch-action:manipulation}
 #stage.m .easyTools button svg,#stage.m .folderLink svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

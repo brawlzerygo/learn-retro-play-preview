@@ -23,11 +23,11 @@ const clips = [
 const home = [
  ['#hp .identity','Your profile','Open your avatar to check your level, XP and profile.'],
  ['#hp .loadout','Pick your active deck','Open the deck name to switch decks. Favorites appear first.'],
- ['#hp .cta','Start a duel','Play now opens Computer, Online and Gauntlet. If a game is saved, use Resume or choose New duel.'],
- ['#hp .quickCPU','Quick Play','Pick your deck and duel the computer or a random player online. Continue repeats your last computer setup when available.'],
+ ['#hp .cta','Start a duel','Play now opens Computer, Online and Gauntlet. Duel online goes straight to the Online page. If a game is saved, use Resume or choose New duel.'],
+ ['#hp .quickCPU','Quick Play','Pick your deck and duel the computer or a random player online. Rematch starts a new duel with your last computer setup.'],
  ['#hp .dest:first-child','Deck Builder','Open Decks to edit your active list, browse deck lists or organize your saved decks.'],
  ['#hp .dest:nth-child(2)','Ranks','Find the leaderboard and popular decks here. Use the dropdowns to narrow the results.'],
- ['#hp .dest:nth-child(4)','Collection','View the cards you’ve collected. You can replay these guides in Settings → Help & language.']
+ ['#hp .dest:nth-child(3)','Collection','View the cards you’ve collected. You can replay these guides in Settings → Help & language.']
 ];
 const phone = [
  ['#mbTabs','Find your decks','Browse Cards, edit Your deck, explore Lists or organize folders in My decks. New deck starts an empty one or a copy.'],
