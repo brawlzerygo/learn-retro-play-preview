@@ -11,7 +11,7 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=981';
+import { ICONS } from './icons.js?v=981&b=1798076576';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -531,7 +531,7 @@ const MATERIAL = new Set(['rune', ...Object.keys(THEMES)]), MATIMG = {};
 function matImg(n, b, cb) {
   const m = MATIMG[n] || (MATIMG[n] = { wait: new Map() }); if (m.im) return m.im;
   m.wait.set(b, cb); if (m.busy) return null; m.busy = true;   // one repaint per board, however often it asks
-  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1`, import.meta.url).href;
+  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1&b=1798076576`, import.meta.url).href;
     im.decode().then(() => { m.im = im; const w = [...m.wait]; m.wait.clear(); for (const [q, f] of w) if (!q.T.dead) f(); }, () => { if (again) setTimeout(() => load(false), 1500); else { m.busy = false; m.wait.clear(); } }); };
   load(true); return null;
 }
@@ -804,7 +804,7 @@ export class Board {
   // a pictured board: one still picture on a floor of its own size, straight from the file (no canvas copy, so it takes less memory)
   picWorld() {
     const T = this.T, V = T.V, wide = !this.phone || V.ox > 0 || !!V.fw || Math.max(screen.width, screen.height) < 740, [x0, x1, y0, y1] = this.phone ? [wide ? -7 : -4, wide ? 7 : 4, -7, 9] : [-7, 7, -4.3, 5.3];   // short phones and upright tablets see further out to the sides
-    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web-full'}.webp?v=1`;
+    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web-full'}.webp?v=1&b=1798076576`;
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.M.bg), depthWrite: false }), floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     const load = again => new THREE.TextureLoader().load(this.picFile, t => { if (T.dead) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = T.renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; T.wake(); },
@@ -1365,7 +1365,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1798076576`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
@@ -1391,7 +1391,7 @@ STAGES.pxlocals1 = bakedBoard('pxlocals1', { name: 'Locals: the park', desc: 'A 
 STAGES.pxregionals1 = bakedBoard('pxregionals1', { name: 'Regionals: the town square', desc: 'Market day in the square.', bg: '#b9b0a0', glow: 0xcfe0ff, zone: Z_BLUE });
 STAGES.pxnationals1 = bakedBoard('pxnationals1', { name: 'Nationals: downtown at night', desc: 'The finals, downtown, under the lights.', bg: '#15131f', glow: 0xffd98a, zone: Z_GOLD });
 // Reward tables appear in the gallery. Stage boards are only used during runs.
-export { GX_BOARDS } from './owned.js?v=981';
+export { GX_BOARDS } from './owned.js?v=981&b=1798076576';
 export const boardGlow = id => { const g = (STAGES[id] || MATS[id] || {}).glow; return '#' + (typeof g === 'number' ? g : 0xffb066).toString(16).padStart(6, '0'); };   // a dropped board shows in its own colour
 export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1'];
 for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };
