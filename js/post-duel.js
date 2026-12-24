@@ -1,7 +1,7 @@
 // The screen after a duel (1.98.1). Built from game-design's approved drawing, mockups/post-duel/scene.js: the card that ended the duel in front of a
 // huge VICTORY or DEFEAT, the losing side's card in pieces behind it, the prizes as objects, one XP bar. It only draws what it is given:
 // js/game.js says who won and how (endFacts), the engine decided it.
-import { CUTS } from './cut-list.js?v=986';
+import { CUTS } from './cut-list.js?v=986&b=1798080652';
 
 const L = { swap: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>', deck: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>', chart: '<path d="M3 3v18h18"/><path d="m7 15 4-5 4 3 5-7"/>', play: '<path d="m6 3 14 9-14 9z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', log: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', back: '<path d="m11 19-9-7 9-7zM22 19l-9-7 9-7z"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>', down: '<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>', users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>', flag: '<path d="M4 22V4c4-3 8 3 16 0v10c-8 3-12-3-16 0"/>', home: '<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>', more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', star: '<circle cx="12" cy="8" r="6"/><path d="m8.5 13-1.5 9 5-3 5 3-1.5-9"/>', next: '<path d="m9 5 7 7-7 7"/>' };
 const I = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${L[n] || ''}</svg>`;
