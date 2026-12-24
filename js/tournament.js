@@ -2,12 +2,12 @@
    winner's drop and, once you lose, the finished bracket. The rules and the save are js/tournament-run.js, the prize js/tournament-prize.js (the
    server rolls it). A match is played through the same door as a Gauntlet duel (js/game.js startDuel, gx.tour). Nobody's deck is shown before you
    have played them: until then an opponent is a name and a sleeve. */
-import * as T from './tournament-run.js?v=1016&b=1798101593';
-import { WIN, topLevel } from './tournament-prize.js?v=1016&b=1798101593';
-import { ddKey, bindRanks } from './rankSelect.js?v=1016&b=1798101593';
-import { BADGES } from './xp.js?v=1016&b=1798101593';
-import { boosters } from './card-rewards.js?v=1016&b=1798101593';
-import { SET_SLEEVES } from './sleeve-set.js?v=1016&b=1798101593';
+import * as T from './tournament-run.js?v=1017&b=1798102276';
+import { WIN, topLevel } from './tournament-prize.js?v=1017&b=1798102276';
+import { ddKey, bindRanks } from './rankSelect.js?v=1017&b=1798102276';
+import { BADGES } from './xp.js?v=1017&b=1798102276';
+import { boosters } from './card-rewards.js?v=1017&b=1798102276';
+import { SET_SLEEVES } from './sleeve-set.js?v=1017&b=1798102276';
 const ROUND = { 8: 'Round of 16', 4: 'Quarterfinal', 2: 'Semifinal', 1: 'Final' }, roundName = run => ROUND[run.draw[run.r].length / 2];
 const CUP = '<path d="M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978"/><path d="M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978"/><path d="M18 9h1.5a1 1 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6 9H4.5a1 1 0 0 1 0-5H6"/>';
 export function initTourney(G) {

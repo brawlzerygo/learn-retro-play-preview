@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=1016&b=1798101593';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=1017&b=1798102276';   // Kari's first-time line for Trade a card
 const PACK_ART = { goat: 72989439, edison: 73580471, pc: 47297616, tengu: 15341821, redu: 81122844, hat: 85103922 };   // the picture on a format's pack
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
@@ -130,7 +130,7 @@ const runPanel = () => `<div class="gstat sb-run">
     <div class="gs-deck"><div class="gs-dn"><span class="gs-cap">Your deck · ${RUN.deck.main.length} cards</span><b>${esc(E.deckName(RUN))}</b></div><button class="k sm" data-a="deck">${I('deck')}See deck</button></div>
     ${sideMini(RUN.side)}</div>`;
 const strip = () => KIND === 'arcade' ? `<div class="gstrip r6strip ar-strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div>${bal()}</div>` : `<div class="gstrip r6strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div><div class="gsp">${I('wallet')}<b>${RUN.tickets}</b></div><button class="gsd" data-a="deck" aria-label="See your deck">${I('deck')}<b>${RUN.deck.main.length}</b></button></div>`;
-const bg = () => !OWN() && INSIDE[KIND] ? '<div class="menubg bc"></div>' : `<div class="gsMap"><i style="background-image:url(assets/gauntlet-art/menus/stage${(R().ROAD[RUN.stop]?.stage || 0) + 1}-${PH() ? 'phone' : 'web'}.png?v=1016&b=1798101593)"></i></div>`;   // the Card Shop, Trader and Arcade show their own room (css data-inside); any other stop lies over the city map, as every Gauntlet screen does (Zack, 2026-12-23)
+const bg = () => !OWN() && INSIDE[KIND] ? '<div class="menubg bc"></div>' : `<div class="gsMap"><i style="background-image:url(assets/gauntlet-art/menus/stage${(R().ROAD[RUN.stop]?.stage || 0) + 1}-${PH() ? 'phone' : 'web'}.png?v=1017&b=1798102276)"></i></div>`;   // the Card Shop, Trader and Arcade show their own room (css data-inside); any other stop lies over the city map, as every Gauntlet screen does (Zack, 2026-12-23)
 const head = () => self.lrBar({ title: 'Gauntlet', back: 'data-a="map"', cls: 'sbhd' });   // the game's own top bar (Zack, 2026-12-23)
 
 /* ================= screens: each returns { title, crumb, main, side, go } ================= */

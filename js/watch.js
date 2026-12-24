@@ -4,7 +4,7 @@
    room code and a watch pass, which only that player's friends get, with their online status (js/friends.js). The board is the game's own online board:
    the room's messages go through a RoomHost (js/net.js) exactly like a player's, with a stand-in for the connection that sends nothing.
    Also here: the players' eye key (who is watching, whose side they see). Sizes follow the approved mock-ups (mockups/spectating/src.js). */
-import { RoomHost, flipSeat, ROOM_API } from './net.js?v=1016&b=1798101593';
+import { RoomHost, flipSeat, ROOM_API } from './net.js?v=1017&b=1798102276';
 
 const ic = (p, s) => `<svg viewBox="0 0 24 24" style="width:${s}px;height:${s}px">${p}</svg>`;
 const EYE = '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>', OUT = '<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>', PPL = '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', CLK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';   // Lucide (ISC)
@@ -82,7 +82,7 @@ export function initWatch(G) {
   }
   function barPaint() {
     if (!W || G.cur() !== 'duel') return; let e = q('#spBar'); if (!e) { e = document.createElement('div'); e.id = 'spBar'; e.className = 'sp sp-bar'; q('#s-duel').append(e); }
-    e.innerHTML = `${ic(EYE, M() ? 20 : 24)}<b>Watching ${lrFdr.name(people()[0], esc(W.name))}</b><span class="sp-n" title="Watching now">${ic(PPL, M() ? 15 : 17)}${W.n}</span>`; barFit();
+    e.innerHTML = `${ic(EYE, M() ? 20 : 24)}<b>Watching ${lrFdr.name(people()[0], esc(W.name))}</b>${isFmt(W.head.fmt) ? `<span class="sp-f" title="${fmtName(W.head.fmt)}">${fmtShort(W.head.fmt)}</span>` : ''}<span class="sp-n" title="Watching now">${ic(PPL, M() ? 15 : 17)}${W.n}</span>`; barFit();
   }
   // short phones (375x553, 360x640) have no room above the field: the bar sits in the gap between the keys and the hand
   function barFit() { const e = q('#spBar'), st = q('#stage'), dl = q('#dial'); if (!e || !dl) return; e.style.top = ''; if (!M() || !st.classList.contains('mline')) return;

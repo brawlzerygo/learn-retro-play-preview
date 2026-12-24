@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=1016&b=1798101593';
-import { xpRank } from './xp.js?v=1016&b=1798101593';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1016&b=1798101593';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1016&b=1798101593';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1016&b=1798101593';
+import { GI } from './xpicons.js?v=1017&b=1798102276';
+import { xpRank } from './xp.js?v=1017&b=1798102276';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1017&b=1798102276';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1017&b=1798102276';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1017&b=1798102276';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -351,8 +351,9 @@ function joinH(M) {
 const styP = p => p && p.pfp && G.pfp ? G.pfp.style(p.pfp) : '';
 const OK = t => `<span class="ok">${t}</span>`, WAIT = t => `<span class="ok w">${t}</span>`;
 const lvP = p => p && p.level ? `<span class="lv">${p.fdr ? lrFdr.title() + ' · ' : ''}Lv ${esc(p.level)}${p.fdr && MOB() ? '' : ' · ' + esc(rankOf(p))}</span>` : p && tname(p) ? `<span class="lv">${tname(p)}</span>` : '';
-const seat = (p, badge, M, host) => `<div class="seat">${face(p || {}, M ? 58 : 118, styP(p))}<b class="sn">${nmFit(p)}${host ? '<span class="tag">HOST</span>' : ''}</b>${lvP(p)}${badge}</div>`;
-const emptySeat = M => `<div class="seat"><span class="av none" style="width:${M ? 58 : 118}px;height:${M ? 58 : 118}px"><i class="nopic">${pic('user', M ? 28 : 54)}</i></span><b class="sn">Waiting for your friend</b><span class="lv">Send them the code</span></div>`;
+const seatW = M => M ? 58 : recentShown() ? 118 : 178;   // web: bigger players when no invite list sits under them
+const seat = (p, badge, M, host) => `<div class="seat">${face(p || {}, seatW(M), styP(p))}<b class="sn">${nmFit(p)}${host ? '<span class="tag">HOST</span>' : ''}</b>${lvP(p)}${badge}</div>`;
+const emptySeat = M => `<div class="seat"><span class="av none" style="width:${seatW(M)}px;height:${seatW(M)}px"><i class="nopic">${pic('user', M ? 28 : Math.round(seatW(M) * .46))}</i></span><b class="sn">Waiting for your friend</b><span class="lv">Send them the code</span></div>`;
 const youSeat = M => seat(meSeat() || me(), meReady() ? OK('Ready') : WAIT('Not ready'), M, isHost());
 const frSeat = M => waiting() ? emptySeat(M) : seat(themSeat(), themReady() ? OK('Ready') : WAIT(isHost() && !(limMode() && !limRun()) ? 'Picking a deck' : 'Not ready'), M, !isHost());
 const codeS = () => esc(R().code || '');
@@ -372,8 +373,10 @@ const deckLine = d => d.problem ? esc(d.problem) : midMatch() && d.swapped ? `${
 // the deck's own cards, its three key cards first
 const deckPics = d => { const m = ((d.src && d.src.main) || []).map(c => String(Array.isArray(c) ? c[0] : (c && c.id) || c)); return [...new Set([...(d.cards || []).map(String), ...m])].filter(c => /^\d+$/.test(c)).slice(0, 12); };
 const deckPanel = M => { const d = deckOf(), sub = `<span class="lv${d.problem ? ' red' : ''}"${d.problem ? ` title="${esc(d.problem)}"` : ''}>${deckLine(d)}</span>`, ch = midMatch() ? 'Side deck' : 'Change';
+  if (M && rndOk()) return `<div class="fd dk rm d3"><div class="wh"><small>Your deck</small><b>${esc(d.name)}</b>${sub}</div><div class="dk3">${B('', 'deck', ch)}${edOk() ? B('', 'dedit', pic('pen') + 'Edit') : ''}${B('', 'drand', pic('shuffle') + 'Random')}</div></div>`;
   if (M) return `<div class="fd dk rm"><div class="wh"><small>Your deck</small><b>${esc(d.name)}</b>${sub}</div>${B('', 'deck', midMatch() ? 'Side' : ch)}${edOk() ? B('i', 'dedit', pic('pen'), 0, 'aria-label="Edit deck"') : ''}</div>`;
-  return `${cap('Your deck')}<div class="dn"><b>${esc(d.name)}</b>${sub}</div><div class="dg">${deckPics(d).map(c => `<img src="${IMG(c)}" alt="">`).join('')}</div><div class="two bot">${B('g', 'deck', midMatch() ? 'Side deck' : 'Change deck')}${edOk() ? B('g', 'dedit', pic('pen') + 'Edit deck') : ''}</div>`; };
+  return `${cap('Your deck')}<div class="dn"><b>${esc(d.name)}</b>${sub}</div><div class="dg">${deckPics(d).map(c => `<img src="${IMG(c)}" alt="">`).join('')}</div><div class="two bot${rndOk() ? ' tri' : ''}">${B('g', 'deck', midMatch() ? 'Side deck' : 'Change deck')}${edOk() ? B('g', 'dedit', pic('pen') + 'Edit deck') : ''}${rndOk() ? B('g', 'drand', pic('shuffle') + 'Random deck') : ''}</div>`; };
+const rndOk = () => !midMatch() && !limMode() && !!API.randomDeck;   // Random deck (a player's idea, 2026-12-24): any prebuilt deck in the room's format
 /* edit your Main and Side Deck in the room without leaving it (Zack's Start building, 2026-12-13): the deck screen's quick edit opens over the room;
    Done comes back with the deck checked against the room's rules, the seat stays held, and an edit after Ready drops Ready until it's pressed again */
 const edOk = () => !midMatch() && !!(API.editDeck && ON.deck && ON.deck.name);
@@ -385,7 +388,7 @@ const rulesH = M => { const r = rulesOf(), ro = !isHost() || midMatch();
   return `${cap('Room rules')}<div class="rl">${RL().map(x => ro ? `<div class="dd ro"><small class="ddl">${x[0]}</small><b>${esc(ruleTxt(x, r))}</b>${pic('lock', 15)}</div>` : ddKey('rk-' + x[1], x[0], x[2].some(o => String(o[0]) === String(r[x[1]])) ? r[x[1]] : x[2][0][0], x[2])).join('')}</div><p class="lv rln">${midMatch() ? 'Locked until the match ends.' : isHost() ? "You're the host, so you set the rules." : hostName() + ' is the host, so they set the rules.'}</p>`; };
 // Sealed and Draft rooms: what you each open (Sealed), how the draft runs (Draft); both replace Your deck until the packs are open
 const limRun = () => !!(ON.room && ON.room.lim);
-const limBoxPanel = M => { const r = rulesOf(), b = API.limBox && API.limBox(limPool(r)[0], r.packs), k = M ? .21 : .5;
+const limBoxPanel = M => { const r = rulesOf(), b = API.limBox && API.limBox(limPool(r)[0], r.packs), k = M ? .21 : .95;
   return `${cap('You each open')}<div class="lbx"><div class="limbx" style="width:${Math.round(468 * k)}px;height:${Math.round(340 * k)}px">${b ? `<div style="position:absolute;left:0;top:${Math.round(308 * k)}px;transform:scale(${k});transform-origin:0 0">${b.face.replace(/class="([^"]*)"/g, "class='$1'")}</div>` : ''}</div><div class="dn"><b>${esc(b ? b.name : 'Booster box')}</b><span class="lv">${b ? b.packs : 10} packs · ${b ? b.cards : 90} cards</span><span class="lv pv">${pic('lock', 15)}Pulls stay private</span></div></div>`; };
 const DSTYLE = [['side', 'Side by side', 'Each of you drafts your own picks, at the same time', 'columns-2'], ['shared', 'Shared packs', 'Same 3 cards, take turns: grab one to keep it from them', 'arrow-right-left']];
 const dStylePanel = () => { const r = rulesOf(), h = isHost() && !midMatch();
@@ -404,7 +407,8 @@ const readyNote = M => (limMode() && !limRun() ? (meReady() ? `The ${limMode() =
 function roomH(M) {
   const rec = recentShown(), bar = BAR({ title: roomTitle(), back: 'data-a="back"' }), vs = `${matchLine()}<div class="vsr">${youSeat(M)}<b class="vsx">VS</b>${frSeat(M)}</div>`;
   if (M) return `${bar}<div class="pane pW up"><div class="scr rms">${codePanel(1)}<div class="sect"></div>${vs}${rec ? invList() : ''}${sidePanel(1)}${rulesH(1)}</div></div><div class="rft"><p class="lv">${readyNote(1)}</p><div class="go">${B('g lv0', 'leave', 'Leave')}${readyKey()}</div></div>`;
-  return `${bar}<div class="pane rmL">${vs}${rulesH()}<div class="rft"><p class="lv">${readyNote(0)}</p><div class="go">${B('g lv0', 'leave', 'Leave')}${readyKey()}</div></div></div><div class="pane rmC">${codePanel()}</div><div class="pane rmD">${sidePanel()}</div>${rec ? `<div class="pane rmI"><div class="scr">${invList()}</div></div>` : ''}`;
+  /* web: three columns, so nothing stretches: code and rules, the two players with the keys, your deck (Zack, 2026-12-24) */
+  return `${bar}<div class="pane rmC">${codePanel()}</div><div class="pane rmR">${rulesH()}</div><div class="pane rmL"><div class="rmv${rec ? ' inv' : ''}">${vs}</div>${rec ? `<div class="rmI"><div class="scr">${invList()}</div></div>` : ''}<div class="rft"><p class="lv">${readyNote(0)}</p><div class="go">${B('g lv0', 'leave', 'Leave')}${readyKey()}</div></div></div><div class="pane rmD">${sidePanel()}</div>`;
 }
 
 /* ---------- 7. Result ---------- */
@@ -503,6 +507,7 @@ function keepOn() { try { const c = ON.room && ON.room.code; if (!c || !ON.deck)
 function backOn(code) { try { const k = JSON.parse(sessionStorage.getItem(OKEEP) || 'null'); if (!k || !k.deck || k.code !== code) return false;
   ON.deck = k.deck; ON.deckOrig = k.orig || null; ON.match = k.match || null; return true; } catch (e) { return false; } }
 function paint() {
+  if (self.lrMini) self.lrMini();
   if (API.painted) setTimeout(API.painted, 0);   // the picture over this screen keeps its keys in step (a rematch ask, the other player gone)
   keepOn();
   const sec = section(), h = sec.querySelector('#onBody'), M = MOB(), stg = G.stage || document.getElementById('stage');
@@ -594,6 +599,7 @@ async function act(a, el) {
     if (was !== now && meReady() && N) { N.ready(null); setSeat(false); toast(d.problem ? 'Deck edited. ' + d.problem : 'Deck edited. Press Ready again when you are set.'); }
     else if (d.problem) toast(d.problem);
     return paint(); }
+  if (a === 'drand') { const d = API.randomDeck && API.randomDeck(rulesOf().fmt, ON.deck, roomNb()); if (!d) return toast('No other decks to pick from in this format.'); ON.deck = d; if (meReady() && N) N.ready(d); paint(); return toast('Random deck: ' + d.name); }
   if (a === 'deck') { if (!API.pickDeck) return toast('Pick your deck from the Decks tab.'); const d = await API.pickDeck(rulesOf().fmt, ON.deck, roomNb()); if (d) { ON.deck = d; if (meReady() && N) N.ready(d); } return paint(); }
   if (a === 'rule') { const k = el.dataset.k, x = RL().find(r => r[1] === k), cur = rulesOf()[k], i = x[2].findIndex(o => o[0] === cur); return setRule(k, x[2][(i + 1) % x[2].length][0]); }
   if (a === 'set') { const k = el.dataset.k, x = RL().find(r => r[1] === k), v = x[2].find(o => String(o[0]) === el.dataset.v); return v ? setRule(k, v[0]) : null; }

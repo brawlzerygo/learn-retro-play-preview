@@ -386,6 +386,8 @@ html.m.sk #stage.m.mmbar #s-deck#s-deck.skd3 .dk-wrap{bottom:calc(var(--mtb,58px
 #stage .sp-bar svg,#stage .sp-eye svg{color:#ffb24a}
 #stage .sp-n{display:inline-flex;align-items:center;gap:6px;font:700 15px 'Space Mono';color:#d9c8b0;padding-left:12px;border-left:1px solid #4a3c31}
 #stage .sp-n svg{stroke-width:2.4}
+#stage .sp-f{flex:none;font:700 15px 'Space Mono';color:#ffb24a;white-space:nowrap}   /* the format being watched */
+#stage[data-mat] .sp-f{color:var(--k-cap,#ffb24a)}
 #stage.m .sp-bar{left:9px;right:9px;width:auto;top:var(--py,var(--midy,209px));translate:0 calc(-50% + 2px);height:40px;font-size:16px;gap:10px}
 #stage .sp-eye{left:257px;top:31px;width:84px;height:54px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid #5a483b;background:linear-gradient(#43362c,#2c221b);box-shadow:0 4px 0 #100b08;font:700 18px 'Space Mono';color:#f3ead9;cursor:pointer}
 #stage .sp-eye.on{border:2px solid #ff7a2a}

@@ -2,16 +2,16 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=1016&b=1798101593';
-import { xpRank } from './xp.js?v=1016&b=1798101593';
-import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=1016&b=1798101593';
+import { GI } from './xpicons.js?v=1017&b=1798102276';
+import { xpRank } from './xp.js?v=1017&b=1798102276';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=1017&b=1798102276';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=1016&b=1798101593').catch(()=>import('./trade-room.js?v=1016&b=1798101593&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=1017&b=1798102276').catch(()=>import('./trade-room.js?v=1017&b=1798102276&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     fdr:id=>!!FR.data?.friends.find(f=>f.id===id)?.fdr,
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
@@ -71,7 +71,7 @@ async function load() {
 /* ---------- live status and invites: one socket per signed-in game ---------- */
 let ws = null, wsTry = 0, wsT = 0, pingT = 0, wsWant = false;
 const myStatus = () => (G.cur && G.cur() === 'duel' ? 'duel' : 'online');
-const stMsg = () => { const s = myStatus(), w = self.LR_198 && s === 'duel' && G.watchPass ? G.watchPass() : null; return { t: 'st', s, ...(w ? { w } : {}), ...(s === 'duel' && G.watchAsk && G.watchAsk() ? { cw: 1 } : {}) }; };   // w: the way in to watch this duel, for friends only
+const stMsg = () => { const s = myStatus(), w = self.LR_198 && s === 'duel' && G.watchPass ? G.watchPass() : null; return { t: 'st', s, ...(w ? { w } : {}), ...(s === 'duel' && G.watchAsk && G.watchAsk() ? { cw: 1 } : {}), ...(s === 'duel' && G.duelFmt && G.duelFmt() ? { f: G.duelFmt() } : {}) }; };   // w: the way in to watch this duel, for friends only
 const wsSend = o => { try { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
 async function connect() {
   clearTimeout(wsT); if (TEST || !wsWant || !G.signedIn || !G.signedIn() || (ws && ws.readyState < 2)) return;
@@ -91,8 +91,8 @@ function onHub(m) {
     return tradeUI().then(t=>t.receive(m));
   }
   if(trading&&m.t==='hello'&&myStatus()==='online')wsSend({t:'trade',op:'resume'});
-  if (m.t === 'hello') { FR.st = m.st || {}; FR.w = m.w || {}; FR.cw = m.cw || {}; if (onScreen()) paint(); homePaint(); tradePeople(); }
-  else if (m.t === 'st') { FR.st[m.id] = m.s; FR.w[m.id] = m.w || null; FR.cw[m.id] = m.cw || 0; if (m.w && G.watchGot) G.watchGot(m.id, m.w); if (onScreen()) paint(); homePaint(); tradePeople(); }
+  if (m.t === 'hello') { FR.st = m.st || {}; FR.w = m.w || {}; FR.cw = m.cw || {}; FR.f = m.f || {}; if (onScreen()) paint(); homePaint(); tradePeople(); }
+  else if (m.t === 'st') { FR.st[m.id] = m.s; FR.w[m.id] = m.w || null; FR.cw[m.id] = m.cw || 0; FR.f[m.id] = m.f || null; if (m.w && G.watchGot) G.watchGot(m.id, m.w); if (onScreen()) paint(); homePaint(); tradePeople(); }
   else if (m.t === 'wask') { if (G.watchAsked) G.watchAsked(); }   // a friend wants to watch this computer duel
   else if (m.t === 'rel') { if (onScreen() || FR.data) load(); }
   else if (m.t === 'inv') inviteShow(m);
@@ -127,7 +127,8 @@ function seenS(p) {
   const m = Math.max(0, (Date.now() - t) / 60000); if (m < 60) return `Last seen ${Math.max(1, Math.round(m))}m ago`; if (m < 1440) return `Last seen ${Math.round(m / 60)}h ago`; return 'Last seen ' + dayS(t);
 }
 const stOf = p => { const s = p.s || FR.st[p.id]; return s === 'duel' ? 'duel' : s === 'online' || s === 'on' ? 'on' : 'off'; };
-const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class="dot ${s}"></span>${s === 'on' ? 'Online' : s === 'duel' ? 'In a duel' : esc(seenS(p))}</div>`; };
+const duelS = p => { const f = FR.f && FR.f[p.id]; return f && isFmt(f) ? `<span title="${fmtName(f)}">In a duel · ${fmtShort(f)}</span>` : 'In a duel'; };   // with its format (a player's idea, 2026-12-24)
+const stat = p => { const s = stOf(p); return `<div class="stt ${s}"><span class="dot ${s}"></span>${s === 'on' ? 'Online' : s === 'duel' ? duelS(p) : esc(seenS(p))}</div>`; };
 const who = (p, sub, big) => `<div style="flex:1;min-width:0"><div class="nm" style="${big ? 'font-size:18px' : ''}">${nmH(p)}</div>${titleH(p, big)}${sub || ''}</div>`;
 const key = (cls, a, id, inner, off) => `<button type="button" class="k ${cls}${off ? ' off' : ''}" data-a="${a}" data-id="${esc(id)}"${off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
 const watchOf = p => (self.LR_198 && stOf(p) === 'duel' && (FR.w[p.id] || (FR.cw[p.id] && { ask: p.id }))) || null;   // Watch takes Invite's place while a friend's duel can be watched (Invite stays in the ... menu)
@@ -136,7 +137,7 @@ const nReq = () => (FR.data ? FR.data.incoming.length : 0);
 /* ---------- the page's rows and panes (approved 2026-12-22: play/mockups/friends2) ---------- */
 const pic = (p, s, dim) => face(p, s, p.pfp && G.pfp ? G.pfp.style(p.pfp) : '', dim);
 const lvS = p => p.level ? `<span class="lv">Lv ${p.level} · ${rankOf(p)}</span>` : '';
-const stS = p => { const s = stOf(p); return `<span class="fst ${s}"><i></i>${s === 'on' ? 'Online' : s === 'duel' ? 'In a duel' : esc(seenS(p))}</span>`; };
+const stS = p => { const s = stOf(p); return `<span class="fst ${s}"><i></i>${s === 'on' ? 'Online' : s === 'duel' ? duelS(p) : esc(seenS(p))}</span>`; };
 const btn = (cls, a, id, inner, label, off) => `<button type="button" class="b ${cls}" data-a="${a}" data-id="${esc(id)}"${label ? ` aria-label="${esc(label)}" title="${esc(label)}"` : ''}${off ? ' disabled' : ''}>${inner}</button>`;
 const isFr = p => !!(FR.data && FR.data.friends.some(f => f.id === p.id || (p.name && f.name.toLowerCase() === p.name.toLowerCase())));
 const isOut = p => !!(p.sent || (FR.data && FR.data.outgoing.some(f => f.id === p.id || (p.name && f.name.toLowerCase() === p.name.toLowerCase()))));
@@ -477,13 +478,13 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=1016&b=1798101593'),import('../mockups/trade-rooms/practice.js?v=1016&b=1798101593')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=1017&b=1798102276'),import('../mockups/trade-rooms/practice.js?v=1017&b=1798102276')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 (self.lrTabs = self.lrTabs || {}).friends = { get: () => FR.tab, set: x => { FR.tab = x; }, first: () => 'friends' };
 export const API = { counts: () => signedIn() ? { n: onlineN(), r: nReq() } : { n: 0, r: 0 }, tradePractice:local?tradePractice:null, tradeOpen: trading?tradeOpen:null, requestRecent, open: tab => { FR.tab = tab || 'friends'; G.show('friends'); }, sendInvite, cancelInvite, askWatch: id => wsSend({ t: 'wask', to: id }), people: async () => { await needFriends(); return FR.data; }, homeList, blockedOpen, keyHtml, quickOpen, quickClose, status: id => stOf({ id }), restatus: () => { if (ws) wsSend(stMsg()); }, requests: nReq,
   roomCode: null, joinRoom: null, viewProfile: null, backTo: 'title', invitePlayer: p => inviteTap(p), reload: () => { if (signedIn()) load(); },   // js/player.js
-  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.cw = (t && t.cw) || {}; FR.menu = FR.block = FR.sheet = FR.det = null; FR.sel = {}; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
+  test: t => { TEST = t; FR.data = null; FR.st = {}; FR.w = (t && t.w) || {}; FR.cw = (t && t.cw) || {}; FR.f = (t && t.f) || {}; FR.menu = FR.block = FR.sheet = FR.det = null; FR.sel = {}; FR.note = null; FR.res = null; FR.q = ''; if (t && t.ui) Object.assign(FR, t.ui); if (t) load(); }, invite: m => inviteShow(m), state: FR };
 
 export function initFriends(g) {
   G = g; G.friends = API; self.lrFriends = API;   // the skin's header draws the Friends key from it (keyHtml)

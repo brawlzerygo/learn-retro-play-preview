@@ -1,16 +1,16 @@
-import {playerGuides} from './playerGuides.js?v=1016&b=1798101593';
-import {drawSteps,resetSteps,stepKey} from './deck-steps.js?v=1016&b=1798101593';   // Pick your decks on computers, step by step
-import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs,dismissRanks} from './rankSelect.js?v=1016&b=1798101593';
+import {playerGuides} from './playerGuides.js?v=1017&b=1798102276';
+import {drawSteps,resetSteps,stepKey} from './deck-steps.js?v=1017&b=1798102276';   // Pick your decks on computers, step by step
+import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs,dismissRanks} from './rankSelect.js?v=1017&b=1798102276';
 /* Learn Retro: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=1016&b=1798101593';
-import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=1016&b=1798101593';
-import * as S from './sfx.js?v=1016&b=1798101593';
-import * as FX from './fx.js?v=1016&b=1798101593';
-import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=1016&b=1798101593';
+import { Table } from './table.js?v=1017&b=1798102276';
+import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=1017&b=1798102276';
+import * as S from './sfx.js?v=1017&b=1798102276';
+import * as FX from './fx.js?v=1017&b=1798102276';
+import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=1017&b=1798102276';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=1016&b=1798101593';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=1017&b=1798102276';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -18,41 +18,41 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=1016&b=1798101593';
-import { paintMenuBg } from './menubg.js?v=1016&b=1798101593';
-import { initAccount, account as ACCT } from './account.js?v=1016&b=1798101593';
-import { postDuel } from './post-duel.js?v=1016&b=1798101593';
-import * as BFX from './boardfx.js?v=1016&b=1798101593';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import './popups.js?v=1016&b=1798101593';
-import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=1016&b=1798101593';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=1016&b=1798101593';
-import { initFriends } from './friends.js?v=1016&b=1798101593';
-import { initCollection } from './collection.js?v=1016&b=1798101593';
-import { initKari } from './kari.js?v=1016&b=1798101593';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=1016&b=1798101593';
-import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=1016&b=1798101593';
-import { deckLook } from './deck-look.js?v=1016&b=1798101593';
-import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=1016&b=1798101593';   // Deck look (1.98.1)
-import { GX_POOL } from './xp.js?v=1016&b=1798101593'; import { boosters } from './card-rewards.js?v=1016&b=1798101593';   // names in the badge style pop-up
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=1016&b=1798101593';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=1016&b=1798101593';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=1016&b=1798101593';
-import { initOnline } from './online.js?v=1016&b=1798101593';
-import { metaGroup } from './meta.js?v=1016&b=1798101593';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=1016&b=1798101593';
-import { packDeck, unpackDeck } from './share-deck.js?v=1016&b=1798101593';
-import { initWatch } from './watch.js?v=1016&b=1798101593';
-import { makeRelay } from './relay.js?v=1016&b=1798101593';
-import * as ENTER from './entrance.js?v=1016&b=1798101593';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
-import { tossCoins } from './coin.js?v=1016&b=1798101593';
-import { onlineMatches, onlineFetch, onlineState, onlineUse, onlineRecord } from './stats-online.js?v=1016&b=1798101593';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=1017&b=1798102276';
+import { paintMenuBg } from './menubg.js?v=1017&b=1798102276';
+import { initAccount, account as ACCT } from './account.js?v=1017&b=1798102276';
+import { postDuel } from './post-duel.js?v=1017&b=1798102276';
+import * as BFX from './boardfx.js?v=1017&b=1798102276';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import './popups.js?v=1017&b=1798102276';
+import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=1017&b=1798102276';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=1017&b=1798102276';
+import { initFriends } from './friends.js?v=1017&b=1798102276';
+import { initCollection } from './collection.js?v=1017&b=1798102276';
+import { initKari } from './kari.js?v=1017&b=1798102276';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=1017&b=1798102276';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=1017&b=1798102276';
+import { deckLook } from './deck-look.js?v=1017&b=1798102276';
+import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=1017&b=1798102276';   // Deck look (1.98.1)
+import { GX_POOL } from './xp.js?v=1017&b=1798102276'; import { boosters } from './card-rewards.js?v=1017&b=1798102276';   // names in the badge style pop-up
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=1017&b=1798102276';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=1017&b=1798102276';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=1017&b=1798102276';
+import { initOnline } from './online.js?v=1017&b=1798102276';
+import { metaGroup } from './meta.js?v=1017&b=1798102276';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=1017&b=1798102276';
+import { packDeck, unpackDeck } from './share-deck.js?v=1017&b=1798102276';
+import { initWatch } from './watch.js?v=1017&b=1798102276';
+import { makeRelay } from './relay.js?v=1017&b=1798102276';
+import * as ENTER from './entrance.js?v=1017&b=1798102276';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
+import { tossCoins } from './coin.js?v=1017&b=1798102276';
+import { onlineMatches, onlineFetch, onlineState, onlineUse, onlineRecord } from './stats-online.js?v=1017&b=1798102276';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=1016&b=1798101593';
-import { initGauntlet } from './gauntlet.js?v=1016&b=1798101593';
-import { initTourney } from './tournament.js?v=1016&b=1798101593'; import { TOURNEY_ON } from './tournament-run.js?v=1016&b=1798101593';   // computer tournaments (off on the live game until Zack says go)
-import * as GRUN from './gauntlet-run.js?v=1016&b=1798101593';
-import { initStops, openStop, dropStop } from './gauntlet-stops.js?v=1016&b=1798101593';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=1017&b=1798102276';
+import { initGauntlet } from './gauntlet.js?v=1017&b=1798102276';
+import { initTourney } from './tournament.js?v=1017&b=1798102276'; import { TOURNEY_ON } from './tournament-run.js?v=1017&b=1798102276';   // computer tournaments (off on the live game until Zack says go)
+import * as GRUN from './gauntlet-run.js?v=1017&b=1798102276';
+import { initStops, openStop, dropStop } from './gauntlet-stops.js?v=1017&b=1798102276';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -359,7 +359,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=1016&b=1798101593`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=1017&b=1798102276`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -475,7 +475,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1798101593':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1798102276':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -737,7 +737,7 @@ $('#setList').onclick = e => { if (e.target.closest('a')) return; const row = e.
 renderSettings();
 
 /* ---------- data ---------- */
-import './tengu.js?v=859&b=1798101593';
+import './tengu.js?v=859&b=1798102276';
 const FM = window.FORMATS, TOKEN_ART = window.TOKEN_ART;
 for (const f of Object.keys(FM)) if (!FMTS.includes(f)) delete FM[f];   // a format whose switch is off (js/formats.js)
 // Browser catalog only. Preserve the curated simulation tiers for Gauntlet and draft.
@@ -799,7 +799,7 @@ const backOf = p => sleeveUrl(p === 0 ? mySleeve() : SEATSLV && SEATSLV[1]);
 const dressTable = () => { $('#ohand').style.setProperty('--opb', `url("${new URL(backOf(1), document.baseURI).href}")`); if (!table) return; table.setSleeve(backOf(0), 1, sleeveSide(mySleeve())); table.setSleeve(backOf(1), -1, sleeveSide(SEATSLV && SEATSLV[1])); };
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=1016&b=1798101593';
+import { scanId } from './alternate-art.js?v=1017&b=1798102276';
 const artUrl0 = id => self.tenguFace?.(id) || (id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`);
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -827,7 +827,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=1016&b=1798101593' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=1017&b=1798102276' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -4490,11 +4490,12 @@ const stDone = s => { try { const o = stSeen(); o[s] = 1; localStorage.setItem('
 function stClear() { $$('#stHole,#stTip,#stVeil').forEach(x => x.remove()); }
 function screenTour(s, i, list) {
   stClear(); if (cur !== s) return;
-  if (i == null) { stDone(s); return; }
+  const mark = list && list.mini || s;   // a mini tour keeps its own mark; the screen's first-time tour is still to come
+  if (i == null) { stDone(mark); return; }
   // seen the moment it first shows: Skip, the last step, or anything that closes it early (a pop-up, a tab, a reload) never brings it back
   // (Zack, 2026-12-08: "tutorial opening every time i open the game even after skipping... if they go thru the tour, should just be once");
   // Settings > Screen tours replays them
-  stDone(s);
+  stDone(mark);
   if (i < 0) {   // the welcome card, home only
     const v = document.createElement('div'); v.id = 'stVeil'; v.className = 'stveil';
     const p = document.createElement('div'); p.id = 'stTip'; p.className = 'tourtip stw'; p.dataset.side = 'n'; const W = stage.offsetWidth, tw = Math.min(520, W - 32);
@@ -4503,7 +4504,7 @@ function screenTour(s, i, list) {
     p.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; S.play('click'); if(s==='title'&&$('#hp')&&b.dataset.t==='next')return openGuides('home');screenTour(s, b.dataset.t === 'next' ? 0 : null, list); };
     stage.append(v, p); return; }
   list = list || ST_STEPS[s]().filter(x => x[0].length);
-  if (i >= list.length) return screenTour(s, null);
+  if (i >= list.length) return screenTour(s, null, list);
   let els = list[i][0]; const [, h, txt, find] = list[i], n = list.length, last = list.next ? list.step[0] === list.step[1] : i === n - 1;
   { // a target below the bottom keys or off the screen scrolls into view first, so its tip never points at nothing (Zack, 2026-12-08)
     const e0 = els[0], x = e0.getBoundingClientRect(), nav = MOBILE ? $('#mTabs') : null, lim = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
@@ -4512,9 +4513,9 @@ function screenTour(s, i, list) {
   els.forEach(e => { const x = e.getBoundingClientRect(); l = Math.min(l, x.left); t = Math.min(t, x.top); r = Math.max(r, x.right); b = Math.max(b, x.bottom); });
   const pad = 8, box = { l: (l - sr.left) / k - pad, t: (t - sr.top) / k - pad, w: (r - l) / k + pad * 2, h: (b - t) / k + pad * 2 };
   const hole = document.createElement('div'); hole.id = 'stHole'; hole.className = 'tourhole'; Object.assign(hole.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
-  const tip = document.createElement('div'); tip.id = 'stTip'; tip.className = 'tourtip';
+  const tip = document.createElement('div'); tip.id = 'stTip'; tip.className = 'tourtip'; tip.list = list;
   const [si, sn] = list.step || [i + 1, n];   // list.step: a tour shown one tip at a time (the 1.92 Chain tips) keeps its own count
-  tip.innerHTML = `<div class="ttk">${list.kicker || `${list.isNew ? 'New' : 'Step'} ${si} of ${sn}`}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${Array.from({ length: list.kicker ? 0 : sn }, (_, j) => `<i class="${j === si - 1 ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
+  tip.innerHTML = `<div class="ttk">${list.kicker || list.mini && n === 1 && 'New' || `${list.isNew ? 'New' : 'Step'} ${si} of ${sn}`}</div><div class="tth">${h}</div><div class="ttx">${txt}</div><div class="ttf">${Array.from({ length: list.kicker ? 0 : sn }, (_, j) => `<i class="${j === si - 1 ? 'on' : ''}"></i>`).join('')}<span></span><button data-t="skip">${last ? '' : 'Skip tour'}</button><button class="go" data-t="next">${last ? 'Got it' : 'Next'}</button></div>`;
   stage.append(hole, tip);
   // below the spotlight when there's room; else above (phones) or beside it; always on screen
   const W = stage.offsetWidth, H = stage.offsetHeight, tw = Math.min(420, W - 24); tip.style.width = tw + 'px'; const th = tip.offsetHeight || 200;
@@ -4526,7 +4527,7 @@ function screenTour(s, i, list) {
   // the spotlight follows its target while the tip is open: the phone response box settles a few pixels after it opens (Zack, 2026-12-08: "this is not centered")
   let fl = box.l, ft = box.t, tl = left, tt = top; const follow = () => { if (!hole.isConnected) return; if (find && els.some(e => !e.isConnected)) { const again = find(); if (again.length) els = again; }   // Home redrew its bar: hold on to the new keys
     if (els.some(e => !e.isConnected || !e.getBoundingClientRect().width)) { stClear(); return; }   // its target went away (the response box closed): close the tip
-    if (s !== 'duel' && $('.veil, .dlg, .msheet, #tutStart')) { stClear(); if (list.isNew) { try { const o = stSeen(); delete o.topbar; localStorage.setItem('lrplay:tours', JSON.stringify(o)); } catch {} } setTimeout(() => stMaybe(s), 900); return; }   // a sheet or pop-up opened over it (the Learn the basics key): close it, show it again after (Zack, 2026-12-08: "tutorial sitting above page... cant click on it")
+    if (s !== 'duel' && $('.veil, .dlg, .msheet, #tutStart')) { stClear(); if (list.isNew) { try { const o = stSeen(); delete o[list.mini || 'topbar']; localStorage.setItem('lrplay:tours', JSON.stringify(o)); } catch {} } setTimeout(() => list.mini ? miniCheck() : stMaybe(s), 900); return; }   // a sheet or pop-up opened over it (the Learn the basics key): close it, show it again after (Zack, 2026-12-08: "tutorial sitting above page... cant click on it")
     {
     let l2 = 1e9, t2 = 1e9; els.forEach(e => { const x = e.getBoundingClientRect(); l2 = Math.min(l2, x.left); t2 = Math.min(t2, x.top); });
     const nl = (l2 - sr.left) / k - pad, nt = (t2 - sr.top) / k - pad, dx = nl - fl, dy = nt - ft;
@@ -4563,7 +4564,7 @@ addEventListener('lr:show', e => { stClear(); setTimeout(() => stMaybe(e.detail)
 setTimeout(() => stMaybe(cur), 2500);   // the first screen of a visit (Home) never fires lr:show, so its tour and the "Online moved" tip only showed after leaving and coming back (2026-12-11)
 /* "Online moved" (Zack, 2026-12-11: "prob do a quick tour/guide saying online moved"): one spotlight on the DUEL TV, once, only for players who
    had played before the Duel step. A brand-new player gets the Home tour, whose first step names Online, and never sees this one. */
-setTimeout(() => { try { if (window.__lrOnline && V1931_ON) { const t = stSeen(), played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann') || t.title; if (!played && !t.onlinemoved) stDone('onlinemoved'); if (!played && !t.topbar) stDone('topbar'); } } catch (e) {} }, 0);   // after the module has set __lrOnline (further down), before the player can do anything
+setTimeout(() => { try { if (window.__lrOnline && V1931_ON) { const t = stSeen(), played = localStorage.getItem('lrplay:matches') || localStorage.getItem('lrplay:sel') || localStorage.getItem('lrplay:ann') || t.title; if (!played && !t.onlinemoved) stDone('onlinemoved'); if (!played && !t.topbar) stDone('topbar'); if (!played) for (const m of MINI_TOURS) stDone('mini:' + m.id); } } catch (e) {} }, 0);   // after the module has set __lrOnline (further down), before the player can do anything
 /* The new top bar (Zack, 2026-12-21: "we should prob do a new quick tour letting people know the top bar changed"): three spotlights on Home, once, only for
    players who had played before it. A brand-new player's Home tour already names these keys. */
 function topBarTour() {
@@ -4577,6 +4578,20 @@ function topBarTour() {
     [() => q('[data-frk]').concat(k('inst'), k('fs'), k('dark'), k('set')), 'Friends and Settings', 'Friends stays on the right. Full screen, dark mode and <b>Settings</b> are the icons beside it.']];
   const show = list.map(([f, h, x]) => [f(), h, x, f]).filter(x => x[0].length); show.isNew = true; stDone('topbar'); screenTour('title', 0, show);
 }
+/* Mini tours for screens whose layout changed (js/mini-tours.js holds the words). Screens inside a screen (a room, Trade in) never fire lr:show,
+   so a click or a room update looks too; it costs nothing once every tour is seen. */
+let miniT = 0, miniSoon = 0;
+const miniLeft = () => { const o = stSeen(); return MINI_TOURS.filter(t => !o['mini:' + t.id]); };
+function miniCheck() {
+  if (!V192 || !miniLeft().length || $('#stTip, #lrGuide') || cur === 'duel' || navigator.webdriver || /[?&](replay|board|demo|notour)\b/.test(location.search)) return;
+  const t = miniLeft().find(t => STQ(t.at).length && !(t.busy && STQ(t.busy).length)); if (!t) return;
+  if ($('#welcome, .veil, .dlg, .cfdlg, .msheet, dialog[open], #tourTip, #tutStart') || $('#rankOptions, #lrCards [aria-expanded=true]')) return void miniLater(1500);
+  const list = t[MOBILE ? 'phone' : 'web'].map(([q, h, x]) => [STQ(q), h, x, () => STQ(q)]).filter(x => x[0].length); if (!list.length) return;
+  list.isNew = true; list.mini = 'mini:' + t.id; screenTour(cur, 0, list);
+}
+const miniLater = ms => { clearTimeout(miniT); miniT = setTimeout(miniCheck, ms); };
+self.lrMini = () => { if (miniLeft().length) miniLater(1100); };
+addEventListener('lr:show', self.lrMini); document.addEventListener('click', e => { if (!e.target.closest('#stTip')) self.lrMini(); }, true);
 function onlineMovedTip() {
   if (cur !== 'title') return; const tv = STQ('.screen.on .skh .tv'); if (!tv.length) return;
   const list = [[tv, 'Online moved', `Online moved here. ${MOBILE ? 'Tap' : 'Click'} <b>Duel</b>, then pick <b>Online</b>.`]]; list.step = [1, 1]; list.kicker = 'New'; list.next = () => { stDone('onlinemoved'); stClear(); };
@@ -4584,7 +4599,7 @@ function onlineMovedTip() {
   // seen once it has stayed up a moment: a pop-up that opens over it right away (the version pop-up) sends it back to wait, and it shows again after
   setTimeout(() => { const t = $('#stTip'); if (t && t === tip) stDone('onlinemoved'); }, 1500); }
 window.__lr && (window.__lr.onlineMovedTip = onlineMovedTip);   // testing: shows the tip in headless shots (tours skip webdriver)
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); if ($('#stTip').dataset.om) stDone('onlinemoved'); screenTour(cur, null); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#stTip')) { e.stopPropagation(); if ($('#stTip').dataset.om) stDone('onlinemoved'); screenTour(cur, null, $('#stTip').list); } }, true);
 /* Tutorial chip on Pick a mode (Zack, 2026-12-07: "option A top middle on web but need ability to x it out. i like tutorial icon in top right
    on mobile"; mock-ups play/mockups/tutorial-chip/): web, a chip in the header row's middle with an X that hides it for good (lrplay:tuchip);
    phones, a graduation-cap key in the header's empty top-right corner, which the Pick a mode tour points at first. 1.92 only (V192).
@@ -9859,7 +9874,7 @@ async function pdShow(keys, o = {}) {
 }
 // where the five pieces sit in the winner's hand on screen; the opponent's hand is a row at the top edge
 async function exodiaWin(w) {
-  try { const { exodia, IDS } = await import('./exodia-win.js?v=1016&b=1798101593'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
+  try { const { exodia, IDS } = await import('./exodia-win.js?v=1017&b=1798102276'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
     w.off(); return await exodia({ host: stage, W, H, scale: k, win, still: REDUCED, gone: () => w !== PDW, play: n => S.play(n), word: () => endSting(win), pics: IDS.map(i => (X[i] && X[i].img) || artUrl(i)),
       hand: IDS.map((i, n) => X[i] || (win ? { x: W / 2 + (n - 2) * (MOBILE ? 52 : 130), y: H - (MOBILE ? 90 : 110), w: MOBILE ? 62 : 120, r: (n - 2) * .05 } : { x: W / 2 + (n - 2) * (MOBILE ? 34 : 90), y: MOBILE ? 84 : 60, w: MOBILE ? 38 : 80, r: Math.PI })) });
   } catch (e) { console.error('exodia', e); return null; }
@@ -11494,7 +11509,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1798101593 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1798102276 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11744,7 +11759,7 @@ ACCTG.myBoard = () => selectedTable();   // the mat your offer lies on (js/trade
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), cur: selectedTable(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=1016&b=1798101593').then(({install})=>{
+  import('./cards.js?v=1017&b=1798102276').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,boardName:v=>SETROWS.find(x=>x.k==='table').lab(v).replace(/\u00a0/g,' '),boardGlow:v=>boardGlow(v),
       useBoard(v){if(!tableUnlocked(v))return false;SET.table=v;saveSet()},
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up
@@ -11821,7 +11836,7 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   const cpuD = () => (D && !D.online && !D.watch && !D.tut && !D.preview && !RP ? D : null);
   RELAY = makeRelay({ duel: cpuD, on: () => !!self.LR_198 && SET.watch !== false, token: () => wtest ? 'test:' + wtest : ACCTG.acct && ACCTG.acct.token ? ACCTG.acct.token() : null, pid: NET.pid, eye: l => WATCH.eye(l),
     head: d => { const m = d.match && MATCH && typeof MATCH === 'object' ? MATCH : null; return { fmt: d.fmt, lp: d.lp0, match: m ? 3 : 1, score: m ? m.score : [0, 0], players: [NET.me(), { name: OPNM() }] }; }, restatus: () => { const F = ACCTG.friends; if (F && F.restatus) F.restatus(); } });
-  ACCTG.watchAsk = () => RELAY.can; ACCTG.watchAsked = () => RELAY.ask(); ACCTG.watchGot = (id, w) => WATCH.got(id, w); addEventListener('lr:show', () => RELAY.check()); NET.on('watchpass', () => { const F = ACCTG.friends; if (F && F.restatus) F.restatus(); });
+  ACCTG.duelFmt = () => D && !D.preview ? D.fmt : null; ACCTG.watchAsk = () => RELAY.can; ACCTG.watchAsked = () => RELAY.ask(); ACCTG.watchGot = (id, w) => WATCH.got(id, w); addEventListener('lr:show', () => RELAY.check()); NET.on('watchpass', () => { const F = ACCTG.friends; if (F && F.restatus) F.restatus(); });
   if (/[?&]test\b/.test(location.search)) Object.assign(window.__lr, { watch: WATCH, relay: RELAY });
   const OA = ACCTG.online;
   OA.me = onlineMe;
@@ -11849,6 +11864,8 @@ if (V193_ON) {   // Online rooms (1.93, js/online.js + js/net.js): preview and l
   /* Change deck in a room opens the duel's own deck screen (your folders, My decks, prebuilt lists, search), the way Practice does, with the
      computer's side hidden: lock in a deck and you're back in the room with it; Back keeps the old one (Zack, 2026-12-10: "this should bring up
      their deck view where they can view their decks that they've created or their folders and select any of the decks") */
+  // Random deck in a room: a prebuilt deck of the format that passes the room's rules, never the one you already have
+  OA.randomDeck = (f, cur, nb) => { if (!READY) return null; const L = duelCatalog(f).filter(d => !d.custom && !['my', 'Starter'].includes(d.tier) && d.key !== (cur && cur.key) && d.name !== (cur && cur.name) && deckInfo(f, d).ready && !onlineProblem(f, d, nb)); return L.length ? onlineDeck(f, L[Math.floor(Math.random() * L.length)], nb) : null; };
   OA.pickDeck = (f, cur, nb) => new Promise(res => {   // nb: the room or search is No banlist, so the deck screen lists No banlist decks too
     const ok = d => d && !onlineProblem(f, d, nb), rule0 = SEL.rule; SEL.rule = nb ? 'nobanlist' : null;
     const L = duelCatalog(f), now = cur && ((cur.key && L.find(d => d.key === cur.key && ok(d))) || L.find(d => d.name === cur.name && ok(d))), stand = now || L.find(ok);
