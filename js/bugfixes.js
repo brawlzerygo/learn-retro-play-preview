@@ -6,14 +6,11 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
-<<<<<<< HEAD
       {"cards":["T.G. Striker","T.G. Rush Rhino","T.G. Warwolf"],"group":"The CPU","bug":"The CPU sometimes skipped a free search, such as a T.G. monster's End Phase effect.","fix":"It always takes a search that costs nothing, at every level.","dc":"CPU: always takes a free search, such as a T.G. monster's in the End Phase"},
       {"cards":["Gachi Gachi Gantetsu","Wind-Up Zenmaines"],"group":"The CPU","bug":"The CPU let Gachi Gachi Gantetsu be destroyed with Xyz Materials still under it.","fix":"It now detaches a material to save it, and it can use other effects that detach.","dc":"CPU: now detaches Xyz Material to save monsters like Gachi Gachi Gantetsu"},
       {"cards":["Return from the Different Dimension"],"group":"Rules check","bug":"The rules check said nothing was stopping Return from the Different Dimension when it left Synchro Monsters banished.","fix":"It now names them and says they were never properly Synchro Summoned.","dc":"Rules check: names the banished monsters Return from the Different Dimension can't bring back"},
-=======
       {"cards":["Gauntlet deck"],"group":"Phone layouts","bug":"On phones it was hard to find how to read a card while editing your Gauntlet deck.","fix":"Tap a card, then tap its picture at the bottom to read it. Holding a card still works too.","dc":"Gauntlet deck editing on phones: tap the picked card's picture to read it"},
       {"cards":["Home","Pick your match"],"group":"Phone layouts","bug":"On an upright iPad, or a phone with the browser zoomed out, the Duel panel and tiles sat to the left with an empty strip on the right.","fix":"They fill the screen.","dc":"Home and the duel menus fill the screen on upright iPads and zoomed-out phones"},
->>>>>>> bugfixes/dec24f
       {"cards":["Support LR"],"group":"Phones","bug":"On phones, scrolling the Support LR sheet could close it.","fix":"The sheet scrolls on its own. Swipe down from its title to close it.","dc":"Phones: scrolling the Support LR sheet no longer closes it"},
       {"cards":["Gauntlet titles"],"group":"Gauntlet","bug":"Playing on more than one device could make your Gauntlet titles disappear from Ranks and your player card.","fix":"They stay. Missing titles come back the next time you open the game signed in.","dc":"Gauntlet titles no longer disappear when you play on more than one device"},
       {"cards":["Gauntlet","Retro City Legend"],"group":"Gauntlet","bug":"The Retro City Legend title was not given when you cleared Goat, Perfect Circle and Edison on different devices.","fix":"Clears count on every device. If you missed the title, you get it the next time you open the game signed in.","dc":"Retro City Legend: Gauntlet clears on different devices now count together"},
