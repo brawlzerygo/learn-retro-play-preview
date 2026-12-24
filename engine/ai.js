@@ -379,6 +379,17 @@ let KNOW = 1; // how much of the card-value table this level knows (1 = all; low
  the same as a face-up one). */
 const FACEDOWN_ROLES = ['floater', 'recruiter', 'battle_recruiter', 'searcher', 'gy_effect', 'flip'];
 const worksFaceDown = n => { const R = rolesOf(n); return FACEDOWN_ROLES.some(r => R.has(r)); };
+/* A monster of theirs that has used its effect twice or more this turn, with no once-per-turn limit, is what their turn runs on (a player's
+ report R-2459, 2026-12-24, Edison Tournament: Phoenix Wing Wind Blast hit Dupe Frog in Defense over Substitoad, which had activated five times
+ that turn). Worth REPEAT_WORTH more to remove while that turn lasts. Read from the resolved plays, which both players saw. Guard AI136. */
+const REPEAT_WORTH = 700, ONCE = /once per turn|once per Chain|only use|only activate/i;
+let REPEAT = null;
+function repeaters(g) {
+  const n = new Map(); for (const p of g.plays || []) if (p.turn === g.turnNo && p.p === g.tp && p.c && p.c.zone === 'm') n.set(p.c.u, (n.get(p.c.u) || 0) + 1);
+  const us = new Set(); for (const [u, k] of n) { if (k < 2) continue; const c = findCard(g, u); if (c && c.zone === 'm' && c.pos !== 'set' && !c.negated && !ONCE.test(cardText(E().data(c)))) us.add(u); }
+  return us.size ? { turn: g.turnNo, us } : null;
+}
+const repeatWorth = (g, c) => REPEAT && REPEAT.turn === g.turnNo && c.ctrl === g.tp && c.ctrl !== EVAL_ME && REPEAT.us.has(c.u) ? REPEAT_WORTH : 0;
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
@@ -397,7 +408,7 @@ function cardValue(g, c, onField) {
   // field as well and threatens too, so Gorz (2700 ATK, 2500 DEF) came out in Defense Position (a Discord report, 2026-12-06, Edison)
   if (onField && c.pos !== 'atk' && Df > A && rolesOf(n).has('wall')) stats += Df * 0.2;
   if (onField && c.pos === 'set' && !worksFaceDown(n)) return stats; // face-down: no face-up effect bonus (worksFaceDown)
-  if (onField) return stats + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
+  if (onField) return stats + repeatWorth(g, c) * KNOW + (FB[n] != null ? FB[n] : roleFieldBonus(n, G, EVAL_ME != null && c.ctrl !== EVAL_ME)) * KNOW;
   let v = Math.max(know(VT[n] || 0), stats + (d.k === 'effect' ? 150 : 0));
   // a hand trap is worth its effect while it stays in the hand, not its stats on the field
   if (VT[n] == null && rolesOf(n).has('hand_trap')) v = Math.max(v, know(1000));
@@ -1657,6 +1668,17 @@ function valleyAttack(g, me) { // [attacker, Cyber Valley] or null
   if (!mine.length || theirs.some(t => !valley(t) && (t.pos === 'set' || a(mine[0]) > (t.pos === 'atk' ? a(t) : E().def(g, t) || 0)))) return null;
   return [mine[0], theirs.find(valley)];
 }
+/* A monster that keeps what it destroys (Goyo Guardian) gets the best monster it can take, and a weaker attacker clears the rest (a player's
+ report R-2458, 2026-12-24, Edison Tournament: Vayu destroyed Treeborn Frog and Goyo Guardian a Fluff Token). Only when as many of their
+ monsters still fall. A Token can't be taken. fs: the free attacks, as [option, attacker, target]. Guard AI137. */
+const TAKES = /destroy(?:s|ed) (?:an opponent's|a) monster by battle[^.]*[:,]\s*you can Special Summon that monster/i;
+function takerAttack(g, me, fs, val) {
+  if (!g.p[me].m.some(c => !c)) return null;
+  const atk = c => E().atk(g, c) || 0, uniq = a => [...new Set(a)], as = uniq(fs.map(x => x[1])), ts = uniq(fs.map(x => x[2]));
+  const falls = (A, T) => { const a = A.map(atk).sort((x, y) => x - y); let n = 0; for (const v of T.map(val).sort((x, y) => x - y)) { while (a.length && a[0] <= v) a.shift(); if (!a.length) break; a.shift(); n++; } return n; };
+  const all = falls(as, ts), takes = fs.filter(([, a, t]) => !a.negated && E().data(t).k !== 'token' && TAKES.test(cardText(E().data(a)))).sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true));
+  return takes.find(([, a, t]) => 1 + falls(as.filter(x => x !== a), ts.filter(x => x !== t)) >= all) || null;
+}
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1665,9 +1687,9 @@ function freeAttack(g, me, cands) {
       cands.some(k => k[0] === o.key) && clearsDefense(findCard(g,o.u),findCard(g,o.t))));
     if (clear) return [clear.key];
   }
-  const k = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
-    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))))
-    .sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
+  const fs = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t)))), take = takerAttack(g, me, fs, val); if (take) return [take[0].key];
+  const k = fs.sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
   return k ? [k[0].key] : null;
 }
 // in Main Phase 1, a free attack waiting on the board takes the computer to the Battle Phase (the lookahead scored ending the turn 2 above it:
@@ -1868,7 +1890,7 @@ function weakestFirst(g, me, opts) {
 AI.weakestFirst = weakestFirst;
 function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
-  EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
+  REPEAT = repeaters(g); EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
   /* a monster I take control of (Mind Control, Snatch Steal, Creature Swap...) is worth what I do with it this turn: its effect (Chaos
    Sorcerer's banish) comes at my next free action, which a pick scored at depth 0 never reached, so both targets tied (a player's
