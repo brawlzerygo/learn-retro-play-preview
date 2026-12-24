@@ -1,437 +1,121 @@
-/* The duel screen matches each board (Zack, 2026-12-05, picked B "Themed" from game-design's mock-ups).
-   The game sets #stage[data-mat] from the board in use (makeTable in js/game.js). Same layout and controls; the plates
-   become each board's material, drawn in CSS only. The faint icon behind Life Points is the board's game-icons.net icon
-   (assets/icons/, credited in the game). You (orange) and Computer (blue) keep their colors. */
-/* ---------- Rewind: tape-deck hardware. Brushed console plates with corner screws, chunky keys, amber counter digits ---------- */
-#stage[data-mat="rewind"]{
-  --k-ink:#f3ead9;--k-mute:#c9b8a2;--k-cap:#f59e0b;--k-acc:#ff5b1f;--k-acc2:#f59e0b;--k-lp:#ffc070;--k-pri-ink:#1a0a03;--k-glow:rgba(255,120,40,.5);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2a211b,#16110d);--k-bd:#4a3c31;--k-phs:rgba(243,234,217,.5);--k-phs-past:rgba(243,234,217,.3);--k-keychip:#0d0907;
-  --m-plate0:radial-gradient(circle at 11px 11px,#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at calc(100% - 11px) 11px,#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at 11px calc(100% - 11px),#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),repeating-linear-gradient(90deg,rgba(255,240,220,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2c231c,#17110d);
-  --m-pn-sh:inset 0 0 0 1px #4a3c31,inset 0 1px 0 rgba(255,236,210,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 24px 50px rgba(0,0,0,.5);
-  --m-key:repeating-linear-gradient(90deg,rgba(255,240,220,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4d4036 0,#352b24 50%,#271f1a);
-  --m-key-bd:#120d0a;--m-key-sh:inset 0 1px 0 rgba(255,236,210,.28),inset 0 -2px 0 rgba(0,0,0,.35),0 6px 0 #0b0807,0 9px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ff8a4c,#ff5b1f 55%,#e0470f);--m-pri-sh:inset 0 1px 0 rgba(255,230,200,.6),0 6px 0 #6e2508,0 0 16px rgba(255,91,31,.4);
-  --m-stripe:linear-gradient(#ff5b1f 0 3px,transparent 3px 4px,#f59e0b 4px 7px,transparent 7px 8px,#f3ead9 8px 10px);--m-stripe-h:10px;
-  --m-num-fx:0 0 14px rgba(255,150,50,.55),0 0 2px rgba(255,190,110,.8)}
-
-/* ---------- Runestone: carved grey stone with a glowing teal channel cut round the inside ---------- */
-#stage[data-mat="rune"]{
-  --k-ink:#eefffa;--k-mute:#a9c6c0;--k-cap:#5fe8cf;--k-acc:#36e0c0;--k-acc2:#1f9c86;--k-lp:#e6fff8;--k-pri-ink:#03231c;--k-glow:rgba(54,224,192,.55);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2f373b,#1d2326);--k-bd:#4f5b60;--k-phs:rgba(232,255,248,.55);--k-phs-past:rgba(232,255,248,.3);--k-keychip:#151a1c;
-  --m-plate0:radial-gradient(90% 70% at 25% 0%,rgba(255,255,255,.08),transparent 60%),radial-gradient(circle at 18% 72%,rgba(0,0,0,.22) 0 14%,transparent 34%),radial-gradient(circle at 78% 28%,rgba(0,0,0,.16) 0 10%,transparent 30%),radial-gradient(circle at 62% 82%,rgba(255,255,255,.04) 0 12%,transparent 30%),linear-gradient(180deg,#3a4246,#252b2e);
-  --m-pn-sh:inset 1px 1px 0 rgba(255,255,255,.14),inset -1px -2px 0 rgba(0,0,0,.55),inset 0 0 0 6px rgba(0,0,0,0),inset 0 0 0 6px #2b3235,inset 0 0 0 7.5px rgba(54,224,192,.85),inset 0 0 16px 7px rgba(54,224,192,.16),0 20px 44px rgba(0,0,0,.55);
-  --m-key:radial-gradient(80% 60% at 30% 0%,rgba(255,255,255,.1),transparent 60%),linear-gradient(180deg,#4b5458,#2f363a);
-  --m-key-bd:#1a1f21;--m-key-sh:inset 1px 1px 0 rgba(255,255,255,.16),inset -1px -2px 0 rgba(0,0,0,.5),0 5px 0 #0f1315,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:radial-gradient(80% 70% at 50% 0%,rgba(220,255,248,.6),transparent 60%),linear-gradient(180deg,#4ff0d2,#24b89c);--m-pri-sh:inset 0 0 0 1px rgba(200,255,245,.5),0 5px 0 #0c4a3f,0 0 20px rgba(54,224,192,.55);
-  --m-stripe:linear-gradient(90deg,transparent,#36e0c0 18%,#b8fbef 50%,#36e0c0 82%,transparent);--m-stripe-h:3px;--m-stripe-fx:drop-shadow(0 0 6px rgba(54,224,192,.9));
-  --m-num-fx:0 0 16px rgba(54,224,192,.6);--m-icon:url(../assets/icons/lorc_rune-stone.svg);--m-icon-col:#36e0c0}
-
-/* ---------- Dragon: dark scaled stone, bronze rim, ember glow on the lower edge ---------- */
-#stage[data-mat="dragon"]{
-  --k-ink:#ffefe2;--k-mute:#d8b69c;--k-cap:#f0be78;--k-acc:#ff7a2a;--k-acc2:#e8aa5a;--k-lp:#ffe4c8;--k-pri-ink:#1f0b03;--k-glow:rgba(255,122,42,.55);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2c1a13,#170d0a);--k-bd:#7a4526;--k-phs:rgba(255,239,226,.55);--k-phs-past:rgba(255,239,226,.3);--k-keychip:#120a07;
-  --m-plate0:radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.075) 8.5px 9.5px,transparent 10px) 0 0/20px 12px,radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.075) 8.5px 9.5px,transparent 10px) 10px 6px/20px 12px,radial-gradient(70% 60% at 50% 115%,rgba(255,110,30,.28),transparent 70%),linear-gradient(180deg,#2d1b14,#160d0a);
-  --m-pn-sh:inset 0 0 0 1px #8a5530,inset 0 0 0 3px #1c100c,inset 0 0 0 4px rgba(200,130,70,.35),inset 0 -3px 0 #ff7a2a,inset 0 -10px 14px -6px rgba(255,120,40,.5),0 8px 22px -8px rgba(255,122,42,.6),0 24px 50px rgba(0,0,0,.5);
-  --m-key:radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.07) 8.5px 9.5px,transparent 10px) 0 0/20px 12px,linear-gradient(180deg,#3d261b,#22140e);
-  --m-key-bd:#8a5530;--m-key-sh:inset 0 1px 0 rgba(255,200,150,.18),inset 0 -2px 0 #c25a1c,0 5px 0 #0d0706,0 8px 16px rgba(255,100,30,.18);
-  --m-pri:linear-gradient(180deg,#ffb066,#ff7a2a 55%,#e0560f);--m-pri-sh:inset 0 1px 0 rgba(255,230,190,.6),0 5px 0 #5a2008,0 0 20px rgba(255,122,42,.6);
-  --m-stripe:linear-gradient(90deg,#c25a1c,#ff7a2a 20%,#ffc070 50%,#ff7a2a 80%,#c25a1c) top/100% 3px no-repeat,linear-gradient(90deg,transparent,rgba(232,170,90,.6),transparent) 0 5px/100% 1px no-repeat;--m-stripe-h:7px;--m-stripe-fx:drop-shadow(0 0 5px rgba(255,122,42,.8));
-  --m-num-fx:0 0 16px rgba(255,122,42,.6);--m-icon:url(../assets/icons/lorc_dragon-head.svg);--m-icon-col:#ff8a3a}
-
-/* ---------- Spellcaster: a night sky (stars on indigo) framed by a thin arcane double line ---------- */
-#stage[data-mat="caster"]{
-  --k-ink:#f3f0ff;--k-mute:#bdb4ea;--k-cap:#c8beff;--k-acc:#9b7bff;--k-acc2:#5fc8ff;--k-lp:#f6f3ff;--k-pri-ink:#110a2c;--k-glow:rgba(155,123,255,.55);
-  --k-slot:rgba(255,255,255,.15);--k-prompt:linear-gradient(180deg,#1d1846,#0e0b26);--k-bd:#5a4ca8;--k-phs:rgba(240,236,255,.6);--k-phs-past:rgba(240,236,255,.34);--k-keychip:#0b0920;
-  --m-plate0:radial-gradient(circle,rgba(255,255,255,.75) 0 .9px,transparent 1.4px) 0 0/37px 29px,radial-gradient(circle,rgba(200,190,255,.55) 0 .8px,transparent 1.2px) 13px 17px/53px 41px,radial-gradient(circle,rgba(150,220,255,.45) 0 .7px,transparent 1.1px) 29px 7px/71px 47px,radial-gradient(100% 90% at 85% 0%,rgba(120,90,255,.28),transparent 60%),radial-gradient(80% 70% at 0% 100%,rgba(60,170,255,.12),transparent 60%),linear-gradient(180deg,#1c1744,#0b0920);
-  --m-pn-sh:inset 0 0 0 1px #6a5bc4,inset 0 0 0 5px #120f30,inset 0 0 0 6px rgba(190,175,255,.55),0 0 24px rgba(155,123,255,.22),0 24px 50px rgba(0,0,0,.55);
-  --m-key:radial-gradient(circle,rgba(255,255,255,.55) 0 .8px,transparent 1.3px) 0 0/31px 23px,linear-gradient(180deg,#2c2560,#17133a);
-  --m-key-bd:#5a4ca8;--m-key-sh:inset 0 0 0 3px #17133a,inset 0 0 0 4px rgba(190,175,255,.3),0 5px 0 #06051a,0 0 14px rgba(155,123,255,.18);
-  --m-pri:radial-gradient(90% 80% at 50% 0%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#c3b0ff,#9b7bff);--m-pri-sh:inset 0 0 0 1px rgba(255,255,255,.5),0 5px 0 #2a1f6a,0 0 22px rgba(155,123,255,.6);
-  --m-stripe:linear-gradient(90deg,transparent,#9b7bff 15%,#8fe0ff 50%,#9b7bff 85%,transparent) top/100% 2px no-repeat;--m-stripe-h:2px;--m-stripe-fx:drop-shadow(0 0 5px rgba(155,123,255,.9));
-  --m-num-fx:0 0 18px rgba(155,123,255,.7);--m-icon:url(../assets/icons/lorc_wizard-staff.svg);--m-icon-col:#b39bff}
-
-/* ---------- Fiend: black basalt with lava glowing up from the lower edge ---------- */
-#stage[data-mat="fiend"]{
-  --k-ink:#ffece7;--k-mute:#d9aca4;--k-cap:#ff9a86;--k-acc:#ff3a2a;--k-acc2:#ff8a3a;--k-lp:#fff0ea;--k-pri-ink:#100201;--k-glow:rgba(255,58,42,.6);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#24100f,#110607);--k-bd:#5a1e1b;--k-phs:rgba(255,233,228,.55);--k-phs-past:rgba(255,233,228,.3);--k-keychip:#0c0405;
-  --m-plate0:radial-gradient(circle at 22% 30%,rgba(255,255,255,.04) 0 16%,transparent 40%),radial-gradient(circle at 74% 62%,rgba(0,0,0,.35) 0 18%,transparent 46%),radial-gradient(circle at 48% 18%,rgba(0,0,0,.25) 0 10%,transparent 28%),radial-gradient(70% 50% at 50% 125%,rgba(255,70,30,.38),transparent 70%),linear-gradient(180deg,#201112,#0d0607);
-  --m-pn-sh:inset 0 0 0 1px #4a1c1a,inset 0 -3px 0 #ff3a2a,inset 0 -12px 16px -6px rgba(255,90,40,.55),0 10px 24px -8px rgba(255,58,42,.75),0 24px 50px rgba(0,0,0,.55);
-  --m-key:radial-gradient(70% 60% at 50% 130%,rgba(255,70,30,.35),transparent 70%),radial-gradient(circle at 30% 30%,rgba(255,255,255,.04) 0 20%,transparent 45%),linear-gradient(180deg,#2a1415,#140809);
-  --m-key-bd:#4a1c1a;--m-key-sh:inset 0 -2px 0 #ff3a2a,0 5px 0 #0c0405,0 6px 14px -4px rgba(255,58,42,.55);
-  --m-pri:linear-gradient(180deg,#ffb070,#ff5a32 50%,#e63020);--m-pri-sh:inset 0 1px 0 rgba(255,220,190,.6),0 5px 0 #4a0806,0 0 22px rgba(255,58,42,.7);
-  --m-stripe:linear-gradient(90deg,#a01a10,#ff3a2a 18%,#ff8a3a 36%,#ffd27a 50%,#ff8a3a 64%,#ff3a2a 82%,#a01a10) top/100% 3px no-repeat;--m-stripe-h:3px;--m-stripe-fx:drop-shadow(0 0 6px rgba(255,80,40,.95));
-  --m-num-fx:0 0 16px rgba(255,58,42,.65);--m-icon:url(../assets/icons/lorc_daemon-skull.svg);--m-icon-col:#ff4a30}
-
-/* ---------- Light: white marble clouded with grey, a gold double rim, gold keys; dark text throughout ---------- */
-#stage[data-mat="light"]{
-  --k-ink:#2a2010;--k-mute:#6a5838;--k-cap:#684810;--k-acc:#d99a1e;--k-acc2:#f2cf6a;--k-lp:#2e220a;--k-pri-ink:#2a1a04;--k-glow:rgba(224,168,48,.5);
-  --k-slot:rgba(60,40,10,.14);--k-prompt:linear-gradient(180deg,#fbf8f0,#ece4d2);--k-bd:#c49a3e;--k-phs:rgba(60,44,18,.72);--k-phs-past:rgba(60,44,18,.42);--k-keychip:rgba(120,90,30,.12);
-  --m-plate0:radial-gradient(60% 45% at 18% 18%,rgba(255,255,255,.95),transparent 65%),radial-gradient(45% 35% at 82% 78%,rgba(190,175,150,.38),transparent 70%),radial-gradient(35% 22% at 58% 42%,rgba(175,165,150,.2),transparent 70%),radial-gradient(25% 18% at 30% 82%,rgba(185,170,145,.22),transparent 70%),linear-gradient(180deg,#faf6ee,#e8dfcc);
-  --m-pn-sh:inset 0 0 0 1px #b8892e,inset 0 0 0 4px #f6f0e4,inset 0 0 0 5px rgba(196,150,50,.75),0 16px 34px rgba(80,60,20,.35);
-  --m-key:radial-gradient(70% 60% at 25% 10%,rgba(255,255,255,.95),transparent 65%),radial-gradient(40% 40% at 85% 80%,rgba(190,175,150,.3),transparent 70%),linear-gradient(180deg,#faf6ee,#e6dcc6);
-  --m-key-bd:#c49a3e;--m-key-sh:inset 0 1px 0 #fff,0 5px 0 #b39c6e,0 8px 14px rgba(80,60,20,.25);
-  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,250,220,.8),transparent 60%),linear-gradient(180deg,#f6d77a,#d9a030);--m-pri-sh:inset 0 0 0 1px #b8862a,0 5px 0 #8a6420,0 0 18px rgba(224,168,48,.55);
-  --m-stripe:linear-gradient(90deg,#b8862a,#f6d77a 30%,#fff3c4 50%,#f6d77a 70%,#b8862a) top/100% 4px no-repeat;--m-stripe-h:4px;
-  --m-num-fx:0 1px 0 rgba(255,255,255,.8);--m-icon:url(../assets/icons/lorc_barbed-sun.svg);--m-icon-col:#c9952a}
-
-/* ---------- Dark: an ink void with violet haze and a glowing violet edge ---------- */
-#stage[data-mat="dark"]{
-  --k-ink:#f3ecff;--k-mute:#b9aad8;--k-cap:#c4a6ff;--k-acc:#9a5cff;--k-acc2:#d04dff;--k-lp:#f6f0ff;--k-pri-ink:#070110;--k-glow:rgba(154,92,255,.6);
-  --k-slot:rgba(255,255,255,.13);--k-prompt:linear-gradient(180deg,#120c1e,#07050c);--k-bd:#5a3e94;--k-phs:rgba(240,232,255,.55);--k-phs-past:rgba(240,232,255,.3);--k-keychip:#05030a;
-  --m-plate0:radial-gradient(80% 70% at 50% 45%,rgba(80,35,150,.28),transparent 70%),radial-gradient(40% 50% at 12% 90%,rgba(170,60,220,.14),transparent 70%),radial-gradient(35% 40% at 92% 8%,rgba(110,60,220,.14),transparent 70%),linear-gradient(180deg,#0d0915,#050309);
-  --m-pn-sh:inset 0 0 0 1px rgba(170,120,255,.85),inset 0 0 22px rgba(154,92,255,.28),0 0 24px rgba(154,92,255,.4),0 24px 50px rgba(0,0,0,.6);
-  --m-key:radial-gradient(70% 70% at 50% 40%,rgba(90,40,170,.3),transparent 70%),linear-gradient(180deg,#120c1e,#07050c);
-  --m-key-bd:rgba(170,120,255,.7);--m-key-sh:inset 0 0 12px rgba(154,92,255,.25),0 5px 0 #040209,0 0 14px rgba(154,92,255,.3);
-  --m-pri:radial-gradient(80% 70% at 50% 0%,rgba(255,220,255,.4),transparent 60%),linear-gradient(180deg,#b884ff,#8f54ff);--m-pri-sh:inset 0 0 0 1px rgba(230,200,255,.5),0 5px 0 #2a0f5a,0 0 24px rgba(154,92,255,.7);
-  --m-stripe:linear-gradient(90deg,transparent,#9a5cff 18%,#e080ff 50%,#9a5cff 82%,transparent) top/100% 2px no-repeat;--m-stripe-h:2px;--m-stripe-fx:drop-shadow(0 0 6px rgba(190,100,255,.95));
-  --m-num-fx:0 0 18px rgba(154,92,255,.75);--m-icon:url(../assets/icons/lorc_evil-moon.svg);--m-icon-col:#a06cff}
-
-/* ================= shared rules: 4 ids so they win over site.css and mobile.css without touching them ================= */
-#stage#stage[data-mat] #s-duel#s-duel{--acc:var(--k-acc);--acc-hi:var(--k-cap);--ink:var(--k-ink);--mute:var(--k-mute);color:var(--k-ink)}
-/* keys */
-#stage#stage[data-mat] #s-duel#s-duel .gb{color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb::before{background:var(--m-key)!important;border:1px solid var(--m-key-bd)!important;box-shadow:var(--m-key-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb.pri{color:var(--k-pri-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb.pri::before{background:var(--m-pri)!important;border-color:transparent!important;box-shadow:var(--m-pri-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb .key{background:var(--k-keychip)!important;color:var(--k-ink)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
-#stage#stage[data-mat] #s-duel#s-duel .gb.pri .key{background:rgba(0,0,0,.16)!important;color:var(--k-pri-ink)!important;box-shadow:none}
-#stage#stage[data-mat] #s-duel#s-duel #tHint .left{color:var(--k-cap)}
-/* The muted response notice uses a themed panel, even on pale boards. */
-#stage[data-mat] #s-duel #muteChip .mct b{color:var(--k-ink)}
-#stage[data-mat] #s-duel #muteChip :is(.mci,.mct small){color:var(--k-cap)}
-/* Speed menu rows sit on the same board plate as the notice. */
-#stage[data-mat] #s-duel .spdmenu :is(.k,button small){color:var(--k-mute)}
-#stage[data-mat] #s-duel .spdmenu button{color:var(--k-ink)}
-#stage[data-mat] #s-duel .spdmenu button:is(:hover,.on){background:var(--m-key)}
-#stage[data-mat] #s-duel .spdmenu button.on{box-shadow:inset 3px 0 0 var(--k-acc)}
-#stage[data-mat] #s-duel .spdmenu button svg{color:var(--k-cap)}
-/* panels */
-#stage#stage[data-mat] #s-duel#s-duel .pn::before{background:var(--m-plate)!important;box-shadow:var(--m-pn-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel .pn::after{height:var(--m-stripe-h,7px)!important;background:var(--m-stripe)!important;filter:var(--m-stripe-fx,none)}
-#stage#stage[data-mat] #s-duel#s-duel .lp.me.turn::before{box-shadow:var(--m-pn-sh),0 0 0 2px var(--k-acc),0 0 26px var(--k-glow)!important}
-/* the board's own icon, faint, behind the Life Points */
-#stage#stage[data-mat] #s-duel#s-duel .lp > div:not(.em)::after{content:"";position:absolute;top:50%;width:96px;height:96px;translate:0 -50%;z-index:-1;pointer-events:none;
-  background:var(--m-icon-col,transparent);-webkit-mask:var(--m-icon,none) center/contain no-repeat;mask:var(--m-icon,none) center/contain no-repeat;mask-mode:luminance;opacity:.1}
-#stage#stage[data-mat] #s-duel#s-duel .lp.me > div:not(.em)::after{right:6px}
-#stage#stage[data-mat] #s-duel#s-duel .lp.op > div:not(.em)::after{left:6px}
-#stage#stage[data-mat].m #s-duel#s-duel .lp > div:not(.em)::after{width:48px;height:48px}
-#stage#stage[data-mat].m #s-duel#s-duel .lp.me > div:not(.em)::after{right:110px}
-#stage#stage[data-mat].m #s-duel#s-duel .lp.op > div:not(.em)::after{left:auto;right:150px}
-#stage#stage[data-mat] #s-duel#s-duel .lp .num{color:var(--k-lp)!important;text-shadow:var(--m-num-fx)}
-#stage#stage[data-mat] #s-duel#s-duel .lp .who,#stage#stage[data-mat] #s-duel#s-duel .lp .hcnt{color:var(--k-mute)!important}
-#stage#stage[data-mat] #s-duel#s-duel .lp .hcnt b,#stage#stage[data-mat] #s-duel#s-duel #hcMe,#stage#stage[data-mat] #s-duel#s-duel #hcOp{color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .lp .bar i:not(.f){background:var(--k-slot)!important}
-#stage#stage[data-mat] #s-duel#s-duel .ph{color:var(--k-cap)!important;border-bottom-color:var(--k-bd)!important}
-#stage#stage[data-mat] #s-duel#s-duel .ph::before{background:linear-gradient(var(--k-acc) 0 50%,var(--k-acc2) 50%)!important}
-#stage#stage[data-mat] #s-duel#s-duel .inspect h4{color:var(--k-ink)}
-#stage#stage[data-mat] #s-duel#s-duel .inspect .meta{color:var(--k-cap)!important}
-#stage#stage[data-mat] #s-duel#s-duel .inspect p{color:var(--k-ink)!important;opacity:.92}
-#stage#stage[data-mat] #s-duel#s-duel .chainp .t{color:var(--k-ink)}
-#stage#stage[data-mat] #s-duel#s-duel .chainp .s{color:var(--k-mute)}
-#stage#stage[data-mat] #s-duel#s-duel #miniLog{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlh,#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlx{color:var(--k-mute)!important}
-/* text that site.css and game.css print light: follows the board's ink so the Light board's white plates stay readable (a player's report, 2026-12-06) */
-#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll{color:var(--k-mute)!important}
-#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll.new,#stage#stage[data-mat] #s-duel#s-duel #miniLog.min .mlh span{color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines,.hintp ul){color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .logp .lines div.turn{color:var(--k-cap)!important}
-/* the log's rules-check rows, their hint line and the Why? key had fixed light colours (ruling.css), unreadable on the Light board's white plate
-   (a player's report R-2155, Dec 21): they follow the board's ink like the other lines */
-#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines .wrow,#miniLog .mll.wrow){color:var(--k-ink)!important;background:var(--k-keychip)!important}
-#stage#stage[data-mat] #s-duel#s-duel .logp .lhint{color:var(--k-mute)!important}
-#stage#stage[data-mat] #s-duel#s-duel :is(.logp,#miniLog) .mlwhy{color:var(--k-cap)!important;border-color:var(--k-acc)!important}
-#stage#stage[data-mat="light"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
-#stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}
-/* prompt bar */
-#stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important;text-wrap:balance}
-#stage#stage[data-mat] #s-duel#s-duel .prompt::before{background:var(--k-prompt)!important;box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 0 16px -4px var(--k-glow),0 12px 26px rgba(0,0,0,.45)!important}
-#stage#stage[data-mat] #s-duel#s-duel .prompt b{color:var(--k-cap)!important}
-/* turn and phase slabs, phase track */
-#stage#stage[data-mat] #s-duel#s-duel :is(.dial,.turnm)::before{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel .dial::after{box-shadow:0 0 0 2px var(--k-acc),0 0 20px 3px var(--k-glow)!important}
-#stage#stage[data-mat] #s-duel#s-duel :is(.dial .p,.turnm b){color:var(--k-lp)!important;text-shadow:var(--m-num-fx)}
-#stage#stage[data-mat] #s-duel#s-duel :is(.dial .s,.turnm span){color:var(--k-cap)!important}
-#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs{color:var(--k-phs)}
-#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.past{color:var(--k-phs-past)}
-#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.on{background:var(--m-pri)!important;color:var(--k-pri-ink)!important;box-shadow:0 0 16px var(--k-glow)}
-#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.go{color:var(--k-ink)!important;border-color:var(--m-key-bd)!important;background:var(--m-key)!important}
-#stage#stage[data-mat] #s-duel#s-duel #phTrack .phd{background:var(--k-phs-past)}
-/* card menu (web and phone pop-ups) */
-#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh),0 0 0 2px var(--k-acc),0 0 26px var(--k-glow)!important}
-#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop .mpcap{color:var(--k-cap)!important}
-#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop .mparr,#stage#stage[data-mat].m #s-duel#s-duel .amenu.mpop::after{background:var(--k-acc)!important;border-color:var(--k-acc)!important}
-/* board labels */
-#stage#stage[data-mat] #s-duel#s-duel .st{background:var(--k-prompt)!important;box-shadow:inset 0 -3px 0 var(--k-acc),0 0 12px -2px var(--k-glow),0 4px 12px rgba(0,0,0,.5)!important}
-#stage#stage[data-mat] #s-duel#s-duel .st b{color:var(--k-lp)!important}
-#stage#stage[data-mat] #s-duel#s-duel .st i{color:var(--k-mute)!important}
-#stage#stage[data-mat] #s-duel#s-duel .ct{background:var(--k-prompt)!important;border-color:var(--k-acc)!important;color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .ct i{color:var(--k-cap)!important}
-
-/* the phone card sheet and card zoom stay dark on every board, so on Light they keep light text instead of the board's dark ink (a player's report, R-1332, 2026-12-07) */
-#stage#stage[data-mat="light"] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}
-/* Light is bright: softer shadows, keys print dark */
-#stage#stage[data-mat="light"] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(60,40,10,.3)!important}
-#stage#stage[data-mat="light"] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(60,40,10,.3)!important}
-/* light-mode text sweep (2026-12-07, R-1332): the end-of-duel bar and the duel log follow the board's ink, so the Light board's white plates stay readable */
-#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt b{color:var(--k-lp)!important}
-#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt small{color:var(--k-mute)!important}
-#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines{color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines div.turn{color:var(--k-cap)!important}
-#stage#stage[data-mat] #s-duel#s-duel #reportDlg p.sub{color:var(--k-mute)!important}
-/* the pick list's name buttons and the respond box's mute key follow the board's ink (a player's report, 2026-12-09): they were a fixed
-   light cyan, so on the Light table's white plate the card names could not be read. The text takes the board's ink everywhere; on the
-   light board the buttons take its key look too (the dark boards keep their cyan outline) */
-#stage#stage[data-mat] #s-duel#s-duel .respond .pko{color:var(--k-ink)}
-#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
-#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
-#stage#stage[data-mat="light"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
-#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute{color:var(--k-mute)}
-#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute:hover{color:var(--k-ink)}
-
-/* ---------- Paper mat (mock-up, 2026-12-10; only through ?mat=paper): the old fold-out playmat's own paper. Mottled gold-tan parchment
-   plates with a darker vignette at the edge like the mat's panels, dark brown ink, keys like folded parchment panels with a soft crease
-   bevel, the Monster Card Zone's amber for the primary key and the current phase. Bright like Light, so it takes Light's softer shadows,
-   dark-sheet text and pick-list keys below ---------- */
-#stage[data-mat="paper"]{
-  --k-ink:#2b1a0c;--k-mute:#402710;--k-cap:#412007;--k-acc:#c27a2c;--k-acc2:#e0a54e;--k-lp:#2b1a0c;--k-pri-ink:#201205;--k-glow:rgba(194,122,44,.45);
-  --k-slot:rgba(70,40,10,.16);--k-prompt:radial-gradient(130% 140% at 50% 50%,transparent 55%,rgba(110,66,16,.32) 100%),linear-gradient(180deg,#e4c88e,#ceaa64);--k-bd:#8a6430;--k-phs:rgba(43,26,12,.78);--k-phs-past:rgba(43,26,12,.42);--k-keychip:rgba(90,55,15,.18);
-  --m-plate:radial-gradient(120% 120% at 50% 50%,transparent 52%,rgba(100,58,14,.4) 100%),radial-gradient(40% 35% at 22% 28%,rgba(255,242,205,.4),transparent 70%),radial-gradient(34% 30% at 76% 72%,rgba(120,74,20,.2),transparent 70%),radial-gradient(24% 20% at 58% 22%,rgba(110,68,18,.14),transparent 70%),radial-gradient(28% 24% at 12% 80%,rgba(255,236,190,.22),transparent 70%),linear-gradient(160deg,#dcbb7a,#c9a45e 50%,#b98f4c);
-  --m-pn-sh:inset 0 0 0 1px #8a6430,inset 0 1px 0 rgba(255,246,222,.55),inset 0 -2px 0 rgba(90,52,12,.35),0 16px 34px rgba(30,15,0,.45);
-  --m-key:radial-gradient(130% 130% at 50% 50%,transparent 58%,rgba(100,58,14,.32) 100%),radial-gradient(60% 50% at 30% 10%,rgba(255,246,222,.45),transparent 70%),linear-gradient(180deg,#e6cb93,#cfac68 55%,#bf9654);
-  --m-key-bd:#8a6430;--m-key-sh:inset 0 1px 0 rgba(255,248,228,.75),inset 0 -2px 0 rgba(110,70,20,.38),0 5px 0 #6e4a1e,0 8px 14px rgba(30,15,0,.35);
-  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,226,180,.55),transparent 60%),linear-gradient(180deg,#d98c3c,#ce8739 55%,#bf7732);--m-pri-sh:inset 0 0 0 1px #8a4e14,0 5px 0 #5e3410,0 0 16px rgba(194,122,44,.45);
-  --m-stripe:linear-gradient(90deg,#8a5a24,#c27a2c 30%,#f0d39a 50%,#c27a2c 70%,#8a5a24) top/100% 4px no-repeat;--m-stripe-h:4px;
-  --m-num-fx:0 1px 0 rgba(255,246,222,.7)}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
-#stage#stage[data-mat="paper"] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(40,22,4,.4)!important}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(40,22,4,.4)!important}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
-#stage#stage[data-mat="paper"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
-/* "Don't ask again" on the bright boards (Zack, 2026-12-10: "'dont ask again' needs to be readable"): the dark boards' grey label vanished on parchment */
-#stage#stage:is([data-mat="paper"],[data-mat="light"]) #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}
-
-/* ---- Gauntlet boards (v1.96), from visual-design's mock-up (mockups/gauntlet/stage-boards/stages-ui.css): the reward boards (Card Shop,
-   Convention Hall, Arena Stage, Retro City day and night) and the Gauntlet's stage boards. Solid plates and keys in each board's material. */
-#stage[data-mat="locals"]{
-  --k-ink:#fff4e2;--k-mute:#d0b99a;--k-cap:#e9d9a8;--k-acc:#ffb04a;--k-acc2:#ffb04a;--k-lp:#fff4e2;--k-pri-ink:#1a0f05;--k-glow:#ffb04a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a3423,#2a1d14);--k-bd:#7a5735;--k-phs:#fff4e28c;--k-phs-past:#fff4e24d;--k-keychip:#1a110b;
-  --m-plate:linear-gradient(180deg,#4a3423,#2a1d14);
-  --m-pn-sh:inset 0 0 0 2px #7a5735,inset 0 0 0 4px #1a110b,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1a110b,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#5a4130,#33241a);
-  --m-key-bd:#1a110b;--m-key-sh:inset 0 0 0 1px #7a573566,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1a110b,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ffb04a,#ffb04a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1a110b,0 0 16px #ffb04a66;
-  --m-stripe:linear-gradient(#2e7a52 0 3px,transparent 3px 5px,#ffb04a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1a110b}
-#stage[data-mat="regionals"]{
-  --k-ink:#f6f8ff;--k-mute:#aebbdc;--k-cap:#cfe0ff;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#25355e,#141d38);--k-bd:#6f86bf;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0c1226;
-  --m-plate:linear-gradient(180deg,#25355e,#141d38);
-  --m-pn-sh:inset 0 0 0 2px #6f86bf,inset 0 0 0 4px #0c1226,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0c1226,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#34497c,#1f2c50);
-  --m-key-bd:#0c1226;--m-key-sh:inset 0 0 0 1px #6f86bf66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0c1226,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #0c1226,0 0 16px #f1cf5a66;
-  --m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0c1226}
-#stage[data-mat="nationals"]{
-  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#1c1828,#0b0a12);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#050409;
-  --m-plate:linear-gradient(180deg,#1c1828,#0b0a12);
-  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #050409,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #050409,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#2c2740,#18152a);
-  --m-key-bd:#050409;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #050409,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #050409,0 0 16px #f6d27a66;
-  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #050409}
-#stage[data-mat="retrocity"]{
-  --k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;--k-glow:#ffd66b80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;
-  --m-plate:linear-gradient(180deg,#4a4556,#2b2733);
-  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#5b5568,#3b3644);
-  --m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;
-  --m-stripe:linear-gradient(#ffd66b 0 3px,transparent 3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1b1822}
-#stage[data-mat="retrocitynight"]{
-  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;
-  --m-plate:linear-gradient(180deg,#231f33,#12101c);
-  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#332d4a,#1c1830);
-  --m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;
-  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}
-/* every phase in the middle row sits on its own key, past ones included, so none is bare text on the board */
-#stage#stage:is([data-mat="locals"],[data-mat="regionals"],[data-mat="nationals"],[data-mat="retrocity"],[data-mat="retrocitynight"],[data-mat^="px"]) #s-duel#s-duel #phTrack .phs{background:var(--m-key);border:1px solid var(--m-key-bd);border-radius:6px;padding:2px 9px;color:var(--k-ink)}
-#stage#stage:is([data-mat="locals"],[data-mat="regionals"],[data-mat="nationals"],[data-mat="retrocity"],[data-mat="retrocitynight"],[data-mat^="px"]) #s-duel#s-duel #phTrack .phs.past{color:var(--k-mute);opacity:.85}
-#stage[data-mat="pxlocals1"]{
-  --k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;--k-glow:#ffd66b80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;
-  --m-plate:linear-gradient(180deg,#4a4556,#2b2733);
-  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#5b5568,#3b3644);
-  --m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;
-  --m-stripe:linear-gradient(#ffd66b 0 3px,transparent 3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1b1822}
-#stage[data-mat="pxregionals1"]{
-  --k-ink:#f6f8ff;--k-mute:#b9c4dc;--k-cap:#f3efe6;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2f4670,#1c2a48);--k-bd:#d3cbdc;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0f1730;
-  --m-plate:linear-gradient(180deg,#2f4670,#1c2a48);
-  --m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #0f1730,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0f1730,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#3d5788,#26385e);
-  --m-key-bd:#0f1730;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0f1730,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #0f1730,0 0 16px #f1cf5a66;
-  --m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0f1730}
-#stage[data-mat="pxnationals1"]{
-  --k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;
-  --m-plate:linear-gradient(180deg,#231f33,#12101c);
-  --m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);
-  --m-key:linear-gradient(180deg,#332d4a,#1c1830);
-  --m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;
-  --m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}
-
-
-/* ================= attribute and type boards (Zack, 2026-12-15): Water, Wind, Earth, Fire, Zombie, Machine, Warrior, Beast.
-   Same shape as the blocks above, only the material changes. Icons: game-icons.net (CC BY 3.0), Lorc and Delapouite. ================= */
-/* ---------- Water: deep sea plate, faint caustic light, a thin aqua line inside, a wave on the stripe ---------- */
-#stage[data-mat="water"]{
-  --k-ink:#eaf8ff;--k-mute:#a6c8d8;--k-cap:#7fd4ff;--k-acc:#3ab8ff;--k-acc2:#2fd6d0;--k-lp:#ecfaff;--k-pri-ink:#021826;--k-glow:rgba(58,184,255,.5);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#123447,#0a1f2c);--k-bd:#24536a;--k-phs:rgba(234,248,255,.55);--k-phs-past:rgba(234,248,255,.3);--k-keychip:#061620;
-  --m-plate0:radial-gradient(22% 16% at 24% 30%,transparent 60%,rgba(150,230,255,.07) 68%,transparent 78%),radial-gradient(18% 14% at 70% 62%,transparent 58%,rgba(150,230,255,.06) 66%,transparent 76%),radial-gradient(14% 11% at 46% 82%,transparent 56%,rgba(150,230,255,.05) 66%,transparent 76%),radial-gradient(90% 70% at 50% 0%,rgba(60,150,190,.22),transparent 70%),linear-gradient(180deg,#12364a,#081a25);
-  --m-pn-sh:inset 0 0 0 1px #2a6078,inset 0 0 0 4px #0a1f2c,inset 0 0 0 5px rgba(120,210,245,.4),0 20px 44px rgba(0,0,0,.55);
-  --m-key:radial-gradient(80% 60% at 30% 0%,rgba(150,230,255,.14),transparent 60%),linear-gradient(180deg,#1b4a60,#0e2a3a);
-  --m-key-bd:#08202c;--m-key-sh:inset 0 1px 0 rgba(170,235,255,.2),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #05141c,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:radial-gradient(80% 70% at 50% 0%,rgba(220,248,255,.55),transparent 60%),linear-gradient(180deg,#6fd0ff,#2a9be0);--m-pri-sh:inset 0 0 0 1px rgba(200,240,255,.5),0 5px 0 #0b3c5a,0 0 18px rgba(58,184,255,.45);
-  --m-stripe:radial-gradient(circle at 50% 0,transparent 0 4px,#3ab8ff 4.5px 5.5px,transparent 6px) 0 -2px/14px 7px repeat-x;--m-stripe-h:5px;
-  --m-num-fx:0 0 14px rgba(58,184,255,.5);--m-icon:url(../assets/icons/lorc_wave-crest.svg);--m-icon-col:#5cc4ff}
-
-/* ---------- Wind: pale sky-stone with soft white wisps, a mint double rim; dark text like Light ---------- */
-#stage[data-mat="wind"]{
-  --k-ink:#16302c;--k-mute:#365651;--k-cap:#115839;--k-acc:#2fae78;--k-acc2:#8fd8b8;--k-lp:#12302a;--k-pri-ink:#062016;--k-glow:rgba(47,174,120,.4);
-  --k-slot:rgba(20,50,45,.14);--k-prompt:linear-gradient(180deg,#eef3f2,#d7e0df);--k-bd:#7fa89a;--k-phs:rgba(22,48,44,.72);--k-phs-past:rgba(22,48,44,.42);--k-keychip:rgba(20,60,50,.1);
-  --m-plate0:linear-gradient(176deg,transparent 30%,rgba(255,255,255,.55) 31%,transparent 33%),linear-gradient(184deg,transparent 62%,rgba(255,255,255,.4) 63%,transparent 65%),radial-gradient(60% 45% at 20% 20%,rgba(255,255,255,.8),transparent 65%),radial-gradient(45% 35% at 85% 80%,rgba(150,172,172,.3),transparent 70%),linear-gradient(180deg,#e9efee,#ccd7d6);
-  --m-pn-sh:inset 0 0 0 1px #6f9a8c,inset 0 0 0 4px #e6eceb,inset 0 0 0 5px rgba(47,174,120,.55),0 16px 34px rgba(30,50,50,.3);
-  --m-key:radial-gradient(70% 60% at 25% 10%,rgba(255,255,255,.9),transparent 65%),linear-gradient(180deg,#eef3f2,#d3dddc);
-  --m-key-bd:#8fb0a6;--m-key-sh:inset 0 1px 0 #fff,0 5px 0 #9fb2ae,0 8px 14px rgba(30,50,50,.22);
-  --m-pri:radial-gradient(80% 60% at 40% 0%,rgba(230,255,244,.7),transparent 60%),linear-gradient(180deg,#5fd0a0,#2a9c6c);--m-pri-sh:inset 0 0 0 1px #1f7f58,0 5px 0 #15603f,0 0 14px rgba(47,174,120,.4);
-  --m-stripe:linear-gradient(90deg,#2fae78 0 22%,transparent 22% 27%,#8fd8b8 27% 58%,transparent 58% 63%,#2fae78 63% 100%) top/100% 3px no-repeat;--m-stripe-h:3px;
-  --m-num-fx:0 1px 0 rgba(255,255,255,.8);--m-icon:url(../assets/icons/lorc_tornado.svg);--m-icon-col:#2a9c6c}
-
-/* ---------- Earth: layered rock in bands, moss along the lower edge, an ochre rim ---------- */
-#stage[data-mat="earth"]{
-  --k-ink:#fbf0e2;--k-mute:#d0b896;--k-cap:#e6b070;--k-acc:#d8964c;--k-acc2:#8fae4a;--k-lp:#fff2e2;--k-pri-ink:#1e1206;--k-glow:rgba(216,150,76,.5);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#33271b,#1c150e);--k-bd:#6a5034;--k-phs:rgba(251,240,226,.55);--k-phs-past:rgba(251,240,226,.3);--k-keychip:#130d08;
-  --m-plate0:linear-gradient(178deg,transparent 0 18%,rgba(0,0,0,.16) 18% 30%,transparent 30% 44%,rgba(120,90,55,.14) 44% 56%,transparent 56% 70%,rgba(0,0,0,.14) 70% 80%,transparent 80%),radial-gradient(60% 40% at 30% 110%,rgba(96,128,52,.3),transparent 70%),linear-gradient(180deg,#3a2c1e,#1d160f);
-  --m-pn-sh:inset 1px 1px 0 rgba(255,230,200,.1),inset -1px -2px 0 rgba(0,0,0,.5),inset 0 0 0 1px #5a4430,inset 0 -3px 0 rgba(120,150,70,.55),0 20px 44px rgba(0,0,0,.55);
-  --m-key:linear-gradient(178deg,transparent 0 40%,rgba(0,0,0,.14) 40% 62%,transparent 62%),linear-gradient(180deg,#4a3826,#2a2016);
-  --m-key-bd:#140e08;--m-key-sh:inset 1px 1px 0 rgba(255,230,200,.14),inset -1px -2px 0 rgba(0,0,0,.45),0 5px 0 #0d0905,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f0be7c,#d8964c 55%,#b8742e);--m-pri-sh:inset 0 1px 0 rgba(255,236,206,.55),0 5px 0 #5a3a14,0 0 14px rgba(216,150,76,.4);
-  --m-stripe:linear-gradient(#d8964c 0 2px,transparent 2px 3px,#7a5a36 3px 4px,transparent 4px 5px,#8fae4a 5px 6px);--m-stripe-h:6px;
-  --m-num-fx:0 0 12px rgba(216,150,76,.45);--m-icon:url(../assets/icons/lorc_mountains.svg);--m-icon-col:#d8964c}
-
-/* ---------- Fire: hammered forge iron with rivets, heat rising from the lower edge ---------- */
-#stage[data-mat="fire"]{
-  --k-ink:#fff0e6;--k-mute:#d4b8a8;--k-cap:#ffa060;--k-acc:#ff6a2a;--k-acc2:#ffb04a;--k-lp:#fff2e8;--k-pri-ink:#140600;--k-glow:rgba(255,106,42,.55);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2a2422,#151110);--k-bd:#4e4440;--k-phs:rgba(255,240,230,.55);--k-phs-past:rgba(255,240,230,.3);--k-keychip:#0e0b0a;
-  --m-plate0:radial-gradient(circle at 10px 10px,#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) 10px,#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 10px calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 30% 40%,rgba(255,255,255,.035) 0 10%,transparent 22%),radial-gradient(circle at 64% 24%,rgba(0,0,0,.2) 0 9%,transparent 20%),radial-gradient(circle at 78% 66%,rgba(255,255,255,.03) 0 8%,transparent 18%),radial-gradient(70% 45% at 50% 125%,rgba(255,96,30,.3),transparent 70%),linear-gradient(180deg,#2c2624,#141110);
-  --m-pn-sh:inset 0 0 0 1px #4e4440,inset 0 1px 0 rgba(255,240,230,.1),inset 0 -2px 0 #ff6a2a,inset 0 -10px 14px -8px rgba(255,110,40,.45),0 24px 50px rgba(0,0,0,.55);
-  --m-key:radial-gradient(70% 60% at 50% 130%,rgba(255,96,30,.25),transparent 70%),linear-gradient(180deg,#3a3330,#201b19);
-  --m-key-bd:#0e0b0a;--m-key-sh:inset 0 1px 0 rgba(255,240,230,.18),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0a0807,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ffb070,#ff6a2a 55%,#d8480e);--m-pri-sh:inset 0 1px 0 rgba(255,230,200,.6),0 5px 0 #5a1e06,0 0 16px rgba(255,106,42,.45);
-  --m-stripe:linear-gradient(90deg,#5a4a44,#ff6a2a 30%,#ffc070 50%,#ff6a2a 70%,#5a4a44) top/100% 2px no-repeat,linear-gradient(90deg,transparent,rgba(200,190,180,.35),transparent) 0 4px/100% 1px no-repeat;--m-stripe-h:5px;
-  --m-num-fx:0 0 14px rgba(255,106,42,.5);--m-icon:url(../assets/icons/lorc_fluffy-flame.svg);--m-icon-col:#ff7a3a}
-
-/* ---------- Zombie: graveyard soil, a moss-green edge and a low green mist ---------- */
-#stage[data-mat="zombie"]{
-  --k-ink:#eef6e4;--k-mute:#b2c2a0;--k-cap:#a8dc80;--k-acc:#8fd46a;--k-acc2:#d8d2b6;--k-lp:#f2fae8;--k-pri-ink:#0e1a06;--k-glow:rgba(143,212,106,.45);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#22261a,#11140c);--k-bd:#44523a;--k-phs:rgba(238,246,228,.55);--k-phs-past:rgba(238,246,228,.3);--k-keychip:#0a0c07;
-  --m-plate0:radial-gradient(70% 40% at 30% 115%,rgba(143,212,106,.2),transparent 70%),radial-gradient(50% 30% at 80% 110%,rgba(143,212,106,.14),transparent 70%),radial-gradient(circle at 22% 34%,rgba(0,0,0,.22) 0 12%,transparent 28%),radial-gradient(circle at 70% 22%,rgba(90,70,40,.16) 0 10%,transparent 26%),linear-gradient(180deg,#252a1c,#10130b);
-  --m-pn-sh:inset 0 0 0 1px #3f4c34,inset 0 -2px 0 rgba(143,212,106,.6),inset 0 -12px 16px -10px rgba(143,212,106,.35),0 24px 50px rgba(0,0,0,.6);
-  --m-key:radial-gradient(70% 60% at 50% 130%,rgba(143,212,106,.18),transparent 70%),linear-gradient(180deg,#2e3424,#171a11);
-  --m-key-bd:#0a0c07;--m-key-sh:inset 0 1px 0 rgba(230,240,210,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #070805,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#b8e890,#8fd46a 55%,#6aae48);--m-pri-sh:inset 0 1px 0 rgba(240,255,220,.55),0 5px 0 #2e4a1c,0 0 14px rgba(143,212,106,.4);
-  --m-stripe:linear-gradient(90deg,transparent,#5a7a3e 15%,#8fd46a 50%,#5a7a3e 85%,transparent) top/100% 2px no-repeat,linear-gradient(90deg,transparent 10%,rgba(216,210,182,.35) 50%,transparent 90%) 0 4px/100% 1px no-repeat;--m-stripe-h:5px;
-  --m-num-fx:0 0 14px rgba(143,212,106,.45);--m-icon:url(../assets/icons/delapouite_shambling-zombie.svg);--m-icon-col:#8fd46a}
-
-/* ---------- Machine: brushed steel with corner rivets and an amber circuit trace ---------- */
-#stage[data-mat="machine"]{
-  --k-ink:#eef3f8;--k-mute:#a8b4c0;--k-cap:#ffc45a;--k-acc:#ffb02e;--k-acc2:#c8d2dc;--k-lp:#f2f6fa;--k-pri-ink:#201402;--k-glow:rgba(255,176,46,.45);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2e343a,#191d21);--k-bd:#56606a;--k-phs:rgba(238,243,248,.55);--k-phs-past:rgba(238,243,248,.3);--k-keychip:#0e1114;
-  --m-plate0:radial-gradient(circle at 10px 10px,#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) 10px,#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 10px calc(100% - 10px),#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(100deg,transparent 30%,rgba(255,255,255,.04) 42%,transparent 54%),linear-gradient(180deg,#353c43,#1b1f23);
-  --m-pn-sh:inset 0 0 0 1px #5a646e,inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 24px 50px rgba(0,0,0,.55);
-  --m-key:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4a525a,#2c3238);
-  --m-key-bd:#101316;--m-key-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0b0d0f,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#ffd27a,#ffb02e 55%,#e0900e);--m-pri-sh:inset 0 1px 0 rgba(255,240,200,.6),0 5px 0 #6a4206,0 0 14px rgba(255,176,46,.4);
-  --m-stripe:linear-gradient(90deg,#ffb02e 0 18%,transparent 18% 20%,#ffb02e 20% 21%,transparent 21% 79%,#ffb02e 79% 80%,transparent 80% 82%,#ffb02e 82%) top/100% 2px no-repeat,linear-gradient(90deg,transparent 21%,rgba(255,176,46,.45) 21% 79%,transparent 79%) 0 0/100% 1px no-repeat;--m-stripe-h:2px;
-  --m-num-fx:0 0 12px rgba(255,176,46,.4);--m-icon:url(../assets/icons/lorc_gears.svg);--m-icon-col:#ffb02e}
-
-/* ---------- Warrior: dark leather in a bronze double rim, a crimson banner line ---------- */
-#stage[data-mat="warrior"]{
-  --k-ink:#fbefe4;--k-mute:#d0b8a2;--k-cap:#e2bc7a;--k-acc:#e0483a;--k-acc2:#c89a52;--k-lp:#fff2e6;--k-pri-ink:#fff6ee;--k-glow:rgba(224,72,58,.45);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2e231c,#18120e);--k-bd:#7a5a36;--k-phs:rgba(251,239,228,.55);--k-phs-past:rgba(251,239,228,.3);--k-keychip:#120d0a;
-  --m-plate0:radial-gradient(circle at 26% 30%,rgba(255,240,220,.035) 0 14%,transparent 34%),radial-gradient(circle at 72% 70%,rgba(0,0,0,.2) 0 14%,transparent 34%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 2px,transparent 2px 6px),linear-gradient(180deg,#30251d,#18120e);
-  --m-pn-sh:inset 0 0 0 1px #9a7444,inset 0 0 0 3px #1c140f,inset 0 0 0 4px rgba(200,154,82,.45),0 24px 50px rgba(0,0,0,.55);
-  --m-key:linear-gradient(180deg,#3e3026,#231a14);
-  --m-key-bd:#9a7444;--m-key-sh:inset 0 1px 0 rgba(255,230,200,.16),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0d0907,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#be3e34,#b62e26 55%,#a42620);--m-pri-sh:inset 0 1px 0 rgba(255,210,190,.45),0 5px 0 #4a0e0a,0 0 14px rgba(224,72,58,.35);
-  --m-stripe:linear-gradient(90deg,#c89a52,#e0483a 12%,#c8342c 50%,#e0483a 88%,#c89a52) top/100% 3px no-repeat,linear-gradient(90deg,transparent,rgba(200,154,82,.6),transparent) 0 5px/100% 1px no-repeat;--m-stripe-h:6px;
-  --m-num-fx:0 0 12px rgba(224,72,58,.4);--m-icon:url(../assets/icons/lorc_crossed-swords.svg);--m-icon-col:#e0583a}
-
-/* ---------- Beast: claw-marked wood grain, a tawny rim ---------- */
-#stage[data-mat="beast"]{
-  --k-ink:#fff3e2;--k-mute:#d6bf9c;--k-cap:#f0bc68;--k-acc:#e8a23c;--k-acc2:#9cb85a;--k-lp:#fff6e8;--k-pri-ink:#201204;--k-glow:rgba(232,162,60,.48);
-  --k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#3a2a1a,#20160c);--k-bd:#7a5630;--k-phs:rgba(255,243,226,.55);--k-phs-past:rgba(255,243,226,.3);--k-keychip:#140d06;
-  --m-plate0:linear-gradient(118deg,transparent 70%,rgba(0,0,0,.28) 70.6% 71.4%,transparent 72% 73.5%,rgba(0,0,0,.24) 74% 74.8%,transparent 75.4% 77%,rgba(0,0,0,.2) 77.5% 78.2%,transparent 78.8%),repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,transparent 1px 7px,rgba(255,220,170,.025) 7px 8px,transparent 8px 13px),linear-gradient(180deg,#46321e,#24180c);
-  --m-pn-sh:inset 0 0 0 1px #8a6438,inset 0 1px 0 rgba(255,230,190,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 24px 50px rgba(0,0,0,.55);
-  --m-key:repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,transparent 1px 6px),linear-gradient(180deg,#54402a,#30220f);
-  --m-key-bd:#160e06;--m-key-sh:inset 0 1px 0 rgba(255,230,190,.18),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0e0904,0 8px 14px rgba(0,0,0,.45);
-  --m-pri:linear-gradient(180deg,#f8c878,#e8a23c 55%,#c88220);--m-pri-sh:inset 0 1px 0 rgba(255,240,210,.6),0 5px 0 #5a3a0c,0 0 14px rgba(232,162,60,.4);
-  --m-stripe:linear-gradient(90deg,#7a5630,#e8a23c 25%,#f6d08a 50%,#e8a23c 75%,#7a5630) top/100% 3px no-repeat,linear-gradient(90deg,transparent 15%,rgba(156,184,90,.5) 50%,transparent 85%) 0 5px/100% 1px no-repeat;--m-stripe-h:6px;
-  --m-num-fx:0 0 12px rgba(232,162,60,.45);--m-icon:url(../assets/icons/lorc_wolf-head.svg);--m-icon-col:#e8a23c}
-
-/* Wind is a pale board: the same few dark-text fixes Light gets */
-#stage#stage[data-mat="wind"] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}
-#stage#stage[data-mat="wind"] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#8fd8b8;color:#f6f2ec}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(30,50,50,.28)!important}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(30,50,50,.28)!important}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}
-#stage#stage[data-mat="wind"] #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}
-
-#stage#stage[data-mat]{--shine:color-mix(in srgb,var(--k-acc2) 68%,white);--haze:color-mix(in srgb,var(--shine) 55%,transparent)}
-#stage#stage[data-mat=water]{--shine:#6effe3;--k-acc:#70e9ff;--m-pri:linear-gradient(#95fff3,#36c8df);--m-pri-sh:inset 0 1px #d4ffff,0 3px #0a6076,0 6px 12px #01142166}
-#stage#stage[data-mat=fire]{--shine:#ffce65}
-#stage#stage[data-mat=rune]{--shine:#90ffe9}
-#stage#stage[data-mat] #s-duel#s-duel #hand .hc.play:not(.pick){--g1:var(--shine);--g2:#fff;--gs:var(--haze)}
-#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::before{border:0!important;inset:-1px!important;box-shadow:inset 0 1.6px 1px white,inset 1px 0 var(--shine),0 -2px 7px var(--haze)!important;background:linear-gradient(164deg,var(--haze),transparent 21%)!important}
-#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::after{inset:0!important;box-shadow:-3px -5px 13px var(--haze),0 -2px 5px var(--shine)!important;animation:none!important;will-change:auto!important}
-#stage#stage[data-mat] #s-duel #hand .hc.play.up::after{box-shadow:0 -7px 20px var(--shine),0 0 3px 2px white!important}
-#stage#stage[data-mat] #s-duel#s-duel #amenu.mpop{border-radius:18px!important;background:var(--k-prompt)!important;box-shadow:0 0 0 1px var(--k-acc),0 9px 28px #0008!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb::before{border-radius:14px!important;background:var(--m-key)!important;border-color:var(--m-key-bd)!important;box-shadow:var(--m-key-sh)!important}
-#stage#stage[data-mat] #s-duel#s-duel .gb.pri::before{background:var(--m-pri)!important;box-shadow:var(--m-pri-sh)!important}
-#stage#stage[data-mat] #s-duel #ov .ct.lbl{background:var(--k-prompt)!important;border-radius:12px!important;box-shadow:0 0 0 1px var(--k-bd),0 2px 5px #0008!important;color:var(--k-ink)!important}
-#stage#stage[data-mat] #s-duel #ov .ct.lbl i{color:var(--k-cap)!important;opacity:1!important;}
-#stage#stage[data-mat] #s-duel#s-duel .lp.pn{border-radius:18px!important}
-#stage#stage[data-mat] #s-duel #ov .ct.lbl:is(.inl,.inr){translate:-50% -50%!important;margin:0!important;}
-#stage#stage[data-mat]:not(.m) #s-duel #phNext{left:calc(50% + 44px)}
-/* Keep the notice to the left of the compact Fusion pile on the square layout. */
-#stage:not(.m) #s-duel #muteChip{width:320px}
-#stage:not(.m) #s-duel #muteChip .gb.sm{min-width:0;padding-inline:10px;letter-spacing:0}
-#stage:not(.m) #s-duel #muteChip .mrw{gap:7px}
-/* Square layout: labels use the table's projected anchors on either side. */
-#stage#stage #s-duel #ov .ct.pile-num,
-#stage#stage #s-duel #ov .ct.banct{translate:-50% -50%!important;margin:0!important;justify-content:center;padding:0 6px;min-width:27px;height:23px;font:700 16px/1 'Space Grotesk';font-variant-numeric:tabular-nums;letter-spacing:0}
-#stage#stage.m #s-duel #ov .ct.pile-num,
-#stage#stage.m #s-duel #ov .ct.banct{height:13px;min-width:15px;padding:0 3px;font-size:10px}
-#stage#stage.m #s-duel #ov .ct.banct{font-size:8px;padding:0 1px}
-#stage#stage #s-duel #ov .st{translate:-50% -50%;border-radius:5px}
-#stage#stage.m #s-duel #ov .st{display:inline-flex;align-items:baseline;justify-content:center;flex-direction:row;white-space:nowrap;padding:1px 2px 2px;border-radius:3px;box-shadow:inset 0 -1px var(--k-acc),0 1px 2px #0005!important}
-#stage#stage.m #s-duel #ov .st i{display:inline;margin:0}
-#stage#stage.m #s-duel #ov .st.tight-stats{padding-inline:1px}
-#stage#stage.m #s-duel #ov .st.tight-stats i{margin:0;width:1px;overflow:hidden;color:transparent!important;background:var(--k-mute);align-self:center;height:.76em}
-#stage#stage.m #s-duel #ov .st.one .dv{color:var(--k-ink)}
-#stage#stage.m #s-duel #ov .st .as{position:absolute;bottom:100%;padding:1px 2px;background:var(--k-prompt);color:var(--k-ink)}
-#stage#stage.m #phTrack .pht .phs{display:inline-flex;align-items:center;justify-content:center;height:15px;padding:1px 4px 0;line-height:1;box-sizing:border-box}
-#stage#stage.m #phTrack .pht .phs.go::after{inset:-15px 0}
-#stage#stage.m #phTrack .pht{gap:2px}
+#stage[data-mat=rewind]{--k-ink:#f3ead9;--k-mute:#c9b8a2;--k-cap:#f59e0b;--k-acc:#ff5b1f;--k-acc2:#f59e0b;--k-lp:#ffc070;--k-pri-ink:#1a0a03;--k-glow:rgba(255,120,40,.5);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2a211b,#16110d);--k-bd:#4a3c31;--k-phs:rgba(243,234,217,.5);--k-phs-past:rgba(243,234,217,.3);--k-keychip:#0d0907;--m-plate0:radial-gradient(circle at 11px 11px,#7a6858
+0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at calc(100% - 11px) 11px,#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at 11px calc(100% - 11px),#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),#7a6858 0 2.4px,#2a211b 2.6px 3.4px,transparent 3.6px),repeating-linear-gradient(90deg,rgba(255,240,220,.025)
+0 1px,transparent 1px 3px),linear-gradient(180deg,#2c231c,#17110d);--m-pn-sh:inset 0 0 0 1px #4a3c31,inset 0 1px 0 rgba(255,236,210,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 24px 50px rgba(0,0,0,.5);--m-key:repeating-linear-gradient(90deg,rgba(255,240,220,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4d4036 0,#352b24 50%,#271f1a);--m-key-bd:#120d0a;--m-key-sh:inset 0 1px 0 rgba(255,236,210,.28),inset
+0 -2px 0 rgba(0,0,0,.35),0 6px 0 #0b0807,0 9px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ff8a4c,#ff5b1f 55%,#e0470f);--m-pri-sh:inset 0 1px 0 rgba(255,230,200,.6),0 6px 0 #6e2508,0 0 16px rgba(255,91,31,.4);--m-stripe:linear-gradient(#ff5b1f 0 3px,transparent 3px 4px,#f59e0b 4px 7px,transparent 7px 8px,#f3ead9 8px 10px);--m-stripe-h:10px;--m-num-fx:0 0 14px rgba(255,150,50,.55),0 0 2px rgba(255,190,110,.8)}
+#stage[data-mat=rune]{--k-ink:#eefffa;--k-mute:#a9c6c0;--k-cap:#5fe8cf;--k-acc:#36e0c0;--k-acc2:#1f9c86;--k-lp:#e6fff8;--k-pri-ink:#03231c;--k-glow:rgba(54,224,192,.55);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2f373b,#1d2326);--k-bd:#4f5b60;--k-phs:rgba(232,255,248,.55);--k-phs-past:rgba(232,255,248,.3);--k-keychip:#151a1c;--m-plate0:radial-gradient(90% 70% at 25% 0%,rgba(255,255,255,.08),transparent
+60%),radial-gradient(circle at 18% 72%,rgba(0,0,0,.22) 0 14%,transparent 34%),radial-gradient(circle at 78% 28%,rgba(0,0,0,.16) 0 10%,transparent 30%),radial-gradient(circle at 62% 82%,rgba(255,255,255,.04) 0 12%,transparent 30%),linear-gradient(180deg,#3a4246,#252b2e);--m-pn-sh:inset 1px 1px 0 rgba(255,255,255,.14),inset -1px -2px 0 rgba(0,0,0,.55),inset 0 0 0 6px rgba(0,0,0,0),inset 0 0 0 6px #2b3235,inset
+0 0 0 7.5px rgba(54,224,192,.85),inset 0 0 16px 7px rgba(54,224,192,.16),0 20px 44px rgba(0,0,0,.55);--m-key:radial-gradient(80% 60% at 30% 0%,rgba(255,255,255,.1),transparent 60%),linear-gradient(180deg,#4b5458,#2f363a);--m-key-bd:#1a1f21;--m-key-sh:inset 1px 1px 0 rgba(255,255,255,.16),inset -1px -2px 0 rgba(0,0,0,.5),0 5px 0 #0f1315,0 8px 14px rgba(0,0,0,.45);--m-pri:radial-gradient(80% 70% at 50%
+0%,rgba(220,255,248,.6),transparent 60%),linear-gradient(180deg,#4ff0d2,#24b89c);--m-pri-sh:inset 0 0 0 1px rgba(200,255,245,.5),0 5px 0 #0c4a3f,0 0 20px rgba(54,224,192,.55);--m-stripe:linear-gradient(90deg,transparent,#36e0c0 18%,#b8fbef 50%,#36e0c0 82%,transparent);--m-stripe-h:3px;--m-stripe-fx:drop-shadow(0 0 6px rgba(54,224,192,.9));--m-num-fx:0 0 16px rgba(54,224,192,.6);--m-icon:url("../as\
+sets/icons/lorc_rune-stone.svg");--m-icon-col:#36e0c0}#stage[data-mat=dragon]{--k-ink:#ffefe2;--k-mute:#d8b69c;--k-cap:#f0be78;--k-acc:#ff7a2a;--k-acc2:#e8aa5a;--k-lp:#ffe4c8;--k-pri-ink:#1f0b03;--k-glow:rgba(255,122,42,.55);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2c1a13,#170d0a);--k-bd:#7a4526;--k-phs:rgba(255,239,226,.55);--k-phs-past:rgba(255,239,226,.3);--k-keychip:#120a07;
+--m-plate0:radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.075) 8.5px 9.5px,transparent 10px) 0 0/20px 12px,radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.075) 8.5px 9.5px,transparent 10px) 10px 6px/20px 12px,radial-gradient(70% 60% at 50% 115%,rgba(255,110,30,.28),transparent 70%),linear-gradient(180deg,#2d1b14,#160d0a);--m-pn-sh:inset 0 0 0 1px #8a5530,inset
+0 0 0 3px #1c100c,inset 0 0 0 4px rgba(200,130,70,.35),inset 0 -3px 0 #ff7a2a,inset 0 -10px 14px -6px rgba(255,120,40,.5),0 8px 22px -8px rgba(255,122,42,.6),0 24px 50px rgba(0,0,0,.5);--m-key:radial-gradient(circle at 50% 100%,transparent 0 8px,rgba(255,170,100,.07) 8.5px 9.5px,transparent 10px) 0 0/20px 12px,linear-gradient(180deg,#3d261b,#22140e);--m-key-bd:#8a5530;--m-key-sh:inset 0 1px 0 rgba(255,200,150,.18),inset
+0 -2px 0 #c25a1c,0 5px 0 #0d0706,0 8px 16px rgba(255,100,30,.18);--m-pri:linear-gradient(180deg,#ffb066,#ff7a2a 55%,#e0560f);--m-pri-sh:inset 0 1px 0 rgba(255,230,190,.6),0 5px 0 #5a2008,0 0 20px rgba(255,122,42,.6);--m-stripe:linear-gradient(90deg,#c25a1c,#ff7a2a 20%,#ffc070 50%,#ff7a2a 80%,#c25a1c) top/100% 3px no-repeat,linear-gradient(90deg,transparent,rgba(232,170,90,.6),transparent) 0 5px/100%
+1px no-repeat;--m-stripe-h:7px;--m-stripe-fx:drop-shadow(0 0 5px rgba(255,122,42,.8));--m-num-fx:0 0 16px rgba(255,122,42,.6);--m-icon:url(../assets/icons/lorc_dragon-head.svg);--m-icon-col:#ff8a3a}#stage[data-mat=caster]{--k-ink:#f3f0ff;--k-mute:#bdb4ea;--k-cap:#c8beff;--k-acc:#9b7bff;--k-acc2:#5fc8ff;--k-lp:#f6f3ff;--k-pri-ink:#110a2c;--k-glow:rgba(155,123,255,.55);--k-slot:rgba(255,255,255,.15);
+--k-prompt:linear-gradient(180deg,#1d1846,#0e0b26);--k-bd:#5a4ca8;--k-phs:rgba(240,236,255,.6);--k-phs-past:rgba(240,236,255,.34);--k-keychip:#0b0920;--m-plate0:radial-gradient(circle,rgba(255,255,255,.75) 0 .9px,transparent 1.4px) 0 0/37px 29px,radial-gradient(circle,rgba(200,190,255,.55) 0 .8px,transparent 1.2px) 13px 17px/53px 41px,radial-gradient(circle,rgba(150,220,255,.45) 0 .7px,transparent
+1.1px) 29px 7px/71px 47px,radial-gradient(100% 90% at 85% 0%,rgba(120,90,255,.28),transparent 60%),radial-gradient(80% 70% at 0% 100%,rgba(60,170,255,.12),transparent 60%),linear-gradient(180deg,#1c1744,#0b0920);--m-pn-sh:inset 0 0 0 1px #6a5bc4,inset 0 0 0 5px #120f30,inset 0 0 0 6px rgba(190,175,255,.55),0 0 24px rgba(155,123,255,.22),0 24px 50px rgba(0,0,0,.55);--m-key:radial-gradient(circle,rgba(255,255,255,.55)
+0 .8px,transparent 1.3px) 0 0/31px 23px,linear-gradient(180deg,#2c2560,#17133a);--m-key-bd:#5a4ca8;--m-key-sh:inset 0 0 0 3px #17133a,inset 0 0 0 4px rgba(190,175,255,.3),0 5px 0 #06051a,0 0 14px rgba(155,123,255,.18);--m-pri:radial-gradient(90% 80% at 50% 0%,rgba(255,255,255,.45),transparent 60%),linear-gradient(180deg,#c3b0ff,#9b7bff);--m-pri-sh:inset 0 0 0 1px rgba(255,255,255,.5),0 5px 0 #2a1f6a,0
+0 22px rgba(155,123,255,.6);--m-stripe:linear-gradient(90deg,transparent,#9b7bff 15%,#8fe0ff 50%,#9b7bff 85%,transparent) top/100% 2px no-repeat;--m-stripe-h:2px;--m-stripe-fx:drop-shadow(0 0 5px rgba(155,123,255,.9));--m-num-fx:0 0 18px rgba(155,123,255,.7);--m-icon:url(../assets/icons/lorc_wizard-staff.svg);--m-icon-col:#b39bff}#stage[data-mat=fiend]{--k-ink:#ffece7;--k-mute:#d9aca4;--k-cap:#ff9a86;
+--k-acc:#ff3a2a;--k-acc2:#ff8a3a;--k-lp:#fff0ea;--k-pri-ink:#100201;--k-glow:rgba(255,58,42,.6);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#24100f,#110607);--k-bd:#5a1e1b;--k-phs:rgba(255,233,228,.55);--k-phs-past:rgba(255,233,228,.3);--k-keychip:#0c0405;--m-plate0:radial-gradient(circle at 22% 30%,rgba(255,255,255,.04) 0 16%,transparent 40%),radial-gradient(circle at 74% 62%,rgba(0,0,0,.35)
+0 18%,transparent 46%),radial-gradient(circle at 48% 18%,rgba(0,0,0,.25) 0 10%,transparent 28%),radial-gradient(70% 50% at 50% 125%,rgba(255,70,30,.38),transparent 70%),linear-gradient(180deg,#201112,#0d0607);--m-pn-sh:inset 0 0 0 1px #4a1c1a,inset 0 -3px 0 #ff3a2a,inset 0 -12px 16px -6px rgba(255,90,40,.55),0 10px 24px -8px rgba(255,58,42,.75),0 24px 50px rgba(0,0,0,.55);--m-key:radial-gradient(70%
+60% at 50% 130%,rgba(255,70,30,.35),transparent 70%),radial-gradient(circle at 30% 30%,rgba(255,255,255,.04) 0 20%,transparent 45%),linear-gradient(180deg,#2a1415,#140809);--m-key-bd:#4a1c1a;--m-key-sh:inset 0 -2px 0 #ff3a2a,0 5px 0 #0c0405,0 6px 14px -4px rgba(255,58,42,.55);--m-pri:linear-gradient(180deg,#ffb070,#ff5a32 50%,#e63020);--m-pri-sh:inset 0 1px 0 rgba(255,220,190,.6),0 5px 0 #4a0806,0
+0 22px rgba(255,58,42,.7);--m-stripe:linear-gradient(90deg,#a01a10,#ff3a2a 18%,#ff8a3a 36%,#ffd27a 50%,#ff8a3a 64%,#ff3a2a 82%,#a01a10) top/100% 3px no-repeat;--m-stripe-h:3px;--m-stripe-fx:drop-shadow(0 0 6px rgba(255,80,40,.95));--m-num-fx:0 0 16px rgba(255,58,42,.65);--m-icon:url(../assets/icons/lorc_daemon-skull.svg);--m-icon-col:#ff4a30}#stage[data-mat=light]{--k-ink:#2a2010;--k-mute:#6a5838;
+--k-cap:#684810;--k-acc:#d99a1e;--k-acc2:#f2cf6a;--k-lp:#2e220a;--k-pri-ink:#2a1a04;--k-glow:rgba(224,168,48,.5);--k-slot:rgba(60,40,10,.14);--k-prompt:linear-gradient(180deg,#fbf8f0,#ece4d2);--k-bd:#c49a3e;--k-phs:rgba(60,44,18,.72);--k-phs-past:rgba(60,44,18,.42);--k-keychip:rgba(120,90,30,.12);--m-plate0:radial-gradient(60% 45% at 18% 18%,rgba(255,255,255,.95),transparent 65%),radial-gradient(45%
+35% at 82% 78%,rgba(190,175,150,.38),transparent 70%),radial-gradient(35% 22% at 58% 42%,rgba(175,165,150,.2),transparent 70%),radial-gradient(25% 18% at 30% 82%,rgba(185,170,145,.22),transparent 70%),linear-gradient(180deg,#faf6ee,#e8dfcc);--m-pn-sh:inset 0 0 0 1px #b8892e,inset 0 0 0 4px #f6f0e4,inset 0 0 0 5px rgba(196,150,50,.75),0 16px 34px rgba(80,60,20,.35);--m-key:radial-gradient(70% 60% at
+25% 10%,rgba(255,255,255,.95),transparent 65%),radial-gradient(40% 40% at 85% 80%,rgba(190,175,150,.3),transparent 70%),linear-gradient(180deg,#faf6ee,#e6dcc6);--m-key-bd:#c49a3e;--m-key-sh:inset 0 1px 0 #fff,0 5px 0 #b39c6e,0 8px 14px rgba(80,60,20,.25);--m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,250,220,.8),transparent 60%),linear-gradient(180deg,#f6d77a,#d9a030);--m-pri-sh:inset 0 0 0 1px
+#b8862a,0 5px 0 #8a6420,0 0 18px rgba(224,168,48,.55);--m-stripe:linear-gradient(90deg,#b8862a,#f6d77a 30%,#fff3c4 50%,#f6d77a 70%,#b8862a) top/100% 4px no-repeat;--m-stripe-h:4px;--m-num-fx:0 1px 0 rgba(255,255,255,.8);--m-icon:url(../assets/icons/lorc_barbed-sun.svg);--m-icon-col:#c9952a}#stage[data-mat=dark]{--k-ink:#f3ecff;--k-mute:#b9aad8;--k-cap:#c4a6ff;--k-acc:#9a5cff;--k-acc2:#d04dff;--k-lp:#f6f0ff;
+--k-pri-ink:#070110;--k-glow:rgba(154,92,255,.6);--k-slot:rgba(255,255,255,.13);--k-prompt:linear-gradient(180deg,#120c1e,#07050c);--k-bd:#5a3e94;--k-phs:rgba(240,232,255,.55);--k-phs-past:rgba(240,232,255,.3);--k-keychip:#05030a;--m-plate0:radial-gradient(80% 70% at 50% 45%,rgba(80,35,150,.28),transparent 70%),radial-gradient(40% 50% at 12% 90%,rgba(170,60,220,.14),transparent 70%),radial-gradient(35%
+40% at 92% 8%,rgba(110,60,220,.14),transparent 70%),linear-gradient(180deg,#0d0915,#050309);--m-pn-sh:inset 0 0 0 1px rgba(170,120,255,.85),inset 0 0 22px rgba(154,92,255,.28),0 0 24px rgba(154,92,255,.4),0 24px 50px rgba(0,0,0,.6);--m-key:radial-gradient(70% 70% at 50% 40%,rgba(90,40,170,.3),transparent 70%),linear-gradient(180deg,#120c1e,#07050c);--m-key-bd:rgba(170,120,255,.7);--m-key-sh:inset 0
+0 12px rgba(154,92,255,.25),0 5px 0 #040209,0 0 14px rgba(154,92,255,.3);--m-pri:radial-gradient(80% 70% at 50% 0%,rgba(255,220,255,.4),transparent 60%),linear-gradient(180deg,#b884ff,#8f54ff);--m-pri-sh:inset 0 0 0 1px rgba(230,200,255,.5),0 5px 0 #2a0f5a,0 0 24px rgba(154,92,255,.7);--m-stripe:linear-gradient(90deg,transparent,#9a5cff 18%,#e080ff 50%,#9a5cff 82%,transparent) top/100% 2px no-repeat;
+--m-stripe-h:2px;--m-stripe-fx:drop-shadow(0 0 6px rgba(190,100,255,.95));--m-num-fx:0 0 18px rgba(154,92,255,.75);--m-icon:url(../assets/icons/lorc_evil-moon.svg);--m-icon-col:#a06cff}#stage#stage[data-mat] #s-duel#s-duel{--acc:var(--k-acc);--acc-hi:var(--k-cap);--ink:var(--k-ink);--mute:var(--k-mute);color:var(--k-ink)}#stage#stage[data-mat] #s-duel#s-duel .gb{color:var(--k-ink)!important}#stage#stage[data-mat]
+#s-duel#s-duel .gb::before{background:var(--m-key)!important;border:1px solid var(--m-key-bd)!important;box-shadow:var(--m-key-sh)!important}#stage#stage[data-mat] #s-duel#s-duel .gb.pri{color:var(--k-pri-ink)!important}#stage#stage[data-mat] #s-duel#s-duel .gb.pri::before{background:var(--m-pri)!important;border-color:transparent!important;box-shadow:var(--m-pri-sh)!important}#stage#stage[data-mat]
+#s-duel#s-duel .gb .key{background:var(--k-keychip)!important;color:var(--k-ink)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}#stage#stage[data-mat] #s-duel#s-duel .gb.pri .key{background:rgba(0,0,0,.16)!important;color:var(--k-pri-ink)!important;box-shadow:none}#stage#stage[data-mat] #s-duel#s-duel #tHint .left{color:var(--k-cap)}#stage[data-mat] #s-duel #muteChip .mct b{color:var(--k-ink)}
+#stage[data-mat] #s-duel #muteChip :is(.mci,.mct small){color:var(--k-cap)}#stage[data-mat] #s-duel .spdmenu :is(.k,button small){color:var(--k-mute)}#stage[data-mat] #s-duel .spdmenu button{color:var(--k-ink)}#stage[data-mat] #s-duel .spdmenu button:is(:hover,.on){background:var(--m-key)}#stage[data-mat] #s-duel .spdmenu button.on{box-shadow:inset 3px 0 0 var(--k-acc)}#stage[data-mat] #s-duel .spdmenu
+button svg{color:var(--k-cap)}#stage#stage[data-mat] #s-duel#s-duel .pn::before{background:var(--m-plate)!important;box-shadow:var(--m-pn-sh)!important}#stage#stage[data-mat] #s-duel#s-duel .pn::after{height:var(--m-stripe-h,7px)!important;background:var(--m-stripe)!important;filter:var(--m-stripe-fx,none)}#stage#stage[data-mat] #s-duel#s-duel .lp.me.turn::before{box-shadow:var(--m-pn-sh),0 0 0 2px
+var(--k-acc),0 0 26px var(--k-glow)!important}#stage#stage[data-mat] #s-duel#s-duel .lp>div:not(.em)::after{content:"";position:absolute;top:50%;width:96px;height:96px;translate:0 -50%;z-index:-1;pointer-events:none;background:var(--m-icon-col,transparent);-webkit-mask:var(--m-icon,none) center/contain no-repeat;mask:var(--m-icon,none) center/contain no-repeat;mask-mode:luminance;opacity:.1}#stage#stage[data-mat]
+#s-duel#s-duel .lp.me>div:not(.em)::after{right:6px}#stage#stage[data-mat] #s-duel#s-duel .lp.op>div:not(.em)::after{left:6px}#stage#stage[data-mat].m #s-duel#s-duel .lp>div:not(.em)::after{width:48px;height:48px}#stage#stage[data-mat].m #s-duel#s-duel .lp.me>div:not(.em)::after{right:110px}#stage#stage[data-mat].m #s-duel#s-duel .lp.op>div:not(.em)::after{left:auto;right:150px}#stage#stage[data-mat]
+#s-duel#s-duel .lp .num{color:var(--k-lp)!important;text-shadow:var(--m-num-fx)}#stage#stage[data-mat] #s-duel#s-duel .lp .who,#stage#stage[data-mat] #s-duel#s-duel .lp .hcnt{color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel .lp .hcnt b,#stage#stage[data-mat] #s-duel#s-duel #hcMe,#stage#stage[data-mat] #s-duel#s-duel #hcOp{color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel#s-duel
+.lp .bar i:not(.f){background:var(--k-slot)!important}#stage#stage[data-mat] #s-duel#s-duel .ph{color:var(--k-cap)!important;border-bottom-color:var(--k-bd)!important}#stage#stage[data-mat] #s-duel#s-duel .ph::before{background:linear-gradient(var(--k-acc) 0 50%,var(--k-acc2) 50%)!important}#stage#stage[data-mat] #s-duel#s-duel .inspect h4{color:var(--k-ink)}#stage#stage[data-mat] #s-duel#s-duel .inspect
+.meta{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel .inspect p{color:var(--k-ink)!important;opacity:.92}#stage#stage[data-mat] #s-duel#s-duel .chainp .t{color:var(--k-ink)}#stage#stage[data-mat] #s-duel#s-duel .chainp .s{color:var(--k-mute)}#stage#stage[data-mat] #s-duel#s-duel #miniLog{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
+#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlh,#stage#stage[data-mat] #s-duel#s-duel #miniLog .mlx{color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll{color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel #miniLog .mll.new,#stage#stage[data-mat] #s-duel#s-duel #miniLog.min .mlh span{color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel#s-duel :is(.logp
+.lines,.hintp ul){color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel#s-duel .logp .lines div.turn{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel :is(.logp .lines .wrow,#miniLog .mll.wrow){color:var(--k-ink)!important;background:var(--k-keychip)!important}#stage#stage[data-mat] #s-duel#s-duel .logp .lhint{color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel
+:is(.logp,#miniLog) .mlwhy{color:var(--k-cap)!important;border-color:var(--k-acc)!important}#stage#stage[data-mat=light] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel :is(.peekbar .pkt span,.dlist .qhint){color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel .prompt{color:var(--k-ink)!important;text-wrap:balance}#stage#stage[data-mat] #s-duel#s-duel
+.prompt::before{background:var(--k-prompt)!important;box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 0 16px -4px var(--k-glow),0 12px 26px rgba(0,0,0,.45)!important}#stage#stage[data-mat] #s-duel#s-duel .prompt b{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel :is(.dial,.turnm)::before{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh)!important}
+#stage#stage[data-mat] #s-duel#s-duel .dial::after{box-shadow:0 0 0 2px var(--k-acc),0 0 20px 3px var(--k-glow)!important}#stage#stage[data-mat] #s-duel#s-duel :is(.dial .p,.turnm b){color:var(--k-lp)!important;text-shadow:var(--m-num-fx)}#stage#stage[data-mat] #s-duel#s-duel :is(.dial .s,.turnm span){color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs{color:var(--k-phs)}
+#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.past{color:var(--k-phs-past)}#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.on{background:var(--m-pri)!important;color:var(--k-pri-ink)!important;box-shadow:0 0 16px var(--k-glow)}#stage#stage[data-mat] #s-duel#s-duel #phTrack .phs.go{color:var(--k-ink)!important;border-color:var(--m-key-bd)!important;background:var(--m-key)!important}#stage#stage[data-mat]
+#s-duel#s-duel #phTrack .phd{background:var(--k-phs-past)}#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop{background:var(--m-plate)!important;border:0!important;box-shadow:var(--m-pn-sh),0 0 0 2px var(--k-acc),0 0 26px var(--k-glow)!important}#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop .mpcap{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel .amenu.mpop .mparr,#stage#stage[data-mat].m
+#s-duel#s-duel .amenu.mpop::after{background:var(--k-acc)!important;border-color:var(--k-acc)!important}#stage#stage[data-mat] #s-duel#s-duel .st{background:var(--k-prompt)!important;box-shadow:inset 0 -3px 0 var(--k-acc),0 0 12px -2px var(--k-glow),0 4px 12px rgba(0,0,0,.5)!important}#stage#stage[data-mat] #s-duel#s-duel .st b{color:var(--k-lp)!important}#stage#stage[data-mat] #s-duel#s-duel .st i{
+color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel .ct{background:var(--k-prompt)!important;border-color:var(--k-acc)!important;color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel#s-duel .ct i{color:var(--k-cap)!important}#stage#stage[data-mat=light] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}#stage#stage[data-mat=light] #s-duel#s-duel
+.prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(60,40,10,.3)!important}#stage#stage[data-mat=light] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(60,40,10,.3)!important}#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt b{color:var(--k-lp)!important}#stage#stage[data-mat] #s-duel#s-duel .postbar .pbt small{color:var(--k-mute)!important}
+#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines{color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel#s-duel .logdlg .lines div.turn{color:var(--k-cap)!important}#stage#stage[data-mat] #s-duel#s-duel #reportDlg p.sub{color:var(--k-mute)!important}#stage#stage[data-mat] #s-duel#s-duel .respond .pko{color:var(--k-ink)}#stage#stage[data-mat=light] #s-duel#s-duel .respond .pko{background:var(--m-key);
+border-color:var(--m-key-bd)}#stage#stage[data-mat=light] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}#stage#stage[data-mat=light] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute{color:var(--k-mute)}#stage#stage[data-mat] #s-duel#s-duel .amenu.respond .omute:hover{color:var(--k-ink)}
+#stage[data-mat=paper]{--k-ink:#2b1a0c;--k-mute:#402710;--k-cap:#412007;--k-acc:#c27a2c;--k-acc2:#e0a54e;--k-lp:#2b1a0c;--k-pri-ink:#201205;--k-glow:rgba(194,122,44,.45);--k-slot:rgba(70,40,10,.16);--k-prompt:radial-gradient(130% 140% at 50% 50%,transparent 55%,rgba(110,66,16,.32) 100%),linear-gradient(180deg,#e4c88e,#ceaa64);--k-bd:#8a6430;--k-phs:rgba(43,26,12,.78);--k-phs-past:rgba(43,26,12,.42);
+--k-keychip:rgba(90,55,15,.18);--m-plate:radial-gradient(120% 120% at 50% 50%,transparent 52%,rgba(100,58,14,.4) 100%),radial-gradient(40% 35% at 22% 28%,rgba(255,242,205,.4),transparent 70%),radial-gradient(34% 30% at 76% 72%,rgba(120,74,20,.2),transparent 70%),radial-gradient(24% 20% at 58% 22%,rgba(110,68,18,.14),transparent 70%),radial-gradient(28% 24% at 12% 80%,rgba(255,236,190,.22),transparent
+70%),linear-gradient(160deg,#dcbb7a,#c9a45e 50%,#b98f4c);--m-pn-sh:inset 0 0 0 1px #8a6430,inset 0 1px 0 rgba(255,246,222,.55),inset 0 -2px 0 rgba(90,52,12,.35),0 16px 34px rgba(30,15,0,.45);--m-key:radial-gradient(130% 130% at 50% 50%,transparent 58%,rgba(100,58,14,.32) 100%),radial-gradient(60% 50% at 30% 10%,rgba(255,246,222,.45),transparent 70%),linear-gradient(180deg,#e6cb93,#cfac68 55%,#bf9654);
+--m-key-bd:#8a6430;--m-key-sh:inset 0 1px 0 rgba(255,248,228,.75),inset 0 -2px 0 rgba(110,70,20,.38),0 5px 0 #6e4a1e,0 8px 14px rgba(30,15,0,.35);--m-pri:radial-gradient(80% 60% at 40% 0%,rgba(255,226,180,.55),transparent 60%),linear-gradient(180deg,#d98c3c,#ce8739 55%,#bf7732);--m-pri-sh:inset 0 0 0 1px #8a4e14,0 5px 0 #5e3410,0 0 16px rgba(194,122,44,.45);--m-stripe:linear-gradient(90deg,#8a5a24,#c27a2c
+30%,#f0d39a 50%,#c27a2c 70%,#8a5a24) top/100% 4px no-repeat;--m-stripe-h:4px;--m-num-fx:0 1px 0 rgba(255,246,222,.7)}#stage#stage[data-mat=paper] #s-duel#s-duel .stl .sa{color:var(--k-cap)!important}#stage#stage[data-mat=paper] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#f2cf6a;color:#f6f2ec}#stage#stage[data-mat=paper] #s-duel#s-duel .prompt::before{box-shadow:inset 8px
+0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(40,22,4,.4)!important}#stage#stage[data-mat=paper] #s-duel#s-duel .st{box-shadow:inset 0 -3px 0 var(--k-acc),0 4px 10px rgba(40,22,4,.4)!important}#stage#stage[data-mat=paper] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}#stage#stage[data-mat=paper] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}
+#stage#stage[data-mat=paper] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}#stage#stage:is([data-mat=paper],[data-mat=light]) #s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}#stage[data-mat=locals]{--k-ink:#fff4e2;--k-mute:#d0b99a;--k-cap:#e9d9a8;--k-acc:#ffb04a;--k-acc2:#ffb04a;--k-lp:#fff4e2;--k-pri-ink:#1a0f05;
+--k-glow:#ffb04a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a3423,#2a1d14);--k-bd:#7a5735;--k-phs:#fff4e28c;--k-phs-past:#fff4e24d;--k-keychip:#1a110b;--m-plate:linear-gradient(180deg,#4a3423,#2a1d14);--m-pn-sh:inset 0 0 0 2px #7a5735,inset 0 0 0 4px #1a110b,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1a110b,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#5a4130,#33241a);
+--m-key-bd:#1a110b;--m-key-sh:inset 0 0 0 1px #7a573566,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1a110b,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ffb04a,#ffb04a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1a110b,0 0 16px #ffb04a66;--m-stripe:linear-gradient(#2e7a52 0 3px,transparent 3px 5px,#ffb04a 5px 8px);--m-stripe-h:8px;--m-num-fx:0
+2px 0 #1a110b}#stage[data-mat=regionals]{--k-ink:#f6f8ff;--k-mute:#aebbdc;--k-cap:#cfe0ff;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#25355e,#141d38);--k-bd:#6f86bf;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0c1226;--m-plate:linear-gradient(180deg,#25355e,#141d38);--m-pn-sh:inset
+0 0 0 2px #6f86bf,inset 0 0 0 4px #0c1226,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0c1226,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#34497c,#1f2c50);--m-key-bd:#0c1226;--m-key-sh:inset 0 0 0 1px #6f86bf66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0c1226,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0
+2px 0 rgba(255,255,255,.45),0 5px 0 #0c1226,0 0 16px #f1cf5a66;--m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0c1226}#stage[data-mat=nationals]{--k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#1c1828,#0b0a12);
+--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#050409;--m-plate:linear-gradient(180deg,#1c1828,#0b0a12);--m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #050409,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #050409,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#2c2740,#18152a);--m-key-bd:#050409;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset
+0 -2px 0 rgba(0,0,0,.4),0 5px 0 #050409,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #050409,0 0 16px #f6d27a66;--m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #050409}#stage[data-mat=retrocity]{--k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;
+--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;--k-glow:#ffd66b80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;--m-plate:linear-gradient(180deg,#4a4556,#2b2733);--m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px
+rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#5b5568,#3b3644);--m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;--m-stripe:linear-gradient(#ffd66b 0 3px,transparent
+3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #1b1822}#stage[data-mat=retrocitynight]{--k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;--m-plate:linear-gradient(180deg,#231f33,#12101c);
+--m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#332d4a,#1c1830);--m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset
+0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;--m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}#stage#stage:is([data-mat=locals],[data-mat=regionals],[data-mat=nationals],[data-mat=retrocity],[data-mat=retrocitynight],[data-mat^=px]) #s-duel#s-duel #phTrack .phs{background:var(--m-key);border:1px solid var(--m-key-bd);
+border-radius:6px;padding:2px 9px;color:var(--k-ink)}#stage#stage:is([data-mat=locals],[data-mat=regionals],[data-mat=nationals],[data-mat=retrocity],[data-mat=retrocitynight],[data-mat^=px]) #s-duel#s-duel #phTrack .phs.past{color:var(--k-mute);opacity:.85}#stage[data-mat=pxlocals1]{--k-ink:#fff7ec;--k-mute:#cfc7d8;--k-cap:#fff7ec;--k-acc:#ffd66b;--k-acc2:#ffd66b;--k-lp:#fff7ec;--k-pri-ink:#1a0f05;
+--k-glow:#ffd66b80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#4a4556,#2b2733);--k-bd:#d3cbdc;--k-phs:#fff7ec8c;--k-phs-past:#fff7ec4d;--k-keychip:#1b1822;--m-plate:linear-gradient(180deg,#4a4556,#2b2733);--m-pn-sh:inset 0 0 0 2px #d3cbdc,inset 0 0 0 4px #1b1822,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #1b1822,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#5b5568,#3b3644);
+--m-key-bd:#1b1822;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #1b1822,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ffd66b,#ffd66b);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #1b1822,0 0 16px #ffd66b66;--m-stripe:linear-gradient(#ffd66b 0 3px,transparent 3px 5px,#ffd66b 5px 8px);--m-stripe-h:8px;--m-num-fx:0
+2px 0 #1b1822}#stage[data-mat=pxregionals1]{--k-ink:#f6f8ff;--k-mute:#b9c4dc;--k-cap:#f3efe6;--k-acc:#f1cf5a;--k-acc2:#f1cf5a;--k-lp:#f6f8ff;--k-pri-ink:#1a0f05;--k-glow:#f1cf5a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2f4670,#1c2a48);--k-bd:#d3cbdc;--k-phs:#f6f8ff8c;--k-phs-past:#f6f8ff4d;--k-keychip:#0f1730;--m-plate:linear-gradient(180deg,#2f4670,#1c2a48);--m-pn-sh:inset
+0 0 0 2px #d3cbdc,inset 0 0 0 4px #0f1730,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #0f1730,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#3d5788,#26385e);--m-key-bd:#0f1730;--m-key-sh:inset 0 0 0 1px #d3cbdc66,inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0f1730,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f1cf5a,#f1cf5a);--m-pri-sh:inset 0
+2px 0 rgba(255,255,255,.45),0 5px 0 #0f1730,0 0 16px #f1cf5a66;--m-stripe:linear-gradient(#f3efe6 0 3px,transparent 3px 5px,#f1cf5a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #0f1730}#stage[data-mat=pxnationals1]{--k-ink:#fff8e6;--k-mute:#c4b79a;--k-cap:#f6d27a;--k-acc:#f6d27a;--k-acc2:#f6d27a;--k-lp:#fff8e6;--k-pri-ink:#1a0f05;--k-glow:#f6d27a80;--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#231f33,#12101c);
+--k-bd:#d9a441;--k-phs:#fff8e68c;--k-phs-past:#fff8e64d;--k-keychip:#07060d;--m-plate:linear-gradient(180deg,#231f33,#12101c);--m-pn-sh:inset 0 0 0 2px #d9a441,inset 0 0 0 4px #07060d,inset 0 5px 0 rgba(255,255,255,.06),0 6px 0 #07060d,0 18px 36px rgba(0,0,0,.5);--m-key:linear-gradient(180deg,#332d4a,#1c1830);--m-key-bd:#07060d;--m-key-sh:inset 0 0 0 1px #d9a44166,inset 0 2px 0 rgba(255,255,255,.14),inset
+0 -2px 0 rgba(0,0,0,.4),0 5px 0 #07060d,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f6d27a,#f6d27a);--m-pri-sh:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 #07060d,0 0 16px #f6d27a66;--m-stripe:linear-gradient(#d9a441 0 3px,transparent 3px 5px,#f6d27a 5px 8px);--m-stripe-h:8px;--m-num-fx:0 2px 0 #07060d}#stage[data-mat=water]{--k-ink:#eaf8ff;--k-mute:#a6c8d8;--k-cap:#7fd4ff;--k-acc:#3ab8ff;
+--k-acc2:#2fd6d0;--k-lp:#ecfaff;--k-pri-ink:#021826;--k-glow:rgba(58,184,255,.5);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#123447,#0a1f2c);--k-bd:#24536a;--k-phs:rgba(234,248,255,.55);--k-phs-past:rgba(234,248,255,.3);--k-keychip:#061620;--m-plate0:radial-gradient(22% 16% at 24% 30%,transparent 60%,rgba(150,230,255,.07) 68%,transparent 78%),radial-gradient(18% 14% at 70% 62%,transparent
+58%,rgba(150,230,255,.06) 66%,transparent 76%),radial-gradient(14% 11% at 46% 82%,transparent 56%,rgba(150,230,255,.05) 66%,transparent 76%),radial-gradient(90% 70% at 50% 0%,rgba(60,150,190,.22),transparent 70%),linear-gradient(180deg,#12364a,#081a25);--m-pn-sh:inset 0 0 0 1px #2a6078,inset 0 0 0 4px #0a1f2c,inset 0 0 0 5px rgba(120,210,245,.4),0 20px 44px rgba(0,0,0,.55);--m-key:radial-gradient(80%
+60% at 30% 0%,rgba(150,230,255,.14),transparent 60%),linear-gradient(180deg,#1b4a60,#0e2a3a);--m-key-bd:#08202c;--m-key-sh:inset 0 1px 0 rgba(170,235,255,.2),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #05141c,0 8px 14px rgba(0,0,0,.45);--m-pri:radial-gradient(80% 70% at 50% 0%,rgba(220,248,255,.55),transparent 60%),linear-gradient(180deg,#6fd0ff,#2a9be0);--m-pri-sh:inset 0 0 0 1px rgba(200,240,255,.5),0
+5px 0 #0b3c5a,0 0 18px rgba(58,184,255,.45);--m-stripe:radial-gradient(circle at 50% 0,transparent 0 4px,#3ab8ff 4.5px 5.5px,transparent 6px) 0 -2px/14px 7px repeat-x;--m-stripe-h:5px;--m-num-fx:0 0 14px rgba(58,184,255,.5);--m-icon:url(../assets/icons/lorc_wave-crest.svg);--m-icon-col:#5cc4ff}#stage[data-mat=wind]{--k-ink:#16302c;--k-mute:#365651;--k-cap:#115839;--k-acc:#2fae78;--k-acc2:#8fd8b8;--k-lp:#12302a;
+--k-pri-ink:#062016;--k-glow:rgba(47,174,120,.4);--k-slot:rgba(20,50,45,.14);--k-prompt:linear-gradient(180deg,#eef3f2,#d7e0df);--k-bd:#7fa89a;--k-phs:rgba(22,48,44,.72);--k-phs-past:rgba(22,48,44,.42);--k-keychip:rgba(20,60,50,.1);--m-plate0:linear-gradient(176deg,transparent 30%,rgba(255,255,255,.55) 31%,transparent 33%),linear-gradient(184deg,transparent 62%,rgba(255,255,255,.4) 63%,transparent
+65%),radial-gradient(60% 45% at 20% 20%,rgba(255,255,255,.8),transparent 65%),radial-gradient(45% 35% at 85% 80%,rgba(150,172,172,.3),transparent 70%),linear-gradient(180deg,#e9efee,#ccd7d6);--m-pn-sh:inset 0 0 0 1px #6f9a8c,inset 0 0 0 4px #e6eceb,inset 0 0 0 5px rgba(47,174,120,.55),0 16px 34px rgba(30,50,50,.3);--m-key:radial-gradient(70% 60% at 25% 10%,rgba(255,255,255,.9),transparent 65%),linear-gradient(180deg,#eef3f2,#d3dddc);
+--m-key-bd:#8fb0a6;--m-key-sh:inset 0 1px 0 #fff,0 5px 0 #9fb2ae,0 8px 14px rgba(30,50,50,.22);--m-pri:radial-gradient(80% 60% at 40% 0%,rgba(230,255,244,.7),transparent 60%),linear-gradient(180deg,#5fd0a0,#2a9c6c);--m-pri-sh:inset 0 0 0 1px #1f7f58,0 5px 0 #15603f,0 0 14px rgba(47,174,120,.4);--m-stripe:linear-gradient(90deg,#2fae78 0 22%,transparent 22% 27%,#8fd8b8 27% 58%,transparent 58% 63%,#2fae78
+63% 100%) top/100% 3px no-repeat;--m-stripe-h:3px;--m-num-fx:0 1px 0 rgba(255,255,255,.8);--m-icon:url(../assets/icons/lorc_tornado.svg);--m-icon-col:#2a9c6c}#stage[data-mat=earth]{--k-ink:#fbf0e2;--k-mute:#d0b896;--k-cap:#e6b070;--k-acc:#d8964c;--k-acc2:#8fae4a;--k-lp:#fff2e2;--k-pri-ink:#1e1206;--k-glow:rgba(216,150,76,.5);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#33271b,#1c150e);
+--k-bd:#6a5034;--k-phs:rgba(251,240,226,.55);--k-phs-past:rgba(251,240,226,.3);--k-keychip:#130d08;--m-plate0:linear-gradient(178deg,transparent 0 18%,rgba(0,0,0,.16) 18% 30%,transparent 30% 44%,rgba(120,90,55,.14) 44% 56%,transparent 56% 70%,rgba(0,0,0,.14) 70% 80%,transparent 80%),radial-gradient(60% 40% at 30% 110%,rgba(96,128,52,.3),transparent 70%),linear-gradient(180deg,#3a2c1e,#1d160f);--m-pn-sh:inset
+1px 1px 0 rgba(255,230,200,.1),inset -1px -2px 0 rgba(0,0,0,.5),inset 0 0 0 1px #5a4430,inset 0 -3px 0 rgba(120,150,70,.55),0 20px 44px rgba(0,0,0,.55);--m-key:linear-gradient(178deg,transparent 0 40%,rgba(0,0,0,.14) 40% 62%,transparent 62%),linear-gradient(180deg,#4a3826,#2a2016);--m-key-bd:#140e08;--m-key-sh:inset 1px 1px 0 rgba(255,230,200,.14),inset -1px -2px 0 rgba(0,0,0,.45),0 5px 0 #0d0905,0
+8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f0be7c,#d8964c 55%,#b8742e);--m-pri-sh:inset 0 1px 0 rgba(255,236,206,.55),0 5px 0 #5a3a14,0 0 14px rgba(216,150,76,.4);--m-stripe:linear-gradient(#d8964c 0 2px,transparent 2px 3px,#7a5a36 3px 4px,transparent 4px 5px,#8fae4a 5px 6px);--m-stripe-h:6px;--m-num-fx:0 0 12px rgba(216,150,76,.45);--m-icon:url(../assets/icons/lorc_mountains.svg);--m-icon-col:#d8964c}
+#stage[data-mat=fire]{--k-ink:#fff0e6;--k-mute:#d4b8a8;--k-cap:#ffa060;--k-acc:#ff6a2a;--k-acc2:#ffb04a;--k-lp:#fff2e8;--k-pri-ink:#140600;--k-glow:rgba(255,106,42,.55);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2a2422,#151110);--k-bd:#4e4440;--k-phs:rgba(255,240,230,.55);--k-phs-past:rgba(255,240,230,.3);--k-keychip:#0e0b0a;--m-plate0:radial-gradient(circle at 10px 10px,#6a605a
+0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) 10px,#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 10px calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#6a605a 0 2.2px,#1a1514 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 30%
+40%,rgba(255,255,255,.035) 0 10%,transparent 22%),radial-gradient(circle at 64% 24%,rgba(0,0,0,.2) 0 9%,transparent 20%),radial-gradient(circle at 78% 66%,rgba(255,255,255,.03) 0 8%,transparent 18%),radial-gradient(70% 45% at 50% 125%,rgba(255,96,30,.3),transparent 70%),linear-gradient(180deg,#2c2624,#141110);--m-pn-sh:inset 0 0 0 1px #4e4440,inset 0 1px 0 rgba(255,240,230,.1),inset 0 -2px 0 #ff6a2a,inset
+0 -10px 14px -8px rgba(255,110,40,.45),0 24px 50px rgba(0,0,0,.55);--m-key:radial-gradient(70% 60% at 50% 130%,rgba(255,96,30,.25),transparent 70%),linear-gradient(180deg,#3a3330,#201b19);--m-key-bd:#0e0b0a;--m-key-sh:inset 0 1px 0 rgba(255,240,230,.18),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0a0807,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ffb070,#ff6a2a 55%,#d8480e);--m-pri-sh:inset
+0 1px 0 rgba(255,230,200,.6),0 5px 0 #5a1e06,0 0 16px rgba(255,106,42,.45);--m-stripe:linear-gradient(90deg,#5a4a44,#ff6a2a 30%,#ffc070 50%,#ff6a2a 70%,#5a4a44) top/100% 2px no-repeat,linear-gradient(90deg,transparent,rgba(200,190,180,.35),transparent) 0 4px/100% 1px no-repeat;--m-stripe-h:5px;--m-num-fx:0 0 14px rgba(255,106,42,.5);--m-icon:url(../assets/icons/lorc_fluffy-flame.svg);--m-icon-col:#ff7a3a}
+#stage[data-mat=zombie]{--k-ink:#eef6e4;--k-mute:#b2c2a0;--k-cap:#a8dc80;--k-acc:#8fd46a;--k-acc2:#d8d2b6;--k-lp:#f2fae8;--k-pri-ink:#0e1a06;--k-glow:rgba(143,212,106,.45);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#22261a,#11140c);--k-bd:#44523a;--k-phs:rgba(238,246,228,.55);--k-phs-past:rgba(238,246,228,.3);--k-keychip:#0a0c07;--m-plate0:radial-gradient(70% 40% at 30% 115%,rgba(143,212,106,.2),transparent
+70%),radial-gradient(50% 30% at 80% 110%,rgba(143,212,106,.14),transparent 70%),radial-gradient(circle at 22% 34%,rgba(0,0,0,.22) 0 12%,transparent 28%),radial-gradient(circle at 70% 22%,rgba(90,70,40,.16) 0 10%,transparent 26%),linear-gradient(180deg,#252a1c,#10130b);--m-pn-sh:inset 0 0 0 1px #3f4c34,inset 0 -2px 0 rgba(143,212,106,.6),inset 0 -12px 16px -10px rgba(143,212,106,.35),0 24px 50px rgba(0,0,0,.6);
+--m-key:radial-gradient(70% 60% at 50% 130%,rgba(143,212,106,.18),transparent 70%),linear-gradient(180deg,#2e3424,#171a11);--m-key-bd:#0a0c07;--m-key-sh:inset 0 1px 0 rgba(230,240,210,.14),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #070805,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#b8e890,#8fd46a 55%,#6aae48);--m-pri-sh:inset 0 1px 0 rgba(240,255,220,.55),0 5px 0 #2e4a1c,0 0 14px rgba(143,212,106,.4);
+--m-stripe:linear-gradient(90deg,transparent,#5a7a3e 15%,#8fd46a 50%,#5a7a3e 85%,transparent) top/100% 2px no-repeat,linear-gradient(90deg,transparent 10%,rgba(216,210,182,.35) 50%,transparent 90%) 0 4px/100% 1px no-repeat;--m-stripe-h:5px;--m-num-fx:0 0 14px rgba(143,212,106,.45);--m-icon:url(../assets/icons/delapouite_shambling-zombie.svg);--m-icon-col:#8fd46a}#stage[data-mat=machine]{--k-ink:#eef3f8;
+--k-mute:#a8b4c0;--k-cap:#ffc45a;--k-acc:#ffb02e;--k-acc2:#c8d2dc;--k-lp:#f2f6fa;--k-pri-ink:#201402;--k-glow:rgba(255,176,46,.45);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2e343a,#191d21);--k-bd:#56606a;--k-phs:rgba(238,243,248,.55);--k-phs-past:rgba(238,243,248,.3);--k-keychip:#0e1114;--m-plate0:radial-gradient(circle at 10px 10px,#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent
+3.4px),radial-gradient(circle at calc(100% - 10px) 10px,#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at 10px calc(100% - 10px),#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#8a949e 0 2.2px,#1a1e22 2.4px 3.2px,transparent 3.4px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent
+1px 3px),linear-gradient(100deg,transparent 30%,rgba(255,255,255,.04) 42%,transparent 54%),linear-gradient(180deg,#353c43,#1b1f23);--m-pn-sh:inset 0 0 0 1px #5a646e,inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 24px 50px rgba(0,0,0,.55);--m-key:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,#4a525a,#2c3238);--m-key-bd:#101316;
+--m-key-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0b0d0f,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#ffd27a,#ffb02e 55%,#e0900e);--m-pri-sh:inset 0 1px 0 rgba(255,240,200,.6),0 5px 0 #6a4206,0 0 14px rgba(255,176,46,.4);--m-stripe:linear-gradient(90deg,#ffb02e 0 18%,transparent 18% 20%,#ffb02e 20% 21%,transparent 21% 79%,#ffb02e 79% 80%,transparent
+80% 82%,#ffb02e 82%) top/100% 2px no-repeat,linear-gradient(90deg,transparent 21%,rgba(255,176,46,.45) 21% 79%,transparent 79%) 0 0/100% 1px no-repeat;--m-stripe-h:2px;--m-num-fx:0 0 12px rgba(255,176,46,.4);--m-icon:url(../assets/icons/lorc_gears.svg);--m-icon-col:#ffb02e}#stage[data-mat=warrior]{--k-ink:#fbefe4;--k-mute:#d0b8a2;--k-cap:#e2bc7a;--k-acc:#e0483a;--k-acc2:#c89a52;--k-lp:#fff2e6;--k-pri-ink:#fff6ee;
+--k-glow:rgba(224,72,58,.45);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#2e231c,#18120e);--k-bd:#7a5a36;--k-phs:rgba(251,239,228,.55);--k-phs-past:rgba(251,239,228,.3);--k-keychip:#120d0a;--m-plate0:radial-gradient(circle at 26% 30%,rgba(255,240,220,.035) 0 14%,transparent 34%),radial-gradient(circle at 72% 70%,rgba(0,0,0,.2) 0 14%,transparent 34%),repeating-linear-gradient(135deg,rgba(255,255,255,.012)
+0 2px,transparent 2px 6px),linear-gradient(180deg,#30251d,#18120e);--m-pn-sh:inset 0 0 0 1px #9a7444,inset 0 0 0 3px #1c140f,inset 0 0 0 4px rgba(200,154,82,.45),0 24px 50px rgba(0,0,0,.55);--m-key:linear-gradient(180deg,#3e3026,#231a14);--m-key-bd:#9a7444;--m-key-sh:inset 0 1px 0 rgba(255,230,200,.16),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0d0907,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#be3e34,#b62e26
+55%,#a42620);--m-pri-sh:inset 0 1px 0 rgba(255,210,190,.45),0 5px 0 #4a0e0a,0 0 14px rgba(224,72,58,.35);--m-stripe:linear-gradient(90deg,#c89a52,#e0483a 12%,#c8342c 50%,#e0483a 88%,#c89a52) top/100% 3px no-repeat,linear-gradient(90deg,transparent,rgba(200,154,82,.6),transparent) 0 5px/100% 1px no-repeat;--m-stripe-h:6px;--m-num-fx:0 0 12px rgba(224,72,58,.4);--m-icon:url("../assets/icons/lorc_cro\
+ssed-swords.svg");--m-icon-col:#e0583a}#stage[data-mat=beast]{--k-ink:#fff3e2;--k-mute:#d6bf9c;--k-cap:#f0bc68;--k-acc:#e8a23c;--k-acc2:#9cb85a;--k-lp:#fff6e8;--k-pri-ink:#201204;--k-glow:rgba(232,162,60,.48);--k-slot:rgba(255,255,255,.12);--k-prompt:linear-gradient(180deg,#3a2a1a,#20160c);--k-bd:#7a5630;--k-phs:rgba(255,243,226,.55);--k-phs-past:rgba(255,243,226,.3);--k-keychip:#140d06;--m-plate0:linear-gradient(118deg,transparent
+70%,rgba(0,0,0,.28) 70.6% 71.4%,transparent 72% 73.5%,rgba(0,0,0,.24) 74% 74.8%,transparent 75.4% 77%,rgba(0,0,0,.2) 77.5% 78.2%,transparent 78.8%),repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,transparent 1px 7px,rgba(255,220,170,.025) 7px 8px,transparent 8px 13px),linear-gradient(180deg,#46321e,#24180c);--m-pn-sh:inset 0 0 0 1px #8a6438,inset 0 1px 0 rgba(255,230,190,.12),inset 0 -2px 0
+rgba(0,0,0,.45),0 24px 50px rgba(0,0,0,.55);--m-key:repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,transparent 1px 6px),linear-gradient(180deg,#54402a,#30220f);--m-key-bd:#160e06;--m-key-sh:inset 0 1px 0 rgba(255,230,190,.18),inset 0 -2px 0 rgba(0,0,0,.4),0 5px 0 #0e0904,0 8px 14px rgba(0,0,0,.45);--m-pri:linear-gradient(180deg,#f8c878,#e8a23c 55%,#c88220);--m-pri-sh:inset 0 1px 0 rgba(255,240,210,.6),0
+5px 0 #5a3a0c,0 0 14px rgba(232,162,60,.4);--m-stripe:linear-gradient(90deg,#7a5630,#e8a23c 25%,#f6d08a 50%,#e8a23c 75%,#7a5630) top/100% 3px no-repeat,linear-gradient(90deg,transparent 15%,rgba(156,184,90,.5) 50%,transparent 85%) 0 5px/100% 1px no-repeat;--m-stripe-h:6px;--m-num-fx:0 0 12px rgba(232,162,60,.45);--m-icon:url(../assets/icons/lorc_wolf-head.svg);--m-icon-col:#e8a23c}#stage#stage[data-mat=wind]
+#s-duel#s-duel .stl .sa{color:var(--k-cap)!important}#stage#stage[data-mat=wind] #s-duel#s-duel :is(.msheet,.czoom){--ink:#f6f2ec;--mute:#b9ad9a;--acc-hi:#8fd8b8;color:#f6f2ec}#stage#stage[data-mat=wind] #s-duel#s-duel .prompt::before{box-shadow:inset 8px 0 0 var(--k-acc),inset 0 0 0 1px var(--k-bd),0 10px 22px rgba(30,50,50,.28)!important}#stage#stage[data-mat=wind] #s-duel#s-duel .st{box-shadow:inset
+0 -3px 0 var(--k-acc),0 4px 10px rgba(30,50,50,.28)!important}#stage#stage[data-mat=wind] #s-duel#s-duel .respond .pko{background:var(--m-key);border-color:var(--m-key-bd)}#stage#stage[data-mat=wind] #s-duel#s-duel .respond .pko:hover{border-color:var(--k-acc)}#stage#stage[data-mat=wind] #s-duel#s-duel .respond .pko.on{border-color:var(--k-acc);box-shadow:inset 0 0 0 1px var(--k-acc)}#stage#stage[data-mat=wind]
+#s-duel#s-duel .amenu.respond .rmuteg .rml{color:var(--k-mute)!important;font-weight:700}#stage#stage[data-mat]{--shine:color-mix(in srgb,var(--k-acc2) 68%,white);--haze:color-mix(in srgb,var(--shine) 55%,transparent)}#stage#stage[data-mat=water]{--shine:#6effe3;--k-acc:#70e9ff;--m-pri:linear-gradient(#95fff3,#36c8df);--m-pri-sh:inset 0 1px #d4ffff,0 3px #0a6076,0 6px 12px #01142166}#stage#stage[data-mat=fire]{
+--shine:#ffce65}#stage#stage[data-mat=rune]{--shine:#90ffe9}#stage#stage[data-mat] #s-duel#s-duel #hand .hc.play:not(.pick){--g1:var(--shine);--g2:#fff;--gs:var(--haze)}#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::before{border:0!important;inset:-1px!important;box-shadow:inset 0 1.6px 1px white,inset 1px 0 var(--shine),0 -2px 7px var(--haze)!important;background:linear-gradient(164deg,var(--haze),transparent
+21%)!important}#stage#stage[data-mat] #s-duel #hand .hc.play:not(.pick)::after{inset:0!important;box-shadow:-3px -5px 13px var(--haze),0 -2px 5px var(--shine)!important;animation:none!important;will-change:auto!important}#stage#stage[data-mat] #s-duel #hand .hc.play.up::after{box-shadow:0 -7px 20px var(--shine),0 0 3px 2px white!important}#stage#stage[data-mat] #s-duel#s-duel #amenu.mpop{border-radius:18px!important;
+background:var(--k-prompt)!important;box-shadow:0 0 0 1px var(--k-acc),0 9px 28px #0008!important}#stage#stage[data-mat] #s-duel#s-duel .gb::before{border-radius:14px!important;background:var(--m-key)!important;border-color:var(--m-key-bd)!important;box-shadow:var(--m-key-sh)!important}#stage#stage[data-mat] #s-duel#s-duel .gb.pri::before{background:var(--m-pri)!important;box-shadow:var(--m-pri-sh)!important}
+#stage#stage[data-mat] #s-duel #ov .ct.lbl{background:var(--k-prompt)!important;border-radius:12px!important;box-shadow:0 0 0 1px var(--k-bd),0 2px 5px #0008!important;color:var(--k-ink)!important}#stage#stage[data-mat] #s-duel #ov .ct.lbl i{color:var(--k-cap)!important;opacity:1!important}#stage#stage[data-mat] #s-duel#s-duel .lp.pn{border-radius:18px!important}#stage#stage[data-mat] #s-duel #ov .ct.lbl:is(.inl,
+.inr){translate:-50% -50%!important;margin:0!important}#stage#stage[data-mat]:not(.m) #s-duel #phNext{left:calc(50% + 44px)}#stage:not(.m) #s-duel #muteChip{width:320px}#stage:not(.m) #s-duel #muteChip .gb.sm{min-width:0;padding-inline:10px;letter-spacing:0}#stage:not(.m) #s-duel #muteChip .mrw{gap:7px}#stage#stage #s-duel #ov .ct.pile-num,#stage#stage #s-duel #ov .ct.banct{translate:-50% -50%!important;
+margin:0!important;justify-content:center;padding:0 6px;min-width:27px;height:23px;font:700 16px/1 "Space Grotesk";font-variant-numeric:tabular-nums;letter-spacing:0}#stage#stage.m #s-duel #ov .ct.pile-num,#stage#stage.m #s-duel #ov .ct.banct{height:13px;min-width:15px;padding:0 3px;font-size:10px}#stage#stage.m #s-duel #ov .ct.banct{font-size:8px;padding:0 1px}#stage#stage #s-duel #ov .st{translate:-50%
+-50%;border-radius:5px}#stage#stage.m #s-duel #ov .st{display:inline-flex;align-items:baseline;justify-content:center;flex-direction:row;white-space:nowrap;padding:1px 2px 2px;border-radius:3px;box-shadow:inset 0 -1px var(--k-acc),0 1px 2px #0005!important}#stage#stage.m #s-duel #ov .st i{display:inline;margin:0}#stage#stage.m #s-duel #ov .st.tight-stats{padding-inline:1px}#stage#stage.m #s-duel #ov
+.st.tight-stats i{margin:0;width:1px;overflow:hidden;color:transparent!important;background:var(--k-mute);align-self:center;height:.76em}#stage#stage.m #s-duel #ov .st.one .dv{color:var(--k-ink)}#stage#stage.m #s-duel #ov .st .as{position:absolute;bottom:100%;padding:1px 2px;background:var(--k-prompt);color:var(--k-ink)}#stage#stage.m #phTrack .pht .phs{display:inline-flex;align-items:center;justify-content:center;
+height:15px;padding:1px 4px 0;line-height:1;box-sizing:border-box}#stage#stage.m #phTrack .pht .phs.go::after{inset:-15px 0}#stage#stage.m #phTrack .pht{gap:2px}

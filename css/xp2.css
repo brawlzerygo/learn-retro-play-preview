@@ -1,270 +1,56 @@
-/* XP v2 screens (1.92), copied from game-design's mock-ups play/mockups/xp2/index.html (Zack, 2026-12-07: "these exact mockups ... down to
-   the pixel"). Every size and colour is the mock-up's; only the class names carry an xv- prefix so nothing else in the game can reach them. */
-#stage .xv,#stage .xv *{box-sizing:border-box;margin:0;padding:0}
-#stage .xv{font-family:'Space Grotesk',sans-serif;color:#2a1c12;text-align:left;letter-spacing:normal}
-#stage .xv button{all:unset;box-sizing:border-box;cursor:pointer}
-#stage .xv svg{display:block;flex:none}
-#stage .xv .xv-mono{font-family:'Space Mono',monospace}
-#stage .xv .xv-cap{font:700 11px 'Space Mono';letter-spacing:.18em;text-transform:uppercase;color:#7a6250}
-/* cream panel with the rewind stripe */
-#stage .xv .xv-pn{position:relative;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 12px 22px rgba(0,0,0,.4);overflow:hidden}
-#stage .xv .xv-pn:before{content:'';display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}
-#stage .xv .xv-pb{padding:14px 16px}
-#stage .xv .xv-k{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:9px;font:700 15px 'Space Grotesk';color:#2a1c12;background:#f3ead9;border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;white-space:nowrap}
-#stage .xv .xv-k.xv-o{background:#e8561c;color:#fff7ec;box-shadow:0 5px 0 #0d0805}
-#stage .xv .xv-k.xv-d{background:linear-gradient(#3a2a20,#261a12);color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}
-#stage .xv .xv-ttl{color:#fff7ec;font-size:28px;font-weight:700;text-align:center}
-/* rank frames: a ring in the rank's colour with its icon chip */
-#stage .xv .xv-fr{--c:#c9b79c;--c2:#8f7a62;position:relative;width:var(--s,88px);height:var(--s,88px);flex:none}
-#stage .xv .xv-fr .xv-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,var(--c),var(--c2),var(--c));padding:calc(var(--s,88px)*.075);box-shadow:0 0 0 2px #1d130c,0 4px 0 #0d0805}
-#stage .xv .xv-fr .xv-ring i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019 url(../img/xp2/pfp.svg) center/62% no-repeat}
-#stage .xv .xv-fr .xv-ring i.xv-pic{background-size:cover;background-position:center 25%}
-#stage .xv .xv-fr .xv-chip{position:absolute;right:-4%;bottom:-4%;width:calc(var(--s,88px)*.38);height:calc(var(--s,88px)*.38);border-radius:30%;background:var(--c);border:2px solid #1d130c;display:grid;place-items:center;box-shadow:0 3px 0 #0d0805}
-#stage .xv .xv-fr .xv-chip svg{width:68%;height:68%;fill:#1d130c}
-#stage .xv .xv-fr .xv-stars{position:absolute;top:-4%;left:50%;transform:translateX(-50%);font:700 calc(var(--s,88px)*.13) 'Space Mono';color:#f5c33b;text-shadow:0 1px 0 #1d130c,0 0 2px #1d130c;white-space:nowrap}
-#stage .xv .xv-r1{--c:#d9cbb4;--c2:#a8957a}
-#stage .xv .xv-r2{--c:#5fc4b8;--c2:#2f8a80}
-#stage .xv .xv-r3{--c:#b28ae8;--c2:#7046b8}
-#stage .xv .xv-r4{--c:#ffcf3f;--c2:#e0901a}
-#stage .xv .xv-r5{--c:#ff5a4a;--c2:#b8241a}
-#stage .xv .xv-r6{--c:#ff7a2a;--c2:#f5c33b}
-#stage .xv .xv-r6 .xv-ring{background:conic-gradient(from 0deg,#f5c33b,#ff7a2a,#e8501a,#ff7a2a,#f5c33b)}
-#stage .xv .xv-r6 .xv-ring:after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px dotted #f5c33b;opacity:.9}
-/* badges: a cartridge-shaped tile, icon in the middle, colour band on top */
-#stage .xv .xv-bd{--c:#ff7a2a;position:relative;width:var(--b,74px);height:calc(var(--b,74px)*1.1);flex:none;background:linear-gradient(#3a2a20,#21170f);border:2px solid #1d130c;border-radius:10px 10px 7px 7px;box-shadow:inset 0 2px 0 #55402f,0 4px 0 #0b0705;display:grid;place-items:center;clip-path:polygon(0 0,100% 0,100% 88%,88% 100%,12% 100%,0 88%)}
-#stage .xv .xv-bd:before{content:'';position:absolute;left:0;right:0;top:0;height:16%;background:var(--c);border-bottom:2px solid #1d130c}
-#stage .xv .xv-bd:after{content:'';position:absolute;left:22%;right:22%;bottom:7%;height:5%;border-radius:2px;background:repeating-linear-gradient(90deg,#8f7a62 0 3px,transparent 3px 6px);opacity:.7}
-#stage .xv .xv-bd svg{width:52%;height:52%;fill:var(--c);margin-top:12%;filter:drop-shadow(0 2px 0 #0d0805)}
-#stage .xv .xv-bd.xv-off{filter:grayscale(1) brightness(.6);opacity:.55}
-#stage .xv .xv-bd.xv-off:before{background:#6b5545}
-/* XP bar */
-#stage .xv .xv-bar{height:16px;border-radius:9px;background:#2b2019;border:2px solid #1d130c;overflow:hidden;position:relative}
-#stage .xv .xv-bar i{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,#ff7a2a 0 10px,#f0500f 10px 20px);border-right:2px solid #1d130c}
-/* phone screen frame: background, title, body */
-#stage .xv.xv-scr{position:absolute;inset:0;overflow:hidden;background:#1a110b;z-index:3}
-#stage .xv .xv-bg{position:absolute;inset:-40px;background:url(../assets/welcome/web-night.webp) center/cover;filter:blur(10px) brightness(.45)}
-#stage .xv.xv-m .xv-bg{background-image:url(../assets/welcome/phone-night.webp)}
-#stage .xv .xv-phd{position:absolute;left:0;right:0;top:0;height:70px;display:flex;align-items:center;justify-content:center}
-#stage .xv .xv-body{position:absolute;left:16px;right:16px;top:70px;bottom:84px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
-/* rows */
-#stage .xv .xv-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
-#stage .xv .xv-row+.xv-row{border-top:1px solid #e2d6c2}
-#stage .xv .xv-row .xv-pl{width:28px;font:700 14px 'Space Mono';color:#7a6250;text-align:right}
-/* exact places run to 5+ characters (#1,204; Zack, 2026-12-12): the column grows and the type steps down instead of cutting off */
-#stage .xv .xv-row .xv-pl{min-width:28px;width:auto;flex:none;white-space:nowrap}
-#stage .xv .xv-row .xv-pl.xv-pl4{font-size:12px;letter-spacing:-.5px}
-#stage .xv .xv-row .xv-nm{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .xv .xv-row .xv-nm small{display:block;font:400 11px 'Space Mono';color:#7a6250}
-#stage .xv .xv-row .xv-xp{font:700 14px 'Space Mono'}
-#stage .xv .xv-row.xv-me{background:#ffe3cf;border:2px solid #f0500f}
-#stage .xv .xv-tabs{display:flex;gap:8px}
-#stage .xv .xv-tabs .xv-k{flex:1;height:40px;font-size:14px}
-#stage .xv .xv-sel{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;font-weight:700;font-size:16px}
-#stage .xv .xv-sel svg{width:18px;height:18px;stroke:#2a1c12;fill:none;stroke-width:2.2}
-#stage .xv .xv-lbl{font:700 10px 'Space Mono';letter-spacing:.16em;color:#7a6250;margin-bottom:5px}
-#stage .xv .xv-menu{position:absolute;background:#fffaf0;border:2px solid #1d130c;border-radius:10px;box-shadow:0 8px 0 #0d0805,0 18px 30px rgba(0,0,0,.5);padding:6px;z-index:5}
-#stage .xv .xv-menu .xv-mi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;font-weight:700;font-size:15px}
-#stage .xv .xv-menu .xv-mi small{font:400 12px 'Space Mono';color:#7a6250}
-#stage .xv .xv-menu .xv-mi.xv-on{background:#ffe3cf}
-#stage .xv .xv-menu .xv-mi.xv-soon{color:#a8957a;cursor:default}
-#stage .xv .xv-menu .xv-gh{font:700 10px 'Space Mono';letter-spacing:.16em;color:#a8957a;padding:8px 10px 3px}
-#stage .xv .xv-menu hr{border:0;border-top:1px solid #e2d6c2;margin:4px 6px}
-#stage .xv .xv-how{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}
-#stage .xv .xv-how+.xv-how{border-top:1px solid #e2d6c2}
-#stage .xv .xv-how b{font-family:'Space Mono';font-size:13px;color:#b83a06}
-#stage .xv .xv-lnk{font:700 12px 'Space Mono';color:#b83a06}
-#stage .xv .xv-gap{text-align:center;color:#a8957a;font:700 12px 'Space Mono';padding:4px}
-#stage .xv .xv-mute{font:400 12px 'Space Mono';color:#7a6250;padding:8px 4px}
-/* the Ranks screen sits under the phone tab bar; the game's own tab bar stays on top */
-/* the Ranks screen uses the app's own header (web) and the daily monster background (Zack, 2026-12-07: "needs to match the rest of the app"; spec ranks-fixes.md) */
-#stage #s-ranks.xvon > :not(#rkBody):not(.menubg):not(.skh){visibility:hidden}
-#stage.m #s-ranks.xvon > .skh{display:none}
-#stage #s-ranks .xv.xv-scr{background:none;z-index:2}
-#stage:not(.m) #s-ranks .xv.xv-scr{pointer-events:none}
-#stage:not(.m) #s-ranks .xv.xv-scr > *{pointer-events:auto}
-/* badges are keys: tap one for its details */
-#stage .xv .xv-bk{align-self:start;justify-self:stretch;appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;display:block;transition:transform .08s}
-#stage .xv .xv-bk:hover{transform:translateY(-2px)}
-#stage .xv .xv-bk:active{transform:translateY(1px)}
-#stage .xv-bdlg .askm.xv-bst{font-weight:700;color:#7a6250}
-#stage .xv-bdlg .askm.xv-got{color:#2f8a5a}
-#stage #s-ranks.xvon > #rkBody{position:absolute!important;inset:0!important;padding:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;transform:none!important}
-#stage .xv .xv-body > *{flex-shrink:0}
-/* the results XP screen covers the results screen until Review */
-#stage #xvRes{position:absolute;inset:0;z-index:40}
-#stage #xvRes[hidden]{display:none}
-#stage #xvRes.xv-w .xv-body{left:50%;right:auto;width:358px;margin-left:-179px}
-#stage #s-ranks .xv .xv-body{bottom:calc(var(--mtb,76px) + 8px)}
-#stage:not(.m) #s-ranks #rkBody{--rkTop:153px}
-/* dark mode on the Ranks screen (Zack, 2026-12-07: "dark mode toggle needs to be persistent on all screens"): the same dark panels as the rest of the app */
-html.skdark #stage .xv{color:#f3ead9}
-html.skdark #stage .xv .xv-pn{background:#2b2019;border-color:#4a3c31}
-html.skdark #stage .xv :is(.xv-cap,.xv-lbl,.xv-mute,.xv-row .xv-pl,.xv-row .xv-nm small,.xv-menu .xv-mi small){color:#b9a68c}
-html.skdark #stage .xv .xv-k:not(.xv-o):not(.xv-d){background:linear-gradient(#3d2c20,#33251b);color:#f3ead9;border-color:#4a3c31}
-html.skdark #stage .xv .xv-row+.xv-row,html.skdark #stage .xv .xv-how+.xv-how,html.skdark #stage .xv .xv-menu hr{border-color:#4a3c31}
-html.skdark #stage .xv .xv-row.xv-me{background:#4a2a18}
-html.skdark #stage .xv :is(.xv-sel,.xv-menu){background:#211a15;border-color:#4a3c31;color:#f3ead9}
-html.skdark #stage .xv .xv-menu .xv-mi.xv-on{background:#4a2a18}
-html.skdark #stage .xv :is(.xv-how b,.xv-lnk){color:#ff8a4c}
-html.skdark #stage .xv .xv-bar{background:#16110e;border-color:#4a3c31}
-/* the profile key: rank frame + level (Zack, 2026-12-07) */
-#stage .abadge.xvring,html.sk .skh .k.ak .abadge.xvring{border:2px solid #1d130c!important;box-shadow:0 0 0 3px var(--rc),0 0 0 4px #1d130c;margin:0 4px}
-#stage :is(.acctk,.k.akx) .anm small.xvhdl,html.sk .skh .k.ak .anm small.xvhdl{display:block;font:700 10px 'Space Mono',monospace;letter-spacing:.04em;opacity:.7;margin-top:1px;white-space:nowrap}
-#stage :is(.acctk.in,.k.akx) .anm{display:flex;flex-direction:column;line-height:1.05;text-align:left}
-/* board menu: hover lights each option (Zack, 2026-12-07) */
-#stage .xv .xv-menu button.xv-mi{transition:background .12s}
-#stage .xv .xv-menu button.xv-mi:hover{background:#f6e9d8}
-#stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#ffd9bd}
-html.skdark #stage .xv .xv-menu button.xv-mi:hover{background:#3a2a1f}
-html.skdark #stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#5a331d}
-/* every screen scrolls on phones (Zack, 2026-12-08: "WE NEED TO BE ABLE TO SCROLL ON EVERY SCREEN IN THE APP ON MOBILE"): the Ranks body was overflow:hidden */
-#stage .xv .xv-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
-#stage .xv .xv-body::-webkit-scrollbar{width:6px}#stage .xv .xv-body::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}
-/* Badges are plain rounded cards like every other card in the app (Zack, 2026-12-08: "fix the badges theyre not fit into the shape and corners are
-   coming off of it"): a real 2px border, rounded on all four corners, the colour band clipped inside by overflow, a solid lip under it. No clip-path:
-   a clip slices the border and shadow, which is what left corners sticking out. */
-#stage .xv .xv-bdw{flex:none;display:inline-block;line-height:0}
-#stage .xv .xv-bd{border:2px solid #1d130c;border-radius:10px;overflow:hidden;clip-path:none;box-shadow:inset 0 2px 0 #55402f,0 3px 0 #0b0705;background:linear-gradient(#3a2a20,#21170f)}
-#stage .xv .xv-bd:before{border-bottom:2px solid #1d130c;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
-#stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.6);opacity:.55}
-#stage .xv .xv-bdw.xv-off .xv-bd:before{background:#6b5545}
-/* back key on the phone Badges and Leaderboards pages (Zack, 2026-12-08: "no way to x out of see all badges on mobile"), drawn like the deck screens' back key */
-#stage .xv .xv-back{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:10px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;background:linear-gradient(#f6ecd9,#e3d3b8);box-shadow:inset 0 -4px 0 #c9b391,0 3px 0 #120c08;color:#2a1d14}
-#stage .xv .xv-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#stage .xv .xv-back:active{transform:translateY(calc(-50% + 2px));box-shadow:inset 0 -2px 0 #c9b391,0 1px 0 #120c08}
-/* Ranks A + Leaderboard 1 on phones (Zack, 2026-12-08: "A + leaderboard 1"; play/mockups/ranks3/ ?s=a and ?s=lb1, built as drawn) */
-#stage .xv .xv-back.xv-dkk{left:auto;right:16px}
-#stage .xv .xv-go{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left}
-#stage .xv .xv-gi{width:44px;height:44px;flex:none;border-radius:10px;background:#2a1c12;display:grid;place-items:center}
-#stage .xv .xv-gi svg{width:26px;height:26px;fill:#f5c33b}
-#stage .xv .xv-cv{width:20px;height:20px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#stage .xv .xv-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin:-2px -2px -8px}
-#stage .xv .xv-chips::-webkit-scrollbar{display:none}
-#stage .xv .xv-chips .xv-k{height:38px;font-size:14px;padding:0 14px;flex:none}
-#stage .xv .xv-lbpage .xv-tabs{display:flex;gap:8px}
-#stage .xv .xv-pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:10px 6px 0;border-bottom:2px solid #1d130c;margin:0 -10px;padding-left:16px;padding-right:16px}
-html.skdark #stage .xv .xv-pod{border-bottom-color:#4a3c31}
-#stage .xv .xv-pc{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-#stage .xv .xv-pn2{font-weight:700;font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .xv .xv-st{width:100%;border:2px solid #1d130c;border-bottom:0;border-radius:8px 8px 0 0;display:grid;place-items:center;font:700 22px 'Space Mono';color:#fff7ec;box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
-#stage .xv .xv-st1{height:96px;background:#e0901a}
-#stage .xv .xv-st2{height:74px;background:#a8957a}
-#stage .xv .xv-st3{height:60px;background:#b0653a}
-#stage .xv .xv-lbl2{padding:4px 10px}
-#stage .xv .xv-pin{position:sticky;bottom:0;z-index:2;flex:none}
-html.skdark #stage .xv .xv-lbl2{border-top-color:#4a3c31}
-html.skdark #stage .xv .xv-gi{background:#1c1511}
-html.skdark #stage .xv .xv-st{border-color:#4a3c31}
-/* dark mode: the inline greys written for the cream cards are too dark on brown (Zack, 2026-12-08: "text color clashes on dark mode") */
-html.skdark #stage .xv [style*="color:#7a6250"],html.skdark #stage .xv [style*="color:#5a4636"],html.skdark #stage .xv [style*="color:#a8957a"]{color:#c9b69b!important}
-html.skdark #stage .xv [style*="color:#b83a06"]{color:#ff8a4c!important}
-html.skdark #stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.85);opacity:.7}
-html.skdark #stage .xv [style*="#e2d6c2"]{border-color:#4a3c31!important}
-/* the 1.92 welcome pop-up (Zack, 2026-12-08: "C and option 2", play/mockups/xp2/?s=wb) */
-#stage #xvWel{position:absolute;inset:0;z-index:90;overflow:hidden}
-#stage #xvWel .xvw-dim{position:absolute;inset:0;background:rgba(10,6,4,.55)}
-#stage #xvWel .xvw-body{top:calc(var(--sat,0px) + 24px);bottom:24px;justify-content:center}
-#stage #xvWel.xv-w .xvw-body{left:50%;right:auto;width:358px;margin-left:-179px}
-#stage #xvWel .xvw-start{background:#e9dfcc;border-radius:10px;padding:12px}
-#stage #xvWel .xvw-t{color:#2a1c12}#stage #xvWel .xvw-p{color:#5a4636}
-html.skdark #stage #xvWel .xvw-start{background:#3d2c20}
-html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{color:#cdbb98}
-/* Ranks, Leaderboard and Badges slide between each other (Zack, 2026-12-08: "smooth not snappy") */
-#stage .xv .xv-inr{animation:xvInR .32s cubic-bezier(.2,.8,.2,1)}
-#stage .xv .xv-inl{animation:xvInL .32s cubic-bezier(.2,.8,.2,1)}
-@keyframes xvInR{from{opacity:0;transform:translateX(40px)}}
-@keyframes xvInL{from{opacity:0;transform:translateX(-40px)}}
-/* phones: Leaderboard board picker, option B (Zack, 2026-12-08: "B + duel 3"; play/mockups/lbdrop/patch.js ?opt=B) */
-#stage .xv .xv-lbrow{display:flex;gap:8px;align-items:stretch}
-#stage .xv .xv-lbd{flex:1.15;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:2px solid #1d130c;border-radius:10px;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:0 3px 0 #1d130c;color:#2a1c12;font:700 17px 'Space Grotesk';min-width:0}
-#stage .xv .xv-lbd span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .xv .xv-lbd svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#stage .xv .xv-lbrow .xv-tabs{flex:1;margin:0!important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#stage .xv .xv-lbrow .xv-tabs .xv-k{height:46px;font-size:13px;padding:0 4px;min-width:0;white-space:nowrap}
-#stage .xv.dk3s .lbi{display:flex;align-items:center;gap:12px;width:100%;height:52px;padding:0 6px;border-bottom:1px solid #e2d6c2;color:#2a1c12;text-align:left}
-#stage .xv.dk3s .lbi b{font:700 16px 'Space Grotesk';display:block}
-#stage .xv.dk3s .lbi i{font:400 12px 'Space Grotesk';font-style:normal;color:#7a6250}
-#stage .xv.dk3s .lbi .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #cdbb98}
-#stage .xv.dk3s .lbi.on .ck{background:#ff5b1f;border-color:#1d130c;display:grid;place-items:center}
-#stage .xv.dk3s .lbi.on .ck:after{content:'';width:8px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
-#stage .xv.dk3s .lbi.soon{opacity:.45}
-#stage .xv.dk3s .lbi .sn{margin-left:auto;font:700 9px 'Space Mono';letter-spacing:.14em;color:#7a6250;border:1.5px solid #cdbb98;border-radius:5px;padding:3px 6px}
-#stage .xv.xv-bsh{max-height:calc(100% - var(--skt,0px) - 20px);overflow:auto}
-#stage .xv.xv-bsh > .grab:not(.d3grab){display:none}
-html.skdark #stage .xv .xv-lbd{background:#211a15;border-color:#4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0d0907}
-#stage .xv.xv-bsh .d3grab.grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:6px auto 8px;opacity:1;position:static;transform:none}
-html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}
-/* the Leaderboard row on Ranks: a trophy like the bottom bar's Ranks key (Zack, 2026-12-08: "change the leaderboard icon... to a trophy") */
-#stage .xv .xv-gi.xv-gtro svg{fill:none;stroke:#f5c33b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
-/* the table picker on 1.92 phones: Ranks top bar and the new keys (Zack, 2026-12-08: "these are our old buttons, need to update") */
-#stage .bpick .xv.bp2h{flex:none;position:relative}
-#stage .bpick .xv.bp2h .xv-phd{position:relative;height:60px}
-#stage .bpick .xv.bp2h .xv-ttl{font-size:24px}
-#stage .bpick .xv.bp2h .bp2s{margin:0 20px 10px;font:400 14px 'Space Grotesk';color:#bcb0a0;text-align:center}
-#stage .bpick .xv.bp2f{flex:none;margin:16px 16px 0}
-#stage .bpick .xv.bp2f .xv-k{width:100%;height:52px;font-size:17px;box-sizing:border-box}
-#stage .bpick .xv.bp2f .xv-k.bp2in{cursor:default;color:#8be29a}
-#stage .bpick .xv.bp2f .xv-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-/* Profile level strip (Zack, 2026-12-08: "add the level ui on the account screen"): the same level and bar as Ranks, tap to open Ranks */
-#stage .pxp{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(127,104,80,.1);border:1px solid rgba(127,104,80,.28);border-left:4px solid var(--rc,#a8957a);border-radius:10px;padding:10px 12px;margin:12px 0 4px;cursor:pointer}
-#stage .pxp.pxp-wait{min-height:62px;padding:0;border-color:rgba(127,104,80,.15);background:rgba(127,104,80,.05)}
-#stage .pxp .pxph{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-#stage .pxp .pxph b{font:700 17px/1.1 'Space Grotesk',sans-serif}
-#stage .pxp .pxph em{font:700 10px 'Space Mono',monospace;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--rc,#a8957a)}
-#stage .pxp .pxpn{margin-left:auto;font:400 11px 'Space Mono',monospace;opacity:.75}
-#stage .pxp .pxpb{display:block;height:8px;border-radius:5px;background:rgba(29,19,12,.55);margin:8px 0 6px;overflow:hidden}
-#stage .pxp .pxpb u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff5b1f,#ffb547)}
-#stage .pxp small{display:block;font:400 11px 'Space Mono',monospace;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stage .pnav .pxp{margin:12px 0 2px}
-/* the phone player card is always dark; the web side card is cream */
-#stage .pplayer .pxp{--tx:#fff6e8;background:rgba(255,246,232,.06);border-color:rgba(255,246,232,.16);border-left-color:var(--rc,#a8957a)}
-#stage .pnav .pxp{--tx:#2a1f17}
-#stage .pxp :is(.pxph b,.pxpn,small){color:var(--tx,#2a1f17)!important;-webkit-text-fill-color:var(--tx,#2a1f17)}
-#stage .pplayer .pxp .pxpb{background:rgba(255,246,232,.14)}
-#stage .pplayer .pxp .pxph em{filter:brightness(1.35)}
-/* never the bedroom behind an XP screen (Zack, 2026-12-08: "no backgrounds should ever be the bedroom, needs to be our home screen"): a dim over whatever screen is underneath */
-#stage .xv .xv-bg,#stage .xv.xv-m .xv-bg{background:rgba(10,6,4,.62)!important;filter:none!important;inset:0}
-#stage:not(.m) .xv .xv-bg{backdrop-filter:blur(6px)}
-html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}
-/* the past-XP pop-up, bigger on computers (Zack, 2026-12-08: "and be bigger") */
-#stage #xvWel.xv-w .xvw-body{transform:scale(1.45);transform-origin:50% 50%}
-#stage #xvWel .xvw-dim{background:rgba(10,6,4,.74)}
-/* level-up pop while past XP fills the bar (Zack, 2026-12-08) */
-@keyframes xvwPop{0%{transform:scale(1)}35%{transform:scale(1.08)}100%{transform:scale(1)}}
-#stage #xvWel .xvw-pop{animation:xvwPop .2s ease-out;transform-origin:left center}
-/* the Ranks list runs down to the bottom bar, no dark strip (Zack, 2026-12-08) */
-#stage.m #s-ranks .xv .xv-body{bottom:var(--mtb,76px);padding-bottom:16px}
-/* the XP card over the final duel board (Zack, 2026-12-08): the board shows dimmed behind it, not a black screen */
-#stage #xvRes.xv-duel{background:none;z-index:80}
-#stage #xvRes.xv-duel .xv-bg{background:rgba(10,6,4,.55)!important}
-#stage #xvRes .xv-brd{display:block;margin:2px auto 0;padding:8px 12px;font:600 14px 'Space Grotesk',sans-serif;color:#fff7ec;opacity:.8;text-decoration:underline;text-underline-offset:3px}
-#stage #layer:has(> #xvRes.xv-duel:not([hidden])) #postBar{visibility:hidden}
-/* the XP card's pop-ins (Zack, 2026-12-08: "short popup animations"): the veil fades, each piece rises in after the one before, a level-up card pulses */
-@keyframes xvaIn{from{opacity:0;transform:translateY(14px) scale(.94)}60%{opacity:1;transform:translateY(-2px) scale(1.02)}to{opacity:1;transform:none}}
-@keyframes xvaVeil{from{opacity:0}}
-@keyframes xvaUp{0%,100%{transform:none}40%{transform:scale(1.04)}}
-#stage #xvRes.xv-anim .xv-bg{animation:xvaVeil .25s ease-out both}
-#stage #xvRes.xv-anim .xva{animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(140ms + var(--i,0) * 90ms)}
-#stage #xvRes.xv-anim .xv-pn.xv-up{animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both,xvaUp .4s ease-out 1;animation-delay:calc(140ms + var(--i,0) * 90ms),calc(400ms + var(--i,0) * 90ms + .6s)}
-@media (prefers-reduced-motion:reduce){#stage #xvRes .xva,#stage #xvRes .xv-bg{animation:none!important}}
-/* computers: the breakdown and the level card side by side, so the whole card fits the screen (it ran off the top and bottom at 1440x900) */
-#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn){width:820px;margin-left:-410px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:center;align-items:start}
-#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > :not(.xv-pn){grid-column:1/-1}
-#stage #xvRes.xv-w .xv-body:has(.xv-pn + .xv-pn) > .xv-k{width:360px!important;justify-self:center}
-/* a long XP list (many bonuses, level up, badges) ran off the top and bottom of a phone, with no way to scroll to the top
-   (Zack, 2026-12-09): the column starts below the notch, scrolls, centers only when it fits, and Continue stays pinned at the bottom */
-#stage #xvRes .xv-body{top:calc(var(--sat,0px) + 14px)!important;bottom:calc(max(var(--sab,0px),env(safe-area-inset-bottom,0px)) + 14px)!important;justify-content:flex-start!important;overflow-y:auto!important;padding-bottom:2px}
-#stage #xvRes .xv-body > :first-child{margin-top:auto}
-#stage #xvRes .xv-body > :last-child{margin-bottom:auto}
-#stage #xvRes .xv-body > .xv-k:last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px rgba(10,6,4,.55)}
-/* Leaderboard Total | Online switch (Zack, 2026-12-12, option A; play/mockups/lb-online/) */
-#stage .xv .xv-sw{display:grid;grid-template-columns:1fr 1fr;padding:4px;border:2px solid #1d130c;border-radius:12px;background:#2a1c12;box-shadow:0 3px 0 #1d130c}
-#stage .xv .xv-sw button{height:40px;border:0;border-radius:8px;background:none;color:#e9dcc4;font:700 15px 'Space Grotesk';display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
-#stage .xv .xv-sw button.on{background:#e8561c;color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}
-#stage .xv .xv-sw svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-html.skdark #stage .xv .xv-sw{border-color:#4a3c31;box-shadow:0 3px 0 #0d0907}
-/* phone Leaderboard: the list scrolls inside its own panel and the "You" card is a plain block under it. The card used to be sticky inside the
-   scrolling page, and on an iPhone it slid half under the tab bar (a 2026-12-16 report from Zack's phone) */
-#stage.m #s-ranks .xv .xv-lbpage{overflow:hidden}
-#stage.m #s-ranks .xv .xv-lbpage > .xv-pn:not(.xv-pin){flex:1 1 0;min-height:140px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
-#stage.m #s-ranks .xv .xv-lbpage > .xv-pin{position:relative;bottom:auto;flex:none}
+#stage .xv,#stage .xv *{box-sizing:border-box;margin:0;padding:0}#stage .xv{font-family:"Space Grotesk",sans-serif;color:#2a1c12;text-align:left;letter-spacing:normal}#stage .xv button{all:unset;box-sizing:border-box;cursor:pointer}#stage .xv svg{display:block;flex:none}#stage .xv .xv-mono{font-family:"Space Mono",monospace}#stage .xv .xv-cap{font:700 11px "Space Mono";letter-spacing:.18em;text-transform:uppercase;
+color:#7a6250}#stage .xv .xv-pn{position:relative;background:#f3ecdf;border:2px solid #1d130c;border-radius:12px;box-shadow:0 5px 0 #0d0805,0 12px 22px rgba(0,0,0,.4);overflow:hidden}#stage .xv .xv-pn:before{content:"";display:block;height:9px;background:linear-gradient(#e8501a 0 33%,#ff7a2a 33% 66%,#f5c33b 66%)}#stage .xv .xv-pb{padding:14px 16px}#stage .xv .xv-k{display:inline-flex;align-items:center;
+justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:9px;font:700 15px "Space Grotesk";color:#2a1c12;background:#f3ead9;border:2px solid #1d130c;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cdbb98,0 5px 0 #0d0805;white-space:nowrap}#stage .xv .xv-k.xv-o{background:#e8561c;color:#fff7ec;box-shadow:0 5px 0 #0d0805}#stage .xv .xv-k.xv-d{background:linear-gradient(#3a2a20,#261a12);
+color:#f3ead9;box-shadow:inset 0 2px 0 #55402f,inset 0 -4px 0 #1a110b,0 5px 0 #0b0705}#stage .xv .xv-ttl{color:#fff7ec;font-size:28px;font-weight:700;text-align:center}#stage .xv .xv-fr{--c:#c9b79c;--c2:#8f7a62;position:relative;width:var(--s,88px);height:var(--s,88px);flex:none}#stage .xv .xv-fr .xv-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,var(--c),var(--c2),var(--c));
+padding:calc(var(--s,88px)*.075);box-shadow:0 0 0 2px #1d130c,0 4px 0 #0d0805}#stage .xv .xv-fr .xv-ring i{display:block;width:100%;height:100%;border-radius:50%;border:2px solid #1d130c;background:#2b2019 url(../img/xp2/pfp.svg) center/62% no-repeat}#stage .xv .xv-fr .xv-ring i.xv-pic{background-size:cover;background-position:center 25%}#stage .xv .xv-fr .xv-chip{position:absolute;right:-4%;bottom:-4%;
+width:calc(var(--s,88px)*.38);height:calc(var(--s,88px)*.38);border-radius:30%;background:var(--c);border:2px solid #1d130c;display:grid;place-items:center;box-shadow:0 3px 0 #0d0805}#stage .xv .xv-fr .xv-chip svg{width:68%;height:68%;fill:#1d130c}#stage .xv .xv-fr .xv-stars{position:absolute;top:-4%;left:50%;transform:translateX(-50%);font:700 calc(var(--s,88px)*.13) "Space Mono";color:#f5c33b;text-shadow:0
+1px 0 #1d130c,0 0 2px #1d130c;white-space:nowrap}#stage .xv .xv-r1{--c:#d9cbb4;--c2:#a8957a}#stage .xv .xv-r2{--c:#5fc4b8;--c2:#2f8a80}#stage .xv .xv-r3{--c:#b28ae8;--c2:#7046b8}#stage .xv .xv-r4{--c:#ffcf3f;--c2:#e0901a}#stage .xv .xv-r5{--c:#ff5a4a;--c2:#b8241a}#stage .xv .xv-r6{--c:#ff7a2a;--c2:#f5c33b}#stage .xv .xv-r6 .xv-ring{background:conic-gradient(from 0deg,#f5c33b,#ff7a2a,#e8501a,#ff7a2a,#f5c33b)}
+#stage .xv .xv-r6 .xv-ring:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px dotted #f5c33b;opacity:.9}#stage .xv .xv-bd{--c:#ff7a2a;position:relative;width:var(--b,74px);height:calc(var(--b,74px)*1.1);flex:none;background:linear-gradient(#3a2a20,#21170f);border:2px solid #1d130c;border-radius:10px 10px 7px 7px;box-shadow:inset 0 2px 0 #55402f,0 4px 0 #0b0705;display:grid;
+place-items:center;clip-path:polygon(0 0,100% 0,100% 88%,88% 100%,12% 100%,0 88%)}#stage .xv .xv-bd:before{content:"";position:absolute;left:0;right:0;top:0;height:16%;background:var(--c);border-bottom:2px solid #1d130c}#stage .xv .xv-bd:after{content:"";position:absolute;left:22%;right:22%;bottom:7%;height:5%;border-radius:2px;background:repeating-linear-gradient(90deg,#8f7a62 0 3px,transparent 3px
+6px);opacity:.7}#stage .xv .xv-bd svg{width:52%;height:52%;fill:var(--c);margin-top:12%;filter:drop-shadow(0 2px 0 #0d0805)}#stage .xv .xv-bd.xv-off{filter:grayscale(1) brightness(.6);opacity:.55}#stage .xv .xv-bd.xv-off:before{background:#6b5545}#stage .xv .xv-bar{height:16px;border-radius:9px;background:#2b2019;border:2px solid #1d130c;overflow:hidden;position:relative}#stage .xv .xv-bar i{position:absolute;
+left:0;top:0;bottom:0;background:repeating-linear-gradient(135deg,#ff7a2a 0 10px,#f0500f 10px 20px);border-right:2px solid #1d130c}#stage .xv.xv-scr{position:absolute;inset:0;overflow:hidden;background:#1a110b;z-index:3}#stage .xv .xv-bg{position:absolute;inset:-40px;background:url(../assets/welcome/web-night.webp) center/cover;filter:blur(10px) brightness(.45)}#stage .xv.xv-m .xv-bg{background-image:url("\
+../assets/welcome/phone-night.webp")}#stage .xv .xv-phd{position:absolute;left:0;right:0;top:0;height:70px;display:flex;align-items:center;justify-content:center}#stage .xv .xv-body{position:absolute;left:16px;right:16px;top:70px;bottom:84px;display:flex;flex-direction:column;gap:14px;overflow:hidden}#stage .xv .xv-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}#stage
+.xv .xv-row+.xv-row{border-top:1px solid #e2d6c2}#stage .xv .xv-row .xv-pl{width:28px;font:700 14px "Space Mono";color:#7a6250;text-align:right}#stage .xv .xv-row .xv-pl{min-width:28px;width:auto;flex:none;white-space:nowrap}#stage .xv .xv-row .xv-pl.xv-pl4{font-size:12px;letter-spacing:-.5px}#stage .xv .xv-row .xv-nm{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;
+text-overflow:ellipsis}#stage .xv .xv-row .xv-nm small{display:block;font:400 11px "Space Mono";color:#7a6250}#stage .xv .xv-row .xv-xp{font:700 14px "Space Mono"}#stage .xv .xv-row.xv-me{background:#ffe3cf;border:2px solid #f0500f}#stage .xv .xv-tabs{display:flex;gap:8px}#stage .xv .xv-tabs .xv-k{flex:1;height:40px;font-size:14px}#stage .xv .xv-sel{display:flex;align-items:center;justify-content:space-between;
+height:44px;padding:0 12px;border:2px solid #1d130c;border-radius:9px;background:#fffaf0;font-weight:700;font-size:16px}#stage .xv .xv-sel svg{width:18px;height:18px;stroke:#2a1c12;fill:none;stroke-width:2.2}#stage .xv .xv-lbl{font:700 10px "Space Mono";letter-spacing:.16em;color:#7a6250;margin-bottom:5px}#stage .xv .xv-menu{position:absolute;background:#fffaf0;border:2px solid #1d130c;border-radius:10px;
+box-shadow:0 8px 0 #0d0805,0 18px 30px rgba(0,0,0,.5);padding:6px;z-index:5}#stage .xv .xv-menu .xv-mi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;font-weight:700;font-size:15px}#stage .xv .xv-menu .xv-mi small{font:400 12px "Space Mono";color:#7a6250}#stage .xv .xv-menu .xv-mi.xv-on{background:#ffe3cf}#stage .xv .xv-menu .xv-mi.xv-soon{
+color:#a8957a;cursor:default}#stage .xv .xv-menu .xv-gh{font:700 10px "Space Mono";letter-spacing:.16em;color:#a8957a;padding:8px 10px 3px}#stage .xv .xv-menu hr{border:0;border-top:1px solid #e2d6c2;margin:4px 6px}#stage .xv .xv-how{display:flex;justify-content:space-between;font-size:14px;padding:6px 0}#stage .xv .xv-how+.xv-how{border-top:1px solid #e2d6c2}#stage .xv .xv-how b{font-family:"Spac\
+e Mono";font-size:13px;color:#b83a06}#stage .xv .xv-lnk{font:700 12px "Space Mono";color:#b83a06}#stage .xv .xv-gap{text-align:center;color:#a8957a;font:700 12px "Space Mono";padding:4px}#stage .xv .xv-mute{font:400 12px "Space Mono";color:#7a6250;padding:8px 4px}#stage #s-ranks.xvon>:not(#rkBody):not(.menubg):not(.skh){visibility:hidden}#stage.m #s-ranks.xvon>.skh{display:none}#stage #s-ranks .xv.xv-scr{
+background:none;z-index:2}#stage:not(.m) #s-ranks .xv.xv-scr{pointer-events:none}#stage:not(.m) #s-ranks .xv.xv-scr>*{pointer-events:auto}#stage .xv .xv-bk{align-self:start;justify-self:stretch;appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;display:block;transition:transform .08s}#stage .xv .xv-bk:hover{transform:translateY(-2px)}#stage .xv .xv-bk:active{
+transform:translateY(1px)}#stage .xv-bdlg .askm.xv-bst{font-weight:700;color:#7a6250}#stage .xv-bdlg .askm.xv-got{color:#2f8a5a}#stage #s-ranks.xvon>#rkBody{position:absolute!important;inset:0!important;padding:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;transform:none!important}#stage .xv .xv-body>*{flex-shrink:0}#stage #xvRes{position:absolute;
+inset:0;z-index:40}#stage #xvRes[hidden]{display:none}#stage #xvRes.xv-w .xv-body{left:50%;right:auto;width:358px;margin-left:-179px}#stage #s-ranks .xv .xv-body{bottom:calc(var(--mtb,76px) + 8px)}#stage:not(.m) #s-ranks #rkBody{--rkTop:153px}html.skdark #stage .xv{color:#f3ead9}html.skdark #stage .xv .xv-pn{background:#2b2019;border-color:#4a3c31}html.skdark #stage .xv :is(.xv-cap,.xv-lbl,.xv-mute,
+.xv-row .xv-pl,.xv-row .xv-nm small,.xv-menu .xv-mi small){color:#b9a68c}html.skdark #stage .xv .xv-k:not(.xv-o):not(.xv-d){background:linear-gradient(#3d2c20,#33251b);color:#f3ead9;border-color:#4a3c31}html.skdark #stage .xv .xv-row+.xv-row,html.skdark #stage .xv .xv-how+.xv-how,html.skdark #stage .xv .xv-menu hr{border-color:#4a3c31}html.skdark #stage .xv .xv-row.xv-me{background:#4a2a18}html.skdark
+#stage .xv :is(.xv-sel,.xv-menu){background:#211a15;border-color:#4a3c31;color:#f3ead9}html.skdark #stage .xv .xv-menu .xv-mi.xv-on{background:#4a2a18}html.skdark #stage .xv :is(.xv-how b,.xv-lnk){color:#ff8a4c}html.skdark #stage .xv .xv-bar{background:#16110e;border-color:#4a3c31}#stage .abadge.xvring,html.sk .skh .k.ak .abadge.xvring{border:2px solid #1d130c!important;box-shadow:0 0 0 3px var(--rc),0
+0 0 4px #1d130c;margin:0 4px}#stage :is(.acctk,.k.akx) .anm small.xvhdl,html.sk .skh .k.ak .anm small.xvhdl{display:block;font:700 10px "Space Mono",monospace;letter-spacing:.04em;opacity:.7;margin-top:1px;white-space:nowrap}#stage :is(.acctk.in,.k.akx) .anm{display:flex;flex-direction:column;line-height:1.05;text-align:left}#stage .xv .xv-menu button.xv-mi{transition:background .12s}#stage .xv .xv-menu
+button.xv-mi:hover{background:#f6e9d8}#stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#ffd9bd}html.skdark #stage .xv .xv-menu button.xv-mi:hover{background:#3a2a1f}html.skdark #stage .xv .xv-menu button.xv-mi.xv-on:hover{background:#5a331d}#stage .xv .xv-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
+#stage .xv .xv-body::-webkit-scrollbar{width:6px}#stage .xv .xv-body::-webkit-scrollbar-thumb{background:#4a3c31;border-radius:3px}#stage .xv .xv-bdw{flex:none;display:inline-block;line-height:0}#stage .xv .xv-bd{border:2px solid #1d130c;border-radius:10px;overflow:hidden;clip-path:none;box-shadow:inset 0 2px 0 #55402f,0 3px 0 #0b0705;background:linear-gradient(#3a2a20,#21170f)}#stage .xv .xv-bd:before{
+border-bottom:2px solid #1d130c;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}#stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.6);opacity:.55}#stage .xv .xv-bdw.xv-off .xv-bd:before{background:#6b5545}#stage .xv .xv-back{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:10px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;
+background:linear-gradient(#f6ecd9,#e3d3b8);box-shadow:inset 0 -4px 0 #c9b391,0 3px 0 #120c08;color:#2a1d14}#stage .xv .xv-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#stage .xv .xv-back:active{transform:translateY(calc(-50% + 2px));box-shadow:inset 0 -2px 0 #c9b391,0 1px 0 #120c08}#stage .xv .xv-back.xv-dkk{left:auto;right:16px}
+#stage .xv .xv-go{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left}#stage .xv .xv-gi{width:44px;height:44px;flex:none;border-radius:10px;background:#2a1c12;display:grid;place-items:center}#stage .xv .xv-gi svg{width:26px;height:26px;fill:#f5c33b}#stage .xv .xv-cv{width:20px;height:20px;stroke:#7a6250;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stage .xv .xv-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin:-2px -2px -8px}#stage .xv .xv-chips::-webkit-scrollbar{display:none}#stage .xv .xv-chips .xv-k{height:38px;font-size:14px;padding:0 14px;flex:none}#stage .xv .xv-lbpage .xv-tabs{display:flex;gap:8px}#stage .xv .xv-pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:10px
+6px 0;border-bottom:2px solid #1d130c;margin:0 -10px;padding-left:16px;padding-right:16px}html.skdark #stage .xv .xv-pod{border-bottom-color:#4a3c31}#stage .xv .xv-pc{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}#stage .xv .xv-pn2{font-weight:700;font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage .xv .xv-st{width:100%;
+border:2px solid #1d130c;border-bottom:0;border-radius:8px 8px 0 0;display:grid;place-items:center;font:700 22px "Space Mono";color:#fff7ec;box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}#stage .xv .xv-st1{height:96px;background:#e0901a}#stage .xv .xv-st2{height:74px;background:#a8957a}#stage .xv .xv-st3{height:60px;background:#b0653a}#stage .xv .xv-lbl2{padding:4px 10px}#stage .xv .xv-pin{position:sticky;
+bottom:0;z-index:2;flex:none}html.skdark #stage .xv .xv-lbl2{border-top-color:#4a3c31}html.skdark #stage .xv .xv-gi{background:#1c1511}html.skdark #stage .xv .xv-st{border-color:#4a3c31}html.skdark #stage .xv [style*="color:#7a6250"],html.skdark #stage .xv [style*="color:#5a4636"],html.skdark #stage .xv [style*="color:#a8957a"]{color:#c9b69b!important}html.skdark #stage .xv [style*="color:#b83a06"]{
+color:#ff8a4c!important}html.skdark #stage .xv .xv-bdw.xv-off{filter:grayscale(1) brightness(.85);opacity:.7}html.skdark #stage .xv [style*="#e2d6c2"]{border-color:#4a3c31!important}#stage #xvWel{position:absolute;inset:0;z-index:90;overflow:hidden}#stage #xvWel .xvw-dim{position:absolute;inset:0;background:rgba(10,6,4,.55)}#stage #xvWel .xvw-body{top:calc(var(--sat,0px) + 24px);bottom:24px;justify-content:center}
+#stage #xvWel.xv-w .xvw-body{left:50%;right:auto;width:358px;margin-left:-179px}#stage #xvWel .xvw-start{background:#e9dfcc;border-radius:10px;padding:12px}#stage #xvWel .xvw-t{color:#2a1c12}#stage #xvWel .xvw-p{color:#5a4636}html.skdark #stage #xvWel .xvw-start{background:#3d2c20}html.skdark #stage #xvWel .xvw-t{color:#f3ead9}html.skdark #stage #xvWel .xvw-p{color:#cdbb98}#stage .xv .xv-inr{animation:xvInR
+.32s cubic-bezier(.2,.8,.2,1)}#stage .xv .xv-inl{animation:xvInL .32s cubic-bezier(.2,.8,.2,1)}@keyframes xvInR{from{opacity:0;transform:translateX(40px)}}@keyframes xvInL{from{opacity:0;transform:translateX(-40px)}}#stage .xv .xv-lbrow{display:flex;gap:8px;align-items:stretch}#stage .xv .xv-lbd{flex:1.15;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:2px solid #1d130c;
+border-radius:10px;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:0 3px 0 #1d130c;color:#2a1c12;font:700 17px "Space Grotesk";min-width:0}#stage .xv .xv-lbd span{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage .xv .xv-lbd svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#stage
+.xv .xv-lbrow .xv-tabs{flex:1;margin:0!important;display:grid;grid-template-columns:1fr 1fr;gap:6px}#stage .xv .xv-lbrow .xv-tabs .xv-k{height:46px;font-size:13px;padding:0 4px;min-width:0;white-space:nowrap}#stage .xv.dk3s .lbi{display:flex;align-items:center;gap:12px;width:100%;height:52px;padding:0 6px;border-bottom:1px solid #e2d6c2;color:#2a1c12;text-align:left}#stage .xv.dk3s .lbi b{font:700
+16px "Space Grotesk";display:block}#stage .xv.dk3s .lbi i{font:400 12px "Space Grotesk";font-style:normal;color:#7a6250}#stage .xv.dk3s .lbi .ck{margin-left:auto;width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #cdbb98}#stage .xv.dk3s .lbi.on .ck{background:#ff5b1f;border-color:#1d130c;display:grid;place-items:center}#stage .xv.dk3s .lbi.on .ck:after{content:"";width:8px;height:13px;
+border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}#stage .xv.dk3s .lbi.soon{opacity:.45}#stage .xv.dk3s .lbi .sn{margin-left:auto;font:700 9px "Space Mono";letter-spacing:.14em;color:#7a6250;border:1.5px solid #cdbb98;border-radius:5px;padding:3px 6px}#stage .xv.xv-bsh{max-height:calc(100% - var(--skt,0px) - 20px);overflow:auto}#stage .xv.xv-bsh>.grab:not(.d3grab){
+display:none}html.skdark #stage .xv .xv-lbd{background:#211a15;border-color:#4a3c31;color:#f3ead9;box-shadow:0 3px 0 #0d0907}#stage .xv.xv-bsh .d3grab.grab{width:44px;height:5px;border-radius:3px;background:#cdbb98;margin:6px auto 8px;opacity:1;position:static;transform:none}html.skdark #stage .xv.xv-bsh .d3grab.grab{background:#cdbb98}#stage .xv .xv-gi.xv-gtro svg{fill:none;stroke:#f5c33b;stroke-width:2;
+stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}#stage .bpick .xv.bp2h{flex:none;position:relative}#stage .bpick .xv.bp2h .xv-phd{position:relative;height:60px}#stage .bpick .xv.bp2h .xv-ttl{font-size:24px}#stage .bpick .xv.bp2h .bp2s{margin:0 20px 10px;font:400 14px "Space Grotesk";color:#bcb0a0;text-align:center}#stage .bpick .xv.bp2f{flex:none;margin:16px 16px 0}#stage .bpick .xv.bp2f
+.xv-k{width:100%;height:52px;font-size:17px;box-sizing:border-box}#stage .bpick .xv.bp2f .xv-k.bp2in{cursor:default;color:#8be29a}#stage .bpick .xv.bp2f .xv-k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}#stage .pxp{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:rgba(127,104,80,.1);border:1px solid
+rgba(127,104,80,.28);border-left:4px solid var(--rc,#a8957a);border-radius:10px;padding:10px 12px;margin:12px 0 4px;cursor:pointer}#stage .pxp.pxp-wait{min-height:62px;padding:0;border-color:rgba(127,104,80,.15);background:rgba(127,104,80,.05)}#stage .pxp .pxph{display:flex;align-items:baseline;gap:8px;white-space:nowrap}#stage .pxp .pxph b{font:700 17px/1.1 "Space Grotesk",sans-serif}#stage .pxp .pxph
+em{font:700 10px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;font-style:normal;color:var(--rc,#a8957a)}#stage .pxp .pxpn{margin-left:auto;font:400 11px "Space Mono",monospace;opacity:.75}#stage .pxp .pxpb{display:block;height:8px;border-radius:5px;background:rgba(29,19,12,.55);margin:8px 0 6px;overflow:hidden}#stage .pxp .pxpb u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff5b1f,#ffb547)}
+#stage .pxp small{display:block;font:400 11px "Space Mono",monospace;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage .pnav .pxp{margin:12px 0 2px}#stage .pplayer .pxp{--tx:#fff6e8;background:rgba(255,246,232,.06);border-color:rgba(255,246,232,.16);border-left-color:var(--rc,#a8957a)}#stage .pnav .pxp{--tx:#2a1f17}#stage .pxp :is(.pxph b,.pxpn,small){color:var(--tx,#2a1f17)!important;
+-webkit-text-fill-color:var(--tx,#2a1f17)}#stage .pplayer .pxp .pxpb{background:rgba(255,246,232,.14)}#stage .pplayer .pxp .pxph em{filter:brightness(1.35)}#stage .xv .xv-bg,#stage .xv.xv-m .xv-bg{background:rgba(10,6,4,.62)!important;filter:none!important;inset:0}#stage:not(.m) .xv .xv-bg{backdrop-filter:blur(6px)}html.skdark #stage #dk3bg .xv-bg{background:rgba(6,4,3,.72)!important}#stage #xvWel.xv-w
+.xvw-body{transform:scale(1.45);transform-origin:50% 50%}#stage #xvWel .xvw-dim{background:rgba(10,6,4,.74)}@keyframes xvwPop{0%{transform:scale(1)}35%{transform:scale(1.08)}100%{transform:scale(1)}}#stage #xvWel .xvw-pop{animation:xvwPop .2s ease-out;transform-origin:left center}#stage.m #s-ranks .xv .xv-body{bottom:var(--mtb,76px);padding-bottom:16px}#stage #xvRes.xv-duel{background:none;z-index:80}
+#stage #xvRes.xv-duel .xv-bg{background:rgba(10,6,4,.55)!important}#stage #xvRes .xv-brd{display:block;margin:2px auto 0;padding:8px 12px;font:600 14px "Space Grotesk",sans-serif;color:#fff7ec;opacity:.8;text-decoration:underline;text-underline-offset:3px}#stage #layer:has(>#xvRes.xv-duel:not([hidden])) #postBar{visibility:hidden}@keyframes xvaIn{from{opacity:0;transform:translateY(14px) scale(.94)}60%{
+opacity:1;transform:translateY(-2px) scale(1.02)}to{opacity:1;transform:none}}@keyframes xvaVeil{from{opacity:0}}@keyframes xvaUp{0%,100%{transform:none}40%{transform:scale(1.04)}}#stage #xvRes.xv-anim .xv-bg{animation:xvaVeil .25s ease-out both}#stage #xvRes.xv-anim .xva{animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(140ms + var(--i,0) * 90ms)}#stage #xvRes.xv-anim .xv-pn.xv-up{
+animation:xvaIn .34s cubic-bezier(.2,.9,.3,1) both,xvaUp .4s ease-out 1;animation-delay:calc(140ms + var(--i,0) * 90ms),calc(400ms + var(--i,0) * 90ms + .6s)}@media(prefers-reduced-motion:reduce){#stage #xvRes .xva,#stage #xvRes .xv-bg{animation:none!important}}#stage #xvRes.xv-w .xv-body:has(.xv-pn+.xv-pn){width:820px;margin-left:-410px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:center;
+align-items:start}#stage #xvRes.xv-w .xv-body:has(.xv-pn+.xv-pn)>:not(.xv-pn){grid-column:1/-1}#stage #xvRes.xv-w .xv-body:has(.xv-pn+.xv-pn)>.xv-k{width:360px!important;justify-self:center}#stage #xvRes .xv-body{top:calc(var(--sat,0px) + 14px)!important;bottom:calc(max(var(--sab,0px),env(safe-area-inset-bottom,0px)) + 14px)!important;justify-content:flex-start!important;overflow-y:auto!important;
+padding-bottom:2px}#stage #xvRes .xv-body>:first-child{margin-top:auto}#stage #xvRes .xv-body>:last-child{margin-bottom:auto}#stage #xvRes .xv-body>.xv-k:last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 18px rgba(10,6,4,.55)}#stage .xv .xv-sw{display:grid;grid-template-columns:1fr 1fr;padding:4px;border:2px solid #1d130c;border-radius:12px;background:#2a1c12;box-shadow:0 3px 0 #1d130c}
+#stage .xv .xv-sw button{height:40px;border:0;border-radius:8px;background:none;color:#e9dcc4;font:700 15px "Space Grotesk";display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}#stage .xv .xv-sw button.on{background:#e8561c;color:#fff7ec;box-shadow:inset 0 2px 0 #ffa678,inset 0 -3px 0 #c43e08}#stage .xv .xv-sw svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;
+stroke-linecap:round;stroke-linejoin:round}html.skdark #stage .xv .xv-sw{border-color:#4a3c31;box-shadow:0 3px 0 #0d0907}#stage.m #s-ranks .xv .xv-lbpage{overflow:hidden}#stage.m #s-ranks .xv .xv-lbpage>.xv-pn:not(.xv-pin){flex:1 1 0;min-height:140px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}#stage.m #s-ranks
+.xv .xv-lbpage>.xv-pin{position:relative;bottom:auto;flex:none}

@@ -1,200 +1,42 @@
-window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
-window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
-  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });   // see js/skin.js (the skin files load in any order)
-// Learn Retro Play, refreshed look (preview only; see js/skin.js): Pick your deck, the loading screen and the results screen,
-// built from the mock-ups (mockups/ui-revamp: deck, load, results). The real screens stay underneath and keep every job: what is
-// drawn here either restyles the real buttons (css/skin-deck.css) or passes its click to them (data-c).
-(function () {
-  const M = () => document.documentElement.classList.contains('m');
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
-  const px = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-  const CROPS = () => new Set([...(self.TILE_ART || []), ...(self.CUT_ART || [])].map(Number));
-  const scan = id => self.tenguFace?.(id) || `img/${id}.webp`;
-  const artBg = id => CROPS().has(+id) ? `background:#000 url(assets/art/${id}.webp) center/cover` : `background:#000 url(${scan(id)}) 50% 30%/135% auto`;
-  // The mock-up's wooden TV with its control strip: at the side on the web (the screen gives up 118px), along the bottom when asked
-  // (grow: the set gets taller; else the screen gives up the strip's height). b scales the frame like the mock-up's own factor.
-  function tv(x, y, w, h, o) {
-    const m = M(), b = o.b || 1, bi = o.bi || 22 * b, si = o.si || 38 * b, side = !m && o.ctl !== 'bottom', P = side ? 118 : (m ? 30 : 60), k = side ? 54 : P * .62;
-    let sw = w - 2 * si, sh = h - 2 * si, th = h, bh = h - 2 * bi;
-    if (side) sw -= P; else if (o.grow) { th += P; bh += P; } else sh -= P;
-    const kn = d => `<div class="kn" style="width:${k}px;height:${k}px;transform:rotate(${d}deg)"></div>`, bt = n => Array.from({ length: n }, () => `<div class="bt" style="width:${side ? 34 : P * .5}px;height:${side ? 12 : P * .22}px"></div>`).join(''), led = `<div class="led" style="width:${m ? 7 : 11}px;height:${m ? 7 : 11}px"></div>`;
-    const ctl = side ? `<div class="tvc side" style="${px(si + sw, si + 14, P, sh - 28)}">${kn(0)}${kn(55)}<div class="gr"></div>${bt(1)}${bt(1)}${led}</div>`
-      : `<div class="tvc bot" style="${px(si + 8, si + sh + (m ? 3 : 6), sw - 16, P)}">${m ? '' : '<div class="br">LEARN RETRO</div>'}<div class="gr"></div>${bt(m ? 2 : 3)}${kn(0)}${kn(55)}${led}</div>`;
-    return `<div class="tv ${o.cls || ''}" style="${px(x, y, w, th)};${o.r ? `border-radius:${o.r}px` : ''}"><div class="bez" style="${px(bi, bi, w - 2 * bi, bh)};${o.br ? `border-radius:${o.br}px` : ''}"></div><div class="scr" style="${px(si, si, sw, sh)};${o.sr ? `border-radius:${o.sr}px;` : ''}${o.bg || ''}">${o.inner || ''}</div>${ctl}</div>`;
-  }
-  const layer = (s, cls) => { let d = s.querySelector(':scope > .' + cls); if (!d) { d = document.createElement('div'); d.className = 'skh skv ' + cls; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); } return d; };
-
-  // the faded monsters behind a screen: the one that is already the picture on the panel gives its spot to another monster, so it never shows twice
-  // (Zack, 2026-12-21) and its side is never left empty (a player's report, 2026-12-22)
-  const pic = f => (f.style.backgroundImage.match(/(\d+)\.webp/) || [])[1];
-  function noTwin(s, bg) {
-    const id = (String(bg || '').match(/(\d+)\.webp/) || [])[1], all = [...s.querySelectorAll(':scope > .menubg .fm')];
-    for (const f of all) { const own = f.dataset.own || (f.dataset.own = pic(f) || ''); let want = own;
-      if (id && own === id) { const crops = CROPS(), up = new Set(all.map(x => x.dataset.own || pic(x)));
-        want = Object.values(self.LR_MON_POOLS || {}).flat().map(String).find(x => !up.has(x) && crops.has(+x)) || ''; }
-      if (pic(f) !== want) f.style.backgroundImage = want ? `url(assets/art/${want}.webp)` : 'none'; }
-  }
-
-  /* ---------- LOADING (mock-up: load). The game's own words and its coin toss sit on the TV screen. ---------- */
-  let tick = 0;
-  function load() {
-    const s = document.getElementById('s-load'); if (!s) return;
-    noTwin(s, document.getElementById('stage').style.getPropertyValue('--duel-cover') || '/72989439.webp');
-    const m = M(), state = 'v1|' + m; const d = layer(s, 'skl'); skC(s, 'skd2'); skC(s, 'lng', (document.getElementById('loadTxt')?.textContent || '').trim().length > 17);
-    if (d.dataset.state !== state) { d.dataset.state = state;
-      const b = m ? .42 : 1, inner = `<div class="osd" style="left:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">REW</div><div class="osd ctr" style="right:${30 * b}px;top:${24 * b}px;font-size:${26 * b}px">0:07:31</div>
-        <div style="position:absolute;left:0;right:0;top:36%;z-index:2"><div class="stripes" style="height:${46 * b}px"></div></div>
-        <div class="lbar" style="left:20%;right:20%;bottom:${60 * b}px;height:${18 * b}px;border:${3 * b}px solid #fff6e8"><i></i></div>`;
-      d.innerHTML = m ? tv(10, 250, 370, 290, { b, r: 22, bg: 'background:#101a3a', inner }) : tv(370, 110, 1180, 800, { b, bg: 'background:#101a3a', inner }); }
-    // the tape counter runs back only while the screen is up
-    const on = s.classList.contains('on');
-    if (on && !tick) { let n = 451; const c = () => d.querySelector('.ctr'); const bar = d.querySelector('.lbar i'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
-      tick = setInterval(() => { if (!s.classList.contains('on') || document.hidden) return; n = n > 0 ? n - 1 : 451; const e = c(); if (e) e.textContent = `0:${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }, 110); }
-    else if (!on && tick) { clearInterval(tick); tick = 0; }
-  }
-
-  /* ---------- RESULTS (mock-up: results). The result goes on the TV; numbers, review and keys are the real ones, restyled. ---------- */
-  function results() {
-    const s = document.getElementById('s-results'); if (!s) return; const hero = s.querySelector('#resHero'); if (!hero || !hero.children.length) return;
-    const m = M(), cap = (hero.querySelector('.cap')?.textContent || '').trim(), big = (hero.querySelector('.disp')?.textContent || '').trim(), why = (hero.querySelector('p')?.textContent || '').trim(), lose = hero.classList.contains('lose');
-    // the picture is the player's deck picture, as the deck screen shows it
-    const yd = window.__lr && window.__lr.D && window.__lr.D.youDeck, pic = yd && window.__lr.deckArt && window.__lr.deckArt(yd);
-    const id = pic ? 'background-color:#000;' + pic : artBg((yd && yd.main && yd.main[0]) || 72989439);
-    noTwin(s, id);
-    const xb = document.querySelector('#resXp'), xp = shown(xb) ? (xb.querySelector('.xptot b')?.textContent || '').trim() : '';
-    const state = [m, cap, big, why, lose, id, xp].join('|'); const d = layer(s, 'skr'); skC(s, 'skd2');
-    if (d.dataset.state === state) return; d.dataset.state = state;
-    const b = m ? .4 : 1, inner = `<div class="osd" style="left:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px">${esc(cap.toUpperCase())}</div>${xp ? `<div class="osd" style="right:${26 * b}px;top:${20 * b}px;font-size:${22 * b}px;color:#ffb21f">${esc(/xp/i.test(xp) ? xp : xp + ' XP')}</div>` : ''}
-      <div style="position:absolute;left:0;right:0;top:${54 * b}%;z-index:2"><div class="stripes" style="height:${30 * b}px"></div></div>
-      <h1 class="${lose ? 'lose' : ''}" style="left:0;right:0;text-align:center;bottom:${150 * b}px;font-size:${(big.length > 8 ? 112 : 150) * b}px;text-shadow:0 ${7 * b}px 0 ${lose ? '#1f4f8a' : '#c2410c'},0 ${14 * b}px 0 ${lose ? '#0b1c33' : '#3a1407'}">${esc(big.toUpperCase())}</h1>
-      <p style="left:${m ? 10 : 40}px;right:${m ? 10 : 40}px;text-align:center;bottom:${m ? 37 : 92}px;font-size:${m ? 10 : 24}px">${esc(why)}</p>`;
-    d.innerHTML = m ? tv(10, 14, 370, 270, { b, bi: 12, si: 20, r: 22, br: 16, sr: 14, bg: id, inner }) : tv(40, 40, 1100, 810, { b, bg: id, inner });
-  }
-
-
-  /* ---------- PICK YOUR DECK (mock-ups: deckA on the web, deck on phones). The real search, tabs and deck rows stay and are restyled in
-     css/skin-deck.css (the rows become tapes on shelves); the header, the TV with the picked deck and the keys under it are drawn here and
-     pass their clicks to the real buttons. ---------- */
-  const txt = e => ((e && e.textContent) || '').trim();
-  function deckIds(key) {
-    try { const F = window.FORMATS || {}, sel = (window.__lr && window.__lr.SEL) || JSON.parse(localStorage.getItem('lrplay:sel') || '{}');
-      const fs = [sel.fmt, ...Object.keys(F)].filter(f => F[f]);
-      for (const f of fs) { const d = (F[f].decks || []).find(x => (x.key || x.name) === key); if (!d) continue;
-        let main = d.main; if (Array.isArray(d.versions)) { let pick; try { pick = JSON.parse(localStorage.getItem('lrplay:ver') || '{}')[key]; } catch (e) {} const v = d.versions.find(x => x && (x.id === pick || x.key === pick || x.name === pick)) || d.versions[pick]; if (v && Array.isArray(v.main)) main = v.main; }
-        return Array.isArray(main) ? main : []; } } catch (e) {}
-    return [];
-  }
-  function deck() {
-    const s = document.getElementById('s-deck'); if (!s || !s.classList.contains('on')) return;
-    skC(s, 'skd3'); if (!M()) return;   // computers: js/deck-steps.js draws the whole screen
-    const m = true, q = x => s.querySelector(x);
-    // each tape's small line: the tier and the card count, from the real row
-    s.querySelectorAll('.dk-list .dk[data-deck] > .dkm').forEach(k => { if (k.dataset.sm != null) return; const r = k.parentElement, tier = txt(r.querySelector('.tags .tg')), n = (txt(r.querySelector('.pl')).match(/\d+/) || [''])[0];
-      k.dataset.sm = [tier, n && n + ' cards'].filter(Boolean).join(' · '); k.dataset.sp = [tier.toUpperCase(), n].filter(Boolean).join(' · '); });
-    let d = s.querySelector(':scope > .skdk');
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp skv skdk'; const bg = s.querySelector(':scope > .menubg'); (bg || s.firstChild).after(d);
-      d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k || k.classList.contains('off')) return;
-        if (k.dataset.c === 'level') { const on = s.querySelector('#mdFoot .lvls button.on'), nx = (on && on.nextElementSibling) || s.querySelector('#mdFoot .lvls button'); if (nx) nx.click(); return; }   // the Level key steps to the next level
-        const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    skC(d, 'm', m);
-    const ready = s.classList.contains('mready-on'), lb = q('#lockBar'), lk = lb && !lb.hidden ? lb.querySelector('.lk') : null;
-    const lockOff = !lk || lk.disabled || lk.classList.contains('ghost');
-    /* Practice picks decks on this screen too (duel-simulator, Dec 7): html[data-dkpr] while it does */
-    const PRK = document.documentElement.hasAttribute('data-dkpr'), RDY = PRK ? 'Decks picked' : 'Ready to duel';
-    const key = ready ? { t: PRK ? 'Use these decks' : 'Duel', c: '#duelGo', off: !!q('#duelGo.off') } : { t: !lk || lockOff ? 'Pick a deck' : lk.matches('[data-rpgo]') ? 'Duel' : lk.matches('[data-lock]') ? 'Lock in this deck' : txt(lk).replace(/\s*→$/, ''), c: '#lockBar .lk', off: lockOff };
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => txt(x).toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
-    const sel = q('#deckList .dk.sel[data-deck]')||q('#deckList')?.preview, mys = q('#deckList .mysrow.on, #deckList .rprow.sel');
-    const lvl = document.documentElement.hasAttribute('data-dkon') ? '' : txt(q('#mdFoot .lvls button.on'));   // online room: no computer, so no level key
-    let html, state;
-    {
-      const opp = !!q('#mdTabs button.op.on'), title = ready ? RDY : opp ? "Pick their deck" : 'Pick your deck';
-      s.querySelectorAll('#mdTabs button').forEach(b => skC(b, 'nopick', txt(b.querySelector('b')) === 'Choose'));
-      /* what was picked on Pick a mode and Pick your match, under the title (skin audit r2, 2026-12-06) */
-      const SL = (window.__lr || {}).SEL, mb = q('#modeBadge b'), pick = SL && mb ? [({ goat: 'Goat', pc: 'Perfect Circle', tengu:'Tengu', redu:'REDU', hat:'HAT', edison: 'Edison' })[SL.fmt] || '', ((window.__lr || {}).modeTag && window.__lr.modeTag()) || (SL.bo3 ? 'Best of three' : 'Single duel'), txt(mb)].filter(Boolean).join(' · ') : '';
-      state = JSON.stringify(['m', title, key, lvl, !!q('#mdList'), pick]);
-      html = () => `${self.lrBar({ title, sub: pick })}
-        <div class="foot"><div style="display:flex;gap:8px">${q('#mdList') ? `<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${ic('list')}Deck list</div>` : ''}${lvl ? `<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${esc(lvl)}</div>` : ''}</div>
-        <div class="k o${key.off ? ' off' : ''}" data-c="${key.c}" style="height:56px;justify-content:center;font-size:19px">${esc(key.t)}</div></div>`;
-    }
-    if (d.dataset.state !== state) {
-      /* only the level changed: rename the Level key in place, so the header and footer don't redraw and blink (Zack, 2026-12-08: "screen flickers... when changing difficulties") */
-      const lk = d.querySelector('[data-c=level]');
-      const was = d.dataset.state ? JSON.parse(d.dataset.state) : null, now = JSON.parse(state);
-      if (m && lk && lvl && was && was.length === now.length && was.every((x, i) => i === 3 || JSON.stringify(x) === JSON.stringify(now[i]))) { lk.textContent = 'Level: ' + lvl; d.dataset.state = state; }
-      else { d.dataset.state = state; d.innerHTML = html(); } }
-  }
-  window.__skDeck = deck;
-
-  const go = () => { for (const f of [load, results, window.__skDeck]) try { f && f(); } catch (e) { console.warn('skin deck', e); } };
-  window.__skDeckGo = go;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  const later = skLater(go); addEventListener('lr:show', () => { go(); setTimeout(go, 60); });   // again once the game has set the mode badge (it updates after lr:show)
-  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
-  addEventListener('resize', later);
-})();
-
-// the phone Deck Builder (skin audit r2, Zack's iPhone notes 2026-12-06):
-// 1. (removed 2026-12-06, Zack: "just go back to the old fixed one"): the phone deck header is fixed again, made compact in css/skin-pop.css
-// 2. phones add and remove by tapping: a + key on every card in Cards, and Your deck as one row per card with its count and - and + keys
-//    (tapping a row still opens the card sheet: Read, Remove, Move to Side Deck). Drag stays on computers.
-// 3. the deck screen's quick edit sheet gets a Read key
-(() => {
-  const ph = () => document.documentElement.classList.contains('m'), lr = () => window.__lr || {};
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // 2
-  const PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-  const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-  const kind = r => !r ? '' : r.k === 'spell' ? 'Spell' : r.k === 'trap' ? 'Trap' : r.k === 'fusion' ? 'Fusion' : r.k === 'xyz' ? 'Xyz' : r.k === 'synchro' ? 'Synchro' : 'Monster';
-  const pool = () => { if (!ph() || !lr().bAdd) return; const p = document.getElementById('bPool'); if (!p) return;
-    p.querySelectorAll('.pc[data-id]').forEach(pc => { if (pc.querySelector(':scope > .skadd')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'skadd'; b.setAttribute('aria-label', 'Add one copy'); b.innerHTML = PLUS; pc.appendChild(b); }); };
-  /* Your deck on phones (Discord ask, Dec 7: "being able to see all your cards in one view like before was much better"; Zack picked C):
-     the 1.90 grid, every card as art so the whole deck fits on screen. Tapping a card outlines it and opens a short sheet at the
-     bottom (- / count / +, Read, To Side), so the grid stays in view. */
-  const deckRows = () => { const d = document.getElementById('bDeck'); if (!d || !ph() || !lr().bRec) return; skC(d, 'skq');
-    const dm = d.querySelector('.dropme:not(.sm)'); if (dm && !dm.dataset.sk) { dm.dataset.sk = 1; dm.innerHTML = '<b>No cards yet</b><span>Tap + on a card in Cards to add it.</span>'; }
-    if (QS.id) qsDraw(); };
-  const QS = { id: null, z: '' };
-  const qsLimit = c => c.b === 'F' ? 0 : c.b === 'L' ? 1 : c.b === 'S' ? 2 : 3;
-  const qsClose = () => { QS.id = null; document.getElementById('skqs')?.remove(); document.querySelectorAll('#bDeck .x.skqon').forEach(x => x.classList.remove('skqon')); };
-  const qsDraw = () => { const d = document.getElementById('bDeck'); if (!d || !QS.id) return qsClose();
-    const all = [...d.querySelectorAll('.r10 .x[data-id]')].filter(x => x.dataset.id === QS.id);
-    const here = all.filter(x => (x.closest('.sidez') || x.dataset.s === 'side' ? 'side' : 'main') === QS.z);
-    if (!here.length) return qsClose();
-    d.querySelectorAll('.x.skqon').forEach(x => x.classList.remove('skqon')); here[0].classList.add('skqon');
-    const c = lr().bRec(QS.id) || {}, lim = qsLimit(c), side = QS.z === 'side', sideN = d.querySelectorAll('.sidez .x[data-id]').length;
-    const limTx = c.b === 'L' ? 'Limited: up to 1' : c.b === 'S' ? 'Semi-Limited: up to 2' : 'Up to 3';
-    let el = document.getElementById('skqs'); if (!el) { el = document.createElement('div'); el.id = 'skqs'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="h"></div><div class="top"><img src="${scan(QS.id)}" alt=""><div class="tx"><b>${esc(c.n || '')}</b><span class="ty">${esc(kind(c))}${c.sub && c.sub !== 'Normal' ? ' · ' + esc(c.sub) : ''}${side ? ' · Side Deck' : ''}</span><small>${limTx}</small></div></div>
-      <div class="skqr"><button type="button" class="mn" data-qs="-" aria-label="Remove one copy">${MINUS}</button><div class="skqc">${here.length}<small>of ${lim}</small></div><button type="button" class="pl" data-qs="+" aria-label="Add one copy" ${all.length >= lim ? 'disabled' : ''}>${PLUS}</button>
-      <button type="button" class="g" data-qs="read">Read</button><button type="button" class="g" data-qs="${side ? 'tomain' : 'toside'}" ${!side && sideN >= 15 ? 'disabled' : ''}>${side ? 'To Main' : 'To Side'}</button></div>`; };
-  let qsPass = false;
-  document.addEventListener('click', e => { if (!e.target.closest || qsPass) return;
-    const q = e.target.closest('#skqs [data-qs]'); if (q) { e.stopPropagation(); e.preventDefault(); const a = q.dataset.qs, id = QS.id, side = QS.z === 'side';
-      if (a === 'x') return qsClose();
-      if (a === '-') lr().bRemove(id, side ? 'side' : 'main');
-      else if (a === '+') lr().bAdd(id, side ? 'side' : undefined);
-      else if (a === 'toside') { lr().bRemove(id, 'main'); lr().bAdd(id, 'side'); }
-      else if (a === 'tomain') { lr().bRemove(id, 'side'); lr().bAdd(id); }
-      else if (a === 'read') { const x = document.querySelector('#bDeck .x.skqon'); qsClose(); if (x) { qsPass = true; try { x.click(); } finally { qsPass = false; } } return; }
-      setTimeout(qsDraw, 30); return; }
-    const x = ph() && e.target.closest('#bDeck .r10 .x[data-id]');
-    if (x) { e.stopPropagation(); e.preventDefault(); const z = x.closest('.sidez') || x.dataset.s === 'side' ? 'side' : 'main';
-      if (QS.id === x.dataset.id && QS.z === z) return qsClose(); QS.id = x.dataset.id; QS.z = z; return qsDraw(); }
-    if (QS.id && !e.target.closest('#skqs')) qsClose(); }, true);
-  addEventListener('lr:show', () => { if (QS.id) qsClose(); });
-  document.addEventListener('click', e => { if (!e.target.closest) return;
-    const a = e.target.closest('#bPool .skadd'); if (a) { e.stopPropagation(); e.preventDefault(); lr().bAdd(a.closest('[data-id]').dataset.id); return; }
-    const k = e.target.closest('#bDeck .skm'); if (k) { e.stopPropagation(); e.preventDefault(); const row = k.closest('.skr'), sd = row.dataset.s === 'side';
-      if (k.dataset.q === '+') lr().bAdd(row.dataset.id, sd ? 'side' : undefined); else lr().bRemove(row.dataset.id, sd ? 'side' : 'main'); } }, true);
-  // 3
-  const qe = () => { const m = document.getElementById('qeMenu'); if (!m || !ph() || m.querySelector('.skread')) return; const row = [...m.querySelectorAll('.qbtns')].pop(); if (!row) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'gb sm skread'; b.dataset.q = 'read'; b.innerHTML = 'Read card<span class="shine"></span>'; row.prepend(b); };
-  const arm = () => { const p = document.getElementById('bPool'), d = document.getElementById('bDeck');
-    if (p) new MutationObserver(pool).observe(p, { childList: true }); if (d) new MutationObserver(deckRows).observe(d, { childList: true, subtree: true });
-    new MutationObserver(skLater(qe)).observe(document.getElementById('stage') || document.body, { childList: true, subtree: true });
-    pool(); deckRows(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
-})();
+window.skC=window.skC||(($,y,f=!0)=>{$&&$.classList.contains(y)!==!!f&&$.classList.toggle(y,!!f)}),window.skLater=window.skLater||($=>{let y=0;return()=>{if(y)return;y=1;const f=()=>{y=0,$()};document.querySelector("#s-duel.on")?setTimeout(f,250):requestAnimationFrame(f)}}),(function(){const $=()=>document.documentElement.classList.contains("m"),y=t=>String(t??"").replace(/[&<>"]/g,i=>({"&":"&amp;",
+"<":"&lt;",">":"&gt;",'"':"&quot;"})[i]),f=t=>`<svg viewBox="0 0 24 24"><use href="#i-${t}"/></svg>`,B=t=>!!t&&!t.hidden&&getComputedStyle(t).display!=="none",_=(t,i,n,r)=>`left:${t}px;top:${i}px;width:${n}px;height:${r}px`,H=()=>new Set([...self.TILE_ART||[],...self.CUT_ART||[]].map(Number)),U=t=>self.tenguFace?.(t)||`img/${t}.webp`,j=t=>H().has(+t)?`background:#000 url(assets/art/${t}.webp) cent\
+er/cover`:`background:#000 url(${U(t)}) 50% 30%/135% auto`;function M(t,i,n,r,o){const s=$(),a=o.b||1,c=o.bi||22*a,p=o.si||38*a,m=!s&&o.ctl!=="bottom",v=m?118:s?30:60,w=m?54:v*.62;let T=n-2*p,C=r-2*p,b=r,z=r-2*c;m?T-=v:o.grow?(b+=v,z+=v):C-=v;const P=g=>`<div class="kn" style="width:${w}px;height:${w}px;transform:rotate(${g}deg)"></div>`,A=g=>Array.from({length:g},()=>`<div class="bt" style="width\
+:${m?34:v*.5}px;height:${m?12:v*.22}px"></div>`).join(""),N=`<div class="led" style="width:${s?7:11}px;height:${s?7:11}px"></div>`,O=m?`<div class="tvc side" style="${_(p+T,p+14,v,C-28)}">${P(0)}${P(55)}<div class="gr"></div>${A(1)}${A(1)}${N}</div>`:`<div class="tvc bot" style="${_(p+8,p+C+(s?3:6),T-16,v)}">${s?"":'<div class="br">LEARN RETRO</div>'}<div class="gr"></div>${A(s?2:3)}${P(0)}${P(55)}${N}\
+</div>`;return`<div class="tv ${o.cls||""}" style="${_(t,i,n,b)};${o.r?`border-radius:${o.r}px`:""}"><div class="bez" style="${_(c,c,n-2*c,z)};${o.br?`border-radius:${o.br}px`:""}"></div><div class="scr" style="${_(p,p,T,C)};${o.sr?`border-radius:${o.sr}px;`:""}${o.bg||""}">${o.inner||""}</div>${O}</div>`}const k=(t,i)=>{let n=t.querySelector(":scope > ."+i);return n||(n=document.createElement("di\
+v"),n.className="skh skv "+i,t.appendChild(n),n.addEventListener("click",r=>{const o=r.target.closest("[data-c]");if(!o)return;const s=document.querySelector(o.dataset.c);s&&s.click()})),n},I=t=>(t.style.backgroundImage.match(/(\d+)\.webp/)||[])[1];function q(t,i){const n=(String(i||"").match(/(\d+)\.webp/)||[])[1],r=[...t.querySelectorAll(":scope > .menubg .fm")];for(const o of r){const s=o.dataset.
+own||(o.dataset.own=I(o)||"");let a=s;if(n&&s===n){const c=H(),p=new Set(r.map(m=>m.dataset.own||I(m)));a=Object.values(self.LR_MON_POOLS||{}).flat().map(String).find(m=>!p.has(m)&&c.has(+m))||""}I(o)!==a&&(o.style.backgroundImage=a?`url(assets/art/${a}.webp)`:"none")}}let E=0;function R(){const t=document.getElementById("s-load");if(!t)return;q(t,document.getElementById("stage").style.getPropertyValue(
+"--duel-cover")||"/72989439.webp");const i=$(),n="v1|"+i,r=k(t,"skl");if(skC(t,"skd2"),skC(t,"lng",(document.getElementById("loadTxt")?.textContent||"").trim().length>17),r.dataset.state!==n){r.dataset.state=n;const s=i?.42:1,a=`<div class="osd" style="left:${30*s}px;top:${24*s}px;font-size:${26*s}px">REW</div><div class="osd ctr" style="right:${30*s}px;top:${24*s}px;font-size:${26*s}px">0:07:31</\
+div>
+        <div style="position:absolute;left:0;right:0;top:36%;z-index:2"><div class="stripes" style="height:${46*s}px"></div></div>
+        <div class="lbar" style="left:20%;right:20%;bottom:${60*s}px;height:${18*s}px;border:${3*s}px solid #fff6e8"><i></i></div>`;r.innerHTML=i?M(10,250,370,290,{b:s,r:22,bg:"background:#101a3a",inner:a}):M(370,110,1180,800,{b:s,bg:"background:#101a3a",inner:a})}const o=t.classList.contains("on");if(o&&!E){let s=451;const a=()=>r.querySelector(".ctr"),c=r.querySelector(".lbar i");c&&(c.style.animation=
+"none",c.offsetWidth,c.style.animation=""),E=setInterval(()=>{if(!t.classList.contains("on")||document.hidden)return;s=s>0?s-1:451;const p=a();p&&(p.textContent=`0:${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`)},110)}else!o&&E&&(clearInterval(E),E=0)}function J(){const t=document.getElementById("s-results");if(!t)return;const i=t.querySelector("#resHero");if(!i||!i.children.
+length)return;const n=$(),r=(i.querySelector(".cap")?.textContent||"").trim(),o=(i.querySelector(".disp")?.textContent||"").trim(),s=(i.querySelector("p")?.textContent||"").trim(),a=i.classList.contains("lose"),c=window.__lr&&window.__lr.D&&window.__lr.D.youDeck,p=c&&window.__lr.deckArt&&window.__lr.deckArt(c),m=p?"background-color:#000;"+p:j(c&&c.main&&c.main[0]||72989439);q(t,m);const v=document.
+querySelector("#resXp"),w=B(v)?(v.querySelector(".xptot b")?.textContent||"").trim():"",T=[n,r,o,s,a,m,w].join("|"),C=k(t,"skr");if(skC(t,"skd2"),C.dataset.state===T)return;C.dataset.state=T;const b=n?.4:1,z=`<div class="osd" style="left:${26*b}px;top:${20*b}px;font-size:${22*b}px">${y(r.toUpperCase())}</div>${w?`<div class="osd" style="right:${26*b}px;top:${20*b}px;font-size:${22*b}px;color:#ffb2\
+1f">${y(/xp/i.test(w)?w:w+" XP")}</div>`:""}
+      <div style="position:absolute;left:0;right:0;top:${54*b}%;z-index:2"><div class="stripes" style="height:${30*b}px"></div></div>
+      <h1 class="${a?"lose":""}" style="left:0;right:0;text-align:center;bottom:${150*b}px;font-size:${(o.length>8?112:150)*b}px;text-shadow:0 ${7*b}px 0 ${a?"#1f4f8a":"#c2410c"},0 ${14*b}px 0 ${a?"#0b1c33":"#3a1407"}">${y(o.toUpperCase())}</h1>
+      <p style="left:${n?10:40}px;right:${n?10:40}px;text-align:center;bottom:${n?37:92}px;font-size:${n?10:24}px">${y(s)}</p>`;C.innerHTML=n?M(10,14,370,270,{b,bi:12,si:20,r:22,br:16,sr:14,bg:m,inner:z}):M(40,40,1100,810,{b,bg:m,inner:z})}const L=t=>(t&&t.textContent||"").trim();function e(t){try{const i=window.FORMATS||{},r=[(window.__lr&&window.__lr.SEL||JSON.parse(localStorage.getItem("lrplay:\
+sel")||"{}")).fmt,...Object.keys(i)].filter(o=>i[o]);for(const o of r){const s=(i[o].decks||[]).find(c=>(c.key||c.name)===t);if(!s)continue;let a=s.main;if(Array.isArray(s.versions)){let c;try{c=JSON.parse(localStorage.getItem("lrplay:ver")||"{}")[t]}catch{}const p=s.versions.find(m=>m&&(m.id===c||m.key===c||m.name===c))||s.versions[c];p&&Array.isArray(p.main)&&(a=p.main)}return Array.isArray(a)?a:
+[]}}catch{}return[]}function l(){const t=document.getElementById("s-deck");if(!t||!t.classList.contains("on")||(skC(t,"skd3"),!$()))return;const i=!0,n=g=>t.querySelector(g);t.querySelectorAll(".dk-list .dk[data-deck] > .dkm").forEach(g=>{if(g.dataset.sm!=null)return;const S=g.parentElement,h=L(S.querySelector(".tags .tg")),x=(L(S.querySelector(".pl")).match(/\d+/)||[""])[0];g.dataset.sm=[h,x&&x+"\
+ cards"].filter(Boolean).join(" · "),g.dataset.sp=[h.toUpperCase(),x].filter(Boolean).join(" · ")});let r=t.querySelector(":scope > .skdk");r||(r=document.createElement("div"),r.className="skh skp skv skdk",(t.querySelector(":scope > .menubg")||t.firstChild).after(r),r.addEventListener("click",S=>{const h=S.target.closest("[data-c]");if(!h||h.classList.contains("off"))return;if(h.dataset.c==="le\
+vel"){const D=t.querySelector("#mdFoot .lvls button.on"),F=D&&D.nextElementSibling||t.querySelector("#mdFoot .lvls button");F&&F.click();return}const x=document.querySelector(h.dataset.c);x&&x.click()})),skC(r,"m",i);const o=t.classList.contains("mready-on"),s=n("#lockBar"),a=s&&!s.hidden?s.querySelector(".lk"):null,c=!a||a.disabled||a.classList.contains("ghost"),p=document.documentElement.hasAttribute(
+"data-dkpr"),m=p?"Decks picked":"Ready to duel",v=o?{t:p?"Use these decks":"Duel",c:"#duelGo",off:!!n("#duelGo.off")}:{t:!a||c?"Pick a deck":a.matches("[data-rpgo]")?"Duel":a.matches("[data-lock]")?"Lock in this deck":L(a).replace(/\s*→$/,""),c:"#lockBar .lk",off:c},w=document.querySelector(".acctk.cnr"),T=B(w)?(w.querySelector(".anm")||w).textContent.trim():"",C=B(document.querySelector("#fsCor\
+ner")),b=[...t.querySelectorAll(":scope > .crumbs span")].map(g=>L(g).toUpperCase());b[0]!=="HOME"&&b.unshift("HOME");const z=n("#deckList .dk.sel[data-deck]")||n("#deckList")?.preview,P=n("#deckList .mysrow.on, #deckList .rprow.sel"),A=document.documentElement.hasAttribute("data-dkon")?"":L(n("#mdFoot .lvls button.on"));let N,O;{const g=!!n("#mdTabs button.op.on"),S=o?m:g?"Pick their deck":"Pick \
+your deck";t.querySelectorAll("#mdTabs button").forEach(F=>skC(F,"nopick",L(F.querySelector("b"))==="Choose"));const h=(window.__lr||{}).SEL,x=n("#modeBadge b"),D=h&&x?[{goat:"Goat",pc:"Perfect Circle",tengu:"Tengu",redu:"REDU",hat:"HAT",edison:"Edison"}[h.fmt]||"",(window.__lr||{}).modeTag&&window.__lr.modeTag()||(h.bo3?"Best of three":"Single duel"),L(x)].filter(Boolean).join(" · "):"";O=JSON.stringify(
+["m",S,v,A,!!n("#mdList"),D]),N=()=>`${self.lrBar({title:S,sub:D})}
+        <div class="foot"><div style="display:flex;gap:8px">${n("#mdList")?`<div class="k sm" data-c="#mdList" style="flex:1;justify-content:center">${f("list")}Deck list</div>`:""}${A?`<div class="k sm" data-c="level" style="flex:1;justify-content:center">Level: ${y(A)}</div>`:""}</div>
+        <div class="k o${v.off?" off":""}" data-c="${v.c}" style="height:56px;justify-content:center;font-size:19px">${y(v.t)}</div></div>`}if(r.dataset.state!==O){const g=r.querySelector("[data-c=level]"),S=r.dataset.state?JSON.parse(r.dataset.state):null,h=JSON.parse(O);i&&g&&A&&S&&S.length===h.length&&S.every((x,D)=>D===3||JSON.stringify(x)===JSON.stringify(h[D]))?(g.textContent="Level: "+A,r.dataset.
+state=O):(r.dataset.state=O,r.innerHTML=N())}}window.__skDeck=l;const d=()=>{for(const t of[R,J,window.__skDeck])try{t&&t()}catch(i){console.warn("skin deck",i)}};window.__skDeckGo=d,document.readyState==="loading"?document.addEventListener("DOMContentLoaded",d):d();const u=skLater(d);addEventListener("lr:show",()=>{d(),setTimeout(d,60)}),new MutationObserver(u).observe(document.documentElement,{childList:!0,
+subtree:!0,attributes:!0,attributeFilter:["hidden","class"]}),addEventListener("resize",u)})(),(()=>{const $=e=>self.tenguFace?.(e)||`img/${e}.webp`,y=()=>document.documentElement.classList.contains("m"),f=()=>window.__lr||{},B=e=>String(e??"").replace(/[&<>"]/g,l=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[l]),_='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="curr\
+entColor" stroke-width="3" stroke-linecap="round"/></svg>',H='<svg viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',U=e=>e?e.k==="spell"?"Spell":e.k==="trap"?"Trap":e.k==="fusion"?"Fusion":e.k==="xyz"?"Xyz":e.k==="synchro"?"Synchro":"Monster":"",j=()=>{if(!y()||!f().bAdd)return;const e=document.getElementById("bPool");e&&e.querySelectorAll(
+".pc[data-id]").forEach(l=>{if(l.querySelector(":scope > .skadd"))return;const d=document.createElement("button");d.type="button",d.className="skadd",d.setAttribute("aria-label","Add one copy"),d.innerHTML=_,l.appendChild(d)})},M=()=>{const e=document.getElementById("bDeck");if(!e||!y()||!f().bRec)return;skC(e,"skq");const l=e.querySelector(".dropme:not(.sm)");l&&!l.dataset.sk&&(l.dataset.sk=1,l.innerHTML=
+"<b>No cards yet</b><span>Tap + on a card in Cards to add it.</span>"),k.id&&E()},k={id:null,z:""},I=e=>e.b==="F"?0:e.b==="L"?1:e.b==="S"?2:3,q=()=>{k.id=null,document.getElementById("skqs")?.remove(),document.querySelectorAll("#bDeck .x.skqon").forEach(e=>e.classList.remove("skqon"))},E=()=>{const e=document.getElementById("bDeck");if(!e||!k.id)return q();const l=[...e.querySelectorAll(".r10 .x[d\
+ata-id]")].filter(s=>s.dataset.id===k.id),d=l.filter(s=>(s.closest(".sidez")||s.dataset.s==="side"?"side":"main")===k.z);if(!d.length)return q();e.querySelectorAll(".x.skqon").forEach(s=>s.classList.remove("skqon")),d[0].classList.add("skqon");const u=f().bRec(k.id)||{},t=I(u),i=k.z==="side",n=e.querySelectorAll(".sidez .x[data-id]").length,r=u.b==="L"?"Limited: up to 1":u.b==="S"?"Semi-Limited: u\
+p to 2":"Up to 3";let o=document.getElementById("skqs");o||(o=document.createElement("div"),o.id="skqs",document.body.appendChild(o)),o.innerHTML=`<div class="h"></div><div class="top"><img src="${$(k.id)}" alt=""><div class="tx"><b>${B(u.n||"")}</b><span class="ty">${B(U(u))}${u.sub&&u.sub!=="Normal"?" · "+B(u.sub):""}${i?" · Side Deck":""}</span><small>${r}</small></div></div>
+      <div class="skqr"><button type="button" class="mn" data-qs="-" aria-label="Remove one copy">${H}</button><div class="skqc">${d.length}<small>of ${t}</small></div><button type="button" class="pl" data-qs="+" aria-label="Add one copy" ${l.length>=t?"disabled":""}>${_}</button>
+      <button type="button" class="g" data-qs="read">Read</button><button type="button" class="g" data-qs="${i?"tomain":"toside"}" ${!i&&n>=15?"disabled":""}>${i?"To Main":"To Side"}</button></div>`};let R=!1;document.addEventListener("click",e=>{if(!e.target.closest||R)return;const l=e.target.closest("#skqs [data-qs]");if(l){e.stopPropagation(),e.preventDefault();const u=l.dataset.qs,t=k.id,i=k.z===
+"side";if(u==="x")return q();if(u==="-")f().bRemove(t,i?"side":"main");else if(u==="+")f().bAdd(t,i?"side":void 0);else if(u==="toside")f().bRemove(t,"main"),f().bAdd(t,"side");else if(u==="tomain")f().bRemove(t,"side"),f().bAdd(t);else if(u==="read"){const n=document.querySelector("#bDeck .x.skqon");if(q(),n){R=!0;try{n.click()}finally{R=!1}}return}setTimeout(E,30);return}const d=y()&&e.target.closest(
+"#bDeck .r10 .x[data-id]");if(d){e.stopPropagation(),e.preventDefault();const u=d.closest(".sidez")||d.dataset.s==="side"?"side":"main";return k.id===d.dataset.id&&k.z===u?q():(k.id=d.dataset.id,k.z=u,E())}k.id&&!e.target.closest("#skqs")&&q()},!0),addEventListener("lr:show",()=>{k.id&&q()}),document.addEventListener("click",e=>{if(!e.target.closest)return;const l=e.target.closest("#bPool .skadd");
+if(l){e.stopPropagation(),e.preventDefault(),f().bAdd(l.closest("[data-id]").dataset.id);return}const d=e.target.closest("#bDeck .skm");if(d){e.stopPropagation(),e.preventDefault();const u=d.closest(".skr"),t=u.dataset.s==="side";d.dataset.q==="+"?f().bAdd(u.dataset.id,t?"side":void 0):f().bRemove(u.dataset.id,t?"side":"main")}},!0);const J=()=>{const e=document.getElementById("qeMenu");if(!e||!y()||
+e.querySelector(".skread"))return;const l=[...e.querySelectorAll(".qbtns")].pop();if(!l)return;const d=document.createElement("button");d.type="button",d.className="gb sm skread",d.dataset.q="read",d.innerHTML='Read card<span class="shine"></span>',l.prepend(d)},L=()=>{const e=document.getElementById("bPool"),l=document.getElementById("bDeck");e&&new MutationObserver(j).observe(e,{childList:!0}),l&&
+new MutationObserver(M).observe(l,{childList:!0,subtree:!0}),new MutationObserver(skLater(J)).observe(document.getElementById("stage")||document.body,{childList:!0,subtree:!0}),j(),M()};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",L):L()})();

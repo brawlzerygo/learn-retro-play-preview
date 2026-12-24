@@ -1,148 +1,31 @@
-/* The top bar on every menu screen (2026-12-21; drawing: mockups/top-bar). No band, no stripes, dark keys only, in dark and light mode alike. */
-#stage .tbar,#stage .tbar *{box-sizing:border-box}
-#stage .tbar{position:absolute;z-index:6;left:0;right:0;top:0;height:92px;padding:0 40px;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:20px;font:600 18px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;color:#fff1dc;white-space:nowrap;pointer-events:none}
-#stage .tbar [hidden]{display:none!important}
-#stage .tbar :is(.tbL,.tbR){display:flex;align-items:center;gap:14px}
-#stage .tbar .tbR{justify-content:flex-end}
-#stage .tbar button{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#stage .tbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#stage .tbar button.tbk{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 17px;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;color:#fff1dc;font:600 18px 'Space Grotesk',sans-serif!important;position:relative}
-#stage .tbar button.tbk.ic{width:52px;padding:0}
-#stage .tbar button.tbk.or{background:#e8561c;box-shadow:none;color:#fff}
-#stage .tbar .tbg{display:flex;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;overflow:hidden}
-#stage .tbar .tbg button.tbk{background:none;box-shadow:none;border-radius:0}
-#stage .tbar .tbg button.tbk~button.tbk{border-left:1px solid #5a4333}
-#stage .tbar .tbg button.tbk[hidden]+button.tbk{border-left:0}
-#stage .tbar .tbTix svg{color:#ffb21f}
-#stage .tbar .tbTix b{font:inherit;color:inherit}
-#stage .tbar button:focus-visible{outline:2px solid #ffb21f;outline-offset:-2px}
-#stage .tbar button:active{opacity:.82}
-#stage .tbar .tbn{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#ff5b1f;color:#fff;font:700 15px 'Space Grotesk',sans-serif}
-#stage .tbar .tbn.on{background:#3f9d62}
-#stage .tbar .tbPack{position:relative;display:block;width:22px;aspect-ratio:26/42;border-radius:3%;background:url(../assets/art/46986414.webp) center/cover;box-shadow:inset 0 0 0 1px #bc5420,0 2px 6px #0009;overflow:hidden;flex:none}
-#stage .tbar .tbPack::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff5,transparent 28% 58%,#fff3 61%,transparent 76%);border-block:1.3px solid #d8cdb9}
-#stage .tbar .tbAv{display:block;width:52px;height:52px;border-radius:50%;background:#2a1c12 url(../assets/art/38033121.webp) center 18%/125%;box-shadow:0 0 0 2px #1a110b,0 0 0 4px #fc8b43;flex:none}
-#stage .tbar button.tbMe{display:flex;align-items:center;gap:14px;position:relative;margin-right:4px}
-#stage .tbar .tbInfo{display:block;width:max-content;min-width:180px;max-width:420px}   /* grows with the username, up to all 20 letters */
-#stage .tbar .tbName{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;line-height:1.15}
-#stage .tbar .tbName>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#stage .tbar .tbName b{font:700 14px 'Space Mono',monospace;color:#ff9750;flex:none}
-#stage .tbar .tbXp{display:block;height:6px;border-radius:3px;background:#594236;margin:6px 0 5px;overflow:hidden}
-#stage .tbar .tbXp>i{display:block;height:100%;background:#ff7525}
-#stage .tbar .tbInfo small{display:block;overflow:hidden;text-overflow:ellipsis;font:400 13px/1 'Space Mono',monospace;color:#d3bda5}
-#stage .tbar button.tbLv{position:relative;display:block;margin:0 9px 0 14px}
-#stage .tbar .tbLv>b:not(.tbMail){position:absolute;right:-7px;bottom:-5px;min-width:26px;height:22px;padding:0 5px;border-radius:11px;background:#2a1b11;box-shadow:0 0 0 2px #fc8b43;color:#ffb060;font:700 13px 'Space Grotesk',sans-serif;display:grid;place-items:center}
-#stage .tbar .tbMail{position:absolute;left:36px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff5b1f;color:#fff;font:700 12px 'Space Grotesk',sans-serif;display:grid;place-items:center;box-shadow:0 0 0 2px #1a110b}
-#stage .tbar .tbMid{display:flex;align-items:center;justify-content:center;gap:22px;min-width:0}
-#stage .tbar .tbMid{position:relative}
-/* the page name stays in the center; its tabs or keys sit on a row under it */
-#stage .tbar .tbUn{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap}
-#stage .tbar .tbUn :is(.tbChip,.tbChip button,button.tbk,.tbTu button.tbk){height:38px;font-size:15.5px!important}
-#stage .tbar .tbUn .tbSeg{padding:3px}
-#stage .tbar .tbUn .tbSeg :is(button,.tbSeat){height:32px;font-size:15.5px}
-#stage .tbar .tbUn .tbSeats i{width:24px;height:24px}
-#stage .tbar .tbTtl{font:700 34px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:#fff1dc;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#stage .tbar .tbTtl:has(.tbW){display:flex;align-items:center;gap:.33em;font-size:33px;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
-#stage .tbar .tbTtl img{width:1.33em;height:1.33em;flex:none}
-#stage .tbar .tbW,#stage .tbar .tbW *{text-transform:uppercase!important}
-#stage .tbar .tbW{flex:none}
-#stage .tbar .tbW s{text-decoration:none}
-#stage .tbar .tbW.two s{font-size:0}
-#stage .tbar .tbW em{font-style:normal;color:#ff6a2b}
-#stage .tbar button.tbLogo{display:flex;align-items:center;gap:11px;font:700 33px 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#fff1dc}
-#stage .tbar .tbLogo img{width:44px;height:44px}
-#stage .tbar .tbLogo em{font-style:normal;color:#ff6a2b}
-#stage .tbar .tbSeg{display:flex;gap:3px;padding:4px;border-radius:10px;background:#1a110b;box-shadow:inset 0 0 0 1px #4a3628;flex:none}
-#stage .tbar .tbSeg button{padding:0 14px;height:39px;display:flex;align-items:center;border-radius:7px;color:#d8c5af;font:600 16px 'Space Grotesk',sans-serif}
-#stage .tbar .tbSeg button.on{background:#e8561c;color:#fff}
-#stage .tbar .tbTu{display:flex;flex:none}
-#stage .tbar .tbTu button.tbk{height:44px;font-size:16px!important}
-#stage .tbar .tbTu button.tbk.ic{width:40px}
-#stage .tbar .tbTu svg{width:19px;height:19px}
-#stage .tbar .tbTu button:first-child svg{color:#ff9750}
-#stage .tbar .tbChip{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:10px;background:#1a110b;box-shadow:inset 0 0 0 1px #4a3628;font:600 16px 'Space Grotesk',sans-serif;color:#ead8c2;flex:none}
-#stage .tbar .tbChip svg{width:18px;height:18px;color:#ff9750}
-#stage .tbar .tbChip button{color:#ff9750;font:600 16px 'Space Grotesk',sans-serif;height:44px;display:flex;align-items:center;padding:0 0 0 12px;border-left:1px solid #4a3628}
-@media(hover:hover){#stage .tbar button.tbk:hover:not(.or){background:#443023}#stage .tbar .tbSeg button:hover:not(.on){color:#fff}}
-
-/* phones: 64 px, Back, Home, the name and one key; Home and Profile show the player, packs, tickets and Friends */
-#stage .tbar.tbph{height:64px;top:var(--tbt,0px);padding:0 14px;gap:9px;font-size:15px;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr)}
-#stage .tbar.tbph :is(.tbL,.tbR){gap:9px}
-#stage .tbar.tbph svg{width:19px;height:19px}
-#stage .tbar.tbph button.tbk{height:44px;padding:0 10px;gap:6px;font-size:15px!important}
-#stage .tbar.tbph button.tbk.ic{width:44px;padding:0}
-#stage .tbar.tbph .tbMid{flex-direction:column;gap:3px}
-#stage .tbar.tbph .tbTtl{font-size:22px;max-width:100%;white-space:nowrap}
-#stage .tbar.tbph .tbTtl:has(.tbW){font-size:20px;gap:.28em}
-#stage .tbar.tbph .tbMid small{font:700 10.5px/1 'Space Mono',monospace;color:#ffb21f;max-width:100%;white-space:normal;text-align:center;text-wrap:balance}
-#stage .tbar.tbph .tbMid:has(small) .tbTtl{font-size:19px;line-height:1.05}
-#stage .tbar.tbph .tbn{min-width:20px;height:20px;font-size:12.5px;padding:0 5px}
-#stage .tbar.tbph .tbPack{width:16px}
-#stage .tbar.tbph.tbhm{display:flex;gap:9px}
-#stage .tbar.tbph button.tbMe{flex:1;min-width:0;gap:11px;margin:0;height:44px}
-#stage .tbar.tbph .tbAv{width:42px;height:42px}
-#stage .tbar.tbph .tbInfo{flex:1;width:auto;min-width:0;max-width:none}
-#stage .tbar .tbLb{display:none}
-#stage .tbar.long .tbLb{display:grid;place-items:center;position:absolute;left:21px;bottom:-4px;min-width:21px;height:17px;padding:0 3px;border-radius:9px;background:#2a1b11;box-shadow:0 0 0 1.5px #fc8b43;color:#ffb060;font:700 11px 'Space Grotesk',sans-serif}
-#stage .tbar.long .tbName b{display:none}
-#stage .tbar.long .tbName>span,#stage .tbar.long .tbName>span *{overflow:visible;text-overflow:clip}
-#stage .tbar.sizing .tbName>span,#stage .tbar.sizing .tbName>span *{overflow:visible;flex:none;max-width:none;width:max-content}
-/* phones, Home and Profile: a smaller packs, tickets and friends group (Zack, 2026-12-23). It is drawn 36 px tall; each button still takes a 44 px tap */
-#stage .tbar.tbph.tbhm{gap:10px}
-#stage .tbar.tbph.tbhm.long button.tbMe{gap:9px}
-#stage .tbar.tbph.tbhm .tbg{position:relative;height:44px;background:none;box-shadow:none;overflow:visible;flex:none}
-#stage .tbar.tbph.tbhm .tbg::before{content:'';position:absolute;inset:4px 0;border-radius:9px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333}
-#stage .tbar.tbph.tbhm .tbg button.tbk{position:relative;height:44px;padding:0 7px;gap:4px;font-size:13.5px!important}
-#stage .tbar.tbph.tbhm .tbg button.tbk.ic{width:38px;padding:0}
-#stage .tbar.tbph.tbhm .tbg button.tbk~button.tbk{border-left:0;background:linear-gradient(#5a4333,#5a4333) left center/1px 34px no-repeat}
-#stage .tbar.tbph.tbhm .tbg svg{width:17px;height:17px}
-#stage .tbar.tbph.tbhm .tbPack{width:14px}
-#stage .tbar.tbph.tbhm .tbg .tbn[data-n="packs"]{min-width:18px;height:18px;font-size:11.5px;padding:0 4px}
-#stage .tbar.tbph.tbhm .tbFr .tbn{top:5px;right:1px}
-#stage .tbar.tbph .tbName{font-size:15px;gap:6px}
-#stage .tbar.tbph .tbName b{font-size:11px}
-#stage .tbar.tbph .tbXp{height:4px;margin:4px 0}
-#stage .tbar.tbph .tbInfo small{font-size:10.5px}
-#stage .tbar.tbph .tbFr{position:relative}
-#stage .tbar.tbph .tbFr .tbn{position:absolute;right:3px;top:3px;min-width:16px;height:16px;padding:0 3px;font-size:10.5px}
-#stage .tbar.tbph .tbFr .tbn.on:has(+.rq:not([hidden])){display:none}
-#stage .tbar.tbph .tbMail{left:28px;top:0;min-width:17px;height:17px;font-size:10.5px}
-
-#stage .tbar .tbSeats :is(button,.tbSeat){display:flex;align-items:center;gap:9px;height:39px;padding:0 14px;border-radius:7px;color:#d8c5af;font:600 16px 'Space Grotesk',sans-serif}
-#stage .tbar .tbSeats .on{background:#e8561c;color:#fff}
-#stage .tbar .tbSeats i{width:28px;height:28px;border-radius:6px;background-size:cover;background-position:center 20%;flex:none}
-#stage .tbar .tbSeats button span{overflow:hidden;text-overflow:ellipsis;max-width:170px}
-#stage .tbar .tbSeats u{color:#ff9750;text-decoration:none}
-/* the game's own copies of these keys stay in the page (the bar presses them), out of sight */
-#stage #tuChip{display:none!important}
-#stage:not(.m) #s-ranks .mr-sw:not(.mr-swm){display:none}
-/* --tbn: room under a notch's status bar, so the picture's ring is never cut off; 0 where there is no notch */
-#stage.m .tbar.tbph{--tbn:clamp(0px,calc(var(--sat,10px) - 10px),7px);--tbt:calc(max(0px,var(--sat,10px) - 10px) + var(--tbn))}
-#stage.m :is(.skh,.xv-phd) .tbar.tbph{--tbt:var(--tbn)}
-#stage .tbHold{position:relative}
-#stage.m .xv-phd.tbHold{display:block;height:64px;padding:0}
-/* Cards and trading: their header is only the space the bar sits in */
-#stage #lrCards#lrCards .lc-inner>header:has(>.tbar),#stage .lrTrade .lc-inner>header:has(>.tbar){position:relative;display:block;height:100px;padding:0;background:none}
-#stage.m #lrCards#lrCards .lc-inner>header:has(>.tbar),#stage.m .lrTrade .lc-inner>header:has(>.tbar){height:calc(52px + var(--sat,10px))}
-#stage:not(.m) .cxHome>.tbHold{height:62px}
-#stage.m .cxHome>.tbHold{height:41px}
-#stage .tbar .tbGap{flex:none;height:1px}
-#stage:not(.m) #s-random .r2row :is(.r2cl,.r2lab){display:none!important}
-#stage .screen :is(.f-wstripe,.o-wstripe):has(~.tbar){display:none}
-html.hybrid #four #hp.wide .identity#identity,#stage #four #hp.wide .identity{display:none!important}
-#stage #four #hp.wide .homeTiles{top:0!important}
-#stage #four #hp.mob .identity{display:none!important}
-/* the game's older corner keys give way to the bar */
-#stage:not(.m):has(.screen.on:not(#s-duel) .tbar) :is(#gBack,#pfHr,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}
-#stage:not(.m) #s-build #bBoard:has(>.tbar){background:none!important;border:0!important;box-shadow:none!important;top:0!important}
-/* Random keeps two copies of its Life Points row, one over the other: only the top one shows */
-#stage:not(.m) #s-random:has(.skintro .r2row) .draft>.r2row{visibility:hidden}
-#lrCards .lc-inspector ~ .lc-inner header .tbar [data-wallet]{visibility:hidden}
-/* the Gauntlet's run facts and its Pause and Give up keys, under the name */
-#stage .tbar .gxRun b{font-weight:700;color:#fff1dc}
-#stage .tbar .gxRun>span{display:flex;align-items:center;gap:6px}
-#stage .tbar .gxRun>span+span{padding-left:14px;border-left:1px solid #4a3628;height:38px}
-#stage .tbar .gxRun svg{color:#ffb21f}
-#stage .tbar .gxRun .hearts{display:flex;gap:4px}
-#stage .tbar .gxRun .hearts svg{fill:#ff5b1f;color:#ff5b1f}
-#stage .tbar .gxRun .hearts svg.gone{fill:none;color:#6b5040}
+#stage .tbar,#stage .tbar *{box-sizing:border-box}#stage .tbar{position:absolute;z-index:6;left:0;right:0;top:0;height:92px;padding:0 40px;display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:20px;font:600 18px "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;color:#fff1dc;white-space:nowrap;pointer-events:none}
+#stage .tbar [hidden]{display:none!important}#stage .tbar :is(.tbL,.tbR){display:flex;align-items:center;gap:14px}#stage .tbar .tbR{justify-content:flex-end}#stage .tbar button{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#stage .tbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+stroke-linejoin:round;flex:none}#stage .tbar button.tbk{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 17px;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;color:#fff1dc;font:600 18px "Space Grotesk",sans-serif!important;position:relative}#stage .tbar button.tbk.ic{width:52px;padding:0}#stage .tbar button.tbk.or{background:#e8561c;box-shadow:none;
+color:#fff}#stage .tbar .tbg{display:flex;border-radius:10px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333;overflow:hidden}#stage .tbar .tbg button.tbk{background:none;box-shadow:none;border-radius:0}#stage .tbar .tbg button.tbk~button.tbk{border-left:1px solid #5a4333}#stage .tbar .tbg button.tbk[hidden]+button.tbk{border-left:0}#stage .tbar .tbTix svg{color:#ffb21f}#stage .tbar .tbTix b{
+font:inherit;color:inherit}#stage .tbar button:focus-visible{outline:2px solid #ffb21f;outline-offset:-2px}#stage .tbar button:active{opacity:.82}#stage .tbar .tbn{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#ff5b1f;color:#fff;font:700 15px "Space Grotesk",sans-serif}#stage .tbar .tbn.on{background:#3f9d62}#stage .tbar .tbPack{position:relative;
+display:block;width:22px;aspect-ratio:26/42;border-radius:3%;background:url(../assets/art/46986414.webp) center/cover;box-shadow:inset 0 0 0 1px #bc5420,0 2px 6px #0009;overflow:hidden;flex:none}#stage .tbar .tbPack::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff5,transparent 28% 58%,#fff3 61%,transparent 76%);border-block:1.3px solid #d8cdb9}#stage .tbar .tbAv{
+display:block;width:52px;height:52px;border-radius:50%;background:#2a1c12 url(../assets/art/38033121.webp) center 18%/125%;box-shadow:0 0 0 2px #1a110b,0 0 0 4px #fc8b43;flex:none}#stage .tbar button.tbMe{display:flex;align-items:center;gap:14px;position:relative;margin-right:4px}#stage .tbar .tbInfo{display:block;width:max-content;min-width:180px;max-width:420px}#stage .tbar .tbName{display:flex;
+justify-content:space-between;align-items:center;gap:8px;font-size:18px;line-height:1.15}#stage .tbar .tbName>span{overflow:hidden;text-overflow:ellipsis;min-width:0}#stage .tbar .tbName b{font:700 14px "Space Mono",monospace;color:#ff9750;flex:none}#stage .tbar .tbXp{display:block;height:6px;border-radius:3px;background:#594236;margin:6px 0 5px;overflow:hidden}#stage .tbar .tbXp>i{display:block;height:100%;
+background:#ff7525}#stage .tbar .tbInfo small{display:block;overflow:hidden;text-overflow:ellipsis;font:400 13px/1 "Space Mono",monospace;color:#d3bda5}#stage .tbar button.tbLv{position:relative;display:block;margin:0 9px 0 14px}#stage .tbar .tbLv>b:not(.tbMail){position:absolute;right:-7px;bottom:-5px;min-width:26px;height:22px;padding:0 5px;border-radius:11px;background:#2a1b11;box-shadow:0 0 0 2px
+#fc8b43;color:#ffb060;font:700 13px "Space Grotesk",sans-serif;display:grid;place-items:center}#stage .tbar .tbMail{position:absolute;left:36px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff5b1f;color:#fff;font:700 12px "Space Grotesk",sans-serif;display:grid;place-items:center;box-shadow:0 0 0 2px #1a110b}#stage .tbar .tbMid{display:flex;align-items:center;justify-content:center;
+gap:22px;min-width:0}#stage .tbar .tbMid{position:relative}#stage .tbar .tbUn{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap}#stage .tbar .tbUn :is(.tbChip,.tbChip button,button.tbk,.tbTu button.tbk){height:38px;font-size:15.5px!important}#stage .tbar .tbUn .tbSeg{padding:3px}#stage .tbar .tbUn .tbSeg :is(button,
+.tbSeat){height:32px;font-size:15.5px}#stage .tbar .tbUn .tbSeats i{width:24px;height:24px}#stage .tbar .tbTtl{font:700 34px/1.2 "Space Grotesk",sans-serif;letter-spacing:-.02em;color:#fff1dc;overflow:hidden;text-overflow:ellipsis;min-width:0}#stage .tbar .tbTtl:has(.tbW){display:flex;align-items:center;gap:.33em;font-size:33px;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}#stage
+.tbar .tbTtl img{width:1.33em;height:1.33em;flex:none}#stage .tbar .tbW,#stage .tbar .tbW *{text-transform:uppercase!important}#stage .tbar .tbW{flex:none}#stage .tbar .tbW s{text-decoration:none}#stage .tbar .tbW.two s{font-size:0}#stage .tbar .tbW em{font-style:normal;color:#ff6a2b}#stage .tbar button.tbLogo{display:flex;align-items:center;gap:11px;font:700 33px "Space Grotesk",sans-serif;letter-spacing:-.03em;
+color:#fff1dc}#stage .tbar .tbLogo img{width:44px;height:44px}#stage .tbar .tbLogo em{font-style:normal;color:#ff6a2b}#stage .tbar .tbSeg{display:flex;gap:3px;padding:4px;border-radius:10px;background:#1a110b;box-shadow:inset 0 0 0 1px #4a3628;flex:none}#stage .tbar .tbSeg button{padding:0 14px;height:39px;display:flex;align-items:center;border-radius:7px;color:#d8c5af;font:600 16px "Space Grotesk",sans-serif}
+#stage .tbar .tbSeg button.on{background:#e8561c;color:#fff}#stage .tbar .tbTu{display:flex;flex:none}#stage .tbar .tbTu button.tbk{height:44px;font-size:16px!important}#stage .tbar .tbTu button.tbk.ic{width:40px}#stage .tbar .tbTu svg{width:19px;height:19px}#stage .tbar .tbTu button:first-child svg{color:#ff9750}#stage .tbar .tbChip{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;
+border-radius:10px;background:#1a110b;box-shadow:inset 0 0 0 1px #4a3628;font:600 16px "Space Grotesk",sans-serif;color:#ead8c2;flex:none}#stage .tbar .tbChip svg{width:18px;height:18px;color:#ff9750}#stage .tbar .tbChip button{color:#ff9750;font:600 16px "Space Grotesk",sans-serif;height:44px;display:flex;align-items:center;padding:0 0 0 12px;border-left:1px solid #4a3628}@media(hover:hover){#stage
+.tbar button.tbk:hover:not(.or){background:#443023}#stage .tbar .tbSeg button:hover:not(.on){color:#fff}}#stage .tbar.tbph{height:64px;top:var(--tbt,0px);padding:0 14px;gap:9px;font-size:15px;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr)}#stage .tbar.tbph :is(.tbL,.tbR){gap:9px}#stage .tbar.tbph svg{width:19px;height:19px}#stage .tbar.tbph button.tbk{height:44px;
+padding:0 10px;gap:6px;font-size:15px!important}#stage .tbar.tbph button.tbk.ic{width:44px;padding:0}#stage .tbar.tbph .tbMid{flex-direction:column;gap:3px}#stage .tbar.tbph .tbTtl{font-size:22px;max-width:100%;white-space:nowrap}#stage .tbar.tbph .tbTtl:has(.tbW){font-size:20px;gap:.28em}#stage .tbar.tbph .tbMid small{font:700 10.5px/1 "Space Mono",monospace;color:#ffb21f;max-width:100%;white-space:normal;
+text-align:center;text-wrap:balance}#stage .tbar.tbph .tbMid:has(small) .tbTtl{font-size:19px;line-height:1.05}#stage .tbar.tbph .tbn{min-width:20px;height:20px;font-size:12.5px;padding:0 5px}#stage .tbar.tbph .tbPack{width:16px}#stage .tbar.tbph.tbhm{display:flex;gap:9px}#stage .tbar.tbph button.tbMe{flex:1;min-width:0;gap:11px;margin:0;height:44px}#stage .tbar.tbph .tbAv{width:42px;height:42px}#stage
+.tbar.tbph .tbInfo{flex:1;width:auto;min-width:0;max-width:none}#stage .tbar .tbLb{display:none}#stage .tbar.long .tbLb{display:grid;place-items:center;position:absolute;left:21px;bottom:-4px;min-width:21px;height:17px;padding:0 3px;border-radius:9px;background:#2a1b11;box-shadow:0 0 0 1.5px #fc8b43;color:#ffb060;font:700 11px "Space Grotesk",sans-serif}#stage .tbar.long .tbName b{display:none}#stage
+.tbar.long .tbName>span,#stage .tbar.long .tbName>span *{overflow:visible;text-overflow:clip}#stage .tbar.sizing .tbName>span,#stage .tbar.sizing .tbName>span *{overflow:visible;flex:none;max-width:none;width:max-content}#stage .tbar.tbph.tbhm{gap:10px}#stage .tbar.tbph.tbhm.long button.tbMe{gap:9px}#stage .tbar.tbph.tbhm .tbg{position:relative;height:44px;background:none;box-shadow:none;overflow:visible;
+flex:none}#stage .tbar.tbph.tbhm .tbg::before{content:"";position:absolute;inset:4px 0;border-radius:9px;background:#33241a;box-shadow:inset 0 0 0 1px #5a4333}#stage .tbar.tbph.tbhm .tbg button.tbk{position:relative;height:44px;padding:0 7px;gap:4px;font-size:13.5px!important}#stage .tbar.tbph.tbhm .tbg button.tbk.ic{width:38px;padding:0}#stage .tbar.tbph.tbhm .tbg button.tbk~button.tbk{border-left:0;
+background:linear-gradient(#5a4333,#5a4333) left center/1px 34px no-repeat}#stage .tbar.tbph.tbhm .tbg svg{width:17px;height:17px}#stage .tbar.tbph.tbhm .tbPack{width:14px}#stage .tbar.tbph.tbhm .tbg .tbn[data-n=packs]{min-width:18px;height:18px;font-size:11.5px;padding:0 4px}#stage .tbar.tbph.tbhm .tbFr .tbn{top:5px;right:1px}#stage .tbar.tbph .tbName{font-size:15px;gap:6px}#stage .tbar.tbph .tbName
+b{font-size:11px}#stage .tbar.tbph .tbXp{height:4px;margin:4px 0}#stage .tbar.tbph .tbInfo small{font-size:10.5px}#stage .tbar.tbph .tbFr{position:relative}#stage .tbar.tbph .tbFr .tbn{position:absolute;right:3px;top:3px;min-width:16px;height:16px;padding:0 3px;font-size:10.5px}#stage .tbar.tbph .tbFr .tbn.on:has(+.rq:not([hidden])){display:none}#stage .tbar.tbph .tbMail{left:28px;top:0;min-width:17px;
+height:17px;font-size:10.5px}#stage .tbar .tbSeats :is(button,.tbSeat){display:flex;align-items:center;gap:9px;height:39px;padding:0 14px;border-radius:7px;color:#d8c5af;font:600 16px "Space Grotesk",sans-serif}#stage .tbar .tbSeats .on{background:#e8561c;color:#fff}#stage .tbar .tbSeats i{width:28px;height:28px;border-radius:6px;background-size:cover;background-position:center 20%;flex:none}#stage
+.tbar .tbSeats button span{overflow:hidden;text-overflow:ellipsis;max-width:170px}#stage .tbar .tbSeats u{color:#ff9750;text-decoration:none}#stage #tuChip{display:none!important}#stage:not(.m) #s-ranks .mr-sw:not(.mr-swm){display:none}#stage.m .tbar.tbph{--tbn:clamp(0px,calc(var(--sat,10px) - 10px),7px);--tbt:calc(max(0px,var(--sat,10px) - 10px) + var(--tbn))}#stage.m :is(.skh,.xv-phd) .tbar.tbph{
+--tbt:var(--tbn)}#stage .tbHold{position:relative}#stage.m .xv-phd.tbHold{display:block;height:64px;padding:0}#stage #lrCards#lrCards .lc-inner>header:has(>.tbar),#stage .lrTrade .lc-inner>header:has(>.tbar){position:relative;display:block;height:100px;padding:0;background:none}#stage.m #lrCards#lrCards .lc-inner>header:has(>.tbar),#stage.m .lrTrade .lc-inner>header:has(>.tbar){height:calc(52px + var(--sat,10px))}
+#stage:not(.m) .cxHome>.tbHold{height:62px}#stage.m .cxHome>.tbHold{height:41px}#stage .tbar .tbGap{flex:none;height:1px}#stage:not(.m) #s-random .r2row :is(.r2cl,.r2lab){display:none!important}#stage .screen :is(.f-wstripe,.o-wstripe):has(~.tbar){display:none}html.hybrid #four #hp.wide .identity#identity,#stage #four #hp.wide .identity{display:none!important}#stage #four #hp.wide .homeTiles{top:0!important}
+#stage #four #hp.mob .identity{display:none!important}#stage:not(.m):has(.screen.on:not(#s-duel) .tbar) :is(#gBack,#pfHr,#fsCorner,.acctk.cnr){opacity:0!important;pointer-events:none!important}#stage:not(.m) #s-build #bBoard:has(>.tbar){background:none!important;border:0!important;box-shadow:none!important;top:0!important}#stage:not(.m) #s-random:has(.skintro .r2row) .draft>.r2row{visibility:hidden}
+#lrCards .lc-inspector~.lc-inner header .tbar [data-wallet]{visibility:hidden}#stage .tbar .gxRun b{font-weight:700;color:#fff1dc}#stage .tbar .gxRun>span{display:flex;align-items:center;gap:6px}#stage .tbar .gxRun>span+span{padding-left:14px;border-left:1px solid #4a3628;height:38px}#stage .tbar .gxRun svg{color:#ffb21f}#stage .tbar .gxRun .hearts{display:flex;gap:4px}#stage .tbar .gxRun .hearts svg{
+fill:#ff5b1f;color:#ff5b1f}#stage .tbar .gxRun .hearts svg.gone{fill:none;color:#6b5040}

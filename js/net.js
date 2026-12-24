@@ -1,321 +1,43 @@
-/* Learn Retro Play: online rooms, the client side of the room server (play/server/room/room.js). 1.93.
-   makeNet(G) -> the object the room screens use (js/online.js, as G.net): create, join, the lobby, ready, phrases, rewind, rematch, leave.
-   RoomHost: a stand-in for the duel host (js/worker.js) during an online duel. game.js talks to it exactly as to the Worker
-   (postMessage / onmessage); it turns the room's state and update messages into the Worker's 'update' messages, seen from your seat.
-   The room sends views indexed by real seat (p[0] is seat 0); the game always draws itself as player 0, so seat 1 flips every player number.
-   Reconnects: a dropped socket comes back with its seat token, every 1, 2, 4... s, while the room holds the seat (99 s).
-   No keys or secrets here; the seat token lives in sessionStorage so a reload rejoins the same seat. */
-
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const RPORT = LOCAL ? ((/[?&]roomport=(\d{4,5})\b/.exec(location.search) || [])[1] || '8791') : '';   // localhost only: ?roomport=8793 points a test at a second local room server
-export const ROOM_API = LOCAL ? 'http://127.0.0.1:' + RPORT : /^preview-play\.learnretro\.com$/.test(location.hostname) ? 'https://preview-rooms.learnretro.com' : 'https://rooms.learnretro.com';   // the preview's own rooms (2026-12-15)
-const WS_API = ROOM_API.replace(/^http/, 'ws');
-const KEEP = 'lrplay:room';
-const PNUM = new Set(['p', 'owner', 'ctrl', 'prevCtrl', 'tp', 'winner', 'from', 'seat', 'on']);
-
-// seat 1 sees itself as player 0: swap 0 and 1 in every player number, and the order of view.p
-export function flipSeat(o, seat) {
-  if (seat !== 1 || o == null) return o;
-  const f = x => {
-    if (Array.isArray(x)) return x.map(f);
-    if (!x || typeof x !== 'object') return x;
-    const r = {};
-    for (const k in x) {
-      const v = x[k];
-      if (PNUM.has(k) && (v === 0 || v === 1)) r[k] = 1 - v;
-      else if (k === 'p' && Array.isArray(v) && v.length === 2 && v[0] && typeof v[0] === 'object' && 'lp' in v[0]) r[k] = [f(v[1]), f(v[0])];
-      else if ((k === 'bank' || k === 'drop' || k === 'score' || k === 'slv') && Array.isArray(v) && v.length === 2) r[k] = [v[1], v[0]];
-      else r[k] = f(v);
-    }
-    return r;
-  };
-  return f(o);
-}
-
-export function makeNet(G) {
-  const L = new Map();
-  const N = { ws: null, code: null, seat: null, token: null, fmt: null, want: false, tries: 0, last: null, lobby: null, host: null };
-  const emit = (t, d) => { for (const fn of L.get(t) || []) { try { fn(d); } catch (e) { console.error('net', t, e); } } };
-  let outAt = 0;   // when the room last heard anything but a ping from us (a ping is answered by Cloudflare and never wakes the room)
-  const send = o => { try { if (N.ws && N.ws.readyState === 1) { N.ws.send(JSON.stringify(o)); if (o.t !== 'ping') outAt = Date.now(); return true; } } catch (e) {} return false; };
-  /* the seat is also kept in localStorage with a heartbeat (a player's report R-1844, Dec 15): Safari crashed mid duel, the reopened page was a new
-     tab with no sessionStorage, so it couldn't take its seat back and the duel was lost. A new tab takes the seat only once the old tab's heartbeat
-     has stopped (KEEP_LIVE), and only while the room still holds a dropped seat (KEEP_MAX, the room's 180 s away limit). */
-  const KEEP_X = KEEP + ':x', KEEP_LIVE = 10000, KEEP_MAX = 180000;
-  const keepX = () => { try { if (N.code && N.token) localStorage.setItem(KEEP_X, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null, at: Date.now() })); else localStorage.removeItem(KEEP_X); } catch (e) {} };
-  const keep = () => { try { if (N.code && N.token) sessionStorage.setItem(KEEP, JSON.stringify({ code: N.code, token: N.token, fmt: N.fmt, lobby: N.lobby || null })); else sessionStorage.removeItem(KEEP); } catch (e) {} keepX(); };
-  setInterval(() => { if (N.code && N.token && N.ws && !document.hidden) keepX(); }, 4000);
-  /* a player's report (Dec 23, 2026): a page closed by accident and opened again in a new tab within KEEP_LIVE was turned away and never tried
-     again, so the duel was lost. A page that closes now says its seat is free (gone), and a new tab that finds no such note (a crash) waits
-     for the old heartbeat to stop. Null when there is no seat, or when another tab is still playing it. */
-  if (typeof addEventListener === 'function') addEventListener('pagehide', () => { if (!N.code || !N.token || !N.ws) return;
-    try { const x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'); if (x && x.token === N.token) localStorage.setItem(KEEP_X, JSON.stringify({ ...x, at: Date.now(), gone: 1 })); } catch (e) {} });
-  const nap = ms => new Promise(r => setTimeout(r, ms));
-  let seatRun = 0;   // a newer room, or leaving, calls off a return still being tried
-  const freeSeat = async (live, onWait) => { let first = null;
-    for (let i = 0; i < 16 && live(); i++) {
-      let x = null; try { x = JSON.parse(localStorage.getItem(KEEP_X) || 'null'); } catch (e) {}
-      const age = x ? Date.now() - (+x.at || 0) : -1; if (!x || !x.code || !x.token || age < 0 || age >= KEEP_MAX) return null;
-      if (x.gone || age > KEEP_LIVE) return x;
-      if (first == null) first = x.at; else if (x.at !== first) return null;
-      if (i === 5 && onWait) onWait();   // past one heartbeat with no beat: the old tab is gone
-      await nap(1000);
-    } return null; };
-  /* this browser's random id (the one its computer duels carry) and the game's version, so the room can save the duel for the computer to
-     learn from (2026-12-13). Settings > Link my duels off sends no id, the same as computer duels. */
-  const pidOf = () => { try { const st = JSON.parse(localStorage.getItem('lrplay:set') || '{}'); if (st.share === false) return null;
-    let id = localStorage.getItem('lrplay:pid'); if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem('lrplay:pid', id); } return id; } catch (e) { return null; } };
-  const VER = (() => { try { return +new URL(import.meta.url).searchParams.get('v') || null; } catch (e) { return null; } })();
-  const me = () => { const u = G.me ? G.me() : {}; return { pid: pidOf(), v: VER, name: u.name || 'Player', pfp: u.pfp ? String(u.pfp) : null, level: u.level || null, rank: u.rank || null, tname: u.tname || null, tc: u.tc || null }; };
-  let pingT = 0, backT = 0, dropAt = 0, seenAt = 0, wakeT = 0;
-  // a phone that switches apps can come back to a dead socket that still says open: no close event, every answer silently lost, and
-  // no way to move or give up (a player's Discord test, Dec 11). Any message counts as a sign of life; a quiet socket is checked with a
-  // ping when the game is shown again and every 15 s, and dropped and reopened when nothing comes back
-  const kick = () => { const w = N.ws; if (!w) return; N.ws = null; try { w.close(4001, 'no answer'); } catch (e) {} lost(); };
-  const check = wait => { if (!N.ws || !N.want) return; const t0 = Date.now(); send({ t: 'ping' }); clearTimeout(wakeT); wakeT = setTimeout(() => { if (seenAt < t0) kick(); }, wait); };
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden || !N.want || !N.token) return;
-    if (N.taken) { N.taken = false; dropAt = 0; clearTimeout(backT); N.tries = 0; return lost(); }   // the seat went to another tab: the one being looked at takes it
-    if (N.ws) return check(4000);
-    if (dropAt && Date.now() - dropAt <= 99000) { clearTimeout(backT); N.tries = 0; lost(); } });   // closed while away: try again now, not after the backoff
-  if (typeof addEventListener === 'function') addEventListener('online', () => { if (N.want && N.token && !N.ws && !N.taken) { clearTimeout(backT); N.tries = 0; lost(); } });
-
-  function open(qs, live) {
-    return new Promise((res, rej) => {
-      const ws = new WebSocket(`${WS_API}/ws?${qs}`); let joined = false;
-      ws.onmessage = ev => { if (joined && N.ws !== ws) return; seenAt = Date.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.t === 'joined' && live && !live()) { try { ws.close(1000, 'called off'); } catch (e) {} return; }
-        if (m.t === 'joined') { N.taken = false; N.synced = false; joined = true; N.ws = ws; N.seat = m.seat; N.token = m.token; N.code = m.code; N.fmt = m.fmt; N.tries = 0; keep();
-          clearInterval(pingT); pingT = setInterval(() => { if (Date.now() - seenAt > 25000) check(10000); }, 15000);   // only a quiet socket is pinged (lean on the Worker)
-          if (dropAt) { dropAt = 0; emit('back', { seat: 0 }); }
-          res(m); }
-        onMsg(m); };
-      ws.onclose = e => { if (!joined) return rej(new Error("Couldn't join that room.")); if (N.ws !== ws) return;
-        // 4000: this seat was opened in another tab. Taking it straight back made the two tabs throw each other out for the rest of the duel
-        if (e && e.code === 4000) { clearInterval(pingT); N.ws = null; N.taken = true; return emit('taken', {}); }
-        lost(); };
-      ws.onerror = () => {};
-    });
-  }
-  function lost() {
-    clearInterval(pingT); N.ws = null;
-    if (!N.want || !N.token) return;
-    if (!dropAt) { dropAt = Date.now(); emit('selfDropped', { back: 99 }); }
-    if (Date.now() - dropAt > 99000) { N.want = false; keep(); return emit('error', { message: 'Lost the connection to the room.' }); }
-    clearTimeout(backT); backT = setTimeout(() => open(new URLSearchParams({ room: N.code, token: N.token })).then(() => send({ t: 'sync' })).catch(lost), Math.min(8000, 1000 * 2 ** N.tries++));
-  }
-  /* friends can watch (1.98): with Settings > Friends can watch my duels on, a friend room gives this seat a watch pass, which goes out only to
-     friends with the online status (js/friends.js). wt on 'joined' says the room knows watching. Quick match rooms give one too since 1.98.1. */
-  const watchOk = () => { try { return !!self.LR_198 && JSON.parse(localStorage.getItem('lrplay:set') || '{}').watch !== false; } catch (e) { return true; } };
-  const watchAllow = again => { const on = watchOk(); if (!N.wt || (!again && on === N.won)) return; N.won = on; send({ t: 'watchSet', on }); };
-  function onMsg(m) {
-    const s = N.seat;
-    if (m.t === 'joined') { N.wt = m.wt; N.wp = null; N.wl = null; if (m.wt) watchAllow(true); return; }
-    if (m.t === 'watchpass') { N.wp = m.pass || null; return emit('watchpass'); }
-    if (m.t === 'watchers') { N.wl = { n: m.n, max: m.max || 8, list: (m.list || []).map(x => ({ name: x.name, mine: x.seat === s })) }; emit('watchers', N.wl); return emit('watchpass'); }
-    if (m.t === 'closed' && m.mm) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmclosed', { why: m.why || '' }); }   // a Quick match that never started: the game puts you back in line
-    if (m.t === 'closed') { N.want = false; N.token = null; keep(); return emit('closed', { msg: typeof m.msg === 'string' ? m.msg : '' }); }   // the host closed the room before the duel
-    if (m.t === 'lobby') { const P = m.players || [null, null];
-      if (m.fmt) N.fmt = m.fmt;   // the host changed the format: follow it (Zack, 2026-12-10, room rules)
-      N.lobby = { rep: !!m.rep, sx: !!m.sx /* the room takes Extra Deck siding (R-1746) */, mm: !!N.mm, fmt: m.fmt, seats: m.seats, you: m.you, host: P[0], guest: P[1], players: P, rules: m.rules, code: m.code, ready: m.ready, score: m.score, game: m.game, lim: m.lim || null }; keep();
-      return emit('lobby', N.lobby); }
-    if (m.t === 'state' || m.t === 'update') {
-      if (m.t === 'state') N.synced = true;
-      const first = m.t === 'state' && !N.last; N.last = m;
-      if (first || (m.t === 'state' && !N.started)) { N.started = true; emit('start', { seat: s, view: flipSeat(m.view, s), game: N.lobby ? N.lobby.game : 1 }); }
-      if (m.over) { N.started = false; emit('over', overOf(m.over)); }   // before the board gets it: the duel's end reads this result (how it ended, the score)
-      if (N.host) N.host.feed(m);
-      if (m.clock) emit('clock', flipSeat({ bank: m.clock.bank, win: m.clock.window || null, on: m.clock.on }, s));
-      if (N.oppDrop && m.clock && m.clock.drop && m.clock.drop[1 - s] === false) { N.oppDrop = false; emit('back', { seat: 1 }); }   // the room says they're back
-      return;
-    }
-    if (m.t === 'over') { N.started = false; return emit('over', overOf(m)); }
-    if (m.t === 'dropped') { if (m.seat !== s) N.oppDrop = true; return emit('dropped', { seat: s === m.seat ? 0 : 1, back: Math.round((m.back || 99000) / 1000) }); }
-    if (m.t === 'back') { if (m.seat !== s && N.oppDrop) { N.oppDrop = false; emit('back', { seat: 1 }); } return; }   // your opponent reconnected: the Duel paused banner ends (2026-12-12)
-    if (m.t === 'phrase') return emit('phrase', { seat: m.seat === s ? 0 : 1, id: m.id });
-    if (m.t === 'emote') return emit('emote', { seat: m.seat === s ? 0 : 1, id: m.id });   // the emote wheel (Dec 13): ids 0..7
-    if (m.t === 'emoteWait') return emit('emoteWait', { ms: m.ms || 0 });
-    // Sealed and Draft with a friend (1.95.1): the other seat's progress, the build timer running out, Shared packs picks (seat 0 = you), both decks after the match
-    if (m.t === 'limpeer') return emit('limpeer', { st: m.st, n: m.n, of: m.of });
-    if (m.t === 'limauto') return emit('limauto', {});
-    if (m.t === 'dpick') return emit('dpick', { j: m.j, i: m.i, seat: m.seat === s ? 0 : 1 });
-    if (m.t === 'dpickBad') return emit('dpickBad', { j: m.j });
-    if (m.t === 'limreveal') return emit('limreveal', { seats: s === 1 ? [m.seats[1], m.seats[0]] : m.seats });
-    if (m.t === 'rewindAsk') return emit('rewindAsk', { from: 1, n: m.n, why: m.why });
-    if (m.t === 'rewindAnswer') return emit('rewindAnswer', m);
-    if (m.t === 'reported') return emit('reported', m);   // the room's answer to Report player (2026-12-13)
-    if (m.t === 'rematch') return emit('rematch', { seat: m.seat === s ? 0 : 1 });
-    // who goes first (Dec 13): the coin toss or the last game's loser picks; the room starts the duel after the pick or 15 s
-    if (m.t === 'toss') return emit('toss', { mine: m.chooser === s, left: m.left || 0, coin: !!m.coin, game: m.game || 1, them: (m.names || [])[1 - s] || 'Your opponent' });
-    if (m.t === 'tossoff') return emit('tossoff', {});
-    // best of three siding clock (2026-12-12): time left, your idle line, who is done ([you, them])
-    if (m.t === 'siding') return emit('siding', { left: m.left, idle: m.idle, done: [!!(m.done || [])[s], !!(m.done || [])[1 - s]] });
-    if (m.t === 'sideout') return emit('sideout', { won: m.winner == null ? null : m.winner === s, why: m.why || '', score: m.score ? (s === 1 ? [m.score[1], m.score[0]] : m.score) : null });
-    if (m.t === 'deckBad') return emit('error', { message: "That deck can't be used here: " + m.why + '.' });
-    if (m.t === 'bad') { if (N.host) N.host.bad(m); return emit('bad', m); }
-  }
-  const overOf = o => { const s = N.seat, w = o.winner == null ? null : o.winner === s ? 0 : 1;
-    return { winner: w, you: 0, how: o.how, why: o.why, score: o.score ? (s === 1 ? [o.score[1], o.score[0]] : o.score) : null, matchOver: !!o.matchOver, game: o.game || 1, turn: o.turn || null, ...(o.wr ? { wr: o.wr } : {}), xp: o.xp ? o.xp[s] || null : null, ...(o.rid ? { rid: o.rid, seat: s } : {}) }; };   // rid: the saved duel, for Watch replay (Rewatch, 2026-12-16)   // xp: this seat's XP from the accounts Worker (null for a guest)   // turn: the result rows show "Turn N" (mock-up)
-
-  let MM = null;
-  // the queue matched us: take the reserved seat, then deck and Ready (the room starts the duel once both are ready)
-  async function mmJoin(m, deck, tok) {
-    api.leave(true); N.want = true; N.last = null; N.started = false; N.code = m.code; N.token = m.token; N.mm = { bo: m.bo };
-    try { await open(new URLSearchParams({ room: m.code, token: m.token })); }
-    catch (e) { N.want = false; N.token = null; N.mm = null; keep(); return emit('mmgone', { why: 'error', msg: "Couldn't start the duel. Try again." }); }
-    // The queue has already obtained this token. Verify the room seat
-    // before Ready, even when both players accept at the same instant.
-    send({ t: 'hello', ...me(), tok });
-    api.ready(deck?.src ? (typeof deck.src==="string" ? deck.src : {...deck.src,key:deck.key}) : deck);
-  }
-  const api = {
-    on(t, fn) { if (!L.has(t)) L.set(t, []); L.get(t).push(fn); return () => L.set(t, L.get(t).filter(x => x !== fn)); },
-    watchAllow: () => watchAllow(), get watchInfo() { return N.code && N.wp && !(N.wl && N.wl.n >= N.wl.max) ? { c: N.code, p: N.wp } : null; },   // full: friends see no Watch key
-    pid: pidOf, me, get seat() { return N.seat; }, get code() { return N.code; }, get fmt() { return N.fmt; }, get lobby() { return N.lobby; }, get last() { return N.last; },
-    async create({ fmt, rules }) {
-      const r = await fetch(ROOM_API + '/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fmt, rules }) }).catch(() => null);
-      const j = r ? await r.json().catch(() => ({})) : {}; if (!r || !r.ok || !j.code) throw new Error(j.error ? 'The room server said: ' + j.error : "Can't reach the room server right now.");
-      await api.join(j.code); return { code: j.code };
-    },
-    async join(code, deck) {
-      code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (code.length !== 6) throw new Error('Room codes are 6 letters and numbers.');
-      const i = await fetch(`${ROOM_API}/info?room=${code}`).then(r => r.ok ? r.json() : null).catch(() => undefined);
-      if (i === undefined) throw new Error("Can't reach the room server right now.");
-      if (!i) throw new Error('No room with that code. Check it and try again.');
-      if (i.seats[0] && i.seats[1]) throw new Error('That room is full.');
-      api.leave(true); N.want = true; N.last = null; N.started = false;
-      await open(new URLSearchParams({ room: code, lobby: '1' }));
-      send({ t: 'hello', ...me() }); Promise.resolve(G.token ? G.token() : null).catch(() => null).then(tok => { if (tok) send({ t: 'hello', ...me(), tok }); });   // signed in: the account, so the game counts XP if (deck) api.deck(deck);
-    },
-    /* after a reload or a reopened page: the same seat, tried for as long as the room can hold it (99 s). One failed connection used to throw the
-       seat away. It stops when the room is gone, or answers but refuses the seat twice. onWait: called once if this takes more than a moment. */
-    async resume({ onWait } = {}) {
-      const run = ++seatRun, live = () => run === seatRun; let told = false; const wait = () => { if (!told && onWait) { told = true; onWait(); } };
-      let k = null; try { k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); } catch (e) {}
-      if (!k) k = await freeSeat(live, wait);   // a new tab: after a close or a crash (R-1844)
-      if (!k || !live()) return false;
-      for (let n = 0, no = 0, end = Date.now() + 99000; ; n++) {
-        if (k.lobby && !N.lobby) N.lobby = k.lobby;   // the room sends only the board to a seat back mid-duel: who's in it comes from this tab's copy
-        try { await open(new URLSearchParams({ room: k.code, token: k.token }), live); N.want = true; return true; } catch (e) {}
-        if (!live()) return false;
-        const i = await fetch(`${ROOM_API}/info?room=${k.code}`).then(r => r.ok ? 1 : r.status === 404 || r.status === 410 ? 0 : 2).catch(() => 2);   // 1 there, 0 gone, 2 can't tell
-        if (!live()) return false; if (i === 1) no++;
-        if (!i || no > 1 || Date.now() > end) { N.want = false; N.code = N.token = null; N.lobby = null; keep(); return false; }
-        if (i === 2) wait(); await nap(Math.min(8000, 1000 * 2 ** n)); if (!live()) return false;
-      }
-    },
-    relobby() { if (N.lobby) emit('lobby', N.lobby); },
-    setRules(rules) { send({ t: 'rules', rules }); },
-    deck(d, pulls, dg) { send({ t: 'deck', ...(typeof dg === 'string' && dg ? { dg: dg.slice(0, 60) } : {}), ...(globalThis.lrPrints ? {cards:true, cardKey:d?.key?.startsWith('my:') ? d.key.slice(3) : String(d?.id ?? ''), ...(api.sleeveOf ? { sleeve: api.sleeveOf(d) || '' } : {})} : {}), deck: typeof d === 'string' ? d : { name: d.name, main: d.main, extra: d.extra || [], ...(Array.isArray(d.side) ? { side: d.side } : {}) }, ...(Array.isArray(pulls) ? { pulls } : {}) }); },
-    ready(deck, on = true, o = {}) { if (deck) api.deck(deck, o.pulls, o.dg); send({ t: 'ready', on, ...(o.keep ? { keep: true } : {}) }); },
-    lim(st, n, of) { send({ t: 'lim', st, n, of }); }, dpick(j, i) { send({ t: 'dpick', j, i }); }, limReveal() { send({ t: 'limreveal' }); },
-    leave(quiet) { seatRun++; if (!quiet) send({ t: 'leave' }); N.want = false; N.taken = false; N.wp = null; if (N.wl) { N.wl = null; emit('watchers', null); } clearInterval(pingT); clearTimeout(backT); dropAt = 0;
-      const w = N.ws; N.ws = null; if (w) try { w.close(1000, 'left'); } catch (e) {} N.code = N.token = null; N.seat = null; N.lobby = null; N.mm = null; N.last = null; N.started = false; keep(); },
-    phrase(id) { send({ t: 'phrase', id }); },
-    emote(id) { send({ t: 'emote', id }); },
-    askRewind(n, why) { send({ t: 'rewindAsk', n, why }); },
-    answerRewind(yes) { send({ t: 'rewindAnswer', yes: !!yes }); },
-    report(reason, note) { send({ t: 'report', reason, note: String(note || '').slice(0, 200) }); },   // Report player (AFK or stalling); the room vouches for both seats
-    rematch() { send({ t: 'rematch' }); },
-    here() { return send({ t: 'here' }); },   // still here, while siding
-    /* a tap or key in an online duel after 8 s of quiet wakes the room while the player is still choosing: a room asleep 10 s or more
-       rebuilds the whole duel on the next message (up to 0.5 s late in a duel, more when the server starts cold), and players felt it as
-       a 2 to 3 s wait before a Synchro's materials could be picked (R-1729, 2026-12-13). 'here' loads the room and gets no answer. */
-    warm() { if (N.ws && N.ws.readyState === 1 && N.code && Date.now() - outAt > 8000) send({ t: 'here' }); },
-    concede() { return send({ t: 'concede' }); },
-    back() { send({ t: 'back' }); },
-    readyForChoice() { return !!(N.synced && N.ws && N.ws.readyState === 1); },
-    act(n, keys, pz) { const sent = send({ t: 'act', n, keys, ...(pz && Number.isInteger(pz.zi) ? { pz: { zi: pz.zi } } : {}) });
-      if (!sent && N.ws) kick(); // resync through reconnect, never replay a failed answer
-      return sent;
-    },
-    sync() { if (send({ t: 'sync' })) N.synced = false; },
-    async recent() { const F = G.friends; const d = F && F.recent ? await F.recent() : []; return d || []; },
-    invite(uid) { return G.friends && G.friends.sendInvite ? G.friends.sendInvite(uid, N.code) : false; },
-    /* Quick match (v1.94, notes/sessions/duel-simulator/mm-contract.md): its own socket to the queue; on a match both games join the room
-       the queue opened with their seat token, send the locked deck and Ready by themselves, so the duel starts with no room screen */
-    async mmCounts(fmt) { const r = await fetch(`${ROOM_API}/mm/counts?fmt=${encodeURIComponent(fmt)}`).catch(() => null); const j = r && r.ok ? await r.json().catch(() => null) : null; return j || { online: null, searching: null }; },
-    async mmFind({ fmt, bo = 1, deck, nb = false }, again) {
-      api.mmCancel(true);
-      const tok = LOCAL && /[?&]guestroom\b/.test(location.search) ? 'test:' + Math.random().toString(36).slice(2, 10)   // local two-player tests only (the dev queue takes test: ids)
-        : await Promise.resolve(G.token ? G.token() : null).catch(() => null); if (!tok) return { error: 'Sign in to find a match.' };
-      const u = G.me ? G.me() : {}, ws = new WebSocket(`${WS_API}/mm`); MM = { ws, fmt, bo, deck, live: true };
-      const me0 = MM; let opened = false;
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (MM !== me0) return;
-        if (m.t === 'mmstart') { MM.live = false; MM.start = m; emit('mmstart', m); return mmJoin(m, me0.deck, tok); }
-        if (m.t === 'mmgone') MM.live = false;
-        if (m.t === 'mm' || m.t === 'mmfound' || m.t === 'mmback' || m.t === 'mmgone') emit(m.t, m); };
-      /* a connection that fails before it opens is tried once more, quietly, after a moment (a player's report, Discord 2026-12-13: four
-         "Can't reach the server" in a row on a phone while the queue was up and other duels were starting); a second failure says what to try */
-      const NOREACH = "Can't reach the match server. Check your connection (try switching between Wi-Fi and mobile data), then try again.";
-      let retry = null;
-      ws.onclose = () => { if (MM === me0 && MM.live) { MM.live = false;
-        if (!opened && !again) { retry = new Promise(r => setTimeout(() => r(MM === me0 ? api.mmFind({ fmt, bo, deck, nb }, true) : { error: 'cancelled' }), 1200)); return; }
-        emit('mmgone', { why: 'error', msg: opened ? 'Lost the connection to the queue.' : NOREACH }); } };
-      ws.onerror = () => {};
-      return new Promise(res => { ws.onopen = () => { opened = true; ws.send(JSON.stringify({ t: 'find', fmt, bo, nb: !!nb, tok, pid: pidOf(), prof: { name: u.name || 'Player', title: u.tname || null, tc: u.tc || null, rank: u.rank || null, level: u.level || null, wins: Number.isInteger(u.wins) ? u.wins : null, pfp: u.pfp ? String(u.pfp) : null } })); res(true); };
-        const oc = ws.onclose; ws.onclose = e => { oc(e); if (!opened) { if (retry) retry.then(res); else if (MM === me0) res({ error: NOREACH }); } };   // a search replaced or cancelled meanwhile isn't this one's failure
-        setTimeout(() => { if (!opened && !retry) { if (MM === me0) { MM.live = false; try { ws.close(); } catch (e) {} } res({ error: NOREACH }); } }, 8000); });
-    },
-    mmCancel(quiet) { const m = MM; MM = null; if (!m) return; m.live = false; try { if (m.ws.readyState === 1) m.ws.send('{"t":"cancel"}'); m.ws.close(1000, 'cancel'); } catch (e) {} if (!quiet) emit('mmgone', { why: 'cancelled' }); },
-    mmAccept() { try { MM && MM.ws.readyState === 1 && MM.ws.send('{"t":"accept"}'); } catch (e) {} },
-    mmDecline() { try { MM && MM.ws.readyState === 1 && MM.ws.send('{"t":"decline"}'); } catch (e) {} },
-    first(go) { send({ t: 'first', go: go ? 1 : 0 }); },   // who goes first: the toss winner (game 1) or the last game's loser picks (0 go first, 1 go second)
-    mmBusy(on) { try { MM && MM.live && MM.ws.readyState === 1 && MM.ws.send(JSON.stringify({ t: 'busy', on: !!on })); } catch (e) {} },   // a computer duel while you wait
-    get mm() { return MM ? { fmt: MM.fmt, bo: MM.bo, live: MM.live } : null; },
-    host() { return (N.host = new RoomHost(api, () => N.seat)); },
-    dropHost() { N.host = null; },
-  };
-  return api;
-}
-
-/* The duel host stand-in. Messages from game.js: act, giveup, and the helpers (hint, why, moments, costpeek, ruling...) which online
-   duels answer with nothing; the game's own timeouts take care of those. */
-// the tokens on the field, from the room's view, so online duels draw them with their name and stats: the room sends no token facts, so an
-// Ojama Token showed as a blank tile named by its number (a player's report R-1697, 2026-12-13)
-const tokOf = v => { const o = {}; for (const P of (v && v.p) || []) for (const c of [...(P.m || []), ...(P.st || [])]) if (c && typeof c.id === 'string' && c.id.startsWith('tok-') && c.name) o[c.id] = { n: c.name, k: 'token', atk: String(c.atk != null ? c.atk : '?'), def: String(c.def != null ? c.def : '?'), tx: 'A token made by a card effect.' }; return o; };
-export class RoomHost {
-  constructor(net, seat) { this.net = net; this.seat = seat; this.onmessage = null; this.n = 0; this.listeners = []; this.plays = []; }
-  addEventListener(t, fn) { if (t === 'message') this.listeners.push(fn); }
-  removeEventListener() {}
-  terminate() {}
-  out(data) { const e = { data }; if (this.onmessage) this.onmessage(e); for (const fn of this.listeners) fn(e); }
-  accepts(pr) { return !!pr && pr === this.question && this.net.readyForChoice(); }
-  feed(m) {
-    if (this.held) { this.held.push(m); return; }   // the entrance is still playing (startOnline)
-    const s = this.seat();
-    // the rewind list: each answer's log lines, with the question number it answered (newest first, 12 kept)
-    const dk = v => v && v.p ? v.p.map(P => P.deck).join(',') : null;   // both Deck sizes: a play before the last draw can't be rewound (the room refuses it), so the list leaves it out (Zack, 2026-12-10)
-    if (m.t === 'update' && m.n > this.n && (m.log || []).length) { this.plays.unshift({ n: this.n, turn: m.view ? m.view.turn : null, text: String(m.log[0]).slice(0, 90), dk: this.dk }); this.plays.length = Math.min(this.plays.length, 12); }
-    if (m.view) { this.dk = dk(m.view); this.plays = this.plays.filter(p => p.dk == null || p.dk === this.dk); }
-    if (m.t === 'state') this.plays = this.plays.filter(p => p.n < m.n);
-    this.n = m.n;
-    const v = flipSeat(m.view, s), pr = m.prompt ? { ...flipSeat(m.prompt, s), p: 0 } : null, ev = flipSeat(m.events || [], s);
-    this.question = pr; // identical option keys can occur in consecutive windows, even after a rewind
-    const over = m.over ? { winner: m.over.winner == null ? -1 : m.over.winner === s ? 0 : 1, why: m.over.why, how: m.over.how, ...(m.over.wr ? { wr: m.over.wr } : {}) } : null;
-    const full = m.t === 'state';   // a full state (start, reconnect, sync, rewind) redraws the board from the view; replaying its events doubled the hand
-    // the duel's first board: deal both opening hands from the Decks like a duel against the computer (startOnline sets dealNext on a fresh table;
-    // Zack, 2026-12-10: "we both spawned in with cards, no draw animations"). Only on turn 1 with nothing played yet, so a reload mid-duel still redraws at once.
-    let deal = null;
-    if (full && this.dealNext && v && v.turn <= 1 && v.p.every(P => !P.m.some(Boolean) && !P.st.some(Boolean) && !P.fz && !P.gy.length)) {
-      deal = []; const order = [v.tp === 1 ? 1 : 0, v.tp === 1 ? 0 : 1], most = Math.max(...v.p.map(P => P.hand.length));
-      for (let i = 0; i < most; i++) for (const p of order) { const c = v.p[p].hand[i]; if (c) deal.push({ type: 'move', u: c.u, id: c.id != null ? c.id : null, owner: p, ctrl: p, from: 'deck', to: 'hand', reason: 'deal' }); }
-    }
-    if (full) this.dealNext = false;
-    this.out({ type: 'update', events: deal || (full ? [] : ev), reset: full && !deal, rewound: full && !deal, view: v, prompt: over ? null : pr, over, log: (m.log || []).map(x => typeof x === 'string' ? x : x), undo: false, endWin: false, toks: tokOf(v), online: true });
-  }
-  bad(m) { if (m.n != null && this.net.last) this.net.sync(); }   // a stale or refused answer: ask for the full state again so the duel never freezes
-  postMessage(m) {
-    if (!m) return;
-    if (m.type === 'act') { this.net.act(this.n, m.keys, m.pz); return; }
-    // no connection: the room can't hear a give-up, so the duel ends here and the room scores the drop (it was a dead button, Dec 11)
-    if (m.type === 'giveup') { if (!this.net.concede()) this.out({ type: 'update', events: [], view: null, prompt: null, over: { winner: 1, why: 'You left the duel' }, log: [], undo: false, online: true }); return; }
-    if (m.type === 'undo' && m.back) { this.net.back(); return; }   // Cancel on a pick that can back out (the room takes the play back)
-    if (m.type === 'hint') { this.out({ type: 'hint', none: true }); return; }
-    /* does this play ask for a cost first? The room has no such check and never answered, so every online Special Summon waited out the
-       game's 4-second limit before its zones lit, and a Synchro Summon waited again after its materials (a player's ask, Hotfix v832:
-       "special summons somehow always take a while after you click the button"). Answered at once with what the limit used to give */
-    if (m.type === 'costpeek') { this.out({ type: 'costpeek', id: m.id, cost: false }); return; }
-    if (m.type === 'init' || m.type === 'start') return;
-  }
-}
+const W=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),Q=W?(/[?&]roomport=(\d{4,5})\b/.exec(location.search)||[])[1]||"8791":"";export const ROOM_API=W?"http://127.0.0.1:"+Q:/^preview-play\.learnretro\.com$/.test(location.hostname)?"https://preview-rooms.learnretro.com":"https://rooms.learnretro.com";const H=ROOM_API.replace(/^http/,"ws"),x="lrplay:room",G=new Set(["p","owner","ctrl","prevCt\
+rl","tp","winner","from","seat","on"]);export function flipSeat(w,o){if(o!==1||w==null)return w;const t=r=>{if(Array.isArray(r))return r.map(t);if(!r||typeof r!="object")return r;const y={};for(const a in r){const u=r[a];G.has(a)&&(u===0||u===1)?y[a]=1-u:a==="p"&&Array.isArray(u)&&u.length===2&&u[0]&&typeof u[0]=="object"&&"lp"in u[0]?y[a]=[t(u[1]),t(u[0])]:(a==="bank"||a==="drop"||a==="score"||a===
+"slv")&&Array.isArray(u)&&u.length===2?y[a]=[u[1],u[0]]:y[a]=t(u)}return y};return t(w)}export function makeNet(w){const o=new Map,t={ws:null,code:null,seat:null,token:null,fmt:null,want:!1,tries:0,last:null,lobby:null,host:null},r=(e,n)=>{for(const s of o.get(e)||[])try{s(n)}catch(l){console.error("net",e,l)}};let y=0;const a=e=>{try{if(t.ws&&t.ws.readyState===1)return t.ws.send(JSON.stringify(e)),
+e.t!=="ping"&&(y=Date.now()),!0}catch{}return!1},u=x+":x",R=1e4,N=18e4,I=()=>{try{t.code&&t.token?localStorage.setItem(u,JSON.stringify({code:t.code,token:t.token,fmt:t.fmt,lobby:t.lobby||null,at:Date.now()})):localStorage.removeItem(u)}catch{}},c=()=>{try{t.code&&t.token?sessionStorage.setItem(x,JSON.stringify({code:t.code,token:t.token,fmt:t.fmt,lobby:t.lobby||null})):sessionStorage.removeItem(x)}catch{}
+I()};setInterval(()=>{t.code&&t.token&&t.ws&&!document.hidden&&I()},4e3),typeof addEventListener=="function"&&addEventListener("pagehide",()=>{if(!(!t.code||!t.token||!t.ws))try{const e=JSON.parse(localStorage.getItem(u)||"null");e&&e.token===t.token&&localStorage.setItem(u,JSON.stringify({...e,at:Date.now(),gone:1}))}catch{}});const D=e=>new Promise(n=>setTimeout(n,e));let v=0;const j=async(e,n)=>{
+let s=null;for(let l=0;l<16&&e();l++){let f=null;try{f=JSON.parse(localStorage.getItem(u)||"null")}catch{}const h=f?Date.now()-(+f.at||0):-1;if(!f||!f.code||!f.token||h<0||h>=N)return null;if(f.gone||h>R)return f;if(s==null)s=f.at;else if(f.at!==s)return null;l===5&&n&&n(),await D(1e3)}return null},A=()=>{try{if(JSON.parse(localStorage.getItem("lrplay:set")||"{}").share===!1)return null;let n=localStorage.
+getItem("lrplay:pid");return n||(n=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2),localStorage.setItem("lrplay:pid",n)),n}catch{return null}},q=(()=>{try{return+new URL(import.meta.url).searchParams.get("v")||null}catch{return null}})(),C=()=>{const e=w.me?w.me():{};return{pid:A(),v:q,name:e.name||"Player",pfp:e.pfp?String(e.pfp):null,level:e.level||
+null,rank:e.rank||null,tname:e.tname||null,tc:e.tc||null}};let L=0,P=0,b=0,U=0,B=0;const F=()=>{const e=t.ws;if(e){t.ws=null;try{e.close(4001,"no answer")}catch{}T()}},_=e=>{if(!t.ws||!t.want)return;const n=Date.now();a({t:"ping"}),clearTimeout(B),B=setTimeout(()=>{U<n&&F()},e)};typeof document<"u"&&document.addEventListener("visibilitychange",()=>{if(!(document.hidden||!t.want||!t.token)){if(t.taken)
+return t.taken=!1,b=0,clearTimeout(P),t.tries=0,T();if(t.ws)return _(4e3);b&&Date.now()-b<=99e3&&(clearTimeout(P),t.tries=0,T())}}),typeof addEventListener=="function"&&addEventListener("online",()=>{t.want&&t.token&&!t.ws&&!t.taken&&(clearTimeout(P),t.tries=0,T())});function J(e,n){return new Promise((s,l)=>{const f=new WebSocket(`${H}/ws?${e}`);let h=!1;f.onmessage=p=>{if(h&&t.ws!==f)return;U=Date.
+now();let d;try{d=JSON.parse(p.data)}catch{return}if(d.t==="joined"&&n&&!n()){try{f.close(1e3,"called off")}catch{}return}d.t==="joined"&&(t.taken=!1,t.synced=!1,h=!0,t.ws=f,t.seat=d.seat,t.token=d.token,t.code=d.code,t.fmt=d.fmt,t.tries=0,c(),clearInterval(L),L=setInterval(()=>{Date.now()-U>25e3&&_(1e4)},15e3),b&&(b=0,r("back",{seat:0})),s(d)),Y(d)},f.onclose=p=>{if(!h)return l(new Error("Couldn'\
+t join that room."));if(t.ws===f){if(p&&p.code===4e3)return clearInterval(L),t.ws=null,t.taken=!0,r("taken",{});T()}},f.onerror=()=>{}})}function T(){if(clearInterval(L),t.ws=null,!(!t.want||!t.token)){if(b||(b=Date.now(),r("selfDropped",{back:99})),Date.now()-b>99e3)return t.want=!1,c(),r("error",{message:"Lost the connection to the room."});clearTimeout(P),P=setTimeout(()=>J(new URLSearchParams(
+{room:t.code,token:t.token})).then(()=>a({t:"sync"})).catch(T),Math.min(8e3,1e3*2**t.tries++))}}const X=()=>{try{return!!self.LR_198&&JSON.parse(localStorage.getItem("lrplay:set")||"{}").watch!==!1}catch{return!0}},V=()=>{try{return JSON.parse(localStorage.getItem("lrplay:set")||"{}").watch==="board"}catch{return!1}},K=e=>{const n=V(),s=X()&&!(n&&t.wt<2),l=s+":"+n;!t.wt||!e&&l===t.won||(t.won=l,a(
+{t:"watchSet",on:s,hide:n}))};function Y(e){const n=t.seat;if(e.t==="joined"){t.wt=e.wt,t.wp=null,t.wl=null,e.wt&&K(!0);return}if(e.t==="watchpass")return t.wp=e.pass||null,r("watchpass");if(e.t==="watchers")return t.wl={n:e.n,max:e.max||8,list:(e.list||[]).map(s=>({name:s.name,mine:s.seat===n,...s.hid?{hid:1}:{}}))},r("watchers",t.wl),r("watchpass");if(e.t==="closed"&&e.mm)return t.want=!1,t.token=
+null,t.mm=null,c(),r("mmclosed",{why:e.why||""});if(e.t==="closed")return t.want=!1,t.token=null,c(),r("closed",{msg:typeof e.msg=="string"?e.msg:""});if(e.t==="lobby"){const s=e.players||[null,null];return e.fmt&&(t.fmt=e.fmt),t.lobby={rep:!!e.rep,sx:!!e.sx,mm:!!t.mm,fmt:e.fmt,seats:e.seats,you:e.you,host:s[0],guest:s[1],players:s,rules:e.rules,code:e.code,ready:e.ready,score:e.score,game:e.game,
+lim:e.lim||null},c(),r("lobby",t.lobby)}if(e.t==="state"||e.t==="update"){e.t==="state"&&(t.synced=!0);const s=e.t==="state"&&!t.last;t.last=e,(s||e.t==="state"&&!t.started)&&(t.started=!0,r("start",{seat:n,view:flipSeat(e.view,n),game:t.lobby?t.lobby.game:1})),e.over&&(t.started=!1,r("over",z(e.over))),t.host&&t.host.feed(e),e.clock&&r("clock",flipSeat({bank:e.clock.bank,win:e.clock.window||null,
+on:e.clock.on},n)),t.oppDrop&&e.clock&&e.clock.drop&&e.clock.drop[1-n]===!1&&(t.oppDrop=!1,r("back",{seat:1}));return}if(e.t==="over")return t.started=!1,r("over",z(e));if(e.t==="dropped")return e.seat!==n&&(t.oppDrop=!0),r("dropped",{seat:n===e.seat?0:1,back:Math.round((e.back||99e3)/1e3)});if(e.t==="back"){e.seat!==n&&t.oppDrop&&(t.oppDrop=!1,r("back",{seat:1}));return}if(e.t==="phrase")return r(
+"phrase",{seat:e.seat===n?0:1,id:e.id});if(e.t==="emote")return r("emote",{seat:e.seat===n?0:1,id:e.id});if(e.t==="emoteWait")return r("emoteWait",{ms:e.ms||0});if(e.t==="limpeer")return r("limpeer",{st:e.st,n:e.n,of:e.of});if(e.t==="limauto")return r("limauto",{});if(e.t==="dpick")return r("dpick",{j:e.j,i:e.i,seat:e.seat===n?0:1});if(e.t==="dpickBad")return r("dpickBad",{j:e.j});if(e.t==="limrev\
+eal")return r("limreveal",{seats:n===1?[e.seats[1],e.seats[0]]:e.seats});if(e.t==="rewindAsk")return r("rewindAsk",{from:1,n:e.n,why:e.why});if(e.t==="rewindAnswer")return r("rewindAnswer",e);if(e.t==="reported")return r("reported",e);if(e.t==="rematch")return r("rematch",{seat:e.seat===n?0:1});if(e.t==="toss")return r("toss",{mine:e.chooser===n,left:e.left||0,coin:!!e.coin,game:e.game||1,them:(e.
+names||[])[1-n]||"Your opponent"});if(e.t==="tossoff")return r("tossoff",{});if(e.t==="siding")return r("siding",{left:e.left,idle:e.idle,done:[!!(e.done||[])[n],!!(e.done||[])[1-n]]});if(e.t==="sideout")return r("sideout",{won:e.winner==null?null:e.winner===n,why:e.why||"",score:e.score?n===1?[e.score[1],e.score[0]]:e.score:null});if(e.t==="deckBad")return r("error",{message:"That deck can't be u\
+sed here: "+e.why+"."});if(e.t==="bad")return t.host&&t.host.bad(e),r("bad",e)}const z=e=>{const n=t.seat;return{winner:e.winner==null?null:e.winner===n?0:1,you:0,how:e.how,why:e.why,score:e.score?n===1?[e.score[1],e.score[0]]:e.score:null,matchOver:!!e.matchOver,game:e.game||1,turn:e.turn||null,...e.wr?{wr:e.wr}:{},xp:e.xp&&e.xp[n]||null,...e.rid?{rid:e.rid,seat:n}:{}}};let i=null;async function Z(e,n,s){
+g.leave(!0),t.want=!0,t.last=null,t.started=!1,t.code=e.code,t.token=e.token,t.mm={bo:e.bo};try{await J(new URLSearchParams({room:e.code,token:e.token}))}catch{return t.want=!1,t.token=null,t.mm=null,c(),r("mmgone",{why:"error",msg:"Couldn't start the duel. Try again."})}a({t:"hello",...C(),tok:s}),g.ready(n?.src?typeof n.src=="string"?n.src:{...n.src,key:n.key}:n)}const g={on(e,n){return o.has(e)||
+o.set(e,[]),o.get(e).push(n),()=>o.set(e,o.get(e).filter(s=>s!==n))},watchAllow:()=>K(),get watchInfo(){return t.code&&t.wp&&!(t.wl&&t.wl.n>=t.wl.max)?{c:t.code,p:t.wp}:null},pid:A,me:C,get seat(){return t.seat},get code(){return t.code},get fmt(){return t.fmt},get lobby(){return t.lobby},get last(){return t.last},async create({fmt:e,rules:n}){const s=await fetch(ROOM_API+"/create",{method:"POST",
+headers:{"Content-Type":"application/json"},body:JSON.stringify({fmt:e,rules:n})}).catch(()=>null),l=s?await s.json().catch(()=>({})):{};if(!s||!s.ok||!l.code)throw new Error(l.error?"The room server said: "+l.error:"Can't reach the room server right now.");return await g.join(l.code),{code:l.code}},async join(e,n){if(e=String(e||"").toUpperCase().replace(/[^A-Z0-9]/g,""),e.length!==6)throw new Error(
+"Room codes are 6 letters and numbers.");const s=await fetch(`${ROOM_API}/info?room=${e}`).then(l=>l.ok?l.json():null).catch(()=>{});if(s===void 0)throw new Error("Can't reach the room server right now.");if(!s)throw new Error("No room with that code. Check it and try again.");if(s.seats[0]&&s.seats[1])throw new Error("That room is full.");g.leave(!0),t.want=!0,t.last=null,t.started=!1,await J(new URLSearchParams(
+{room:e,lobby:"1"})),a({t:"hello",...C()}),Promise.resolve(w.token?w.token():null).catch(()=>null).then(l=>{l&&a({t:"hello",...C(),tok:l})})},async resume({onWait:e}={}){const n=++v,s=()=>n===v;let l=!1;const f=()=>{!l&&e&&(l=!0,e())};let h=null;try{h=JSON.parse(sessionStorage.getItem(x)||"null")}catch{}if(h||(h=await j(s,f)),!h||!s())return!1;for(let p=0,d=0,m=Date.now()+99e3;;p++){h.lobby&&!t.lobby&&
+(t.lobby=h.lobby);try{return await J(new URLSearchParams({room:h.code,token:h.token}),s),t.want=!0,!0}catch{}if(!s())return!1;const S=await fetch(`${ROOM_API}/info?room=${h.code}`).then(O=>O.ok?1:O.status===404||O.status===410?0:2).catch(()=>2);if(!s())return!1;if(S===1&&d++,!S||d>1||Date.now()>m)return t.want=!1,t.code=t.token=null,t.lobby=null,c(),!1;if(S===2&&f(),await D(Math.min(8e3,1e3*2**p)),
+!s())return!1}},relobby(){t.lobby&&r("lobby",t.lobby)},setRules(e){a({t:"rules",rules:e})},deck(e,n,s){a({t:"deck",...typeof s=="string"&&s?{dg:s.slice(0,60)}:{},...globalThis.lrPrints?{cards:!0,cardKey:e?.key?.startsWith("my:")?e.key.slice(3):String(e?.id??""),...g.sleeveOf?{sleeve:g.sleeveOf(e)||""}:{}}:{},deck:typeof e=="string"?e:{name:e.name,main:e.main,extra:e.extra||[],...Array.isArray(e.side)?
+{side:e.side}:{}},...Array.isArray(n)?{pulls:n}:{}})},ready(e,n=!0,s={}){e&&g.deck(e,s.pulls,s.dg),a({t:"ready",on:n,...s.keep?{keep:!0}:{}})},lim(e,n,s){a({t:"lim",st:e,n,of:s})},dpick(e,n){a({t:"dpick",j:e,i:n})},limReveal(){a({t:"limreveal"})},leave(e){v++,e||a({t:"leave"}),t.want=!1,t.taken=!1,t.wp=null,t.wl&&(t.wl=null,r("watchers",null)),clearInterval(L),clearTimeout(P),b=0;const n=t.ws;if(t.
+ws=null,n)try{n.close(1e3,"left")}catch{}t.code=t.token=null,t.seat=null,t.lobby=null,t.mm=null,t.last=null,t.started=!1,c()},phrase(e){a({t:"phrase",id:e})},emote(e){a({t:"emote",id:e})},askRewind(e,n){a({t:"rewindAsk",n:e,why:n})},answerRewind(e){a({t:"rewindAnswer",yes:!!e})},report(e,n){a({t:"report",reason:e,note:String(n||"").slice(0,200)})},rematch(){a({t:"rematch"})},here(){return a({t:"he\
+re"})},warm(){t.ws&&t.ws.readyState===1&&t.code&&Date.now()-y>8e3&&a({t:"here"})},concede(){return a({t:"concede"})},back(){a({t:"back"})},readyForChoice(){return!!(t.synced&&t.ws&&t.ws.readyState===1)},act(e,n,s){const l=a({t:"act",n:e,keys:n,...s&&Number.isInteger(s.zi)?{pz:{zi:s.zi}}:{}});return!l&&t.ws&&F(),l},sync(){a({t:"sync"})&&(t.synced=!1)},async recent(){const e=w.friends;return(e&&e.recent?
+await e.recent():[])||[]},invite(e){return w.friends&&w.friends.sendInvite?w.friends.sendInvite(e,t.code):!1},async mmCounts(e){const n=await fetch(`${ROOM_API}/mm/counts?fmt=${encodeURIComponent(e)}`).catch(()=>null);return(n&&n.ok?await n.json().catch(()=>null):null)||{online:null,searching:null}},async mmFind({fmt:e,bo:n=1,deck:s,nb:l=!1},f){g.mmCancel(!0);const h=W&&/[?&]guestroom\b/.test(location.
+search)?"test:"+Math.random().toString(36).slice(2,10):await Promise.resolve(w.token?w.token():null).catch(()=>null);if(!h)return{error:"Sign in to find a match."};const p=w.me?w.me():{},d=new WebSocket(`${H}/mm`);i={ws:d,fmt:e,bo:n,deck:s,live:!0};const m=i;let S=!1;d.onmessage=E=>{let k;try{k=JSON.parse(E.data)}catch{return}if(i===m){if(k.t==="mmstart")return i.live=!1,i.start=k,r("mmstart",k),Z(
+k,m.deck,h);k.t==="mmgone"&&(i.live=!1),(k.t==="mm"||k.t==="mmfound"||k.t==="mmback"||k.t==="mmgone")&&r(k.t,k)}};const O="Can't reach the match server. Check your connection (try switching between Wi-Fi and mobile data), then try again.";let M=null;return d.onclose=()=>{if(i===m&&i.live){if(i.live=!1,!S&&!f){M=new Promise(E=>setTimeout(()=>E(i===m?g.mmFind({fmt:e,bo:n,deck:s,nb:l},!0):{error:"can\
+celled"}),1200));return}r("mmgone",{why:"error",msg:S?"Lost the connection to the queue.":O})}},d.onerror=()=>{},new Promise(E=>{d.onopen=()=>{S=!0,d.send(JSON.stringify({t:"find",fmt:e,bo:n,nb:!!l,tok:h,pid:A(),prof:{name:p.name||"Player",title:p.tname||null,tc:p.tc||null,rank:p.rank||null,level:p.level||null,wins:Number.isInteger(p.wins)?p.wins:null,pfp:p.pfp?String(p.pfp):null}})),E(!0)};const k=d.
+onclose;d.onclose=$=>{k($),S||(M?M.then(E):i===m&&E({error:O}))},setTimeout(()=>{if(!S&&!M){if(i===m){i.live=!1;try{d.close()}catch{}}E({error:O})}},8e3)})},mmCancel(e){const n=i;if(i=null,!!n){n.live=!1;try{n.ws.readyState===1&&n.ws.send('{"t":"cancel"}'),n.ws.close(1e3,"cancel")}catch{}e||r("mmgone",{why:"cancelled"})}},mmAccept(){try{i&&i.ws.readyState===1&&i.ws.send('{"t":"accept"}')}catch{}},
+mmDecline(){try{i&&i.ws.readyState===1&&i.ws.send('{"t":"decline"}')}catch{}},first(e){a({t:"first",go:e?1:0})},mmBusy(e){try{i&&i.live&&i.ws.readyState===1&&i.ws.send(JSON.stringify({t:"busy",on:!!e}))}catch{}},get mm(){return i?{fmt:i.fmt,bo:i.bo,live:i.live}:null},host(){return t.host=new RoomHost(g,()=>t.seat)},dropHost(){t.host=null}};return g}const ee=w=>{const o={};for(const t of w&&w.p||[])
+for(const r of[...t.m||[],...t.st||[]])r&&typeof r.id=="string"&&r.id.startsWith("tok-")&&r.name&&(o[r.id]={n:r.name,k:"token",atk:String(r.atk!=null?r.atk:"?"),def:String(r.def!=null?r.def:"?"),tx:"A token made by a card effect."});return o};export class RoomHost{constructor(o,t){this.net=o,this.seat=t,this.onmessage=null,this.n=0,this.listeners=[],this.plays=[]}addEventListener(o,t){o==="message"&&
+this.listeners.push(t)}removeEventListener(){}terminate(){}out(o){const t={data:o};this.onmessage&&this.onmessage(t);for(const r of this.listeners)r(t)}accepts(o){return!!o&&o===this.question&&this.net.readyForChoice()}feed(o){if(this.held){this.held.push(o);return}const t=this.seat(),r=c=>c&&c.p?c.p.map(D=>D.deck).join(","):null;o.t==="update"&&o.n>this.n&&(o.log||[]).length&&(this.plays.unshift(
+{n:this.n,turn:o.view?o.view.turn:null,text:String(o.log[0]).slice(0,90),dk:this.dk}),this.plays.length=Math.min(this.plays.length,12)),o.view&&(this.dk=r(o.view),this.plays=this.plays.filter(c=>c.dk==null||c.dk===this.dk)),o.t==="state"&&(this.plays=this.plays.filter(c=>c.n<o.n)),this.n=o.n;const y=flipSeat(o.view,t),a=o.prompt?{...flipSeat(o.prompt,t),p:0}:null,u=flipSeat(o.events||[],t);this.question=
+a;const R=o.over?{winner:o.over.winner==null?-1:o.over.winner===t?0:1,why:o.over.why,how:o.over.how,...o.over.wr?{wr:o.over.wr}:{}}:null,N=o.t==="state";let I=null;if(N&&this.dealNext&&y&&y.turn<=1&&y.p.every(c=>!c.m.some(Boolean)&&!c.st.some(Boolean)&&!c.fz&&!c.gy.length)){I=[];const c=[y.tp===1?1:0,y.tp===1?0:1],D=Math.max(...y.p.map(v=>v.hand.length));for(let v=0;v<D;v++)for(const j of c){const A=y.
+p[j].hand[v];A&&I.push({type:"move",u:A.u,id:A.id!=null?A.id:null,owner:j,ctrl:j,from:"deck",to:"hand",reason:"deal"})}}N&&(this.dealNext=!1),this.out({type:"update",events:I||(N?[]:u),reset:N&&!I,rewound:N&&!I,view:y,prompt:R?null:a,over:R,log:(o.log||[]).map(c=>c),undo:!1,endWin:!1,toks:ee(y),online:!0})}bad(o){o.n!=null&&this.net.last&&this.net.sync()}postMessage(o){if(o){if(o.type==="act"){this.
+net.act(this.n,o.keys,o.pz);return}if(o.type==="giveup"){this.net.concede()||this.out({type:"update",events:[],view:null,prompt:null,over:{winner:1,why:"You left the duel"},log:[],undo:!1,online:!0});return}if(o.type==="undo"&&o.back){this.net.back();return}if(o.type==="hint"){this.out({type:"hint",none:!0});return}if(o.type==="costpeek"){this.out({type:"costpeek",id:o.id,cost:!1});return}o.type===
+"init"||o.type}}}

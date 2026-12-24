@@ -1,364 +1,108 @@
-// the home screen's nav keys on every screen's header (Zack, 2026-12-07: "needs to match the home screen nav bar"): Full screen, Install app, Dark
-self.skNav = () => { const fc = document.querySelector('#fsCorner'), fs = !!fc && !fc.hidden, I = n => `<svg viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`, ins = document.querySelector('#instTop');
-  return `${fs ? `<div class="k" data-c="#fsCorner">${I('full')}Full screen<kbd>F</kbd></div>` : ''}${ins && !ins.hidden ? `<div class="k inst" data-c="#instTop">${I('mdown')}Download</div>` : ''}<div class="k dkk" data-c="#dkTgl"><span class="dk0">${I('moon')}Dark</span><span class="dk1">${I('sun')}Light</span></div>${document.querySelector("#s-settings.on") ? "" : `<div class="k" data-c="#s-title .hk[data-go=settings]">${I("cog")}Settings</div>`}`; };
-window.skC = window.skC || ((e, c, on = true) => { if (e && e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); });   // change a class only when it differs: a same-value change still wakes every observer
-// redraw scheduler for the skin's screen overlays (skin audit, 2026-12-06): on menus a change is redrawn before the next paint, so a new
-// screen never shows a frame of the game's own Back key or a missing tab bar; in a duel (where nothing of ours shows) a slow throttle keeps phones cool
-window.skLater = window.skLater || (fn => { let on = 0; return () => { if (on) return; on = 1; const run = () => { on = 0; fn(); };
-  if (document.querySelector('#s-duel.on')) setTimeout(run, 250); else requestAnimationFrame(run); }; });
-// the Friends key, right beside the profile key on web headers (Zack, 2026-12-10: "lets get friends tab right next to profile tab on web"); js/friends.js draws it
-window.skFr = ph => (self.lrFriends && self.lrFriends.keyHtml && (ph || !document.documentElement.classList.contains('m')) ? self.lrFriends.keyHtml() : '');   // ph: the phone home's header draws it too (Zack, 2026-12-10: "Yes, add on phone")
-// the account key on every screen: signed in, a cream key with the player's picture and username (Zack, 2026-12-07); signed out, the orange Sign in key
-window.skAk = name => { const f = document.querySelector('.acctk.in .abadge.xvring'), n = f && document.querySelector('.acctk.in .anm'); if (f && n) return { c: 'k ak akx', h: f.outerHTML + n.outerHTML };   // rank frame + level (Zack, Dec 7)
-  const b = document.querySelector('.acctk.in .abadge'); return b ? { c: 'k ak', h: b.outerHTML + '<span>' + name + '</span>' } : { c: 'k o', h: name }; };
-// the account key toggles its menu (Zack, 2026-12-07): the menu closes on any press outside it and the game only spares its own key,
-// so a press on our copy of the key closed the menu and the click opened it again; keep that press from the outside check
-if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if (document.querySelector('.acmenu') && e.target.closest && e.target.closest('[data-c*="acctk"]')) e.stopPropagation(); }, true); }
-// Learn Retro Play: the refreshed look's background (visual-design, 2026-12-06). Loaded only with css/skin.css (see index.html).
-// Swaps each menu's faded monsters for the "TV tube" background: the same monsters, as art, behind scanlines.
-(function () {
-  const build = m => {
-    const ids = [...m.querySelectorAll('.rwm img')].map(i => (i.getAttribute('src') || '').match(/(\d+)\.webp/)?.[1]).filter(Boolean).slice(0, 3);
-    const old = m.querySelector('.xbg'); if (old && old.dataset.ids === ids.join()) return; if (old) old.remove();
-    const d = document.createElement('div'); d.className = 'xbg' + (document.documentElement.classList.contains('m') ? ' mm' : '');
-    d.dataset.ids = ids.join(); d.innerHTML = ids.map((a, i) => `<div class="fm fm${i}" style="background-image:url(assets/art/${a}.webp)"></div>`).join('') + '<div class="ov"></div><div class="vg"></div>';
-    m.prepend(d);
-  };
-  // The menu containers are part of index.html. Only their picture lists
-  // change at startup or midnight. Card and HUD changes are unrelated.
-  const init = () => document.querySelectorAll('.menubg').forEach(m => {
-    build(m);
-    new MutationObserver(() => build(m)).observe(m, { childList: true, subtree: true });
-  });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-})();
-
-// Home keeps the shared header and footer. The game supplies the active deck and navigation.
-(function () {
-  const M = () => document.documentElement.classList.contains('m');
-  // 1.92 home (Zack, 2026-12-07: "Yeah, I love it"; mockups/home-192/): Ranks takes learnretro.com's tile, the header keeps Full screen, Install app, Dark and the profile key
-  const N = () => document.documentElement.classList.contains('h192');
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  // Dark mode for the menus (a player's suggestion, 2026-12-07): the moon / sun key on the home screen
-  const DK = () => document.documentElement.classList.contains('skdark');
-  const setDK = on => { document.documentElement.classList.toggle('skdark', on); try { localStorage.setItem('lrplay:dark', on ? '1' : '0'); } catch (e) {} draw(); };
-  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
-  // Add to home screen: the skin's CSS hides the old #a2hs row, so read its hidden flag (game.js sets it: phones only, not installed) (Zack, 2026-12-13: "need that to be on the browser version again, and disappear once added to home screen")
-  const a2On = () => { const e = document.querySelector('#a2hs'); return !!e && !e.hidden; };
-  // the phone home's top bar, option C (Zack, 2026-12-10: "yes love it, build it"; play/mockups/topnav, shots c2-*): logo, Welcome back and the
-  // name, the level chip (tap: a menu with your XP, Profile, Settings and a Dark mode switch), Friends (signed in), the bell (My reports replies), an XP bar
-  const TN = { open: false, leave: null };
-  function closeProfile() {
-    if (TN.leave) return TN.leave();
-    TN.open = false;
-    draw();
-  }
-  addEventListener('keydown', e => {
-    if (TN.open && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeProfile(); }
-  }, true);
-  const tnMe = () => { try { return self.lrMe ? self.lrMe() : null; } catch (e) { return null; } };
-  const tnFr = () => { const h = skFr(1); if (!h) return null; const n = +((h.match(/<b>(\d+)<\/b>/) || [])[1] || 0), r = +((h.match(/class="frrq"[^>]*>(\d*)</) || [])[1] || 0); return { n, r }; };
-  const tnRep = () => { try { return self.lrRep ? self.lrRep.n() : 0; } catch (e) { return 0; } };
-  const tnState = () => JSON.stringify([TN.open, tnMe(), tnFr(), tnRep(), DK()]);
-  function tnBar() {
-    const me = tnMe() || { s: false, level: 1, into: 0, need: 1, name: '', pic: '' }, fr = tnFr(), rep = tnRep(), pct = Math.max(0, Math.min(100, Math.round(100 * me.into / (me.need || 1))));
-    const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), num = n => Number(n).toLocaleString('en-US');
-    const ring = `<span class="tnpf" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
-    const pic = me.fdr ? `<span class="tnme" ${lrFdr.ring(50)}>${lrFdr.pic(me.pic)}</span>` : `<span class="tnme" style="--p:${pct}%"><i${me.pic ? ` class="pic" style="${me.pic}"` : ''}>${me.pic ? '' : ic('user')}</i></span>`;
-    const menu = !TN.open ? '' : `<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${pic}<div style="min-width:0"><b>${me.s ? lrFdr.name(me, e(me.name || 'You')) : 'Guest'}</b><small>Level ${me.level} · ${num(me.into)} / ${num(me.need)} XP</small><span class="tnmx"><i style="width:${pct}%"></i></span></div></div>
-      <a data-tnm="profile">${ic('user')}<span>${me.s ? 'Profile' : 'Sign in'}</span>${ic('chev')}</a>${self.lrRep ? `<a data-bell>${ic('bell')}<span>My reports</span>${rep ? `<span class="tnmd">${rep}</span>` : ''}${ic('chev')}</a>` : ''}<a data-tnm="settings">${ic('cog')}<span>Settings</span>${ic('chev')}</a><a data-mode>${ic('moon')}<span>Dark mode</span><span class="tnsw${DK() ? ' on' : ''}"><i></i></span></a></div>`;
-    return `<div class="mhd tnc">${self.lrBarRow(TN.open)}${menu}</div>`;
-  }
-  const contOf = () => { const c = document.querySelector('#mCont'); return c && !c.hidden ? (c.querySelector('b')?.textContent || '').replace(/^Continue:\s*/, '').trim() + '|' + (c.querySelector('i')?.textContent || '').trim() : ''; };
-  const resOf = () => { const h = document.querySelector('#mHero.resume'); return h ? (h.querySelector('.s')?.textContent || '').trim() : null; };
-  function draw() {
-    if (!self.drawHybrid) return;
-    const s = document.querySelector('#s-title'); if (!s) return;
-    const q = x => s.querySelector(x), acct = (q('.acctk .anm')?.textContent || q('.acctk')?.textContent || '').trim() || 'Sign in', ver = (document.querySelector('#verNum')?.textContent || '').trim();
-    const state = [N(), M(), DK(), shown(q('#instTop')), shown(q('#fsTop')), shown(q('.hk[data-go=ranks]')), acct, ver, a2On(), contOf(), resOf(), !!skFr(1), M() ? tnState() : ''].join('|');
-    let d = s.querySelector('.skh'); if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh'; s.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-mode]')) { setDK(!DK()); return; }
-      if (e.target.closest('[data-lvm]')) { if (TN.open) closeProfile(); else { TN.open = true; draw(); } return; } if (e.target.closest('[data-tnx]')) { closeProfile(); return; }
-      const tm = e.target.closest('[data-tnm]'); if (tm) { TN.open = false; draw(); const k = tm.dataset.tnm; if (k === 'settings') document.querySelector('#s-title .mgear')?.click(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; }
-      if (e.target.closest('[data-bell]')) { TN.open = false; draw(); if (self.lrRep) self.lrRep.open(); else document.querySelector('#mTabs [data-tab=profile]')?.click(); return; } const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state;
-    const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
-    const legal = `Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u>`;
-    if (M()) d.innerHTML = `${tnBar()}
+self.skNav=()=>{const l=document.querySelector("#fsCorner"),u=!!l&&!l.hidden,t=h=>`<svg viewBox="0 0 24 24"><use href="#i-${h}"/></svg>`,r=document.querySelector("#instTop");return`${u?`<div class="k" data-c="#fsCorner">${t("full")}Full screen<kbd>F</kbd></div>`:""}${r&&!r.hidden?`<div class="k inst" data-c="#instTop">${t("mdown")}Download</div>`:""}<div class="k dkk" data-c="#dkTgl"><span class="\
+dk0">${t("moon")}Dark</span><span class="dk1">${t("sun")}Light</span></div>${document.querySelector("#s-settings.on")?"":`<div class="k" data-c="#s-title .hk[data-go=settings]">${t("cog")}Settings</div>`}`},window.skC=window.skC||((l,u,t=!0)=>{l&&l.classList.contains(u)!==!!t&&l.classList.toggle(u,!!t)}),window.skLater=window.skLater||(l=>{let u=0;return()=>{if(u)return;u=1;const t=()=>{u=0,l()};document.
+querySelector("#s-duel.on")?setTimeout(t,250):requestAnimationFrame(t)}}),window.skFr=l=>self.lrFriends&&self.lrFriends.keyHtml&&(l||!document.documentElement.classList.contains("m"))?self.lrFriends.keyHtml():"",window.skAk=l=>{const u=document.querySelector(".acctk.in .abadge.xvring"),t=u&&document.querySelector(".acctk.in .anm");if(u&&t)return{c:"k ak akx",h:u.outerHTML+t.outerHTML};const r=document.
+querySelector(".acctk.in .abadge");return r?{c:"k ak",h:r.outerHTML+"<span>"+l+"</span>"}:{c:"k o",h:l}},window.skAkT||(window.skAkT=1,addEventListener("pointerdown",l=>{document.querySelector(".acmenu")&&l.target.closest&&l.target.closest('[data-c*="acctk"]')&&l.stopPropagation()},!0)),(function(){const l=t=>{const r=[...t.querySelectorAll(".rwm img")].map(v=>(v.getAttribute("src")||"").match(/(\d+)\.webp/)?.[1]).
+filter(Boolean).slice(0,3),h=t.querySelector(".xbg");if(h&&h.dataset.ids===r.join())return;h&&h.remove();const d=document.createElement("div");d.className="xbg"+(document.documentElement.classList.contains("m")?" mm":""),d.dataset.ids=r.join(),d.innerHTML=r.map((v,f)=>`<div class="fm fm${f}" style="background-image:url(assets/art/${v}.webp)"></div>`).join("")+'<div class="ov"></div><div class="vg"\
+></div>',t.prepend(d)},u=()=>document.querySelectorAll(".menubg").forEach(t=>{l(t),new MutationObserver(()=>l(t)).observe(t,{childList:!0,subtree:!0})});document.readyState==="loading"?document.addEventListener("DOMContentLoaded",u):u()})(),(function(){const l=()=>document.documentElement.classList.contains("m"),u=()=>document.documentElement.classList.contains("h192"),t=a=>`<svg viewBox="0 0 24 2\
+4"><use href="#i-${a}"/></svg>`,r=()=>document.documentElement.classList.contains("skdark"),h=a=>{document.documentElement.classList.toggle("skdark",a);try{localStorage.setItem("lrplay:dark",a?"1":"0")}catch{}O()},d=a=>!!a&&!a.hidden&&getComputedStyle(a).display!=="none",v=()=>{const a=document.querySelector("#a2hs");return!!a&&!a.hidden},f={open:!1,leave:null};function L(){if(f.leave)return f.leave();
+f.open=!1,O()}addEventListener("keydown",a=>{f.open&&a.key==="Escape"&&(a.preventDefault(),a.stopImmediatePropagation(),L())},!0);const N=()=>{try{return self.lrMe?self.lrMe():null}catch{return null}},D=()=>{const a=skFr(1);if(!a)return null;const C=+((a.match(/<b>(\d+)<\/b>/)||[])[1]||0),W=+((a.match(/class="frrq"[^>]*>(\d*)</)||[])[1]||0);return{n:C,r:W}},g=()=>{try{return self.lrRep?self.lrRep.
+n():0}catch{return 0}},_=()=>JSON.stringify([f.open,N(),D(),g(),r()]);function m(){const a=N()||{s:!1,level:1,into:0,need:1,name:"",pic:""},C=D(),W=g(),n=Math.max(0,Math.min(100,Math.round(100*a.into/(a.need||1)))),c=i=>String(i).replace(/[&<>"]/g,k=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[k]),e=i=>Number(i).toLocaleString("en-US"),$=`<span class="tnpf" style="--p:${n}%"><i${a.pic?` cla\
+ss="pic" style="${a.pic}"`:""}>${a.pic?"":t("user")}</i></span>`,s=a.fdr?`<span class="tnme" ${lrFdr.ring(50)}>${lrFdr.pic(a.pic)}</span>`:`<span class="tnme" style="--p:${n}%"><i${a.pic?` class="pic" style="${a.pic}"`:""}>${a.pic?"":t("user")}</i></span>`,S=f.open?`<div class="tnscrim" data-tnx></div><div class="tnmn"><div class="tnmh">${s}<div style="min-width:0"><b>${a.s?lrFdr.name(a,c(a.name||
+"You")):"Guest"}</b><small>Level ${a.level} · ${e(a.into)} / ${e(a.need)} XP</small><span class="tnmx"><i style="width:${n}%"></i></span></div></div>
+      <a data-tnm="profile">${t("user")}<span>${a.s?"Profile":"Sign in"}</span>${t("chev")}</a>${self.lrRep?`<a data-bell>${t("bell")}<span>My reports</span>${W?`<span class="tnmd">${W}</span>`:""}${t("chev")}</a>`:""}<a data-tnm="settings">${t("cog")}<span>Settings</span>${t("chev")}</a><a data-mode>${t("moon")}<span>Dark mode</span><span class="tnsw${r()?" on":""}"><i></i></span></a></div>`:"";return`\
+<div class="mhd tnc">${self.lrBarRow(f.open)}${S}</div>`}const x=()=>{const a=document.querySelector("#mCont");return a&&!a.hidden?(a.querySelector("b")?.textContent||"").replace(/^Continue:\s*/,"").trim()+"|"+(a.querySelector("i")?.textContent||"").trim():""},y=()=>{const a=document.querySelector("#mHero.resume");return a?(a.querySelector(".s")?.textContent||"").trim():null};function O(){if(!self.
+drawHybrid)return;const a=document.querySelector("#s-title");if(!a)return;const C=i=>a.querySelector(i),W=(C(".acctk .anm")?.textContent||C(".acctk")?.textContent||"").trim()||"Sign in",n=(document.querySelector("#verNum")?.textContent||"").trim(),c=[u(),l(),r(),d(C("#instTop")),d(C("#fsTop")),d(C(".hk[data-go=ranks]")),W,n,v(),x(),y(),!!skFr(1),l()?_():""].join("|");let e=a.querySelector(".skh");
+if(e&&e.dataset.state===c)return;e||(e=document.createElement("div"),e.className="skh",a.appendChild(e),e.addEventListener("click",i=>{if(i.target.closest("[data-mode]")){h(!r());return}if(i.target.closest("[data-lvm]")){f.open?L():(f.open=!0,O());return}if(i.target.closest("[data-tnx]")){L();return}const k=i.target.closest("[data-tnm]");if(k){f.open=!1,O(),k.dataset.tnm==="settings"?document.querySelector(
+"#s-title .mgear")?.click():document.querySelector("#mTabs [data-tab=profile]")?.click();return}if(i.target.closest("[data-bell]")){f.open=!1,O(),self.lrRep?self.lrRep.open():document.querySelector("#mTabs [data-tab=profile]")?.click();return}const M=i.target.closest("[data-c]");if(!M)return;const F=document.querySelector(M.dataset.c);F&&F.click()})),e.dataset.state=c;const $=[["book","learnretro.\
+com"],["yt","YouTube"],["ig","Instagram"],["tt","TikTok"],["fb","Facebook"],["xlogo","X"],["dc","Discord"]],s=`Fan-made and free. Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. Not affiliated with Konami or 4K Media. <u data-c="#cfLegal">Full legal</u> · <u data-c="#s-title .cf-fine a.cf-l">Privacy</u>`;l()?e.innerHTML=`${m()}
       <div style="position:absolute;left:16px;right:16px;top:600px;display:flex;flex-direction:column;gap:12px;padding-bottom:20px">
-        ${a2On() ? `<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${ic('addhome')}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></div>` : ''}
-        <div class="k o" data-c="#cfInvite" style="height:64px;justify-content:flex-start;gap:14px"><span style="border-radius:7px;padding:6px">${ic('share2')}</span><span style="text-align:left;line-height:1.15">Invite a friend<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Send them a link to the game</small></span></div>   <!-- same row as Add to home screen (Zack, 2026-12-23) -->
-        <div class="f3"><div class="k sm o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k sm sup" data-c="#supOpen">${ic('heart')}Support LR</div></div>   <!-- the same three as on web (Zack, 2026-12-24) -->
-        <div style="display:flex;gap:8px;justify-content:space-between">${links.map(([i], n) => `<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}</div>`).join('')}</div>
-        <div class="ver" style="position:static">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
-        <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
-    else d.innerHTML = `${self.lrBarHome()}
+        ${v()?`<div class="k o" data-c="#a2hs" style="height:64px;justify-content:flex-start;gap:14px"><span style="background:#fff7ec;color:#f0500f;border-radius:7px;padding:6px">${t("addhome")}</span><span style="text-align:left;line-height:1.15">Add to home screen<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Full screen, opens like an app</small></span></di\
+v>`:""}
+        <div class="k o" data-c="#cfInvite" style="height:64px;justify-content:flex-start;gap:14px"><span style="border-radius:7px;padding:6px">${t("share2")}</span><span style="text-align:left;line-height:1.15">Invite a friend<small class="mono" style="display:block;font-size:10px;font-weight:400;opacity:.9">Send them a link to the game</small></span></div>   <!-- same row as Add to home screen (\
+Zack, 2026-12-23) -->
+        <div class="f3"><div class="k sm o" data-c="#cfReport">${t("bug")}Report a bug</div><div class="k sm y" data-c="#cfIdea">${t("bulb")}Share an idea</div><div class="k sm sup" data-c="#supOpen">${t("heart")}Support LR</div></div>   <!-- the same three as on web (Zack, 2026-12-24) -->
+        <div style="display:flex;gap:8px;justify-content:space-between">${$.map(([i],k)=>`<div class="k sm d ic" data-c="#s-title .cf-links a:nth-child(${k+1})">${t(i)}</div>`).join("")}</div>
+        <div class="ver" style="position:static">${n}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>
+        <div class="legal" style="position:static;font-size:10px">${s}</div></div>`:e.innerHTML=`${self.lrBarHome()}
       <div class="fcon"></div>
-      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}<div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k sup" data-c="#supOpen">${ic('heart')}Support LR</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
-      <div class="foot fbot" style="left:42px;right:42px;top:1049px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
-    d.id = 'four';
-    self.drawHybrid(d);
-    if (self.supRe) self.supRe(d);
-    TN.leave = null;
-    const panel = d.querySelector('.tnmn');
-    if (panel && self.lrHomePanel) TN.leave = self.lrHomePanel(panel, d.querySelector('.tnscrim'), () => {
-      if (!panel.isConnected) return;
-      TN.open = false;
-      draw();
-      if (document.activeElement !== document.body) return;
-      d.querySelector('#hp .identity')?.focus({preventScroll:true});
-    });
-  }
-  const go = () => { try { draw(); } catch (e) { console.warn('skin home', e); } };
-  addEventListener('lr:home-ready', go, { once: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  new MutationObserver(skLater(go)).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
-  addEventListener('lr:show', go);
-  addEventListener('lr:resume', go);   // a saved duel turns Play now into Resume
-})();
-
-// MODE, FORMAT, MATCH and RANDOM & JANK (step 1), built from the mock-up's pickTiles(): one shelf of tall tape cases under the mock's
-// header. The real screen stays underneath: each case and key passes its click to the real tile or button (data-c).
-(function () {
-  const M = () => document.documentElement.classList.contains('m');
-  const COLS = ['#c9382e', '#2f6fb0', '#3f8f88', '#7a4ea3', '#e3a008'];
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
-  const G6POS = { match: { goat: '50% 4%', pc: '50% 62%', edison: '50% 58%', tengu: '50% 58%', redu: '50% 40%', hat: '50% 72%' },
-    format: { goat: '50% 0%', pc: '50% 38%', edison: '50% 30%', tengu: '50% 30%', redu: '50% 45%', hat: '50% 45%' } };   // where each picture sits in the six-tile grid
-  const SCREENS = { 's-mode': '#modeRow', 's-format': '.fmt-row', 's-match': '#matchRow' };
-  function draw(id) {
-    const s = document.getElementById(id); if (!s) return;
-    let d = s.querySelector(':scope > .skp:not(.skr)');   // never the run screens' own overlay (skin-run.js): the two were removing each other's header on Random
-    if (id === 's-mode' || id === 's-match') { const alt = s.querySelector(id === 's-mode' ? '#modeAlt' : '#matchAlt'); if (alt && !alt.hidden && alt.children.length) return draw91(id, s, alt, d); }
-    const row = s.querySelector(SCREENS[id]), ok = row && !row.hidden;
-    const tiles = ok ? [...row.querySelectorAll(':scope > .fmt')] : [];
-    if (!tiles.length) { if (d) d.remove(); skC(s, 'skd', false); return; }
-    const m = M(), n = tiles.length, H = s.clientHeight || 844;
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const list = tiles.map((t, i) => { const tg = (t.querySelector('.tg')?.textContent || '').trim(), soon = t.classList.contains('lock');
-      return { t: t.querySelector('h3')?.textContent || '', sub: t.querySelector('p')?.textContent || '', art: t.querySelector('.art')?.style.backgroundImage || '', soon, f: t.dataset.fmt, pill: soon || /^\d*$/.test(tg) ? '' : tg.toUpperCase(), on: t.classList.contains('sel'), i: id === 's-match' && i === 1 ? 3 : i }; });
-    const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (cr[0] !== 'HOME') cr.unshift('HOME');
-    const title = s.querySelector(':scope > .htitle')?.textContent || '';
-    const state = JSON.stringify([m, m ? H : 0, acct, fs, title, list, !!skFr()]);
-    if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
-    const w = m ? 358 : Math.min(620, Math.floor((1840 - 40 - (n - 1) * 28) / n)), rh = Math.floor((H - 204 - (n - 1) * 12) / n), fz = m ? 20 : n > 3 ? 28 : 40;
-    // Pick a format on short phones: when a full-width row would be under 90px tall, two columns with the date and deck count on each tile
-    const g6 = !m && id === 's-format' && n > 4, two = m && id === 's-format' && rh < 90, nr = Math.ceil(n / 2), h = two ? Math.min(190, Math.floor((H - 156 - (nr - 1) * 10) / nr)) : m ? Math.min(250, rh) : (n > 3 ? 520 : 620);
-    const cases = list.map((t, i) => `<div class="case rel${t.soon ? ' soon' : ''}${t.on ? ' on' : ''}" data-c=">${i}" style="width:${two ? 'auto' : w + 'px'};height:${h}px"><div class="sp" style="background:${COLS[t.i % 5]}"></div><div class="art" style='background-image:${t.art}${g6 ? `;background-position:${G6POS.format[t.f] || 'center'}` : ''}'></div>${t.pill ? `<div class="pill">${esc(two ? t.pill.replace(' READY', '') : t.pill)}</div>` : ''}${t.soon ? '<div class="tape">COMING SOON</div>' : ''}
-      <div class="lab"><span><b style="font-size:${fz}px">${esc(t.t)}</b>${two ? `<small>${esc(self.__lrFmtWhen?.[t.f] || '')}</small>` : t.sub ? `<small style="white-space:normal;line-height:1.35">${esc(t.sub)}</small>` : ''}</span></div></div>`).join('');
-    d.innerHTML = m ? `${self.lrBar({ title })}<div class="col${two ? ' fm2' : ''}">${cases}</div>`
-      : `${self.lrBar({ title })}
-        <div class="body${g6 ? ' g6' : ''}" style="top:170px"><div class="srow" style="justify-content:center">${cases}</div></div>`;
-  }
-  // v1.91 Pick a mode and Pick your match, from the approved round 3 mock-up (mockups/ui-revamp ?s=mode91, match91): art fills each tape, big text over it
-  const POS = { 89631139: '50% 21%', 20932152: '50% 22%', 46986414: '50% 6%', 70781052: '50% 4%', 27288416: '50% 62%', 73580471: '50% 22%', 73915051: '50% 12%', 44508094: '50% 14%' };
-  const STD = '#f0500f', RAP = '#e3a008', sv = (id, z) => `<svg viewBox="0 0 24 24" width="${z}" height="${z}"><use href="#i-${id}"/></svg>`;
-  const ART91 = { 8000: 89631139, 4000: 20932152, draft: 46986414, sealed: 70781052, random: 27288416, tourney: 73580471 };   // the mock-up's art, always the full-bleed art file
-  const bgOf = e => { const k = e?.dataset.lp || e?.dataset.mode; return ART91[k] ? `url(assets/art/${ART91[k]}.webp)` : (e?.querySelector('.art')?.style.backgroundImage || ''); }, posOf = b => POS[(b.match(/(\d{5,})\.webp/) || [])[1]] || '50% 20%';
-  const over = (m, w, h, bgi, col, inner, o = {}) => { const sp = m ? 16 : 26; return `<div class="case rel${o.soon ? ' soon' : ''}" ${o.c ? `data-c='${o.c}'` : ''} style="width:${w}px;height:${h}px"><div class="sp" style="background:${col}"></div><div class="art" style='background-image:${bgi};background-position:${o.pos || posOf(bgi)}'></div><div class="gr" style="left:${sp}px;height:${o.gh || 62}%"></div>${o.pill ? `<div class="pill">${esc(o.pill)}</div>` : ''}${o.isNew ? `<div class="stk" ${m ? 'style="width:38px;height:38px;font-size:9px;right:8px;top:8px"' : ''}>NEW</div>` : ''}${o.soon ? '<div class="tape">COMING SOON</div>' : ''}
-      <div class="ov91" style="left:${sp + (m ? 10 : (o.px || 26))}px;right:${m ? 8 : 20}px;bottom:${m ? 8 : (o.py || 22)}px">${inner}</div></div>`; };
-  function draw91(id, s, alt, d) {
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = k.dataset.c[0] === '>' ? [...s.querySelectorAll(SCREENS[id] + ' > .fmt')][+k.dataset.c.slice(1)] : document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    /* phones: H is the overlay's own height, between the safe area and the tab bar, so every tile fits without scrolling (skin audit r2, 2026-12-06) */
-    const m = M(), H = m ? (d.clientHeight || 600) + 86 : s.clientHeight || 844, txt = (e, q) => (e.querySelector(q)?.textContent || '').trim();
-    const acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const cr = [...s.querySelectorAll(':scope > .crumbs span')].map(x => x.textContent.trim().toUpperCase()); if (id === 's-mode' && cr[0] !== 'HOME') cr.unshift('HOME');
-    if (id === 's-mode' && window.__lrOnline && self.__lr1931 && !cr.includes('COMPUTER')) cr.push('COMPUTER');   // the Duel step comes first (option A, Zack 2026-12-11)
-    const title = id === 's-mode' ? (m && window.__lrOnline && self.__lr1931 ? 'Computer' : 'Pick a mode') : 'Pick your match', chipEl = s.querySelector('#modeChip');
-    const state = JSON.stringify([m, m ? H : 0, acct, fs, !!skFr(), alt.innerHTML.length, alt.textContent, chipEl ? chipEl.textContent + chipEl.className : '']);
-    if (d.dataset.state === state) return;
-    d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
-    let body = '', right = '';
-    if (id === 's-mode') {
-      const big = [...alt.querySelectorAll('.hm')].map(h => { const q = h.classList.contains('q'), tag = txt(h, '.hm-tag').toUpperCase(), col = q ? RAP : STD;
-        const inner = `<div style="display:flex;align-items:center;gap:${m ? 8 : 16}px"><span style="flex:none;display:grid;place-items:center;width:${m ? 30 : 58}px;height:${m ? 30 : 58}px;border-radius:${m ? 7 : 9}px;background:${col};color:#fff7ec;border:2px solid #2a1c12;text-shadow:none">${sv(q ? 'zap' : 'swords', m ? 18 : 34)}</span><b style="font-size:${m ? 25 : 60}px;line-height:1">${esc(txt(h, '.hm-n'))}</b></div>
-          <div style="display:flex;align-items:baseline;gap:${m ? 8 : 16}px;margin-top:${m ? 4 : 10}px"><span style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:${q ? '#ffc94a' : '#ff8a4d'}">${esc(txt(h, '.hm-lp'))}</span><span style="font:700 ${m ? 8 : 12}px 'Space Mono';letter-spacing:.1em;opacity:.85">SINGLE DUEL | BEST OF THREE</span></div>
-          <div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 6}px">${esc(txt(h, '.hm-d'))}</div>`;
-        return [h, col, inner, { pill: tag === 'LAST USED' ? tag : '', isNew: tag === 'NEW', c: `#modeAlt .hm[data-lp="${h.dataset.lp}"]` }]; });
-      const more = [...alt.querySelectorAll('.al-m')].map((t, i) => [t, COLS[(i + 1) % 5], `<b style="display:block;font-size:${m ? 17 : 32}px;line-height:1.05">${esc(txt(t, 'b'))}</b><div style="font-size:${m ? 10.5 : 16}px;line-height:1.3;margin-top:${m ? 1 : 4}px;opacity:.95">${esc(txt(t, 'small'))}</div>`, { soon: t.classList.contains('soon'), c: `#modeAlt .al-m[data-mode="${t.dataset.mode}"]` }]);
-      const colH = H - 86 - 78 - 16 /* room for the bottom row's rounded corners and shadow (skin r8) */, sh = Math.max(88, Math.min(112, Math.round(colH * .18))), bh = m ? Math.max(110, Math.min(196, Math.floor((colH - 62 - 2 * sh) / 2))) : 430;
-      body = m ? `<div class="col" style="gap:12px">${big.map(b => over(m, 358, bh, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 58 })).join('')}<div class="lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${more.map(t => over(m, 174, sh, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 62 })).join('')}</div></div>`
-        : `<div class="body" style="top:150px"><div class="srow" style="justify-content:center;gap:36px;margin-bottom:64px">${big.map(b => over(m, 884, 430, bgOf(b[0]), b[1], b[2], { ...b[3], gh: 56 })).join('')}</div><div class="lbl" style="margin-left:24px">MORE WAYS TO DUEL</div><div class="srow" style="justify-content:center;gap:28px">${more.map(t => over(m, more.length > 4 ? 340 : 430, 250, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 55, px: 18, py: 16 })).join('')}</div></div>`;
-    } else {
-      const q = chipEl && chipEl.classList.contains('q');
-      const chip = chipEl ? `<div class="chip91" style="display:inline-flex;align-items:center;gap:${m ? 8 : 12}px;background:#fbf4e4;color:#2a1c12;border:2px solid #2a1c12;border-radius:9px;padding:${m ? '5px 6px 5px 8px' : '7px 8px 7px 12px'};box-shadow:0 5px 0 #150d08;text-align:left"><span style="display:grid;place-items:center;width:${m ? 28 : 34}px;height:${m ? 28 : 34}px;border-radius:7px;background:${q ? RAP : STD};color:#fff7ec;border:2px solid #2a1c12">${sv(q ? 'zap' : 'swords', m ? 16 : 20)}</span><span><small style="display:block;font:700 ${m ? 8 : 10}px 'Space Mono';letter-spacing:.16em;opacity:.7">MODE</small><b style="font-size:${m ? 13 : 17}px">${esc(txt(chipEl, '.nc-t b'))}</b></span><div class="k sm" data-c="#modeChip [data-chg]" style="height:${m ? 32 : 38}px;font-size:${m ? 12 : 14}px;margin-left:${m ? 4 : 10}px">Change</div></div>` : '';
-      const key = k => { const on = false /* never shown as picked: the player chooses each time (Zack, 2026-12-06) */, tr = k.dataset.m === 'bo3'; return `<div class="k ${m ? 'sm' : ''} ${on ? 'o' : ''}" data-c='#matchAlt .gg-k[data-f="${k.dataset.f}"][data-m="${k.dataset.m}"]' style="flex:1;justify-content:center;text-shadow:none;${m ? '' : 'height:58px;font-size:19px'}">${sv(tr ? 'trophy' : 'swords', m ? 16 : 20)}${esc(txt(k, '.gg-kt b'))}${on ? sv('check', m ? 14 : 18) : ''}</div>`; };
-      const nT = alt.querySelectorAll('.gg-t').length, g6 = !m && nT > 4;   // 5 or 6 formats on web: three on top, three below (Zack, 2026-12-23; .g6 in console196.css)
-      const tiles = [...alt.querySelectorAll('.gg-t')].map(t => [t, t.style.getPropertyValue('--fc') || '#c2410c', `<b style="display:block;font-size:${m ? 30 : 64}px;line-height:1">${esc(txt(t, '.gg-n'))}</b><div style="font-size:${m ? 11.5 : 19}px;line-height:1.3;margin-top:${m ? 2 : 8}px">${esc(txt(t, '.gg-e'))}</div><div style="display:flex;gap:${m ? 8 : 14}px;margin-top:${m ? 8 : 16}px">${[...t.querySelectorAll('.gg-k')].map(key).join('')}</div>`, { pill: txt(t, '.gg-rdy').toUpperCase(), ...(g6 && { pos: G6POS.match[t.querySelector('.gg-k')?.dataset.f] }) }]);
-      if (!tiles.length) { d.remove(); skC(s, 'skd', false); return; }
-      const tw = nT > 2 ? Math.floor((1800 - 36 * (nT - 1)) / nT) : 884;   // three formats since Perfect Circle (v1.95): 576 px each from x 60, as drawn
-      const th = m ? Math.max(170, Math.min(290, Math.floor((H - 86 - 78 - 44 - 28 - 16) / 2))) : 680;
-      body = m ? `<div class="col" style="gap:14px"><div style="text-align:center">${chip}</div>${tiles.map(t => over(m, 358, th, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 60 })).join('')}</div>`
-        : `<div class="body${g6 ? ' g6' : ''}" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${tiles.map(t => over(m, tw, 680, bgOf(t[0]), t[1], t[2], { ...t[3], gh: 50 })).join('')}</div></div>`;
-      right = !m && chipEl ? `<span class="tbChip">${sv(q ? 'zap' : 'swords', 18)}<span>${esc(txt(chipEl, '.nc-t b'))}</span><button type="button" data-c="#modeChip [data-chg]">Change</button></span>` : '';
-    }
-    d.innerHTML = m ? `${self.lrBar({ title, key: id === 's-mode' ? 'cap' : 'moon' })}${body}`
-      : `${self.lrBar({ title, mid: id === 's-mode' ? self.lrBarTut() : right })}${body}`;
-    self.styleDuelMenu?.(d,id.slice(2));
-  }
-  /* The Duel step (Zack, 2026-12-11, option A of mockups/duel-split/): Duel and Play now open two big tiles, Computer (today's Pick a mode)
-     and Online (today's Online screen). Drawn like Pick a mode, from the approved mock-up's markup. */
-  const PICK_CHIPS = { cpu: ['Standard', 'Rapid', 'Draft', 'Sealed', 'Random & Jank', 'No Banlist'], on: [['Matchmaking'], ['Duel a friend'], ['Ranked · soon', 1]] };
-  function drawPick() {
-    const s = document.getElementById('s-pick'); if (!s) return; let d = s.querySelector(':scope > .skp');
-    // Hidden phone pickers measure zero. Retrying there rebuilt every tile
-    // on every frame, including during duels. lr:show refreshes on return.
-    if (!s.classList.contains('on')) return;
-    const m = M(), H0 = m && d ? d.clientHeight : 0, H = m ? H0 || 640 : 0, acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const fm = ((m && (self.__lrFmts || []).length > 2 ? self.__lrFmtsShort : self.__lrFmts) || ['Goat', 'Edison']).map(x => x.toUpperCase())   /* phones: GOAT, PC OR EDISON keeps it on one line */, fl = fm.length > 1 ? fm.slice(0, -1).join(', ') + ' OR ' + fm[fm.length - 1] : fm[0];
-    const n = +(self.__lrOnCount || 0), last = (() => { try { const l = localStorage.getItem('lrplay:lastduel'); return l === 'online' || (l === 'gauntlet' && self.__lrGx) ? l : 'cpu'; } catch (e) { return 'cpu'; } })();
-    const gx = !!self.__lrGx, state = JSON.stringify([m, H, acct, fs, !!skFr(), fl, self.__lrOnCount ?? null, last, gx]);
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); if (!k) return; const r = document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    if (d.dataset.state === state) return; d.dataset.state = state; skC(s, 'skd'); skC(d, 'm', m);
-    const badge = (col, svg, z) => `<span style="flex:none;display:grid;place-items:center;width:${z}px;height:${z}px;border-radius:${m ? 7 : 9}px;background:${col};color:#fff7ec;border:2px solid #2a1c12;text-shadow:none">${svg.replace('<svg', `<svg width="${Math.round(z * .6)}" height="${Math.round(z * .6)}"`)}</span>`;
-    const head = (col, svg, name) => `<div style="display:flex;align-items:center;gap:${m ? 8 : 16}px">${badge(col, svg, m ? 32 : 62)}<b style="font-size:${m ? 34 : 76}px;line-height:1">${name}</b></div>`;
-    const line = t => `<div style="font-size:${m ? 12 : 20}px;line-height:1.3;margin-top:${m ? 4 : 8}px">${t}</div>`;
-    const chips = l => `<div class="pkChips" style="margin-top:${m ? 8 : 16}px">${l.map(x => Array.isArray(x) ? `<i${x[1] ? ' class="off"' : ''}>${esc(x[0])}</i>` : `<i>${esc(x)}</i>`).join('')}</div>`;
-    const PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
-    const GL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-globe"/></svg>';
-    const w = m ? 358 : gx ? 584 : 884, h = m ? Math.floor((H - 96 - (gx ? 28 : 14)) / (gx ? 3 : 2)) : 720, short = m && h < (gx ? 200 : 300);   /* three tiles with the Gauntlet (Zack, 2026-12-13: a third option next to Online) */
-    const cpu = over(m, w, h, 'url(assets/art/44508094.webp)', '#f0500f', `${head('#f0500f', PC, 'Computer')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ff8a4d;margin-top:${m ? 4 : 10}px">4 LEVELS · ${esc(fl)}</div>${short ? '' : line('Play the computer at your level, any time. Every mode you know is here.')}${chips(PICK_CHIPS.cpu)}`, { c: '#pkCpu', gh: 66, pos: '50% 22%', pill: last === 'cpu' ? 'LAST USED' : '' });
-    const on = over(m, w, h, 'url(assets/art/72989439.webp)', '#2f6fb0', `${head('#2f6fb0', GL, 'Online')}${n > 0 ? `<div style="margin-top:${m ? 4 : 10}px"><span class="pkLive">${n.toLocaleString('en-US')} ONLINE NOW</span></div>` : ''}${short ? '' : line('Duel real players. A quick match with anyone in your format, or a private room with a friend.')}${chips(PICK_CHIPS.on)}`, { c: '#pkOn', gh: 66, pos: '50% 18%', pill: last === 'online' ? 'LAST USED' : '' });
-    const TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trophy"/></svg>';
-    const gxt = gx ? over(m, w, h, 'url(assets/art/67284908.webp)', '#c98a1b', `${head('#c98a1b', TR, 'Gauntlet')}<div style="font:700 ${m ? 12 : 20}px 'Space Mono';letter-spacing:.12em;color:#ffc04d;margin-top:${m ? 4 : 10}px">10 DUELS · 3 BOSSES</div>${short ? '' : line('Start with a starter deck, beat 10 duelists across Retro City and win cards, boards and sleeves on the way.')}${short || m ? '' : chips(['Win cards', 'Boss boards', 'Own leaderboard'])}`, { c: '#pkGx', gh: 66, isNew: true, pill: last === 'gauntlet' ? 'LAST USED' : '' }) : '';
-    const body = m ? `<div class="col" style="gap:14px">${cpu}${on}${gxt}</div>` : `<div class="body" style="top:160px"><div class="srow" style="justify-content:center;gap:${gx ? 30 : 36}px">${cpu}${on}${gxt}</div></div>`;
-    d.innerHTML = m ? `${self.lrBar({ title: 'Duel', key: 'cap' })}${body}`
-      : `${self.lrBar({ title: 'Duel' })}${body}`;
-    self.styleDuelMenu?.(d,"pick");
-    if (m && !H0) requestAnimationFrame(() => { if (s.classList.contains('on') && d.clientHeight) drawPick(); });   // phones: the tiles split the overlay's own height, measured once it's on screen
-  }
-  const go = () => { for (const id in SCREENS) try { draw(id); } catch (e) { console.warn('skin tiles', id, e); } try { drawPick(); } catch (e) { console.warn('skin pick', e); } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  const later = skLater(go);
-  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-step'] });
-  addEventListener('resize', later); addEventListener('lr:show', go); addEventListener('lr:oncount', go);   // drawn in the same frame the screen appears
-})();
-
-// PRACTICE HOME: the mock-up's header (Back, crumb, title, Full screen, Sign in) over the real screen; the body is the real DOM, restyled in css/skin.css.
-(function () {
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  const shown = e => !!e && !e.hidden && getComputedStyle(e).display !== 'none';
-  function draw() {
-    const s = document.querySelector('#s-practice'); if (!s) return;
-    const m = document.documentElement.classList.contains('m'), acctEl = document.querySelector('.acctk.cnr'), acct = shown(acctEl) ? (acctEl.querySelector('.anm') || acctEl).textContent.trim() : '', fs = shown(document.querySelector('#fsCorner'));
-    const home = !s.classList.contains('pedit'); skC(s, 'skd', home);
-    let d = s.querySelector(':scope > .skhd'); const state = [m, acct, fs, !!skFr()].join('|');
-    if (d && d.dataset.state === state) return;
-    if (!d) { d = document.createElement('div'); d.className = 'skh skp skhd'; s.appendChild(d); d.addEventListener('click', e => { const k = e.target.closest('[data-c]'); const r = k && document.querySelector(k.dataset.c); if (r) r.click(); }); }
-    d.dataset.state = state; skC(d, 'm', m);
-    d.innerHTML = m ? `${self.lrBar({ title: 'Practice' })}`
-      : `${self.lrBar({ title: 'Practice' })}`;
-  }
-  const go = () => { try { draw(); } catch (e) { console.warn('skin practice', e); } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  const later = skLater(go);
-  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-scr'] });
-  addEventListener('lr:show', () => { go(); setTimeout(go, 400); });
-})();
-
-// the home screen's community bar (links, Report a problem, Suggest a feature) under the duel mode screens on computers, until the deck pick (Zack, 2026-12-07)
-(() => {
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  const links = [['book', 'learnretro.com'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['tt', 'TikTok'], ['fb', 'Facebook'], ['xlogo', 'X'], ['dc', 'Discord']];
-  const make = () => { const st = document.querySelector('#stage'); if (!st || document.querySelector('#skFoot')) return;
-    const d = document.createElement('div'); d.id = 'skFoot'; d.className = 'skh';
-    d.innerHTML = `<i class="fd"></i><div class="foot" style="left:40px;bottom:22px"><span class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f;margin-right:8px">JOIN THE COMMUNITY</span>${links.map(([i, t], n) => `<div class="k sm d" data-c="#s-title .cf-links a:nth-child(${n + 1})">${ic(i)}${t}</div>`).join('')}</div>
-      <div class="foot" style="right:40px;bottom:22px"><div class="k sm o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div></div>`;
-    d.addEventListener('click', e => { const t = e.target.closest('[data-c]'); if (!t) return; const r = document.querySelector(t.dataset.c); if (r) r.click(); });
-    st.appendChild(d); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', make); else make();
-})();
-
-// smooth tab and step changes (Zack, 2026-12-07): the content under a tab bar, and a Draft, Sealed or Random step, fades in
-(() => {
-  const fade = e => { if (!e || e.classList.contains('skh') && !e.classList.contains('skp')) return; e.classList.remove('skfade'); void e.offsetWidth; e.classList.add('skfade'); setTimeout(() => e.classList.remove('skfade'), 420); };
-  let pfAt = 0;
-  const TABS = '#mTabs,#mbTabs,#mdTabs,#tierTabs,.seg-tabs,.rntabs,.ltabs,.pftabs,.ptabs,#bType';
-  document.addEventListener('click', e => { const bar = e.target.closest && e.target.closest(TABS); if (!bar) return; const scr = bar.closest('.screen,.pn.dlg'); if (!scr) return;
-    /* Profile redraws its whole page on a tab change: fade only the tab's sheet, the card and the tabs stay put (skin audit r2, 2026-12-06) */
-    if (bar.matches('.ptabs')) { pfAt = performance.now(); const pb = scr.querySelector('#pfBody'); if (pb && !pb.dataset.skf) { pb.dataset.skf = 1; /* fades the new sheet before it is painted */
-      new MutationObserver(() => { if (performance.now() - pfAt < 600) { pfAt = 0; fade(pb.querySelector('.ptab')); } }).observe(pb, { childList: true }); } return; }
-    setTimeout(() => { const walk = (p, n) => { for (const c of p.children) { if (c === bar || c.classList.contains('skh') || c.matches('.board,.menubg,.htitle,.crumbs,.keybar,.gbackbar')) continue; /* the header and background stay put; only the tab's content fades */ if (c.contains(bar)) { if (n) walk(c, n - 1); } else fade(c); } }; walk(scr, 3); if (bar.id === 'mdTabs' || bar.id === 'tierTabs') fade(document.querySelector('#deckList')); }, 0); }, true);   // the deck pick's list sits beside its tabs
-  const mo = new MutationObserver(ms => { for (const m of ms) [...m.target.children].forEach(c => { if (!c.matches('.crumbs,.htitle,.keybar,.restart')) fade(c); }); });
-  const arm = () => ['s-draft', 's-sealed', 's-random'].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['data-step'] }); });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
-})();
-
-// reduced motion: game.js skips .leaving, so hold the old screen solid under the fade-in (skin audit, 2026-12-06)
-(() => {
-  let last = document.querySelector('#stage .screen.on');
-  addEventListener('lr:show', () => {
-    const now = document.querySelector('#stage .screen.on'), prev = last; last = now;
-    if (!prev || prev === now || !matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    prev.classList.add('skleave'); setTimeout(() => prev.classList.remove('skleave'), 260);
-  });
-})();
-
-// Support LR (Zack, 2026-12-12: "change the tile on Home Screen from build and buy to 'Support LR' that has addtl tiles for build and buy/future
-// support options, and has feature/bug buttons"; "yes do coming soon for merch too"). The home tile opens this panel, drawn as in
-// mockups/support-lr/ (game-design): Build & buy, Merch and More ways (coming soon), then Report a problem, Suggest a feature, Join our Discord.
-// Dec 13 (Zack: "put support LR on the bottom of the page next to the roadmap link, remove the merch/other ways to support option, just make
-// build and buy on there and put a 1-2 liner about how its about building real decks with real cards"): opened from SUPPORT LR beside ROADMAP.
-(() => {
-  if (self.supRe) return;
-  let open = false;
-  const ic = id => `<svg viewBox="0 0 24 24"><use href="#i-${id}"/></svg>`;
-  const M = () => !!document.querySelector('#stage.m');
-  /* two cards, each with its own picture, line and button, so nothing about Build & buy sits under Merch (Zack, 2026-12-24) */
-  const card = (id, icon, t, sub, c = '', key = '') => `<div class="supC${c ? '' : ' soon'}"${c ? ` data-c="${c}"` : ''}><span class="cA" style="background-image:url(assets/art/${id}.webp);background-position:center ${c ? 6 : 42}%"></span><div class="cB"><b>${ic(icon)}${t}</b><p>${sub}</p>${c ? `<div class="k o${M() ? ' sm' : ''}" data-c="${c}">${key}</div>` : '<span class="cS">Coming soon</span>'}</div></div>`;
-  const cards = () => `<div class="supCs">${card(70095154, 'cart', 'Build &amp; buy', M() ? 'Every card in a deck, in a TCGplayer cart in one tap.' : 'Like a deck you play here? Put every real card in it in a TCGplayer cart in one tap.', '#goBuy', 'Open Build &amp; buy')}${card(38033121, 'shirt', 'Merch', M() ? 'Learn Retro shirts and more.' : 'Learn Retro shirts and more, for your next locals.')}</div>`;
-  const DC = 'a[href*="discord.gg"]';
-  function html() {
-    const m = M();
-    if (!m) return `<div class="supx"><div class="scrim" data-supx></div><div class="pan" style="left:400px;top:120px;width:1120px;height:840px">
+      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${$.slice(u()?0:1).map(([i,k],M)=>`<div class="k d" data-c="#s-title .cf-links a:nth-child(${M+(u()?1:2)})">${t(i)}${k}</div>`).join("")}<div class="k o" data-c="#cfReport">${t("bug")}Report a bug</div><div class="k y" data-c="#cfIdea">${t("bulb")}Share an idea</div><div class="k sup" dat\
+a-c="#supOpen">${t("heart")}Support LR</div><div class="k" data-c="#cfInvite">${t("share2")}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
+      <div class="foot fbot" style="left:42px;right:42px;top:1049px"><div class="legal">${s.split("<br>")[0]}</div><div class="ver">${n}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`,e.id="four",self.drawHybrid(e),self.supRe&&self.supRe(e),f.leave=null;const S=e.querySelector(".tnmn");S&&self.lrHomePanel&&(f.leave=self.lrHomePanel(S,e.querySelector(".tnscrim"),()=>{S.isConnected&&
+(f.open=!1,O(),document.activeElement===document.body&&e.querySelector("#hp .identity")?.focus({preventScroll:!0}))}))}const q=()=>{try{O()}catch(a){console.warn("skin home",a)}};addEventListener("lr:home-ready",q,{once:!0}),document.readyState==="loading"?document.addEventListener("DOMContentLoaded",q):q(),new MutationObserver(skLater(q)).observe(document.documentElement,{childList:!0,subtree:!0,
+attributes:!0,attributeFilter:["hidden","class"]}),addEventListener("lr:show",q),addEventListener("lr:resume",q)})(),(function(){const l=()=>document.documentElement.classList.contains("m"),u=["#c9382e","#2f6fb0","#3f8f88","#7a4ea3","#e3a008"],t=n=>`<svg viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`,r=n=>String(n).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]),h=n=>!!n&&
+!n.hidden&&getComputedStyle(n).display!=="none",d={match:{goat:"50% 4%",pc:"50% 62%",edison:"50% 58%",tengu:"50% 58%",redu:"50% 40%",hat:"50% 72%"},format:{goat:"50% 0%",pc:"50% 38%",edison:"50% 30%",tengu:"50% 30%",redu:"50% 45%",hat:"50% 45%"}},v={"s-mode":"#modeRow","s-format":".fmt-row","s-match":"#matchRow"};function f(n){const c=document.getElementById(n);if(!c)return;let e=c.querySelector("\
+:scope > .skp:not(.skr)");if(n==="s-mode"||n==="s-match"){const o=c.querySelector(n==="s-mode"?"#modeAlt":"#matchAlt");if(o&&!o.hidden&&o.children.length)return O(n,c,o,e)}const $=c.querySelector(v[n]),S=$&&!$.hidden?[...$.querySelectorAll(":scope > .fmt")]:[];if(!S.length){e&&e.remove(),skC(c,"skd",!1);return}const i=l(),k=S.length,M=c.clientHeight||844,F=document.querySelector(".acctk.cnr"),U=h(
+F)?(F.querySelector(".anm")||F).textContent.trim():"",J=h(document.querySelector("#fsCorner")),b=S.map((o,H)=>{const G=(o.querySelector(".tg")?.textContent||"").trim(),Z=o.classList.contains("lock");return{t:o.querySelector("h3")?.textContent||"",sub:o.querySelector("p")?.textContent||"",art:o.querySelector(".art")?.style.backgroundImage||"",soon:Z,f:o.dataset.fmt,pill:Z||/^\d*$/.test(G)?"":G.toUpperCase(),
+on:o.classList.contains("sel"),i:n==="s-match"&&H===1?3:H}}),X=[...c.querySelectorAll(":scope > .crumbs span")].map(o=>o.textContent.trim().toUpperCase());X[0]!=="HOME"&&X.unshift("HOME");const z=c.querySelector(":scope > .htitle")?.textContent||"",Y=JSON.stringify([i,i?M:0,U,J,z,b,!!skFr()]);if(e&&e.dataset.state===Y)return;e||(e=document.createElement("div"),e.className="skh skp",c.appendChild(e),
+e.addEventListener("click",o=>{const H=o.target.closest("[data-c]");if(!H)return;const G=H.dataset.c[0]===">"?[...c.querySelectorAll(v[n]+" > .fmt")][+H.dataset.c.slice(1)]:document.querySelector(H.dataset.c);G&&G.click()})),e.dataset.state=Y,skC(c,"skd"),skC(e,"m",i);const E=i?358:Math.min(620,Math.floor((1800-(k-1)*28)/k)),w=Math.floor((M-204-(k-1)*12)/k),P=i?20:k>3?28:40,B=!i&&n==="s-format"&&k>
+4,R=i&&n==="s-format"&&w<90,p=Math.ceil(k/2),A=R?Math.min(190,Math.floor((M-156-(p-1)*10)/p)):i?Math.min(250,w):k>3?520:620,j=b.map((o,H)=>`<div class="case rel${o.soon?" soon":""}${o.on?" on":""}" data-c=">${H}" style="width:${R?"auto":E+"px"};height:${A}px"><div class="sp" style="background:${u[o.i%5]}"></div><div class="art" style='background-image:${o.art}${B?`;background-position:${d.format[o.
+f]||"center"}`:""}'></div>${o.pill?`<div class="pill">${r(R?o.pill.replace(" READY",""):o.pill)}</div>`:""}${o.soon?'<div class="tape">COMING SOON</div>':""}
+      <div class="lab"><span><b style="font-size:${P}px">${r(o.t)}</b>${R?`<small>${r(self.__lrFmtWhen?.[o.f]||"")}</small>`:o.sub?`<small style="white-space:normal;line-height:1.35">${r(o.sub)}</small>`:""}</span></div></div>`).join("");e.innerHTML=i?`${self.lrBar({title:z})}<div class="col${R?" fm2":""}">${j}</div>`:`${self.lrBar({title:z})}
+        <div class="body${B?" g6":""}" style="top:170px"><div class="srow" style="justify-content:center">${j}</div></div>`}const L={89631139:"50% 21%",20932152:"50% 22%",46986414:"50% 6%",70781052:"50% 4%",27288416:"50% 62%",73580471:"50% 22%",73915051:"50% 12%",44508094:"50% 14%"},N="#f0500f",D="#e3a008",g=(n,c)=>`<svg viewBox="0 0 24 24" width="${c}" height="${c}"><use href="#i-${n}"/></svg>`,_={
+8e3:89631139,4e3:20932152,draft:46986414,sealed:70781052,random:27288416,tourney:73580471},m=n=>{const c=n?.dataset.lp||n?.dataset.mode;return _[c]?`url(assets/art/${_[c]}.webp)`:n?.querySelector(".art")?.style.backgroundImage||""},x=n=>L[(n.match(/(\d{5,})\.webp/)||[])[1]]||"50% 20%",y=(n,c,e,$,s,S,i={})=>{const k=n?16:26;return`<div class="case rel${i.soon?" soon":""}" ${i.c?`data-c='${i.c}'`:""}\
+ style="width:${c}px;height:${e}px"><div class="sp" style="background:${s}"></div><div class="art" style='background-image:${$};background-position:${i.pos||x($)}'></div><div class="gr" style="left:${k}px;height:${i.gh||62}%"></div>${i.pill?`<div class="pill">${r(i.pill)}</div>`:""}${i.isNew?`<div class="stk" ${n?'style="width:38px;height:38px;font-size:9px;right:8px;top:8px"':""}>NEW</div>`:""}${i.
+soon?'<div class="tape">COMING SOON</div>':""}
+      <div class="ov91" style="left:${k+(n?10:i.px||26)}px;right:${n?8:20}px;bottom:${n?8:i.py||22}px">${S}</div></div>`};function O(n,c,e,$){$||($=document.createElement("div"),$.className="skh skp",c.appendChild($),$.addEventListener("click",E=>{const w=E.target.closest("[data-c]");if(!w)return;const P=w.dataset.c[0]===">"?[...c.querySelectorAll(v[n]+" > .fmt")][+w.dataset.c.slice(1)]:document.querySelector(
+w.dataset.c);P&&P.click()}));const s=l(),S=s?($.clientHeight||600)+86:c.clientHeight||844,i=(E,w)=>(E.querySelector(w)?.textContent||"").trim(),k=document.querySelector(".acctk.cnr"),M=h(k)?(k.querySelector(".anm")||k).textContent.trim():"",F=h(document.querySelector("#fsCorner")),U=[...c.querySelectorAll(":scope > .crumbs span")].map(E=>E.textContent.trim().toUpperCase());n==="s-mode"&&U[0]!=="HO\
+ME"&&U.unshift("HOME"),n==="s-mode"&&window.__lrOnline&&self.__lr1931&&!U.includes("COMPUTER")&&U.push("COMPUTER");const J=n==="s-mode"?s&&window.__lrOnline&&self.__lr1931?"Computer":"Pick a mode":"Pick your match",b=c.querySelector("#modeChip"),X=JSON.stringify([s,s?S:0,M,F,!!skFr(),e.innerHTML.length,e.textContent,b?b.textContent+b.className:""]);if($.dataset.state===X)return;$.dataset.state=X,skC(
+c,"skd"),skC($,"m",s);let z="",Y="";if(n==="s-mode"){const E=[...e.querySelectorAll(".hm")].map(p=>{const A=p.classList.contains("q"),j=i(p,".hm-tag").toUpperCase(),o=A?D:N,H=`<div style="display:flex;align-items:center;gap:${s?8:16}px"><span style="flex:none;display:grid;place-items:center;width:${s?30:58}px;height:${s?30:58}px;border-radius:${s?7:9}px;background:${o};color:#fff7ec;border:2px sol\
+id #2a1c12;text-shadow:none">${g(A?"zap":"swords",s?18:34)}</span><b style="font-size:${s?25:60}px;line-height:1">${r(i(p,".hm-n"))}</b></div>
+          <div style="display:flex;align-items:baseline;gap:${s?8:16}px;margin-top:${s?4:10}px"><span style="font:700 ${s?12:20}px 'Space Mono';letter-spacing:.12em;color:${A?"#ffc94a":"#ff8a4d"}">${r(i(p,".hm-lp"))}</span><span style="font:700 ${s?8:12}px 'Space Mono';letter-spacing:.1em;opacity:.85">SINGLE DUEL | BEST OF THREE</span></div>
+          <div style="font-size:${s?11.5:19}px;line-height:1.3;margin-top:${s?2:6}px">${r(i(p,".hm-d"))}</div>`;return[p,o,H,{pill:j==="LAST USED"?j:"",isNew:j==="NEW",c:`#modeAlt .hm[data-lp="${p.dataset.lp}"]`}]}),w=[...e.querySelectorAll(".al-m")].map((p,A)=>[p,u[(A+1)%5],`<b style="display:block;font-size:${s?17:32}px;line-height:1.05">${r(i(p,"b"))}</b><div style="font-size:${s?10.5:16}px;lin\
+e-height:1.3;margin-top:${s?1:4}px;opacity:.95">${r(i(p,"small"))}</div>`,{soon:p.classList.contains("soon"),c:`#modeAlt .al-m[data-mode="${p.dataset.mode}"]`}]),P=S-86-78-16,B=Math.max(88,Math.min(112,Math.round(P*.18))),R=s?Math.max(110,Math.min(196,Math.floor((P-62-2*B)/2))):430;z=s?`<div class="col" style="gap:12px">${E.map(p=>y(s,358,R,m(p[0]),p[1],p[2],{...p[3],gh:58})).join("")}<div class="\
+lbl" style="margin:4px 0 -6px 2px">MORE WAYS TO DUEL</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 10px">${w.map(p=>y(s,174,B,m(p[0]),p[1],p[2],{...p[3],gh:62})).join("")}</div></div>`:`<div class="body" style="top:150px"><div class="srow" style="justify-content:center;gap:36px;margin-bottom:64px">${E.map(p=>y(s,884,430,m(p[0]),p[1],p[2],{...p[3],gh:56})).join("")}</div><div\
+ class="lbl" style="margin-left:24px">MORE WAYS TO DUEL</div><div class="srow" style="justify-content:center;gap:28px">${w.map(p=>y(s,w.length>4?340:430,250,m(p[0]),p[1],p[2],{...p[3],gh:55,px:18,py:16})).join("")}</div></div>`}else{const E=b&&b.classList.contains("q"),w=b?`<div class="chip91" style="display:inline-flex;align-items:center;gap:${s?8:12}px;background:#fbf4e4;color:#2a1c12;border:2px\
+ solid #2a1c12;border-radius:9px;padding:${s?"5px 6px 5px 8px":"7px 8px 7px 12px"};box-shadow:0 5px 0 #150d08;text-align:left"><span style="display:grid;place-items:center;width:${s?28:34}px;height:${s?28:34}px;border-radius:7px;background:${E?D:N};color:#fff7ec;border:2px solid #2a1c12">${g(E?"zap":"swords",s?16:20)}</span><span><small style="display:block;font:700 ${s?8:10}px 'Space Mono';letter\
+-spacing:.16em;opacity:.7">MODE</small><b style="font-size:${s?13:17}px">${r(i(b,".nc-t b"))}</b></span><div class="k sm" data-c="#modeChip [data-chg]" style="height:${s?32:38}px;font-size:${s?12:14}px;margin-left:${s?4:10}px">Change</div></div>`:"",P=o=>{const G=o.dataset.m==="bo3";return`<div class="k ${s?"sm":""} " data-c='#matchAlt .gg-k[data-f="${o.dataset.f}"][data-m="${o.dataset.m}"]' style\
+="flex:1;justify-content:center;text-shadow:none;${s?"":"height:58px;font-size:19px"}">${g(G?"trophy":"swords",s?16:20)}${r(i(o,".gg-kt b"))}</div>`},B=e.querySelectorAll(".gg-t").length,R=!s&&B>4,p=[...e.querySelectorAll(".gg-t")].map(o=>[o,o.style.getPropertyValue("--fc")||"#c2410c",`<b style="display:block;font-size:${s?30:64}px;line-height:1">${r(i(o,".gg-n"))}</b><div style="font-size:${s?11.5:
+19}px;line-height:1.3;margin-top:${s?2:8}px">${r(i(o,".gg-e"))}</div><div style="display:flex;gap:${s?8:14}px;margin-top:${s?8:16}px">${[...o.querySelectorAll(".gg-k")].map(P).join("")}</div>`,{pill:i(o,".gg-rdy").toUpperCase(),...R&&{pos:d.match[o.querySelector(".gg-k")?.dataset.f]}}]);if(!p.length){$.remove(),skC(c,"skd",!1);return}const A=B>2?Math.floor((1800-36*(B-1))/B):884,j=s?Math.max(170,Math.
+min(290,Math.floor((S-86-78-44-28-16)/2))):680;z=s?`<div class="col" style="gap:14px"><div style="text-align:center">${w}</div>${p.map(o=>y(s,358,j,m(o[0]),o[1],o[2],{...o[3],gh:60})).join("")}</div>`:`<div class="body${R?" g6":""}" style="top:180px"><div class="srow" style="justify-content:center;gap:36px">${p.map(o=>y(s,A,680,m(o[0]),o[1],o[2],{...o[3],gh:50})).join("")}</div></div>`,Y=!s&&b?`<s\
+pan class="tbChip">${g(E?"zap":"swords",18)}<span>${r(i(b,".nc-t b"))}</span><button type="button" data-c="#modeChip [data-chg]">Change</button></span>`:""}$.innerHTML=s?`${self.lrBar({title:J,key:n==="s-mode"?"cap":"moon"})}${z}`:`${self.lrBar({title:J,mid:n==="s-mode"?self.lrBarTut():Y})}${z}`,self.styleDuelMenu?.($,n.slice(2))}const q={cpu:["Standard","Rapid","Draft","Sealed","Random & Jank","N\
+o Banlist"],on:[["Matchmaking"],["Duel a friend"],["Ranked · soon",1]]};function a(){const n=document.getElementById("s-pick");if(!n)return;let c=n.querySelector(":scope > .skp");if(!n.classList.contains("on"))return;const e=l(),$=e&&c?c.clientHeight:0,s=e?$||640:0,S=document.querySelector(".acctk.cnr"),i=h(S)?(S.querySelector(".anm")||S).textContent.trim():"",k=h(document.querySelector("#fsCorne\
+r")),M=((e&&(self.__lrFmts||[]).length>2?self.__lrFmtsShort:self.__lrFmts)||["Goat","Edison"]).map(T=>T.toUpperCase()),F=M.length>1?M.slice(0,-1).join(", ")+" OR "+M[M.length-1]:M[0],U=+(self.__lrOnCount||0),J=(()=>{try{const T=localStorage.getItem("lrplay:lastduel");return T==="online"||T==="gauntlet"&&self.__lrGx?T:"cpu"}catch{return"cpu"}})(),b=!!self.__lrGx,X=JSON.stringify([e,s,i,k,!!skFr(),F,
+self.__lrOnCount??null,J,b]);if(c||(c=document.createElement("div"),c.className="skh skp",n.appendChild(c),c.addEventListener("click",T=>{const I=T.target.closest("[data-c]");if(!I)return;const K=document.querySelector(I.dataset.c);K&&K.click()})),c.dataset.state===X)return;c.dataset.state=X,skC(n,"skd"),skC(c,"m",e);const z=(T,I,K)=>`<span style="flex:none;display:grid;place-items:center;width:${K}\
+px;height:${K}px;border-radius:${e?7:9}px;background:${T};color:#fff7ec;border:2px solid #2a1c12;text-shadow:none">${I.replace("<svg",`<svg width="${Math.round(K*.6)}" height="${Math.round(K*.6)}"`)}</span>`,Y=(T,I,K)=>`<div style="display:flex;align-items:center;gap:${e?8:16}px">${z(T,I,e?32:62)}<b style="font-size:${e?34:76}px;line-height:1">${K}</b></div>`,E=T=>`<div style="font-size:${e?12:20}\
+px;line-height:1.3;margin-top:${e?4:8}px">${T}</div>`,w=T=>`<div class="pkChips" style="margin-top:${e?8:16}px">${T.map(I=>Array.isArray(I)?`<i${I[1]?' class="off"':""}>${r(I[0])}</i>`:`<i>${r(I)}</i>`).join("")}</div>`,P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path\
+ d="M8 20h8M12 16v4"/></svg>',B='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-globe"/></svg>',R=e?358:b?584:884,p=e?Math.floor((s-96-(b?28:14))/(b?3:2)):720,A=e&&p<(b?200:300),j=y(e,R,p,"url(assets/art/44508094.webp)","#f0500f",`${Y("#f0500f",P,"Computer")}<div style="font:700 ${e?12:20}px 'Space Mono';letter-spacing:.12em;color:#ff8a4d;margin-top:${e?4:
+10}px">4 LEVELS · ${r(F)}</div>${A?"":E("Play the computer at your level, any time. Every mode you know is here.")}${w(q.cpu)}`,{c:"#pkCpu",gh:66,pos:"50% 22%",pill:J==="cpu"?"LAST USED":""}),o=y(e,R,p,"url(assets/art/72989439.webp)","#2f6fb0",`${Y("#2f6fb0",B,"Online")}${U>0?`<div style="margin-top:${e?4:10}px"><span class="pkLive">${U.toLocaleString("en-US")} ONLINE NOW</span></div>`:""}${A?"":
+E("Duel real players. A quick match with anyone in your format, or a private room with a friend.")}${w(q.on)}`,{c:"#pkOn",gh:66,pos:"50% 18%",pill:J==="online"?"LAST USED":""}),G=b?y(e,R,p,"url(assets/art/67284908.webp)","#c98a1b",`${Y("#c98a1b",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trophy"/></svg>',"Gauntlet")}<div style="font:700 ${e?12:20}px \
+'Space Mono';letter-spacing:.12em;color:#ffc04d;margin-top:${e?4:10}px">10 DUELS · 3 BOSSES</div>${A?"":E("Start with a starter deck, beat 10 duelists across Retro City and win cards, boards and sleeves on the way.")}${A||e?"":w(["Win cards","Boss boards","Own leaderboard"])}`,{c:"#pkGx",gh:66,isNew:!0,pill:J==="gauntlet"?"LAST USED":""}):"",Z=e?`<div class="col" style="gap:14px">${j}${o}${G}</di\
+v>`:`<div class="body" style="top:160px"><div class="srow" style="justify-content:center;gap:${b?30:36}px">${j}${o}${G}</div></div>`;c.innerHTML=e?`${self.lrBar({title:"Duel",key:"cap"})}${Z}`:`${self.lrBar({title:"Duel"})}${Z}`,self.styleDuelMenu?.(c,"pick"),e&&!$&&requestAnimationFrame(()=>{n.classList.contains("on")&&c.clientHeight&&a()})}const C=()=>{for(const n in v)try{f(n)}catch(c){console.
+warn("skin tiles",n,c)}try{a()}catch(n){console.warn("skin pick",n)}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",C):C();const W=skLater(C);new MutationObserver(W).observe(document.documentElement,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["hidden","class","data-step"]}),addEventListener("resize",W),addEventListener("lr:show",C),addEventListener("lr:on\
+count",C)})(),(function(){const l=d=>`<svg viewBox="0 0 24 24"><use href="#i-${d}"/></svg>`,u=d=>!!d&&!d.hidden&&getComputedStyle(d).display!=="none";function t(){const d=document.querySelector("#s-practice");if(!d)return;const v=document.documentElement.classList.contains("m"),f=document.querySelector(".acctk.cnr"),L=u(f)?(f.querySelector(".anm")||f).textContent.trim():"",N=u(document.querySelector(
+"#fsCorner")),D=!d.classList.contains("pedit");skC(d,"skd",D);let g=d.querySelector(":scope > .skhd");const _=[v,L,N,!!skFr()].join("|");g&&g.dataset.state===_||(g||(g=document.createElement("div"),g.className="skh skp skhd",d.appendChild(g),g.addEventListener("click",m=>{const x=m.target.closest("[data-c]"),y=x&&document.querySelector(x.dataset.c);y&&y.click()})),g.dataset.state=_,skC(g,"m",v),g.
+innerHTML=v?`${self.lrBar({title:"Practice"})}`:`${self.lrBar({title:"Practice"})}`)}const r=()=>{try{t()}catch(d){console.warn("skin practice",d)}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",r):r();const h=skLater(r);new MutationObserver(h).observe(document.documentElement,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["hidden","class","data-scr"]}),addEventListener(
+"lr:show",()=>{r(),setTimeout(r,400)})})(),(()=>{const l=r=>`<svg viewBox="0 0 24 24"><use href="#i-${r}"/></svg>`,u=[["book","learnretro.com"],["yt","YouTube"],["ig","Instagram"],["tt","TikTok"],["fb","Facebook"],["xlogo","X"],["dc","Discord"]],t=()=>{const r=document.querySelector("#stage");if(!r||document.querySelector("#skFoot"))return;const h=document.createElement("div");h.id="skFoot",h.className=
+"skh",h.innerHTML=`<i class="fd"></i><div class="foot" style="left:40px;bottom:22px"><span class="mono" style="font-size:13px;letter-spacing:.2em;color:#ffb21f;margin-right:8px">JOIN THE COMMUNITY</span>${u.map(([d,v],f)=>`<div class="k sm d" data-c="#s-title .cf-links a:nth-child(${f+1})">${l(d)}${v}</div>`).join("")}</div>
+      <div class="foot" style="right:40px;bottom:22px"><div class="k sm o" data-c="#cfReport">${l("bug")}Report a bug</div><div class="k sm y" data-c="#cfIdea">${l("bulb")}Share an idea</div></div>`,h.addEventListener("click",d=>{const v=d.target.closest("[data-c]");if(!v)return;const f=document.querySelector(v.dataset.c);f&&f.click()}),r.appendChild(h)};document.readyState==="loading"?document.addEventListener(
+"DOMContentLoaded",t):t()})(),(()=>{const l=d=>{!d||d.classList.contains("skh")&&!d.classList.contains("skp")||(d.classList.remove("skfade"),d.offsetWidth,d.classList.add("skfade"),setTimeout(()=>d.classList.remove("skfade"),420))};let u=0;const t="#mTabs,#mbTabs,#mdTabs,#tierTabs,.seg-tabs,.rntabs,.ltabs,.pftabs,.ptabs,#bType";document.addEventListener("click",d=>{const v=d.target.closest&&d.target.
+closest(t);if(!v)return;const f=v.closest(".screen,.pn.dlg");if(f){if(v.matches(".ptabs")){u=performance.now();const L=f.querySelector("#pfBody");L&&!L.dataset.skf&&(L.dataset.skf=1,new MutationObserver(()=>{performance.now()-u<600&&(u=0,l(L.querySelector(".ptab")))}).observe(L,{childList:!0}));return}setTimeout(()=>{const L=(N,D)=>{for(const g of N.children)g===v||g.classList.contains("skh")||g.matches(
+".board,.menubg,.htitle,.crumbs,.keybar,.gbackbar")||(g.contains(v)?D&&L(g,D-1):l(g))};L(f,3),(v.id==="mdTabs"||v.id==="tierTabs")&&l(document.querySelector("#deckList"))},0)}},!0);const r=new MutationObserver(d=>{for(const v of d)[...v.target.children].forEach(f=>{f.matches(".crumbs,.htitle,.keybar,.restart")||l(f)})}),h=()=>["s-draft","s-sealed","s-random"].forEach(d=>{const v=document.getElementById(
+d);v&&r.observe(v,{attributes:!0,attributeFilter:["data-step"]})});document.readyState==="loading"?document.addEventListener("DOMContentLoaded",h):h()})(),(()=>{let l=document.querySelector("#stage .screen.on");addEventListener("lr:show",()=>{const u=document.querySelector("#stage .screen.on"),t=l;l=u,!(!t||t===u||!matchMedia("(prefers-reduced-motion: reduce)").matches)&&(t.classList.add("skleave"),
+setTimeout(()=>t.classList.remove("skleave"),260))})})(),(()=>{if(self.supRe)return;let l=!1;const u=m=>`<svg viewBox="0 0 24 24"><use href="#i-${m}"/></svg>`,t=()=>!!document.querySelector("#stage.m"),r=(m,x,y,O,q="",a="",C=q?6:42)=>`<div class="supC${q?"":" soon"}"${q?` data-c="${q}"`:""}><span class="cA" style="background-image:url(assets/art/${m}.webp);background-position:center ${C}%"></span>\
+<div class="cB"><b>${u(x)}${y}</b><p>${O}</p>${q?`<div class="k o${t()?" sm":""}" data-c="${q}">${a}</div>`:'<span class="cS">Coming soon</span>'}</div></div>`,h=()=>`<div class="supCs">${r("mokey-shades","twitch","Twitch","Streams with the Learn Retro founder.","#goTwitch","Open Twitch",38)}${r(70095154,"cart","Build &amp; buy",t()?"Every card in a deck, in a TCGplayer cart in one tap.":"Like a d\
+eck you play here? Put every real card in it in a TCGplayer cart in one tap.","#goBuy","Open Build &amp; buy")}${r(38033121,"shirt","Merch",t()?"Learn Retro shirts and more.":"Learn Retro shirts and more, for your next locals.")}</div>`,d='a[href*="discord.gg"]';function v(){if(!t())return`<div class="supx"><div class="scrim" data-supx></div><div class="pan" style="left:400px;top:120px;width:1120p\
+x;height:840px">
       <div style="position:absolute;left:48px;top:40px;right:140px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way.</p></div>
-      <div class="k sm ic" data-supx style="position:absolute;right:40px;top:40px">${ic('x')}</div>
-      ${cards()}
-      <div class="div" style="left:48px;right:48px;top:600px"></div>
-      <div style="position:absolute;left:48px;top:630px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:8px">Found a bug or have an idea? Tell us here. We read every one.</p></div>
-      <div style="position:absolute;left:48px;right:48px;top:722px;display:flex;gap:16px">
-        <div class="k o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div>
-        <div class="k y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div>
-        <div class="k d" data-c='${DC}' style="flex:1;justify-content:center">${ic('dc')}Join our Discord</div></div>
-    </div></div>`;
-    const skh = document.querySelector('#s-title .skh'), H = Math.max(skh ? skh.scrollHeight : 0, 844);
-    return `<div class="supx" style="height:${H}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:${Math.max(56, (skh ? skh.clientHeight : 790) - 630)}px;bottom:0">
+      <div class="k sm ic" data-supx style="position:absolute;right:40px;top:40px">${u("x")}</div>
+      ${h()}
+      <div class="div" style="left:48px;right:48px;top:616px"></div>
+      <div style="position:absolute;left:48px;top:642px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:8px">Found a bug or have an idea? Tell us here. We read every one.</p></div>
+      <div style="position:absolute;left:48px;right:48px;top:732px;display:flex;gap:16px">
+        <div class="k o" data-c="#cfReport" style="flex:1;justify-content:center">${u("bug")}Report a bug</div>
+        <div class="k y" data-c="#cfIdea" style="flex:1;justify-content:center">${u("bulb")}Share an idea</div>
+        <div class="k d" data-c='${d}' style="flex:1;justify-content:center">${u("dc")}Join our Discord</div></div>
+    </div></div>`;const x=document.querySelector("#s-title .skh");return`<div class="supx" style="height:${Math.max(x?x.scrollHeight:0,844)}px;bottom:auto"><div class="scrim" data-supx></div><div class="pan" style="left:0;right:0;top:${Math.max(56,(x?x.clientHeight:790)-706)}px;bottom:0">
       <div class="grab" aria-hidden="true"></div>
       <div style="position:absolute;left:18px;right:70px;top:30px"><div class="lbl">SUPPORT LEARN RETRO</div><h2>Learn Retro is free to play</h2><p>These help keep it that way.</p></div>
-      <div class="k sm ic" data-supx style="position:absolute;right:16px;top:28px">${ic('x')}</div>
-      ${cards()}
-      <div class="div" style="left:16px;right:16px;top:424px"></div>
-      <div style="position:absolute;left:18px;right:18px;top:440px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
-      <div style="position:absolute;left:16px;right:16px;top:502px;display:flex;flex-direction:column;gap:14px">
-        <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${ic('bug')}Report a problem</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${ic('bulb')}Suggest a feature</div></div>
-        <div class="k sm d" data-c='${DC}' style="justify-content:center">${ic('dc')}Join our Discord</div></div>
-    </div></div>`;
-  }
-  function close() { open = false; document.querySelectorAll('#s-title .supx,#supHost .supx').forEach(x => x.remove()); }
-  /* computers: the footer is on every page, so the pop-up has its own layer over the whole stage; phones keep it on Home (Zack, 2026-12-23) */
-  function host() {
-    let d = document.querySelector('#supHost'); if (d) return d; d = document.createElement('div'); d.id = 'supHost'; d.className = 'skh';
-    d.addEventListener('click', e => { const t = e.target.closest('[data-c]'), r = t && document.querySelector(t.dataset.c); if (r) r.click(); });
-    document.querySelector('#stage').appendChild(d); return d;
-  }
-  function put(d) {
-    d.querySelectorAll('.supx').forEach(x => x.remove()); if (!open) return;
-    d.insertAdjacentHTML('beforeend', html()); const p = d.querySelector('.supx');
-    // a tap on the scrim or the X closes it; a tile or key closes it and then does its job (the home layer passes data-c clicks on)
-    p.addEventListener('click', e => { if (e.target.closest('[data-supx]')) { e.stopPropagation(); close(); } else if (e.target.closest('[data-c]')) close(); else e.stopPropagation(); });
-    if (M()) self.lrSheetSwipe?.(p.querySelector('.pan'), close);   // swipes down to close like every other sheet (Zack, 2026-12-24)
-  }
-  function openIt() { const d = M() ? document.querySelector('#s-title .skh') : host(); if (!d) return; open = true; if (M()) d.scrollTop = 0; put(d); }
-  self.supRe = d => { if (open && M()) put(d); };
-  /* this file can run before <body> exists (iPhones load it early), so the hidden button waits for the page (Zack, 2026-12-13: "the support lr link doesnt work on mobile") */
-  const mk = () => { if (document.getElementById('supOpen')) return; const b = document.createElement('button'); b.id = 'supOpen'; b.hidden = true; b.onclick = openIt; document.body.appendChild(b); };
-  if (document.body) mk(); else addEventListener('DOMContentLoaded', mk);
-  addEventListener('keydown', e => { if (open && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
-  // leaving the home screen closes it
-  const watch = () => new MutationObserver(() => { if (open) close(); }).observe(document.getElementById('stage') || document.body, { attributes: true, attributeFilter: ['data-scr'] });
-  if (document.body) watch(); else addEventListener('DOMContentLoaded', watch);
-})();
+      <div class="k sm ic" data-supx style="position:absolute;right:16px;top:28px">${u("x")}</div>
+      ${h()}
+      <div class="div" style="left:16px;right:16px;top:500px"></div>
+      <div style="position:absolute;left:18px;right:18px;top:516px"><div class="lbl">HELP SHAPE THE GAME</div><p style="margin-top:6px">Found a bug or have an idea? Tell us here.</p></div>
+      <div style="position:absolute;left:16px;right:16px;top:578px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:10px"><div class="k sm o" data-c="#cfReport" style="flex:1;justify-content:center">${u("bug")}Report a bug</div><div class="k sm y" data-c="#cfIdea" style="flex:1;justify-content:center">${u("bulb")}Share an idea</div></div>
+        <div class="k sm d" data-c='${d}' style="justify-content:center">${u("dc")}Join our Discord</div></div>
+    </div></div>`}function f(){l=!1,document.querySelectorAll("#s-title .supx,#supHost .supx").forEach(m=>m.remove())}function L(){let m=document.querySelector("#supHost");return m||(m=document.createElement("div"),m.id="supHost",m.className="skh",m.addEventListener("click",x=>{const y=x.target.closest("[data-c]"),O=y&&document.querySelector(y.dataset.c);O&&O.click()}),document.querySelector("#sta\
+ge").appendChild(m),m)}function N(m){if(m.querySelectorAll(".supx").forEach(y=>y.remove()),!l)return;m.insertAdjacentHTML("beforeend",v());const x=m.querySelector(".supx");x.addEventListener("click",y=>{y.target.closest("[data-supx]")?(y.stopPropagation(),f()):y.target.closest("[data-c]")?f():y.stopPropagation()}),t()&&self.lrSheetSwipe?.(x.querySelector(".pan"),f)}function D(){const m=t()?document.
+querySelector("#s-title .skh"):L();m&&(l=!0,t()&&(m.scrollTop=0),N(m))}self.supRe=m=>{l&&t()&&N(m)};const g=()=>{if(document.getElementById("supOpen"))return;const m=document.createElement("button");m.id="supOpen",m.hidden=!0,m.onclick=D,document.body.appendChild(m);const x=document.createElement("a");x.id="goTwitch",x.hidden=!0,x.href="https://www.twitch.tv/brawlzerygo",x.target="_blank",x.rel="n\
+oopener",document.body.appendChild(x)};document.body?g():addEventListener("DOMContentLoaded",g),addEventListener("keydown",m=>{l&&m.key==="Escape"&&(m.stopPropagation(),f())},!0);const _=()=>new MutationObserver(()=>{l&&f()}).observe(document.getElementById("stage")||document.body,{attributes:!0,attributeFilter:["data-scr"]});document.body?_():addEventListener("DOMContentLoaded",_)})();

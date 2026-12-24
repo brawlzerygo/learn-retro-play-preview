@@ -1,70 +1,10 @@
-import {choices,artScan,unlocked,artCost} from './card-art.js'
-import {ranks,canonical,marketRank} from './prints/pool.js'
-import {hand} from './prints/finish.js?v=1020&b=1798107804'
-
-export function artDialog({s,id,scan,r,title,deck,index,total,values,save}){
- const group=choices(id),tier=r,artPrice=artCost(tier)
- if(r===4||!group||document.querySelector('#deckUnlock'))return
- const d=document.createElement('dialog')
- d.id='deckUnlock'
- d.className='chooseArtwork'
- d.setAttribute('aria-labelledby','artCardTitle')
- const scope=deck===undefined?'Collection default':'Copy '+(index+1)+' · This deck'
- const fallback=deck===undefined?scan:artScan(s,scan,null,0,r)
- const current=(deck===undefined?s.artDefault?.[id]:s.artSlots?.['d'+deck]?.[id]?.[index])??null
- const retired=tier>marketRank(id)
- const options=[null,...group.filter(v=>!retired||unlocked(s,id,v,tier))]
- let pick=options.includes(current)?current:null,checking=false,saving=false
- d.innerHTML='<header><strong>'+s.tickets.toLocaleString('en-US')+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header>'+
-   '<div class="unlockScan"><img alt=""></div><h2 id="artCardTitle"></h2><small>'+scope+'</small>'+
-   '<div class="artRail" role="group" aria-label="Choose artwork">'+options.map((v,i)=>
-     '<button type="button" data-scan="'+(v??0)+'" aria-label="'+(v?'Artwork '+i:'Default artwork')+'">'+
-     (v?'<img src="img/t/'+v+'.webp" alt=""><small>'+(unlocked(s,id,v,tier)?'Owned':artPrice)+'</small>':'Default')+'</button>').join('')+
-   '</div><p role="status"></p><button type="button" data-another hidden></button><div class="unlockActions"><button type="button" data-back>Cancel</button><button type="button" data-spend></button></div>'
- d.querySelector('h2').textContent=title
- const hero=d.querySelector('.unlockScan'),status=d.querySelector('p'),pay=d.querySelector('[data-spend]')
- const another=d.querySelector('[data-another]')
- function draw(){
-   const face=pick??fallback,locked=pick!==null&&!unlocked(s,id,pick,tier)
-   hero.querySelector('img').src='img/'+face+'.webp'
-   hand(hero,r?{scan:face,r}:null)
-   for(const b of d.querySelectorAll('[data-scan]'))b.setAttribute('aria-pressed',+b.dataset.scan===(pick??0))
-   const paid=pick!==null&&canonical(pick)!==canonical(id)
-   const count=paid?(s.owned[pick+'.'+tier]||0):0
-   const used=paid&&values?values.flatMap((rank,i)=>rank===tier&&artScan(s,scan,{id:deck},i,tier,values)===pick?[i]:[]):[]
-   const move=count>0&&used.length>=count&&!used.includes(index)
-   another.hidden=retired||checking||!count||count>=3
-   another.textContent='Unlock another · '+artPrice+' tickets'
-   another.disabled=s.tickets<artPrice
-   status.textContent=checking?'Unlock one '+ranks[tier]+' copy? '+(s.tickets-artPrice)+' tickets will remain.'+((s.tickets-artPrice<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only.':''):
-     move?''+count+' of '+count+' in use. Equipping moves one from another copy.':
-     count?count+' owned · '+ranks[tier]+(another.disabled&&count<3?' · '+(artPrice-s.tickets)+' more tickets needed':''):
-     locked?'One '+ranks[tier]+' copy. Each artwork and rarity is collected separately.':deck===undefined?'Used unless you override a copy in Your Deck.':'Only this copy changes. Your rarity stays the same.'
-   pay.textContent=checking?'Confirm · '+artPrice:locked?'Unlock · '+artPrice+' tickets':move?'Move here':current===pick?'Equipped':'Equip'
-   pay.disabled=checking?s.tickets<artPrice:pick===current&&!locked&&!move||locked&&s.tickets<artPrice
-   d.querySelector('[data-back]').textContent=checking?'Back':'Cancel'
- }
- d.onclick=async e=>{
-   const b=e.target.closest('button')
-   if(!b||saving||b.disabled)return
-   if(b.hasAttribute('data-close'))return d.close()
-   if(b.dataset.scan){pick=+b.dataset.scan||null;checking=false;return draw()}
-   if(b!==pay&&b!==another){if(!checking)return d.close();checking=false;return draw()}
-   const purchase=checking||b===another||(pick!==null&&!unlocked(s,id,pick,tier))
-   if(purchase&&!checking){
-     checking=true;draw();pay.disabled=true
-     const chosen=pick
-     setTimeout(()=>{if(d.open&&checking&&pick===chosen&&!saving)pay.disabled=false},450)
-     return
-   }
-   saving=true;pay.disabled=true;another.disabled=true
-   try{await save({id,scan:pick,deck,index,total,r:tier,purchase});d.close()}
-   catch{status.textContent='Could not save. Reopen Cards to refresh your collection.';pay.hidden=true;another.hidden=true}
-   finally{saving=false}
- }
- d.onkeydown=e=>e.stopPropagation()
- d.oncancel=e=>{if(saving)e.preventDefault()}
- d.onclose=()=>d.remove()
- document.body.append(d);d.showModal();draw()
- d.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
-}
+import{choices as H,artScan as O,unlocked as C,artCost as I}from"./card-art.js";import{ranks as v,canonical as R,marketRank as N}from"./prints/pool.js";import{hand as V}from"./prints/finish.js?v=1026";export function artDialog({s:e,id:s,scan:w,r:b,title:L,deck:d,index:y,total:P,values:S,save:Y}){const A=H(s),r=b,i=I(r);if(b===4||!A||document.querySelector("#deckUnlock"))return;const t=document.createElement(
+"dialog");t.id="deckUnlock",t.className="chooseArtwork",t.setAttribute("aria-labelledby","artCardTitle");const j=d===void 0?"Collection default":"Copy "+(y+1)+" · This deck",B=d===void 0?w:O(e,w,null,0,b),h=(d===void 0?e.artDefault?.[s]:e.artSlots?.["d"+d]?.[s]?.[y])??null,U=r>N(s),D=[null,...A.filter(n=>!U||C(e,s,n,r))];let o=D.includes(h)?h:null,l=!1,f=!1;t.innerHTML="<header><strong>"+e.tickets.
+toLocaleString("en-US")+' tickets</strong><button type="button" aria-label="Close" data-close>×</button></header><div class="unlockScan"><img alt=""></div><h2 id="artCardTitle"></h2><small>'+j+'</small><div class="artRail" role="group" aria-label="Choose artwork">'+D.map((n,a)=>'<button type="button" data-scan="'+(n??0)+'" aria-label="'+(n?"Artwork "+a:"Default artwork")+'">'+(n?'<img src="img/t/'+
+n+'.webp" alt=""><small>'+(C(e,s,n,r)?"Owned":i)+"</small>":"Default")+"</button>").join("")+'</div><p role="status"></p><button type="button" data-another hidden></button><div class="unlockActions"><button type="button" data-back>Cancel</button><button type="button" data-spend></button></div>',t.querySelector("h2").textContent=L;const E=t.querySelector(".unlockScan"),T=t.querySelector("p"),p=t.querySelector(
+"[data-spend]"),u=t.querySelector("[data-another]");function m(){const n=o??B,a=o!==null&&!C(e,s,o,r);E.querySelector("img").src="img/"+n+".webp",V(E,b?{scan:n,r:b}:null);for(const g of t.querySelectorAll("[data-scan]"))g.setAttribute("aria-pressed",+g.dataset.scan===(o??0));const k=o!==null&&R(o)!==R(s),c=k&&e.owned[o+"."+r]||0,x=k&&S?S.flatMap((g,M)=>g===r&&O(e,w,{id:d},M,r,S)===o?[M]:[]):[],q=c>
+0&&x.length>=c&&!x.includes(y);u.hidden=U||l||!c||c>=3,u.textContent="Unlock another · "+i+" tickets",u.disabled=e.tickets<i,T.textContent=l?"Unlock one "+v[r]+" copy? "+(e.tickets-i)+" tickets will remain."+(e.tickets-i<e.bound?.tickets||e.bound?.first&&e.bound.tickets?" Account only.":""):q?""+c+" of "+c+" in use. Equipping moves one from another copy.":c?c+" owned · "+v[r]+(u.disabled&&c<3?" \
+· "+(i-e.tickets)+" more tickets needed":""):a?"One "+v[r]+" copy. Each artwork and rarity is collected separately.":d===void 0?"Used unless you override a copy in Your Deck.":"Only this copy changes. Your rarity stays the same.",p.textContent=l?"Confirm · "+i:a?"Unlock · "+i+" tickets":q?"Move here":h===o?"Equipped":"Equip",p.disabled=l?e.tickets<i:o===h&&!a&&!q||a&&e.tickets<i,t.querySelector(
+"[data-back]").textContent=l?"Back":"Cancel"}t.onclick=async n=>{const a=n.target.closest("button");if(!a||f||a.disabled)return;if(a.hasAttribute("data-close"))return t.close();if(a.dataset.scan)return o=+a.dataset.scan||null,l=!1,m();if(a!==p&&a!==u)return l?(l=!1,m()):t.close();const k=l||a===u||o!==null&&!C(e,s,o,r);if(k&&!l){l=!0,m(),p.disabled=!0;const c=o;setTimeout(()=>{t.open&&l&&o===c&&!f&&
+(p.disabled=!1)},450);return}f=!0,p.disabled=!0,u.disabled=!0;try{await Y({id:s,scan:o,deck:d,index:y,total:P,r,purchase:k}),t.close()}catch{T.textContent="Could not save. Reopen Cards to refresh your collection.",p.hidden=!0,u.hidden=!0}finally{f=!1}},t.onkeydown=n=>n.stopPropagation(),t.oncancel=n=>{f&&n.preventDefault()},t.onclose=()=>t.remove(),document.body.append(t),t.showModal(),m(),t.querySelector(
+"[aria-pressed=true]").scrollIntoView({block:"nearest",inline:"nearest"})}

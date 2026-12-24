@@ -1,22 +1,5 @@
-/* The Gauntlet's travel card (js/gauntlet-travel.js), between the map and each stop or duel.
-   Built from game-design's mock-up mockups/guide/index.html?s=g-travel (web 1920x1080, phone 390 wide). Its own layer over #stage. */
-#stage #s-gtravel{position:absolute;inset:0;z-index:900;background:#16110e;color:#f4ead8;font-family:'Space Grotesk',sans-serif;line-height:normal;text-align:center;overflow:hidden;cursor:pointer;opacity:1;transition:opacity .2s linear;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-#stage #s-gtravel .gt-stripes{position:absolute;left:0;right:0;height:22px;background:linear-gradient(#ff5b1f 0 25%,#16110e 25% 37%,#f59e0b 37% 62%,#16110e 62% 74%,#ffd45a 74%)}
-#stage #s-gtravel .gt-stripes.t{top:0}
-#stage #s-gtravel .gt-stripes.b{bottom:0}
-#stage #s-gtravel .gt-body{position:absolute;left:0;right:0;top:150px}
-#stage #s-gtravel .gt-label{font-family:'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff5b1f;font-size:18px}
-#stage #s-gtravel .gt-pic{display:block;width:720px;aspect-ratio:720/396;object-fit:cover;margin:28px auto 0;border-radius:18px;image-rendering:pixelated;box-shadow:0 0 0 8px #9a5f2c;background:#221a14}
-#stage #s-gtravel .gt-name{font-size:84px;font-weight:700;margin:34px 40px 0;letter-spacing:-.02em}
-#stage #s-gtravel .gt-place{font-family:'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#b5a08a;font-size:18px;margin-top:8px}
-
-/* phones: the upright stage, 390 wide. The mock-up's 200 px top at 844 tall, kept in proportion on shorter phones */
-#stage.m #s-gtravel .gt-stripes{height:12px}
-#stage.m #s-gtravel .gt-body{top:23.7%}
-#stage.m #s-gtravel .gt-label{font-size:11px}
-#stage.m #s-gtravel .gt-pic{width:340px;margin-top:18px;border-radius:12px;box-shadow:0 0 0 5px #9a5f2c}
-#stage.m #s-gtravel .gt-name{font-size:40px;margin:22px 12px 0;letter-spacing:normal}
-#stage.m #s-gtravel .gt-place{font-size:12px;margin-top:6px}
-
-#stage #s-gtravel .gt-continue{margin-top:32px;font-size:24px;font-weight:600;color:#ffb474}
-#stage.m #s-gtravel .gt-continue{margin-top:20px;font-size:16px}
+#stage #s-gtravel{position:absolute;inset:0;z-index:900;background:#16110e;color:#f4ead8;font-family:"Space Grotesk",sans-serif;line-height:normal;text-align:center;overflow:hidden;cursor:pointer;opacity:1;transition:opacity .2s linear;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}#stage #s-gtravel .gt-stripes{position:absolute;left:0;right:0;height:22px;background:linear-gradient(#ff5b1f
+0 25%,#16110e 25% 37%,#f59e0b 37% 62%,#16110e 62% 74%,#ffd45a 74%)}#stage #s-gtravel .gt-stripes.t{top:0}#stage #s-gtravel .gt-stripes.b{bottom:0}#stage #s-gtravel .gt-body{position:absolute;left:0;right:0;top:150px}#stage #s-gtravel .gt-label{font-family:"Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#ff5b1f;font-size:18px}#stage #s-gtravel .gt-pic{display:block;width:720px;
+aspect-ratio:720/396;object-fit:cover;margin:28px auto 0;border-radius:18px;image-rendering:pixelated;box-shadow:0 0 0 8px #9a5f2c;background:#221a14}#stage #s-gtravel .gt-name{font-size:84px;font-weight:700;margin:34px 40px 0;letter-spacing:-.02em}#stage #s-gtravel .gt-place{font-family:"Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#b5a08a;font-size:18px;margin-top:8px}
+#stage.m #s-gtravel .gt-stripes{height:12px}#stage.m #s-gtravel .gt-body{top:23.7%}#stage.m #s-gtravel .gt-label{font-size:11px}#stage.m #s-gtravel .gt-pic{width:340px;margin-top:18px;border-radius:12px;box-shadow:0 0 0 5px #9a5f2c}#stage.m #s-gtravel .gt-name{font-size:40px;margin:22px 12px 0;letter-spacing:normal}#stage.m #s-gtravel .gt-place{font-size:12px;margin-top:6px}#stage #s-gtravel .gt-continue{
+margin-top:32px;font-size:24px;font-weight:600;color:#ffb474}#stage.m #s-gtravel .gt-continue{margin-top:20px;font-size:16px}

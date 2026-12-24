@@ -1,30 +1,5 @@
-// A deck as a link (?deck=...): the link holds the whole list, so nothing is stored and it never says who made it. Anyone can write one by
-// hand, so reading checks every size and hands back plain data only; the game still checks each card and the rules (js/game.js sharedDeck).
-// Layout: version, flags (1 = No banlist), format key, name, then Main, Extra and Side as runs of [copies in the top 2 bits + card id], then a checksum.
-const VER = 1, MAXRUNS = 120, MAXCARDS = 120, MAXTEXT = 2400, NAME = 40;
-const enc = new TextEncoder(), dec = new TextDecoder('utf-8');
-const sum = b => { let h = 2166136261; for (const x of b) h = Math.imul(h ^ x, 16777619) >>> 0; return (h ^ h >>> 16) & 0xffff; };
-// names lose control characters, text-direction marks and spare spaces
-export const cleanName = s => [...String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufffd]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim();
-const runs = list => { const out = []; for (const raw of list || []) { const id = Number(raw); if (!Number.isInteger(id) || id < 1 || id >= 2 ** 30) continue; const l = out[out.length - 1]; if (l && l[0] === id && l[1] < 3) l[1]++; else out.push([id, 1]); } return out; };
-export function packDeck({ fmt, name, main, extra, side, nb }) {
-  const f = enc.encode(String(fmt)), n = enc.encode(cleanName(name)), b = [VER, nb ? 1 : 0, f.length, ...f, n.length, ...n];
-  for (const list of [main, extra, side]) { const r = runs(list); if (r.length > MAXRUNS) return null; b.push(r.length); for (const [id, k] of r) { const v = (k << 30 | id) >>> 0; b.push(v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255); } }
-  const c = sum(b); b.push(c >> 8, c & 255);
-  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-// null = a broken or cut-off link
-export function unpackDeck(text) {
-  try {
-    const t = String(text || ''); if (!t || t.length > MAXTEXT || !/^[\w-]+$/.test(t)) return null;
-    const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), end = b.length - 2; let i = 0;
-    if (end < 8 || (b[end] << 8 | b[end + 1]) !== sum(b.subarray(0, end))) return null;
-    const take = n => { if (i + n > end) throw 0; const p = b.subarray(i, i + n); i += n; return p; }, one = () => take(1)[0];
-    if (one() !== VER) return { newer: true };
-    const flags = one(), fmt = dec.decode(take(one())), name = cleanName(dec.decode(take(one())));
-    if (!/^[a-z0-9]{1,16}$/.test(fmt)) return null;
-    const lists = [0, 1, 2].map(() => { const n = one(), out = []; if (n > MAXRUNS) throw 0; for (let k = 0; k < n; k++) { const p = take(4), v = (p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]) >>> 0, id = v & 0x3fffffff, c = v >>> 30; if (!id || !c) throw 0; for (let q = 0; q < c; q++) out.push(String(id)); } if (out.length > MAXCARDS) throw 0; return out; });
-    if (i !== end) return null;
-    return { fmt, name: name || 'Shared deck', main: lists[0], extra: lists[1], side: lists[2], nb: !!(flags & 1) };
-  } catch { return null; }
-}
+const X=1,k=120,E=120,N=2400,R=40,b=new TextEncoder,M=new TextDecoder("utf-8"),w=c=>{let t=2166136261;for(const o of c)t=Math.imul(t^o,16777619)>>>0;return(t^t>>>16)&65535};export const cleanName=c=>[...String(c||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufffd]/g," ").replace(/\s+/g," ").trim()].slice(0,40).join("").trim();const x=c=>{const t=[];for(const o of c||
+[]){const e=Number(o);if(!Number.isInteger(e)||e<1||e>=2**30)continue;const n=t[t.length-1];n&&n[0]===e&&n[1]<3?n[1]++:t.push([e,1])}return t};export function packDeck({fmt:c,name:t,main:o,extra:e,side:n,nb:i}){const u=b.encode(String(c)),h=b.encode(cleanName(t)),s=[1,i?1:0,u.length,...u,h.length,...h];for(const a of[o,e,n]){const r=x(a);if(r.length>120)return null;s.push(r.length);for(const[l,p]of r){
+const f=(p<<30|l)>>>0;s.push(f>>>24,f>>>16&255,f>>>8&255,f&255)}}const g=w(s);return s.push(g>>8,g&255),btoa(String.fromCharCode(...s)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}export function unpackDeck(c){try{const t=String(c||"");if(!t||t.length>2400||!/^[\w-]+$/.test(t))return null;const o=Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),r=>r.charCodeAt(0)),e=o.length-
+2;let n=0;if(e<8||(o[e]<<8|o[e+1])!==w(o.subarray(0,e)))return null;const i=r=>{if(n+r>e)throw 0;const l=o.subarray(n,n+r);return n+=r,l},u=()=>i(1)[0];if(u()!==1)return{newer:!0};const h=u(),s=M.decode(i(u())),g=cleanName(M.decode(i(u())));if(!/^[a-z0-9]{1,16}$/.test(s))return null;const a=[0,1,2].map(()=>{const r=u(),l=[];if(r>120)throw 0;for(let p=0;p<r;p++){const f=i(4),d=(f[0]<<24|f[1]<<16|f[2]<<
+8|f[3])>>>0,m=d&1073741823,A=d>>>30;if(!m||!A)throw 0;for(let S=0;S<A;S++)l.push(String(m))}if(l.length>120)throw 0;return l});return n!==e?null:{fmt:s,name:g||"Shared deck",main:a[0],extra:a[1],side:a[2],nb:!!(h&1)}}catch{return null}}

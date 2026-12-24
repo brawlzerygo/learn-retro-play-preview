@@ -1,45 +1,11 @@
-.studyPrint,.studyPrint canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}
-.studyPrint{overflow:hidden}
-.plainStudy .studyPrint{display:none}
-.studyPrint i{position:absolute;inset:18% 11.7% 29.3%;overflow:hidden}
-.studyPrint i:before{content:'';position:absolute;inset:0 -70%}
-@keyframes lrfoil{from{transform:translateX(-55%)}85%,to{transform:translateX(55%)}}
-@media(prefers-reduced-motion:reduce){.studyPrint i:before{animation:none;background:none}}
-.studyField{inset:auto;left:0;top:0;width:100px;height:146px;transform-origin:0 0;overflow:visible;border-radius:5%}
-.studyField:not([data-finish="1"]){box-shadow:0 0 6px 1px var(--tone)}
-.studyPrint i:before{animation:lrfoil 4s cubic-bezier(.35,0,.65,1) infinite;animation-delay:-1s;background:linear-gradient(115deg,transparent 36%,var(--tone) 47%,white 50%,var(--tone) 53%,transparent 64%);opacity:.44}
-/* Share the foil timing and travel. Only the reflected light differs. */
-.studyPrint[data-finish="2"] i:before{
- animation-delay:-1.6s;opacity:.84;
- background:
-  radial-gradient(ellipse 1.1% 12% at 53% 34%,#fff 8%,transparent 100%),
-  radial-gradient(ellipse 5% 2.6% at 53% 34%,#fff 8%,transparent 100%),
-  linear-gradient(115deg,transparent 37%,#9960ff44 40%,#cca1ffad 44%,#fff5cf 45%,transparent 46%,
-   #b987ff66 47%,#ffe299cf 49%,#fff 50%,#fffbe0 51%,#dfc3ffa6 53%,#a670ff40 58%,transparent 63%)
-}
-.studyField[data-finish="2"] i:before{opacity:.65}
-[data-finish="4"] i:before{animation-delay:-3s;background:linear-gradient(115deg,transparent 30%,#eeeeee88 41%,#fff 48%,#f9f9f9 51%,#f6fffe99 57%,transparent 70%);opacity:.78}
-[data-finish="3"] i:before{animation-delay:-.4s;background:linear-gradient(115deg,transparent 30%,#fa67a7bb 39%,#ca89ff 45%,white 49%,#8bffff 53%,#ffdb7788 60%,transparent 70%);opacity:.76}
-
-:is([data-finish="3"],[data-finish="4"]) .studyPrint i:after,.studyField:is([data-finish="3"],[data-finish="4"]) i:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 2% 13% at 76% 23%,white,transparent),radial-gradient(ellipse 13% 2% at 76% 23%,white,transparent),radial-gradient(ellipse 2% 9% at 17% 74%,white,transparent),radial-gradient(ellipse 9% 2% at 17% 74%,white,transparent);animation:lrGlints 1.6s ease-in-out infinite alternate}
-@keyframes lrGlints{from{opacity:.12}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.studyPrint i:before,.studyPrint i:after{animation:none!important;background:none!important}}
-html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{animation:none!important;background:none!important}
-
-/* Keep the actual image underneath, even when canvas readback is lost. */
-.studyPrint.scanFinish{z-index:1}
-.studyPrint.scanFinish .ghostScan{position:absolute;inset:0;background-size:100% 100%;clip-path:inset(17.92% 11.4% 29.15%);filter:grayscale(1) contrast(1.18)}
-/* The rarity border: a gradient with the middle cut out. iPhone Safari draws nothing for a gradient border-image (Zack, 2026-12-22) */
-.studyPrint.scanFinish::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#26212c,var(--tone) 19%,#fff 26%,var(--tone) 35%,#282537 52%,var(--tone) 75%,#fff 82%,var(--tone));clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,3.33% 2.28%,96.67% 2.28%,96.67% 97.72%,3.33% 97.72%,3.33% 2.28%);pointer-events:none}
-.studyPrint.scanFinish[data-finish="3"]::after{background:linear-gradient(145deg,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8)}
-.studyPrint.scanFinish i{box-shadow:0 0 0 1px var(--tone)}
-.studyPrint.scanFinish[data-finish="1"] i{background:linear-gradient(135deg,#00dcc44a,#87fcff12,#48dafa4a)}
-.studyPrint.scanFinish[data-finish="2"] i{background:repeating-linear-gradient(55deg,#d4aaff0f 0 1px,transparent 1px 8px),linear-gradient(135deg,#a34afc28,#8324ed2e,#a64aff28)}
-.studyPrint.scanFinish[data-finish="3"] i{background:linear-gradient(135deg,#ff4d9e40,#ffffff0d,#60dcff40)}
-/* Mythic: the art as white as the painted card's (js/prints/finish.js tint 4; it had dropped to a third of that in lists on Dec 20), with an icy light
-   crossing it. No still bands here: a fixed one looked like a shine that never left (Zack, 2026-12-23) */
-.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(135deg,#ffffffae,#dadada72,#fafafabb)}
-.studyPrint.scanFinish[data-finish="4"] i:before{background:linear-gradient(115deg,transparent 32%,#a8e4ff80 41%,#fff 47%,#fff 51%,#8fdcffb3 56%,transparent 68%);opacity:.95}
-/* the opened Graveyard and banished list: a copy keeps its finish, and only cards on screen move */
-#dlist .card[data-finish]{position:relative;overflow:hidden}
-#dlist .foilPaused .studyPrint i::before,#dlist .foilPaused .studyPrint i::after{animation-play-state:paused}
+.studyPrint,.studyPrint canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}.studyPrint{overflow:hidden}.plainStudy .studyPrint{display:none}.studyPrint i{position:absolute;inset:18% 11.7% 29.3%;overflow:hidden}.studyPrint i:before{content:"";position:absolute;inset:0 -70%}@keyframes lrfoil{from{transform:translateX(-55%)}85%,to{transform:translateX(55%)}}
+@media(prefers-reduced-motion:reduce){.studyPrint i:before{animation:none;background:none}}.studyField{inset:auto;left:0;top:0;width:100px;height:146px;transform-origin:0 0;overflow:visible;border-radius:5%}.studyField:not([data-finish="1"]){box-shadow:0 0 6px 1px var(--tone)}.studyPrint i:before{animation:lrfoil 4s cubic-bezier(.35,0,.65,1) infinite;animation-delay:-1s;background:linear-gradient(115deg,transparent
+36%,var(--tone) 47%,white 50%,var(--tone) 53%,transparent 64%);opacity:.44}.studyPrint[data-finish="2"] i:before{animation-delay:-1.6s;opacity:.84;background:radial-gradient(ellipse 1.1% 12% at 53% 34%,#fff 8%,transparent 100%),radial-gradient(ellipse 5% 2.6% at 53% 34%,#fff 8%,transparent 100%),linear-gradient(115deg,transparent 37%,#9960ff44 40%,#cca1ffad 44%,#fff5cf 45%,transparent 46%,#b987ff66
+47%,#ffe299cf 49%,#fff 50%,#fffbe0 51%,#dfc3ffa6 53%,#a670ff40 58%,transparent 63%)}.studyField[data-finish="2"] i:before{opacity:.65}[data-finish="4"] i:before{animation-delay:-3s;background:linear-gradient(115deg,transparent 30%,#eeeeee88 41%,#fff 48%,#f9f9f9 51%,#f6fffe99 57%,transparent 70%);opacity:.78}[data-finish="3"] i:before{animation-delay:-.4s;background:linear-gradient(115deg,transparent
+30%,#fa67a7bb 39%,#ca89ff 45%,white 49%,#8bffff 53%,#ffdb7788 60%,transparent 70%);opacity:.76}:is([data-finish="3"],[data-finish="4"]) .studyPrint i:after,.studyField:is([data-finish="3"],[data-finish="4"]) i:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 2% 13% at 76% 23%,white,transparent),radial-gradient(ellipse 13% 2% at 76% 23%,white,transparent),radial-gradient(ellipse
+2% 9% at 17% 74%,white,transparent),radial-gradient(ellipse 9% 2% at 17% 74%,white,transparent);animation:lrGlints 1.6s ease-in-out infinite alternate}@keyframes lrGlints{from{opacity:.12}to{opacity:1}}@media(prefers-reduced-motion:reduce){.studyPrint i:before,.studyPrint i:after{animation:none!important;background:none!important}}html.calmDuel .studyPrint i:before,html.calmDuel .studyPrint i:after{
+animation:none!important;background:none!important}.studyPrint.scanFinish{z-index:1}.studyPrint.scanFinish .ghostScan{position:absolute;inset:0;background-size:100% 100%;clip-path:inset(17.92% 11.4% 29.15%);filter:grayscale(1) contrast(1.18)}.studyPrint.scanFinish::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#26212c,var(--tone) 19%,#fff 26%,var(--tone) 35%,#282537 52%,var(--tone)
+75%,#fff 82%,var(--tone));clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,3.33% 2.28%,96.67% 2.28%,96.67% 97.72%,3.33% 97.72%,3.33% 2.28%);pointer-events:none}.studyPrint.scanFinish[data-finish="3"]::after{background:linear-gradient(145deg,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8,#ffae50,#fff574,#65ffad,#61eeff,#8294ff,#da83ff,#ff74a8)}.studyPrint.scanFinish i{box-shadow:0
+0 0 1px var(--tone)}.studyPrint.scanFinish[data-finish="1"] i{background:linear-gradient(135deg,#00dcc44a,#87fcff12,#48dafa4a)}.studyPrint.scanFinish[data-finish="2"] i{background:repeating-linear-gradient(55deg,#d4aaff0f 0 1px,transparent 1px 8px),linear-gradient(135deg,#a34afc28,#8324ed2e,#a64aff28)}.studyPrint.scanFinish[data-finish="3"] i{background:linear-gradient(135deg,#ff4d9e40,#ffffff0d,#60dcff40)}
+.studyPrint.scanFinish[data-finish="4"] i{background:linear-gradient(135deg,#ffffffae,#dadada72,#fafafabb)}.studyPrint.scanFinish[data-finish="4"] i:before{background:linear-gradient(115deg,transparent 32%,#a8e4ff80 41%,#fff 47%,#fff 51%,#8fdcffb3 56%,transparent 68%);opacity:.95}#dlist .card[data-finish]{position:relative;overflow:hidden}#dlist .foilPaused .studyPrint i::before,#dlist .foilPaused
+.studyPrint i::after{animation-play-state:paused}

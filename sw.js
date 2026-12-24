@@ -26,8 +26,10 @@ async function versioned(r, u) {
   if (hit) return hit;
   const res = await fetch(r);
   if (res.ok && res.type === 'basic') {
+    // a new cache number or push stamp (&b=) replaces the old copy. (2026-12-12 to 12-24 a bracket sat inside a comment here, so this whole
+    // file never ran and phones asked for every file again on every start; tools/build_site.mjs now refuses a script that can't be read.)
+    await c.delete(u.origin + u.pathname, { ignoreSearch: true });
     await c.put(r, res.clone());
-    for (const k of await c.keys()) { const o = new URL(k.url); if (o.pathname === u.pathname && o.search !== u.search) await c.delete(k);   // a new cache number or push stamp (&b=) replaces the old copy }
   }
   return res;
 }

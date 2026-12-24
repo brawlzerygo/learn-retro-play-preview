@@ -449,6 +449,12 @@ function counterBurn(g, c, myLp) {
   else if ((m = CBURN.exec(t))) dmg = +m[1] * (Object.values(c.ctr || {}).reduce((a, b) => a + (+b || 0), 0) + (/Standby Phase/i.test(t) ? 1 : 0));
   return dmg ? Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0) : 0;
 }
+/* My own Wave-Motion Cannon is a clock too: it was worth a flat face-up card, less than keeping it in the hand, so the computer held it for
+ turns with an open zone (R-2437, 2026-12-24, Perfect Circle Tournament). Worth half the damage it could deal after my next Standby Phase
+ (they may destroy it first). Guard AI133. */
+const BURN_CLOCK = 0.5;
+function burnClock(g, c, lp) { const t = cardText(E().data(c)), m = c.turnIn != null && /Standby Phases[^.]*passed/i.test(t) && SBURN.exec(t); if (!m) return 0;
+  const next = g.tp === c.ctrl ? g.turnNo + 2 : g.turnNo + 1; return Math.min(+(m[1] || m[2]) * Math.max(0, Math.floor((next - c.turnIn) / 2)), lp) * 0.55 * BURN_CLOCK; }
 /* A face-up Future Fusion still counting down brings its Fusion Monster at its controller's next Standby Phases: destroying it first stops
  that summon, so it is worth about a Fusion Monster, not a flat face-up card (a Discord report, 2026-12-10, Edison: the computer's
  Mystical Space Typhoon hit a Set card while the player's Future Fusion had 1 turn left). Once the monster is out, the lookahead already
@@ -481,7 +487,7 @@ function evalCore(g, me) {
     // their Set cards are mostly Traps; with my Trap lock face-up (Jinzo) only a Set Spell can still hurt me, so each counts for less
     // and Mystical Space Typhoon isn't spent on a dead Sakuretsu Armor (2026-12-01, Zack's Goat demo)
     const theirSet = (p !== me && trapLock(g, me) ? 400 : 850) * fw(1, FIT.theirSet / 850, 'theirSet');
-    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : 0) + pendingSummon(g, c);
+    for (const c of P.st) if (c) v += c.pos === 'set' ? (p === me ? setWorth(g, c, P) * setShare(c, nSet++) : theirSet) : fw(500, FIT.stUp, 'stUp') + (p !== me ? counterBurn(g, c, g.p[me].lp) : burnClock(g, c, g.p[1 - me].lp)) + pendingSummon(g, c);
     v += P.hand.length * (p === me ? 0 : fw(750, FIT.theirHand, 'theirHand'));
     if (p === me) for (const c of P.hand) v += cardValue(g, c) * HANDKEEP;
     v += Math.min(P.gy.length, 10) * fw(15, FIT.gy, 'gy');
@@ -893,6 +899,12 @@ function megaChoices(g,pr) {
   const good=pr.opts.filter(o=>megaTarget(g,pr.p,findCard(g,o.u)));
   return good.length ? good : pr.opts;
 }
+/* A Spell or Trap already being used that goes to the Graveyard anyway (Mystical Space Typhoon on the chain): destroying it does nothing. The
+ lookahead pictured the computer's Dust Tornado hitting the very Mystical Space Typhoon that was about to destroy it, so chaining it scored
+ below losing it (a player's report R-2437, 2026-12-24, Perfect Circle Tournament). Swords of Revealing Light and the like stay on the
+ field, so they still count. Guard AI132. */
+function spentCard(g, c) { if (!c || c.zone !== 'st' || !(g.chain || []).some(L => L.c && L.c.u === c.u)) return false; const d = E().data(c) || {};
+  return (d.k === 'spell' || d.k === 'trap') && !/Continuous|Equip|Field/i.test(d.sub || '') && !/remains? (?:face-up )?on the field|equip (?:it|this card)/i.test((d.tx || '') + ' ' + cardText(d)); }
 function defaultAnswer(g, pr) {
   if (pr.type === 'respond') return ['pass'];
   if (pr.type === 'yesno') return ['y'];
@@ -909,7 +921,7 @@ function defaultAnswer(g, pr) {
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
-    else if (pr.hint === 'bad') { const tv = c => val(c) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0) + (c && !mine(c) && c.zone === 'm' && c.pos === 'set' ? flipBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
+    else if (pr.hint === 'bad') { const tv = c => (spentCard(g, c) ? -1 : val(c)) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0) + (c && !mine(c) && c.zone === 'm' && c.pos === 'set' ? flipBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
       order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     // sending my own cards from the Deck to the Graveyard (Dark Grepher, Foolish Burial...): the ones worth most there (brain gyValue)
     // go first and a card the Graveyard fuels (Dark Armed Dragon) last; highest card value first had milled the Dark Armed Dragon itself
@@ -993,6 +1005,8 @@ function candidates(g, pr) {
     let popts = megaChoices(g,pr);
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
+    // never aim at a card already being used and on its way to the Graveyard while another card of theirs can be hit (spentCard, AI132)
+    if (pr.hint === 'bad') { const cs = popts.map(o => findCard(g, o.u)), keep = popts.filter((o, i) => !spentCard(g, cs[i])); if (keep.length >= pr.min && keep.length < popts.length && keep.some(o => { const c = findCard(g, o.u); return c && c.ctrl !== pr.p; })) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
@@ -1125,6 +1139,9 @@ function candidates(g, pr) {
      never saw the attacks it stops). A Trap that stops attack declarations for the turn is activated in the opponent's Battle Phase as
      soon as one of their monsters that hasn't attacked yet could still attack (an attack already declared goes on: its rulings). Every
      level. Guard AI53. */
+  /* One is enough: it already stops every attack this turn, so a second copy on the same chain or later that turn does nothing (a player's
+     report R-2435, 2026-12-24, Edison Tournament: three Set copies activated as Chain Links 1, 2 and 3). Every level. Guard AI131. */
+  if (noAttackUsed(g, pr.p)) opts = opts.filter(o => !(/^a:/.test(o.key) && noAttackTrap(findCard(g, o.u))));
   if (pr.type === 'respond' && g.tp !== pr.p && g.phase === 'battle') {
     const stop = opts.filter(o => /^a:/.test(o.key) && noAttackTrap(findCard(g, o.u)));
     if (stop.length && attackersLeft(g, g.tp) > 0) opts = stop;
@@ -1164,7 +1181,11 @@ function battleEquip(c) { const d = c && E().data(c); if (!d || d.k !== 'spell' 
   return /gains? \d+ ATK|piercing/i.test(t) && !/take control|Special Summon|destroy (1|one|all|that)|opponent controls/i.test(t); }
 // the opponent has a face-up card that stops my monsters from attacking (Swords of Revealing Light, Gravity Bind-style locks)
 function attackLocked(g, me) { return g.p[1 - me].st.some(c => c && c.pos !== 'set' && /opponent's monsters cannot (declare an )?attack|monsters cannot (declare an )?attack|Neither player can (declare an )?attack/i.test(cardText(E().data(c)))); }
-function noAttackTrap(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); return !!d && d.k === 'trap' && NOATK.test(cardText(d) + ' ' + (d.tx || '')) && !/destroy|special summon/i.test(d.tx || ''); }
+function noAttackTrap(c) { return !!c && (c.zone === 'st' || c.zone === 'hand') && noAttackText(c); }
+// one of mine is on the chain, or resolved this turn, and wasn't negated
+function noAttackUsed(g, me) { const on = (p, c, neg) => p === me && !neg && c && noAttackText(findCard(g, c.u));
+  return (g.chain || []).some(L => on(L.p, L.c, L.negated)) || (g.plays || []).some(r => r.turn === g.turnNo && on(r.p, r.c, r.neg)); }
+function noAttackText(c) { const d = c && E().data(c); return !!d && d.k === 'trap' && NOATK.test(cardText(d) + ' ' + (d.tx || '')) && !/destroy|special summon/i.test(d.tx || ''); }
 function attackersLeft(g, p) { const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], cur = g.aw && g.aw.a ? g.aw.a.u : null;
   return g.p[p].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u) && c.u !== cur).length; }
 AI.noAttackTrap = noAttackTrap;

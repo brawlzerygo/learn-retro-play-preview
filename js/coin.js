@@ -1,70 +1,13 @@
-/* The coin (Zack, 2026-12-22): Time Wizard on one side, the Learn Retro mark on the other, in metal that turns and catches the light. Heads is Time
-   Wizard up. One small mesh (3,200 triangles, 3 draws) with its own small canvas, made for a toss and thrown away right after. A device that can't
-   give it a 3D canvas, or that has dropped the board's before, gets two still pictures that turn (assets/coin/still-*.webp). Struck by tools
-   (mockups/duel-entrance/coin.py); Time Wizard comes from our own card art. */
-import * as THREE from '../vendor/three.module.min.js';
-const A = f => new URL(`../assets/coin/${f}.webp?v=1&b=1798107804`, import.meta.url).href;
-const MAPS = ['heads-m', 'heads-n', 'tails-m', 'tails-n'];
-let kept = null;   // the four pictures, asked for while the deck screen is open
-export function preloadCoin(still) { if (kept) return; kept = (still ? ['still-heads', 'still-tails'] : MAPS).map(f => { const i = new Image(); i.src = A(f); return i; }); }
-export const stills = () => [A('still-heads'), A('still-tails')];
-
-// makeCoin(canvas) -> { draw(px, rx, ry, rz), free() }, or null when this device can't
-export async function makeCoin(canvas) {
-  let r; try { r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'default' }); } catch (e) { return null; }
-  const junk = [r], keep = x => { junk.push(x); return x; };
-  const free = () => { for (const x of junk.reverse()) try { x.dispose(); } catch (e) {} try { r.forceContextLoss(); } catch (e) {} };
-  try {
-    r.setPixelRatio(1); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
-    // a studio of soft lights, seen only in the metal
-    const st = new THREE.Scene(); st.background = new THREE.Color(0x0b0705);
-    const box = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: 2 }))); m.position.set(x, y, z); m.lookAt(0, 0, 0); st.add(m); };
-    box(-5, 6, 5, 5, 3, 0xfff3dc, 15); box(6, 1, 4, 1.3, 7, 0xffd9a8, 11); box(-7, -1, 2, 1, 8, 0xbcd0ff, 7); box(0, -7, 3, 9, 1.4, 0xff9a4a, 5); box(1, 3, 9, 7, .7, 0xffffff, 6);
-    box(3, -3, 9, 5, .35, 0xfff0d0, 5); box(0, 8, -3, 8, 3, 0xffe6c0, 5); box(0, 0, 11, 24, 16, 0xc9ab78, .62); box(2.4, -1.6, 10, 5, 1.1, 0xfff0d2, 3.4);
-    const pm = new THREE.PMREMGenerator(r), sc = new THREE.Scene(); sc.environment = keep(pm.fromScene(st, .015, .1, 50)).texture; pm.dispose();
-    const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.z = 5.2;
-    const L = new THREE.TextureLoader(), [hm, hn, tm, tn] = await Promise.all(MAPS.map(async f => { const t = keep(await L.loadAsync(A(f))); t.anisotropy = 4; return t; }));
-    const metal = (m, n) => { const k = keep(new THREE.MeshStandardMaterial({ color: 0xffc65e, metalness: 1, roughness: 1, normalMap: n, roughnessMap: m, envMapIntensity: 1.15 }));
-      k.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float cav = texture2D(roughnessMap, vRoughnessMapUv).r; diffuseColor.rgb *= mix(vec3(.42,.26,.13), vec3(1.), cav);\n#include <roughnessmap_fragment>').replace('#include <opaque_fragment>', 'outgoingLight *= mix(.42, 1., cav);\n#include <opaque_fragment>'); }; return k; };
-    const T = .085, g = new THREE.Group(), disc = keep(new THREE.CircleGeometry(1, 160)), a = new THREE.Mesh(disc, metal(hm, hn)), b = new THREE.Mesh(disc, metal(tm, tn));
-    a.position.z = T; b.position.z = -T; b.rotation.x = Math.PI; g.add(a, b); sc.add(g);
-    // the reeded edge
-    const n = 1440, pos = [], nor = [], ix = [];
-    for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, rr = 1 - .008 + .008 * Math.sin(t * 180), s = Math.cos(t * 180) * 1.1, nx = Math.cos(t) + s * Math.sin(t), ny = Math.sin(t) - s * Math.cos(t), q = Math.hypot(nx, ny);
-      for (const z of [T, -T]) { pos.push(Math.cos(t) * rr, Math.sin(t) * rr, z); nor.push(nx / q, ny / q, 0); } if (i < n) { const j = i * 2; ix.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } }
-    const eg = keep(new THREE.BufferGeometry()); eg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); eg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); eg.setIndex(ix);
-    g.add(new THREE.Mesh(eg, keep(new THREE.MeshStandardMaterial({ color: 0xf0b650, metalness: 1, roughness: .24, side: 2 }))));
-    let size = 0; const c = { el: canvas, info: r.info, free, lost: () => r.getContext().isContextLost(),
-      draw(px, rx, ry = 0, rz = 0) { if (px !== size) { size = px; r.setSize(px, px, false); } g.rotation.set(rx, ry, rz); r.render(sc, cam); } };
-    c.draw(64, 0); return c;   // the first draw builds everything, before anything moves
-  } catch (e) { free(); return null; }
-}
-
-const cl = x => Math.max(0, Math.min(1, x)), out = x => 1 - (1 - x) ** 3;
-export const PROP = .76;   // the coin's width inside its picture
-// where the coin is, f of the way through its toss (0 to 1): the turn, how high, how big. tails lands on the other side
-export function tossAt(f, tails) { const e = f < .5 ? .5 * (1 - (1 - 2 * f) ** 1.5) : .5 + .5 * (1 - (2 - 2 * f) ** 1.5), hop = Math.sin(Math.PI * f);
-  return { rx: -(1 - (f + e) / 2) * Math.PI * 12 + (tails ? Math.PI : 0), rz: .1 * (1 - f), y: (1 - out(cl(f * 2.2))), hop, sc: .6 + .4 * f + .42 * hop }; }
-export const wobble = ld => Math.sin(ld * Math.PI * 3) * (1 - ld) * (ld > 0 ? 1 : 0);
-
-/* tossCoins(hosts, res, { size, still, gap }): one toss in each host element, res[i] true for heads. One 3D coin draws them all, each into its own flat
-   canvas. Used by the online toss and by cards that toss coins. Returns { done: a promise when the last one has landed, stop() }. */
-export function tossCoins(hosts, res, { size, still = false, gap = 180, dur = 1300 } = {}) {
-  let on = true, coin = null, raf = 0, end; const done = new Promise(r => { end = r; }), px = Math.round(size * Math.min(2, devicePixelRatio || 1));
-  const stop = () => { if (!on) return; on = false; cancelAnimationFrame(raf); if (coin) coin.free(); coin = null; end(); };
-  const flat = () => { const s = stills(); hosts.forEach(h => { h.innerHTML = `<span class="coin2"><img alt="" src="${s[0]}"><img alt="" src="${s[1]}"></span>`; }); };
-  const cv = hosts.map(h => { h.textContent = ''; const c = document.createElement('canvas'); c.width = c.height = px; c.style.cssText = `display:block;width:${size}px;height:${size}px`; h.appendChild(c); return c; });
-  (async () => {
-    if (!still) coin = await makeCoin(document.createElement('canvas')); if (!on) { if (coin) coin.free(); coin = null; return; }
-    if (!coin) flat();
-    const el = hosts.map(h => h.firstElementChild); let t0 = 0; const last = dur + (hosts.length - 1) * gap;
-    const step = now => { if (!on) return; if (!t0) t0 = now; const t = now - t0; if (coin && coin.lost()) { coin = null; flat(); el.splice(0, el.length, ...hosts.map(h => h.firstElementChild)); }
-      hosts.forEach((h, i) => { if (!h.isConnected) return; const f = cl((t - i * gap) / dur), ld = cl((t - i * gap - dur) / 700), p = tossAt(f, !res[i]), w = wobble(ld);
-        el[i].style.transform = `translateY(${p.y * size * .5 - p.hop * size * .22}px) scale(${.8 * p.sc + .2})`; el[i].style.opacity = t < i * gap ? 0 : 1;
-        if (coin) { coin.draw(px, p.rx + w * .16, w * .1 + .22 * ld, p.rz); const x = cv[i].getContext('2d'); x.clearRect(0, 0, px, px); x.drawImage(coin.el, 0, 0); }
-        else el[i].style.setProperty('--rx', p.rx + 'rad'); });
-      if (t >= last) end(); if (t >= last + 700 || !hosts[0].isConnected) return stop(); raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-  })();
-  return { done, stop };
-}
+import*as t from"../vendor/three.module.min.js";const T=e=>new URL(`../assets/coin/${e}.webp?v=1`,import.meta.url).href,_=["heads-m","heads-n","tails-m","tails-n"];let j=null;export function preloadCoin(e){j||(j=(e?["still-heads","still-tails"]:_).map(n=>{const f=new Image;return f.src=T(n),f}))}export const stills=()=>[T("still-heads"),T("still-tails")];export async function makeCoin(e){let n;try{
+n=new t.WebGLRenderer({canvas:e,alpha:!0,antialias:!0,powerPreference:"default"})}catch{return null}const f=[n],u=i=>(f.push(i),i),w=()=>{for(const i of f.reverse())try{i.dispose()}catch{}try{n.forceContextLoss()}catch{}};try{n.setPixelRatio(1),n.toneMapping=t.ACESFilmicToneMapping,n.toneMappingExposure=1.12;const i=new t.Scene;i.background=new t.Color(722693);const l=(c,r,x,M,$,F,G)=>{const p=new t.
+Mesh(u(new t.PlaneGeometry(M,$)),u(new t.MeshBasicMaterial({color:new t.Color(F).multiplyScalar(G),side:2})));p.position.set(c,r,x),p.lookAt(0,0,0),i.add(p)};l(-5,6,5,5,3,16774108,15),l(6,1,4,1.3,7,16767400,11),l(-7,-1,2,1,8,12374271,7),l(0,-7,3,9,1.4,16751178,5),l(1,3,9,7,.7,16777215,6),l(3,-3,9,5,.35,16773328,5),l(0,8,-3,8,3,16770752,5),l(0,0,11,24,16,13216632,.62),l(2.4,-1.6,10,5,1.1,16773330,3.4);
+const o=new t.PMREMGenerator(n),g=new t.Scene;g.environment=u(o.fromScene(i,.015,.1,50)).texture,o.dispose();const b=new t.PerspectiveCamera(28,1,.1,50);b.position.z=5.2;const q=new t.TextureLoader,[v,R,k,B]=await Promise.all(_.map(async c=>{const r=u(await q.loadAsync(T(c)));return r.anisotropy=4,r})),a=(c,r)=>{const x=u(new t.MeshStandardMaterial({color:16762462,metalness:1,roughness:1,normalMap:r,
+roughnessMap:c,envMapIntensity:1.15}));return x.onBeforeCompile=M=>{M.fragmentShader=M.fragmentShader.replace("#include <roughnessmap_fragment>",`float cav = texture2D(roughnessMap, vRoughnessMapUv).r; diffuseColor.rgb *= mix(vec3(.42,.26,.13), vec3(1.), cav);
+#include <roughnessmap_fragment>`).replace("#include <opaque_fragment>",`outgoingLight *= mix(.42, 1., cav);
+#include <opaque_fragment>`)},x},s=.085,y=new t.Group,A=u(new t.CircleGeometry(1,160)),C=new t.Mesh(A,a(v,R)),d=new t.Mesh(A,a(k,B));C.position.z=s,d.position.z=-s,d.rotation.x=Math.PI,y.add(C,d),g.add(y);const P=1440,h=[],L=[],E=[];for(let c=0;c<=P;c++){const r=c/P*Math.PI*2,x=1-.008+.008*Math.sin(r*180),M=Math.cos(r*180)*1.1,$=Math.cos(r)+M*Math.sin(r),F=Math.sin(r)-M*Math.cos(r),G=Math.hypot($,
+F);for(const p of[s,-s])h.push(Math.cos(r)*x,Math.sin(r)*x,p),L.push($/G,F/G,0);if(c<P){const p=c*2;E.push(p,p+1,p+2,p+1,p+3,p+2)}}const m=u(new t.BufferGeometry);m.setAttribute("position",new t.Float32BufferAttribute(h,3)),m.setAttribute("normal",new t.Float32BufferAttribute(L,3)),m.setIndex(E),y.add(new t.Mesh(m,u(new t.MeshStandardMaterial({color:15775312,metalness:1,roughness:.24,side:2}))));let S=0;
+const I={el:e,info:n.info,free:w,lost:()=>n.getContext().isContextLost(),draw(c,r,x=0,M=0){c!==S&&(S=c,n.setSize(c,c,!1)),y.rotation.set(r,x,M),n.render(g,b)}};return I.draw(64,0),I}catch{return w(),null}}const z=e=>Math.max(0,Math.min(1,e)),H=e=>1-(1-e)**3;export const PROP=.76;export function tossAt(e,n){const f=e<.5?.5*(1-(1-2*e)**1.5):.5+.5*(1-(2-2*e)**1.5),u=Math.sin(Math.PI*e);return{rx:-(1-
+(e+f)/2)*Math.PI*12+(n?Math.PI:0),rz:.1*(1-e),y:1-H(z(e*2.2)),hop:u,sc:.6+.4*e+.42*u}}export const wobble=e=>Math.sin(e*Math.PI*3)*(1-e)*(e>0?1:0);export function tossCoins(e,n,{size:f,still:u=!1,gap:w=180,dur:i=1300}={}){let l=!0,o=null,g=0,b;const q=new Promise(a=>{b=a}),v=Math.round(f*Math.min(2,devicePixelRatio||1)),R=()=>{l&&(l=!1,cancelAnimationFrame(g),o&&o.free(),o=null,b())},k=()=>{const a=stills();
+e.forEach(s=>{s.innerHTML=`<span class="coin2"><img alt="" src="${a[0]}"><img alt="" src="${a[1]}"></span>`})},B=e.map(a=>{a.textContent="";const s=document.createElement("canvas");return s.width=s.height=v,s.style.cssText=`display:block;width:${f}px;height:${f}px`,a.appendChild(s),s});return(async()=>{if(u||(o=await makeCoin(document.createElement("canvas"))),!l){o&&o.free(),o=null;return}o||k();
+const a=e.map(C=>C.firstElementChild);let s=0;const y=i+(e.length-1)*w,A=C=>{if(!l)return;s||(s=C);const d=C-s;if(o&&o.lost()&&(o=null,k(),a.splice(0,a.length,...e.map(P=>P.firstElementChild))),e.forEach((P,h)=>{if(!P.isConnected)return;const L=z((d-h*w)/i),E=z((d-h*w-i)/700),m=tossAt(L,!n[h]),S=wobble(E);if(a[h].style.transform=`translateY(${m.y*f*.5-m.hop*f*.22}px) scale(${.8*m.sc+.2})`,a[h].style.
+opacity=d<h*w?0:1,o){o.draw(v,m.rx+S*.16,S*.1+.22*E,m.rz);const I=B[h].getContext("2d");I.clearRect(0,0,v,v),I.drawImage(o.el,0,0)}else a[h].style.setProperty("--rx",m.rx+"rad")}),d>=y&&b(),d>=y+700||!e[0].isConnected)return R();g=requestAnimationFrame(A)};g=requestAnimationFrame(A)})(),{done:q,stop:R}}

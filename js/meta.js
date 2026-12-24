@@ -1,316 +1,101 @@
-import {ddKey} from './rankSelect.js?v=1020&b=1798107804';
-/* The meta report: which decks players use against the computer and how they do (Ranks > Decks; Zack picked option A, the ranked list,
-   2026-12-09: play/mockups/meta-report/index.html?s=A and &m=1). vs Players (online duels) and the Cards view: global stats, Hotfix v856.
-   The numbers come from the report Worker's GET /meta (server/report-worker.js, table meta_counts): counters bumped when a duel is saved,
-   cached for an hour. Each saved duel carries dg, its deck group (metaGroup below): the prebuilt deck's name, or for a custom deck the
-   prebuilt it shares the most Main Deck cards with when that's 60% or more, else "Other". Practice and tutorial duels are never counted. */
-
-import { FORMATS as FMTS, PC_ON } from './formats.js?v=1020&b=1798107804';   // Perfect Circle's deck reports open with 1.94
-let G = null;
-const MS = { f: null, days: 30, level: 'all', sort: 'share', all: false, pick: null, data: new Map(), busy: new Set(), redraw: null,
-  who: 'me', mine: new Map(), mbusy: new Set(),
-  mode: 'cpu', view: 'decks', cards: new Map(), cbusy: new Set(), cpick: null };   // global stats (Hotfix v856): mode cpu or pvp (vs Players), view decks or cards   // who: 'me' (the default, Zack 2026-12-10) or 'all'; mine: the signed-in player's own duels per format
-const ME_MIN = 5;   // under Me a win rate needs 5 duels, and the list needs 5 duels to show at all
-const LVN = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['tournament', 'Tournament']];
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const pct = n => n.toFixed(1) + '%', num = n => Number(n || 0).toLocaleString('en-US');
-const FMTN = { goat: 'Goat', pc: 'Perfect Circle', edison: 'Edison', tengu: 'Tengu', redu: 'REDU', hat: 'HAT' };
-
-/* ---------- the deck group a saved duel is counted under (game.js saveDuel sends it as dg, dgc) ---------- */
-export function metaGroup(f, d) {
-  const FM = window.FORMATS; if (!d || !FM || !FM[f]) return null;
-  if (d.kind === 'Sealed' || d.sealed || d.draft || d.kind === 'Random' || d.kind === 'Jank') return null;   // Sealed, Draft and Jank decks aren't constructed decks
-  const pre = FM[f].decks;
-  if (!d.custom) { const hit = pre.find(x => (x.key || x.name) === d.key) || pre.find(x => x.name === d.name); return hit ? { g: hit.name, c: 0 } : null; }
-  const main = (d.main || []).map(Number); if (!main.length) return null;
-  const want = new Map(); for (const id of main) want.set(id, (want.get(id) || 0) + 1);
-  let best = null, bestN = 0;
-  for (const x of pre) for (const m of [x.main, ...(x.versions || []).map(v => v.main)]) {
-    if (!m) continue; const used = new Map(); let n = 0;
-    for (const id0 of m) { const id = +id0, u = used.get(id) || 0; if (u < (want.get(id) || 0)) { n++; used.set(id, u + 1); } }
-    if (n > bestN) { bestN = n; best = x.name; }
-  }
-  return { g: best && bestN / main.length >= 0.6 ? best : 'Other', c: 1 };
-}
-
-/* ---------- data ---------- */
-const pvp = () => MS.mode === 'pvp', lvOf = () => pvp() ? 'all' : MS.level;
-const keyOf = () => `${MS.f}|${MS.mode}|${MS.days}|${lvOf()}`;
-async function load() {
-  const k = keyOf(); if (MS.data.has(k) || MS.busy.has(k)) return; MS.busy.add(k);
-  let v;
-  try { const r = await fetch(`${G.meta.url}/meta?format=${MS.f}&mode=${MS.mode}&days=${MS.days}&level=${lvOf()}`); v = r.ok ? await r.json() : { err: true }; }
-  catch (e) { v = { err: true }; }
-  MS.busy.delete(k); MS.data.set(k, v);
-  if (MS.redraw) MS.redraw();
-}
-/* Me (Zack approved game-design's mock-up 2026-12-10, play/mockups/meta-report-me/): the same report over the signed-in player's own saved
-   duels of the last 30 days (accounts Worker POST /duels/meta, one ask per format each time the tab opens). The 7-day range and the
-   computer level are filtered here. A duel saved before the meta report existed has no deck group, so it is worked out from its deck's
-   name: a prebuilt deck by name, a deck saved in this browser by its cards; anything else counts as Other. */
-const signed = () => !!(G && G.signedIn && G.signedIn());
-function groupOld(f, name) {
-  const pre = ((window.FORMATS || {})[f] || { decks: [] }).decks; if (pre.some(x => x.name === name)) return { g: name, c: 0 };
-  try { const d = JSON.parse(localStorage.getItem('lrplay:decks') || '[]').find(x => x && x.name === name && (!x.fmt || x.fmt === f)); if (d) return metaGroup(f, { ...d, custom: true }); } catch (e) {}
-  return { g: 'Other', c: 1 };   // a custom deck built on another device, or renamed or deleted since: still the player's duel
-}
-async function loadMine() {
-  const f = MS.f; if (!signed() || MS.mine.has(f) || MS.mbusy.has(f)) return; MS.mbusy.add(f);
-  let v = { err: true };
-  try { const A = G.acct; let tok = null; for (let i = 0; i < 8 && A && !(tok = await A.token()); i++) await new Promise(r => setTimeout(r, 500));   // sign-in may still be starting up right after the game opens
-    let pid = null; try { pid = localStorage.getItem('lrplay:pid'); } catch (e) {}
-    if (tok) { const r = await fetch(A.API + '/duels/meta', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ pid, format: f }) });
-      if (r.ok) { const j = await r.json(); if (Array.isArray(j.duels)) v = { duels: (j.duels || []).map(d => { const g = d.dg ? { g: String(d.dg), c: d.dgc ? 1 : 0 } : groupOld(f, d.you); const lv = LVA[d.level] || d.level;
-        return g && LVN.some(l => l[0] === lv) ? { t: Date.parse(d.created), lv, win: d.result === 'win' ? 1 : 0, g: g.g, c: g.c, you: d.you || '' } : null; }).filter(Boolean) }; } } }
-  catch (e) {}
-  MS.mbusy.delete(f); MS.mine.set(f, v);
-  if (MS.redraw) MS.redraw();
-}
-const LVA = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', experienced: 'tournament' };
-function viewMe() {
-  if (!signed()) return { state: 'out', me: true };
-  const M = MS.mine.get(MS.f); if (!M) return { state: 'loading', me: true }; if (M.err) return { state: 'err', me: true };
-  const since = Date.now() - MS.days * 864e5, min = ME_MIN, by = new Map(), builds = new Set();
-  let total = 0;
-  for (const d of M.duels) { if (!(d.t >= since)) continue;
-    let r = by.get(d.g); if (!r) by.set(d.g, r = { name: d.g, plays: 0, wins: 0, cust: 0, lv: {}, all: 0 });
-    r.all++; const x = r.lv[d.lv] || (r.lv[d.lv] = [0, 0]); x[0]++; x[1] += d.win;
-    if (MS.level !== 'all' && d.lv !== MS.level) continue;
-    total++; r.plays++; r.wins += d.win; r.cust += d.c; if (d.g === 'Other') builds.add(d.you); }
-  const rows0 = [...by.values()].filter(r => r.plays).map(r => ({ ...r, share: r.plays / total * 100, wr: r.wins / r.plays * 100, low: r.plays < min }));
-  let other = rows0.find(r => r.name === 'Other') || null, named = rows0.filter(r => r.name !== 'Other');
-  if (!named.length && other && total >= min) { named = [other]; other = null; }   // every duel was with a deck we can't name: show them as one Other row, never as "not enough duels"
-  if (total < min || !named.length) return { state: 'empty', me: true, total, decks: named.length, min };
-  const byShare = [...named].sort((a, b) => b.plays - a.plays || b.wins - a.wins); byShare.forEach((r, i) => { r.srank = i + 1; const d = deckOf(r.name); r.tag = d ? d.tier : ''; });
-  const rows = MS.sort === 'wr' ? [...named].sort((a, b) => (a.low - b.low) || (b.wr - a.wr) || (b.plays - a.plays)) : byShare;
-  const best = named.filter(r => !r.low).sort((a, b) => b.wr - a.wr)[0] || null;
-  const spot = (MS.pick && named.find(r => r.name === MS.pick)) || byShare[0];
-  return { state: 'ok', me: true, total, decks: named.length, rows, byShare, other, otherN: builds.size, most: byShare[0], best, spot, min };
-}
-// the deck list's own facts for a group: its best tier, its picture
-function deckOf(name) {
-  const f = MS.f, T = G.meta.TIERS[f] || [], all = (window.FORMATS[f] || { decks: [] }).decks.filter(x => x.name === name);
-  all.sort((a, b) => (T.indexOf(a.tier) + 99) % 99 - (T.indexOf(b.tier) + 99) % 99);
-  return all[0] || null;
-}
-const tagTxt = t => MS.f === 'goat' ? (G.meta.TIERNAME[t] || t) : t;
-const tagCls = t => t === 'Top 10' || t === 'Top 5' || t === 'A' ? ' mr-t5' : '';
-function art(name, extra) {
-  const d = deckOf(name); if (!d) return `style="background:#100c0a${extra ? ';' + extra : ''}"`;
-  let st = ''; try { st = G.meta.posterBg(G.meta.posterId(MS.f, { ...d, key: d.key || d.name })); } catch (e) {}
-  return `style="${esc(st)}${extra ? ';' + extra : ''}"`;
-}
-/* card usage across all players (Hotfix v856): GET /cards, the share of counted decks that run each card, cached for 6 hours */
-const ckey = () => `${MS.f}|${MS.mode}|${MS.days}`;
-async function loadCards() {
-  const k = ckey(); if (MS.cards.has(k) || MS.cbusy.has(k)) return; MS.cbusy.add(k);
-  let v; try { const r = await fetch(`${G.meta.url}/cards?format=${MS.f}&mode=${MS.mode}&days=${MS.days}`); v = r.ok ? await r.json() : { err: true }; } catch (e) { v = { err: true }; }
-  MS.cbusy.delete(k); MS.cards.set(k, v); if (MS.redraw) MS.redraw();
-}
-const CMIN = 20;   // under 20 decks a card's win rate shows in grey
-function viewCards() {
-  const D = MS.cards.get(ckey()); if (!D) return { state: 'loading', cards: true }; if (D.err) return { state: 'err', cards: true };
-  const decks = D.decks || 0; if (!decks || !D.rows || !D.rows.length) return { state: 'empty', cards: true, total: decks, decks: 0 };
-  const rows = D.rows.map(([id, d, w, c]) => { const cd = G.meta.card(MS.f, id); return cd ? { id, name: cd.n || cd.name || '', plays: d, wins: w, share: d / decks * 100, wr: d ? w / d * 100 : 0, avg: d ? c / d : 0, low: d < CMIN } : null; }).filter(Boolean);
-  if (!rows.length) return { state: 'empty', cards: true, total: decks, decks: 0 };
-  if (MS.sort === 'wr') rows.sort((a, b) => (a.low - b.low) || (b.wr - a.wr) || (b.plays - a.plays));
-  const spot = (MS.cpick && rows.find(r => String(r.id) === String(MS.cpick))) || rows[0];
-  return { state: 'ok', cards: true, total: decks, decks: rows.length, rows, spot };
-}
-function view() {
-  if (MS.view === 'cards') return viewCards();
-  if (MS.who === 'me') return viewMe();
-  const D = MS.data.get(keyOf()); if (!D) return { state: 'loading' }; if (D.err) return { state: 'err' };
-  const total = D.totals && D.totals.duels || 0; if (!total) return { state: 'empty', total: 0, decks: 0 };
-  const min = pvp() ? (MS.days === 7 ? 10 : 20) : MS.days === 7 ? 20 : 50;
-  const rows0 = D.rows.map(r => ({ name: r.deck, plays: r.plays, wins: r.wins, cust: r.cust || 0, lv: r.lv || {}, share: r.plays / total * 100, wr: r.plays ? r.wins / r.plays * 100 : 0, low: r.plays < min }));
-  const other = rows0.find(r => r.name === 'Other') || null, named = rows0.filter(r => r.name !== 'Other');
-  if (!named.length) return { state: 'empty', total, decks: 0 };
-  const byShare = [...named].sort((a, b) => b.plays - a.plays); byShare.forEach((r, i) => { r.srank = i + 1; const d = deckOf(r.name); r.tag = d ? d.tier : ''; });
-  const rows = MS.sort === 'wr' ? [...named].sort((a, b) => (a.low - b.low) || (b.wr - a.wr) || (b.plays - a.plays)) : byShare;
-  const best = named.filter(r => !r.low).sort((a, b) => b.wr - a.wr)[0] || null;
-  const spot = (MS.pick && named.find(r => r.name === MS.pick)) || byShare[0];
-  return { state: 'ok', total, decks: D.totals.decks || named.length, rows, byShare, other, most: byShare[0], best, spot, min };
-}
-
-/* ---------- drawing (the mock-up's sizes and colors; css/site.css "Meta report") ---------- */
-const I = {
-  chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a89c8d" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
-  info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a89c8d" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg>',
-  grp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M6.5 12v3h11v-3M12 15v5"/></svg>',
-};
-const SIGNIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>';   // Lucide log-in (ISC)
-// the words that change under Me (the mock-up's L)
-function labels(V) {
-  const fmtName = FMTN[MS.f], min = V.me ? ME_MIN : pvp() ? (MS.days === 7 ? 10 : 20) : MS.days === 7 ? 20 : 50, lvTxt = MS.level === 'all' ? 'all levels' : (LVN.find(l => l[0] === MS.level) || [, ''])[1] + ' level';
-  return V.me ? { duels: 'Your duels', decks: 'Decks you used', most: 'Your most played', best: `Your best deck (${min}+ duels)`, h3: `Your ${fmtName} decks vs Computer, last ${MS.days} days`,
-    share: 'Your play share', wr: 'Your win rate', rank: n => `#${n} most played by you`, trioS: 'Your share', trioW: 'Your win rate', built: 'How you built it', pre: 'Prebuilt list', cust: 'Your custom builds',
-    other: V.otherN ? `Other (${V.otherN} build${V.otherN === 1 ? '' : 's'})` : 'Other', foot: `Win rate is your record with that deck against the computer, ${lvTxt}. Under ${min} duels it shows in grey. `,
-    psum: `<b>${num(V.total)}</b> of your duels · <b>${V.decks}</b> deck${V.decks === 1 ? '' : 's'}`, phd: 'YOUR DECKS · PLAY SHARE' }
-  : { duels: pvp() ? 'Decks counted' : 'Duels counted', decks: 'Decks seen', most: 'Most played', best: `Best win rate (${min}+ ${pvp() ? 'decks' : 'duels'})`, h3: `${fmtName} decks vs ${pvp() ? 'Players' : 'Computer'}, last ${MS.days} days`,
-    share: 'Play share', wr: 'Win rate', rank: n => `#${n} most played`, trioS: 'Play share', trioW: 'Win rate', built: 'How players built it', pre: 'Prebuilt list', cust: 'Custom, grouped here',
-    other: 'Other', foot: pvp() ? `Win rate is that deck's record against other players online. Each online duel counts both decks. Under ${min} it shows in grey. ` : `Win rate is the player's record with that deck against the computer, ${lvTxt}. Under ${min} duels it shows in grey. `,
-    psum: `<b>${num(V.total)}</b> duels · <b>${V.decks}</b> decks`, phd: 'DECK · PLAY SHARE' };
-}
-const wrBar = w => { const d = Math.min(14, Math.abs(w - 50)) / 14 * 50; return `<div class="mr-wr"><i class="${w >= 50 ? 'mr-up' : 'mr-dn'}" style="width:${d}%"></i></div>`; };
-const groupNote = `Custom decks count too: each one is grouped with the prebuilt deck it shares the most cards with. Builds that match none closely go in <b>Other</b>.`;
-function sliders(mob) {
-  return {
-    f:ddKey('f','Format',MS.f,FMTS.map(k=>[k,k==='goat'?'GOAT':FMTN[k]])),
-    t:ddKey('t','Opponent',MS.mode,[['cpu','vs Computer'],['pvp','vs Players']]),
-    r:ddKey('r','Time range',MS.days,[[7,'Last 7 days'],[30,'Last 30 days']]),
-    w:ddKey('w','Show',MS.who,MS.view==='cards'||pvp()?[['all','All players']]:[['me','Me'],['all','All players']]),
-    v:ddKey('v','View',MS.view,[['decks','Decks'],['cards','Cards']])
-  }
-}
-const lvSel=()=>ddKey('lv','Computer level',MS.level,[['all','All levels'],...LVN]);
-const sortSel=()=>ddKey('sort','Sort by',MS.sort,[['share',MS.view==='cards'?'In decks':'Play share'],['wr','Win rate']]);
-const msg = (t, sub) => `<div class="mr-msg"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-const stateMsg = V => V.state === 'loading' ? msg('Loading…') : V.state === 'err' ? msg(V.me ? 'Couldn’t load your duels.' : 'Couldn’t load the meta report.', 'Check your connection and try again.')
-  : V.state === 'out' ? `<div class="mr-msg"><b>Sign in to see your deck stats</b><span>Your duels against the computer are saved to your account. Sign in and this shows the decks you play most and how you do with each.</span><button class="mr-k mr-ko" data-mr="signin">${SIGNIN}Sign in</button></div>`
-  : V.cards ? msg('Not enough decks yet', pvp() ? 'Finished online duels show up here within a few hours.' : 'Finished duels show up here within a few hours.')
-  : V.me ? msg('Not enough duels yet', `Finish ${V.min} duels against the computer and your decks show up here. You've played ${V.total} so far.`)
-  : msg('Not enough duels yet', pvp() ? 'Finished online duels show up here within the hour.' : 'Finished duels against the computer show up here within the hour.');
-
-function web(V) {
-  const s = sliders(false), ok = V.state === 'ok', L = labels(V);
-  if (V.cards) return webCards(V, s, ok);
-  const top = `<div class="mr mr-ctl"><div><div class="mr-cl">View</div>${s.v}</div><div><div class="mr-cl">Show</div>${s.w}</div><div><div class="mr-cl">Format</div>${s.f}</div><div><div class="mr-cl">Duels</div>${s.t}</div><div><div class="mr-cl">Time range</div>${s.r}</div>
-    ${pvp() || V.cards ? '' : `<div><div class="mr-cl">Computer level</div>${lvSel()}</div>`}<div class="mr-sp"></div><div class="mr-fine">${V.cards ? 'Updated every few hours' : 'Updated every hour'}<br>Practice duels are not counted</div></div>
+import{ddKey as S}from"./rankSelect.js?v=1026";import{FORMATS as Q}from"./formats.js?v=1026";let w=null;const e={f:null,days:30,level:"all",sort:"share",all:!1,pick:null,data:new Map,busy:new Set,redraw:null,who:"me",mine:new Map,mbusy:new Set,mode:"cpu",view:"decks",cards:new Map,cbusy:new Set,cpick:null},L=5,D=[["beginner","Beginner"],["intermediate","Intermediate"],["advanced","Advanced"],["tou\
+rnament","Tournament"]],$=s=>String(s??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[t]),f=s=>s.toFixed(1)+"%",g=s=>Number(s||0).toLocaleString("en-US"),M={goat:"Goat",pc:"Perfect Circle",edison:"Edison",tengu:"Tengu",redu:"REDU",hat:"HAT"};export function metaGroup(s,t){const i=window.FORMATS;if(!t||!i||!i[s]||t.kind==="Sealed"||t.sealed||t.draft||t.kind==="Random"||
+t.kind==="Jank")return null;const d=i[s].decks;if(!t.custom){const r=d.find(u=>(u.key||u.name)===t.key)||d.find(u=>u.name===t.name);return r?{g:r.name,c:0}:null}const n=(t.main||[]).map(Number);if(!n.length)return null;const l=new Map;for(const r of n)l.set(r,(l.get(r)||0)+1);let v=null,m=0;for(const r of d)for(const u of[r.main,...(r.versions||[]).map(a=>a.main)]){if(!u)continue;const a=new Map;let c=0;
+for(const k of u){const o=+k,p=a.get(o)||0;p<(l.get(o)||0)&&(c++,a.set(o,p+1))}c>m&&(m=c,v=r.name)}return{g:v&&m/n.length>=.6?v:"Other",c:1}}const y=()=>e.mode==="pvp",Y=()=>y()?"all":e.level,B=()=>`${e.f}|${e.mode}|${e.days}|${Y()}`;async function j(){const s=B();if(e.data.has(s)||e.busy.has(s))return;e.busy.add(s);let t;try{const i=await fetch(`${w.meta.url}/meta?format=${e.f}&mode=${e.mode}&day\
+s=${e.days}&level=${Y()}`);t=i.ok?await i.json():{err:!0}}catch{t={err:!0}}e.busy.delete(s),e.data.set(s,t),e.redraw&&e.redraw()}const U=()=>!!(w&&w.signedIn&&w.signedIn());function X(s,t){if(((window.FORMATS||{})[s]||{decks:[]}).decks.some(d=>d.name===t))return{g:t,c:0};try{const d=JSON.parse(localStorage.getItem("lrplay:decks")||"[]").find(n=>n&&n.name===t&&(!n.fmt||n.fmt===s));if(d)return metaGroup(
+s,{...d,custom:!0})}catch{}return{g:"Other",c:1}}async function z(){const s=e.f;if(!U()||e.mine.has(s)||e.mbusy.has(s))return;e.mbusy.add(s);let t={err:!0};try{const i=w.acct;let d=null;for(let l=0;l<8&&i&&!(d=await i.token());l++)await new Promise(v=>setTimeout(v,500));let n=null;try{n=localStorage.getItem("lrplay:pid")}catch{}if(d){const l=await fetch(i.API+"/duels/meta",{method:"POST",headers:{
+"Content-Type":"application/json",Authorization:"Bearer "+d},body:JSON.stringify({pid:n,format:s})});if(l.ok){const v=await l.json();Array.isArray(v.duels)&&(t={duels:(v.duels||[]).map(m=>{const r=m.dg?{g:String(m.dg),c:m.dgc?1:0}:X(s,m.you),u=Z[m.level]||m.level;return r&&D.some(a=>a[0]===u)?{t:Date.parse(m.created),lv:u,win:m.result==="win"?1:0,g:r.g,c:r.c,you:m.you||""}:null}).filter(Boolean)})}}}catch{}
+e.mbusy.delete(s),e.mine.set(s,t),e.redraw&&e.redraw()}const Z={easy:"beginner",normal:"intermediate",hard:"advanced",experienced:"tournament"};function V(){if(!U())return{state:"out",me:!0};const s=e.mine.get(e.f);if(!s)return{state:"loading",me:!0};if(s.err)return{state:"err",me:!0};const t=Date.now()-e.days*864e5,i=L,d=new Map,n=new Set;let l=0;for(const o of s.duels){if(!(o.t>=t))continue;let p=d.
+get(o.g);p||d.set(o.g,p={name:o.g,plays:0,wins:0,cust:0,lv:{},all:0}),p.all++;const h=p.lv[o.lv]||(p.lv[o.lv]=[0,0]);h[0]++,h[1]+=o.win,!(e.level!=="all"&&o.lv!==e.level)&&(l++,p.plays++,p.wins+=o.win,p.cust+=o.c,o.g==="Other"&&n.add(o.you))}const v=[...d.values()].filter(o=>o.plays).map(o=>({...o,share:o.plays/l*100,wr:o.wins/o.plays*100,low:o.plays<i}));let m=v.find(o=>o.name==="Other")||null,r=v.
+filter(o=>o.name!=="Other");if(!r.length&&m&&l>=i&&(r=[m],m=null),l<i||!r.length)return{state:"empty",me:!0,total:l,decks:r.length,min:i};const u=[...r].sort((o,p)=>p.plays-o.plays||p.wins-o.wins);u.forEach((o,p)=>{o.srank=p+1;const h=W(o.name);o.tag=h?h.tier:""});const a=e.sort==="wr"?[...r].sort((o,p)=>o.low-p.low||p.wr-o.wr||p.plays-o.plays):u,c=r.filter(o=>!o.low).sort((o,p)=>p.wr-o.wr)[0]||null,
+k=e.pick&&r.find(o=>o.name===e.pick)||u[0];return{state:"ok",me:!0,total:l,decks:r.length,rows:a,byShare:u,other:m,otherN:n.size,most:u[0],best:c,spot:k,min:i}}function W(s){const t=e.f,i=w.meta.TIERS[t]||[],d=(window.FORMATS[t]||{decks:[]}).decks.filter(n=>n.name===s);return d.sort((n,l)=>(i.indexOf(n.tier)+99)%99-(i.indexOf(l.tier)+99)%99),d[0]||null}const H=s=>e.f==="goat"&&w.meta.TIERNAME[s]||
+s,ss=s=>s==="Top 10"||s==="Top 5"||s==="A"?" mr-t5":"";function O(s,t){const i=W(s);if(!i)return`style="background:#100c0a${t?";"+t:""}"`;let d="";try{d=w.meta.posterBg(w.meta.posterId(e.f,{...i,key:i.key||i.name}))}catch{}return`style="${$(d)}${t?";"+t:""}"`}const G=()=>`${e.f}|${e.mode}|${e.days}`;async function K(){const s=G();if(e.cards.has(s)||e.cbusy.has(s))return;e.cbusy.add(s);let t;try{const i=await fetch(
+`${w.meta.url}/cards?format=${e.f}&mode=${e.mode}&days=${e.days}`);t=i.ok?await i.json():{err:!0}}catch{t={err:!0}}e.cbusy.delete(s),e.cards.set(s,t),e.redraw&&e.redraw()}const R=20;function es(){const s=e.cards.get(G());if(!s)return{state:"loading",cards:!0};if(s.err)return{state:"err",cards:!0};const t=s.decks||0;if(!t||!s.rows||!s.rows.length)return{state:"empty",cards:!0,total:t,decks:0};const i=s.
+rows.map(([n,l,v,m])=>{const r=w.meta.card(e.f,n);return r?{id:n,name:r.n||r.name||"",plays:l,wins:v,share:l/t*100,wr:l?v/l*100:0,avg:l?m/l:0,low:l<R}:null}).filter(Boolean);if(!i.length)return{state:"empty",cards:!0,total:t,decks:0};e.sort==="wr"&&i.sort((n,l)=>n.low-l.low||l.wr-n.wr||l.plays-n.plays);const d=e.cpick&&i.find(n=>String(n.id)===String(e.cpick))||i[0];return{state:"ok",cards:!0,total:t,
+decks:i.length,rows:i,spot:d}}function ts(){if(e.view==="cards")return es();if(e.who==="me")return V();const s=e.data.get(B());if(!s)return{state:"loading"};if(s.err)return{state:"err"};const t=s.totals&&s.totals.duels||0;if(!t)return{state:"empty",total:0,decks:0};const i=y()?e.days===7?10:20:e.days===7?20:50,d=s.rows.map(a=>({name:a.deck,plays:a.plays,wins:a.wins,cust:a.cust||0,lv:a.lv||{},share:a.
+plays/t*100,wr:a.plays?a.wins/a.plays*100:0,low:a.plays<i})),n=d.find(a=>a.name==="Other")||null,l=d.filter(a=>a.name!=="Other");if(!l.length)return{state:"empty",total:t,decks:0};const v=[...l].sort((a,c)=>c.plays-a.plays);v.forEach((a,c)=>{a.srank=c+1;const k=W(a.name);a.tag=k?k.tier:""});const m=e.sort==="wr"?[...l].sort((a,c)=>a.low-c.low||c.wr-a.wr||c.plays-a.plays):v,r=l.filter(a=>!a.low).sort(
+(a,c)=>c.wr-a.wr)[0]||null,u=e.pick&&l.find(a=>a.name===e.pick)||v[0];return{state:"ok",total:t,decks:s.totals.decks||l.length,rows:m,byShare:v,other:n,most:v[0],best:r,spot:u,min:i}}const b={chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a89c8d" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',info:'<svg width="16" height="16" viewBox="0 0 24 24"\
+ fill="none" stroke="#a89c8d" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg>',grp:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M6\
+.5 12v3h11v-3M12 15v5"/></svg>'},is='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>';function J(s){const t=M[e.f],i=s.me?L:y()?e.days===7?10:20:e.days===7?20:50,d=e.level==="all"?"all levels":(D.find(n=>n[0]===e.level)||
+[,""])[1]+" level";return s.me?{duels:"Your duels",decks:"Decks you used",most:"Your most played",best:`Your best deck (${i}+ duels)`,h3:`Your ${t} decks vs Computer, last ${e.days} days`,share:"Your play share",wr:"Your win rate",rank:n=>`#${n} most played by you`,trioS:"Your share",trioW:"Your win rate",built:"How you built it",pre:"Prebuilt list",cust:"Your custom builds",other:s.otherN?`Other \
+(${s.otherN} build${s.otherN===1?"":"s"})`:"Other",foot:`Win rate is your record with that deck against the computer, ${d}. Under ${i} duels it shows in grey. `,psum:`<b>${g(s.total)}</b> of your duels · <b>${s.decks}</b> deck${s.decks===1?"":"s"}`,phd:"YOUR DECKS · PLAY SHARE"}:{duels:y()?"Decks counted":"Duels counted",decks:"Decks seen",most:"Most played",best:`Best win rate (${i}+ ${y()?"dec\
+ks":"duels"})`,h3:`${t} decks vs ${y()?"Players":"Computer"}, last ${e.days} days`,share:"Play share",wr:"Win rate",rank:n=>`#${n} most played`,trioS:"Play share",trioW:"Win rate",built:"How players built it",pre:"Prebuilt list",cust:"Custom, grouped here",other:"Other",foot:y()?`Win rate is that deck's record against other players online. Each online duel counts both decks. Under ${i} it shows in\
+ grey. `:`Win rate is the player's record with that deck against the computer, ${d}. Under ${i} duels it shows in grey. `,psum:`<b>${g(s.total)}</b> duels · <b>${s.decks}</b> decks`,phd:"DECK · PLAY SHARE"}}const T=s=>{const t=Math.min(14,Math.abs(s-50))/14*50;return`<div class="mr-wr"><i class="${s>=50?"mr-up":"mr-dn"}" style="width:${t}%"></i></div>`},I="Custom decks count too: each one is gro\
+uped with the prebuilt deck it shares the most cards with. Builds that match none closely go in <b>Other</b>.";function _(s){return{f:S("f","Format",e.f,Q.map(t=>[t,t==="goat"?"GOAT":M[t]])),t:S("t","Opponent",e.mode,[["cpu","vs Computer"],["pvp","vs Players"]]),r:S("r","Time range",e.days,[[7,"Last 7 days"],[30,"Last 30 days"]]),w:S("w","Show",e.who,e.view==="cards"||y()?[["all","All players"]]:[
+["me","Me"],["all","All players"]]),v:S("v","View",e.view,[["decks","Decks"],["cards","Cards"]])}}const rs=()=>S("lv","Computer level",e.level,[["all","All levels"],...D]),q=()=>S("sort","Sort by",e.sort,[["share",e.view==="cards"?"In decks":"Play share"],["wr","Win rate"]]),C=(s,t)=>`<div class="mr-msg"><b>${s}</b>${t?`<span>${t}</span>`:""}</div>`,F=s=>s.state==="loading"?C("Loading…"):s.state===
+"err"?C(s.me?"Couldn’t load your duels.":"Couldn’t load the meta report.","Check your connection and try again."):s.state==="out"?`<div class="mr-msg"><b>Sign in to see your deck stats</b><span>Your duels against the computer are saved to your account. Sign in and this shows the decks you play most and how you do with each.</span><button class="mr-k mr-ko" data-mr="signin">${is}Sign in</button\
+></div>`:s.cards?C("Not enough decks yet",y()?"Finished online duels show up here within a few hours.":"Finished duels show up here within a few hours."):s.me?C("Not enough duels yet",`Finish ${s.min} duels against the computer and your decks show up here. You've played ${s.total} so far.`):C("Not enough duels yet",y()?"Finished online duels show up here within the hour.":"Finished duels against t\
+he computer show up here within the hour.");function as(s){const t=_(!1),i=s.state==="ok",d=J(s);if(s.cards)return ds(s,t,i);const n=`<div class="mr mr-ctl"><div><div class="mr-cl">View</div>${t.v}</div><div><div class="mr-cl">Show</div>${t.w}</div><div><div class="mr-cl">Format</div>${t.f}</div><div><div class="mr-cl">Duels</div>${t.t}</div><div><div class="mr-cl">Time range</div>${t.r}</div>
+    ${y()||s.cards?"":`<div><div class="mr-cl">Computer level</div>${rs()}</div>`}<div class="mr-sp"></div><div class="mr-fine">${s.cards?"Updated every few hours":"Updated every hour"}<br>Practice duels are not counted</div></div>
   <div class="mr mr-stats">
-    <div class="mr-st"><div><div class="mr-l">${L.duels}</div><div class="mr-v">${ok || V.state === 'empty' ? num(V.total) : '–'}</div></div></div>
-    <div class="mr-st"><div><div class="mr-l">${L.decks}</div><div class="mr-v">${ok || V.state === 'empty' ? V.decks : '–'}</div></div></div>
-    <div class="mr-st">${ok ? `<div class="mr-art" ${art(V.most.name)}></div>` : ''}<div style="min-width:0"><div class="mr-l">${L.most}</div><div class="mr-v mr-v2">${ok ? `${esc(V.most.name)} <small>${pct(V.most.share)}</small>` : '–'}</div></div></div>
-    <div class="mr-st">${ok && V.best ? `<div class="mr-art" ${art(V.best.name)}></div>` : ''}<div style="min-width:0"><div class="mr-l">${L.best}</div><div class="mr-v mr-v2">${ok && V.best ? `${esc(V.best.name)} <small>${pct(V.best.wr)}</small>` : '–'}</div></div></div>
-  </div>`;
-  const head = `<div class="mr-stripes"></div><div class="mr-ph"><div class="mr-tick"></div><h3>${L.h3}</h3><div style="flex:1"></div>${ok ? sortSel() : ''}</div>`;
-  if (!ok) return top + `<div class="mr mr-main"><div class="mr-pn mr-tbl">${head}${stateMsg(V)}</div><div class="mr-pn mr-spot"><div class="mr-stripes"></div><div class="mr-how" style="margin-top:18px"><div class="mr-note" style="display:flex;gap:10px">${I.grp}<div>${groupNote}</div></div></div></div></div>`;
-  const list = MS.all ? V.rows : V.rows.slice(0, 10), mx = V.byShare[0].share, s1 = V.spot;
-  const tr = list.map((r, i) => `<div class="mr-tr${r === s1 ? ' mr-sel1' : ''}" data-mr="pick" data-v="${esc(r.name)}"><div class="mr-rk${i < 3 ? ' mr-top' : ''}">${i + 1}</div><div class="mr-art" ${art(r.name)}></div>
-    <div class="mr-nm"><span>${esc(r.name)}</span>${r.tag ? `<i class="mr-tag${tagCls(r.tag)}">${esc(tagTxt(r.tag))}</i>` : ''}</div>
-    <div class="mr-cell"><div class="mr-bar"><i style="width:${r.share / mx * 100}%"></i></div><div class="mr-n">${pct(r.share)}</div></div>
-    <div class="mr-cell"><div class="mr-n${r.low ? ' mr-low' : ''}">${pct(r.wr)}</div>${wrBar(r.wr)}</div>
-    <div class="mr-du">${num(r.plays)}</div></div>`).join('');
-  const O = V.other, other = O ? `<div class="mr-tr mr-oth"><div class="mr-rk">·</div><div class="mr-art" style="background:#100c0a"></div><div class="mr-nm"><span>${esc(L.other)}</span></div>
-    <div class="mr-cell"><div class="mr-bar"><i style="width:${Math.min(100, O.share / mx * 100)}%;background:#6b5a4b"></i></div><div class="mr-n">${pct(O.share)}</div></div>
-    <div class="mr-cell"><div class="mr-n${O.low ? ' mr-low' : ''}">${pct(O.wr)}</div>${wrBar(O.wr)}</div><div class="mr-du">${num(O.plays)}</div></div>` : '';
-  const more = V.rows.length > 10 ? `<button class="mr-k mr-ksm" data-mr="all">${MS.all ? 'Show top 10' : `Show all ${V.rows.length} decks`}</button>` : '';
-  const lv = `<div class="mr-sec"><div class="mr-cap">Win rate by computer level</div>${LVN.map(([k, n]) => { const x = s1.lv[k]; const w = x && x[0] ? x[1] / x[0] * 100 : null;
-    return `<div class="mr-lv"><span>${n}</span>${w == null ? '<div class="mr-wr"></div>' : wrBar(w)}<div class="mr-n${x && x[0] < V.min ? ' mr-low' : ''}">${w == null ? '–' : Math.round(w) + '%'}</div></div>`; }).join('')}</div>`;
-  const preP = s1.plays ? Math.round((s1.plays - s1.cust) / s1.plays * 100) : 0;
-  return top + `<div class="mr mr-main">
-    <div class="mr-pn mr-tbl">${head}
-      <div class="mr-tr mr-th"><div style="text-align:center">#</div><div></div><div>Deck</div><div>${L.share}</div><div>${L.wr}</div><div style="text-align:right">Duels</div></div>
-      <div class="mr-rows${MS.all ? ' mr-allon' : ''}">${tr}${other}</div>
-      <div class="mr-tfoot">${I.info}<div class="mr-note">${L.foot}</div><div style="flex:1"></div>${more}</div>
+    <div class="mr-st"><div><div class="mr-l">${d.duels}</div><div class="mr-v">${i||s.state==="empty"?g(s.total):"–"}</div></div></div>
+    <div class="mr-st"><div><div class="mr-l">${d.decks}</div><div class="mr-v">${i||s.state==="empty"?s.decks:"–"}</div></div></div>
+    <div class="mr-st">${i?`<div class="mr-art" ${O(s.most.name)}></div>`:""}<div style="min-width:0"><div class="mr-l">${d.most}</div><div class="mr-v mr-v2">${i?`${$(s.most.name)} <small>${f(s.most.share)}</small>`:"–"}</div></div></div>
+    <div class="mr-st">${i&&s.best?`<div class="mr-art" ${O(s.best.name)}></div>`:""}<div style="min-width:0"><div class="mr-l">${d.best}</div><div class="mr-v mr-v2">${i&&s.best?`${$(s.best.name)} <small>${f(s.best.wr)}</small>`:"–"}</div></div></div>
+  </div>`,l=`<div class="mr-stripes"></div><div class="mr-ph"><div class="mr-tick"></div><h3>${d.h3}</h3><div style="flex:1"></div>${i?q():""}</div>`;if(!i)return n+`<div class="mr mr-main"><div class="mr-pn mr-tbl">${l}${F(s)}</div><div class="mr-pn mr-spot"><div class="mr-stripes"></div><div class="mr-how" style="margin-top:18px"><div class="mr-note" style="display:flex;gap:10px">${b.grp}<div>${I}\
+</div></div></div></div></div>`;const v=e.all?s.rows:s.rows.slice(0,10),m=s.byShare[0].share,r=s.spot,u=v.map((h,N)=>`<div class="mr-tr${h===r?" mr-sel1":""}" data-mr="pick" data-v="${$(h.name)}"><div class="mr-rk${N<3?" mr-top":""}">${N+1}</div><div class="mr-art" ${O(h.name)}></div>
+    <div class="mr-nm"><span>${$(h.name)}</span>${h.tag?`<i class="mr-tag${ss(h.tag)}">${$(H(h.tag))}</i>`:""}</div>
+    <div class="mr-cell"><div class="mr-bar"><i style="width:${h.share/m*100}%"></i></div><div class="mr-n">${f(h.share)}</div></div>
+    <div class="mr-cell"><div class="mr-n${h.low?" mr-low":""}">${f(h.wr)}</div>${T(h.wr)}</div>
+    <div class="mr-du">${g(h.plays)}</div></div>`).join(""),a=s.other,c=a?`<div class="mr-tr mr-oth"><div class="mr-rk">·</div><div class="mr-art" style="background:#100c0a"></div><div class="mr-nm"><span>${$(d.other)}</span></div>
+    <div class="mr-cell"><div class="mr-bar"><i style="width:${Math.min(100,a.share/m*100)}%;background:#6b5a4b"></i></div><div class="mr-n">${f(a.share)}</div></div>
+    <div class="mr-cell"><div class="mr-n${a.low?" mr-low":""}">${f(a.wr)}</div>${T(a.wr)}</div><div class="mr-du">${g(a.plays)}</div></div>`:"",k=s.rows.length>10?`<button class="mr-k mr-ksm" data-mr="all">${e.all?"Show top 10":`Show all ${s.rows.length} decks`}</button>`:"",o=`<div class="mr-sec"><div class="mr-cap">Win rate by computer level</div>${D.map(([h,N])=>{const x=r.lv[h],A=x&&x[0]?x[1]/
+x[0]*100:null;return`<div class="mr-lv"><span>${N}</span>${A==null?'<div class="mr-wr"></div>':T(A)}<div class="mr-n${x&&x[0]<s.min?" mr-low":""}">${A==null?"–":Math.round(A)+"%"}</div></div>`}).join("")}</div>`,p=r.plays?Math.round((r.plays-r.cust)/r.plays*100):0;return n+`<div class="mr mr-main">
+    <div class="mr-pn mr-tbl">${l}
+      <div class="mr-tr mr-th"><div style="text-align:center">#</div><div></div><div>Deck</div><div>${d.share}</div><div>${d.wr}</div><div style="text-align:right">Duels</div></div>
+      <div class="mr-rows${e.all?" mr-allon":""}">${u}${c}</div>
+      <div class="mr-tfoot">${b.info}<div class="mr-note">${d.foot}</div><div style="flex:1"></div>${k}</div>
     </div>
     <div class="mr-pn mr-spot"><div class="mr-stripes"></div>
-      <div class="mr-hero" ${art(s1.name, 'background-position:center 30%')}><span class="mr-badge mr-rk1">${L.rank(s1.srank)}</span><div class="mr-plate"><div class="mr-k1">${FMTN[MS.f]}${s1.tag ? ' · ' + esc(tagTxt(s1.tag)) : ''}</div><div class="mr-k2">${esc(s1.name)}</div></div></div>
-      <div class="mr-trio"><div><div class="mr-l">${L.trioS}</div><div class="mr-v">${pct(s1.share)}</div></div><div><div class="mr-l">${L.trioW}</div><div class="mr-v${s1.low ? ' mr-low' : ''}">${pct(s1.wr)}</div></div><div><div class="mr-l">Duels</div><div class="mr-v">${num(s1.plays)}</div></div></div>
-      ${pvp() ? '' : lv}
-      <div class="mr-sec"><div class="mr-cap">${L.built}</div><div class="mr-split"><i style="width:${preP}%;background:#ff5b1f"></i><i style="width:${100 - preP}%;background:#f59e0b"></i></div>
-        <div class="mr-legend"><span><i style="background:#ff5b1f"></i>${L.pre} ${preP}%</span><span><i style="background:#f59e0b"></i>${L.cust} ${100 - preP}%</span></div></div>
-      <div class="mr-how"><div class="mr-note" style="display:flex;gap:10px">${I.grp}<div>${groupNote}</div></div></div>
-    </div></div>`;
-}
-/* the Cards view: the same table and spotlight as Decks, one row per card */
-const cardArt = id => { let st = ''; try { st = G.meta.posterBg(String(id)); } catch (e) {} return `style="${esc(st)}"`; };
-const cardNote = () => `Each counted deck adds one to every card in its Main and Extra Deck. ${pvp() ? 'Online duels count both players\u2019 decks.' : 'Duels against the computer count your deck.'} Numbers are rounded and can lag a few minutes.`;
-function webCards(V, s, ok) {
-  const fmtName = FMTN[MS.f];
-  const top = `<div class="mr mr-ctl"><div><div class="mr-cl">View</div>${s.v}</div><div><div class="mr-cl">Format</div>${s.f}</div><div><div class="mr-cl">Duels</div>${s.t}</div><div><div class="mr-cl">Time range</div>${s.r}</div>
+      <div class="mr-hero" ${O(r.name,"background-position:center 30%")}><span class="mr-badge mr-rk1">${d.rank(r.srank)}</span><div class="mr-plate"><div class="mr-k1">${M[e.f]}${r.tag?" · "+$(H(r.tag)):""}</div><div class="mr-k2">${$(r.name)}</div></div></div>
+      <div class="mr-trio"><div><div class="mr-l">${d.trioS}</div><div class="mr-v">${f(r.share)}</div></div><div><div class="mr-l">${d.trioW}</div><div class="mr-v${r.low?" mr-low":""}">${f(r.wr)}</div></div><div><div class="mr-l">Duels</div><div class="mr-v">${g(r.plays)}</div></div></div>
+      ${y()?"":o}
+      <div class="mr-sec"><div class="mr-cap">${d.built}</div><div class="mr-split"><i style="width:${p}%;background:#ff5b1f"></i><i style="width:${100-p}%;background:#f59e0b"></i></div>
+        <div class="mr-legend"><span><i style="background:#ff5b1f"></i>${d.pre} ${p}%</span><span><i style="background:#f59e0b"></i>${d.cust} ${100-p}%</span></div></div>
+      <div class="mr-how"><div class="mr-note" style="display:flex;gap:10px">${b.grp}<div>${I}</div></div></div>
+    </div></div>`}const E=s=>{let t="";try{t=w.meta.posterBg(String(s))}catch{}return`style="${$(t)}"`},P=()=>`Each counted deck adds one to every card in its Main and Extra Deck. ${y()?"Online duels count both players’ decks.":"Duels against the computer count your deck."} Numbers are rounded and can lag a few minutes.`;function ds(s,t,i){const d=M[e.f],n=`<div class="mr mr-ctl"><div><div class\
+="mr-cl">View</div>${t.v}</div><div><div class="mr-cl">Format</div>${t.f}</div><div><div class="mr-cl">Duels</div>${t.t}</div><div><div class="mr-cl">Time range</div>${t.r}</div>
     <div class="mr-sp"></div><div class="mr-fine">Updated every few hours<br>Practice duels are not counted</div></div>
   <div class="mr mr-stats">
-    <div class="mr-st"><div><div class="mr-l">Decks counted</div><div class="mr-v">${ok || V.state === 'empty' ? num(V.total) : '–'}</div></div></div>
-    <div class="mr-st"><div><div class="mr-l">Cards seen</div><div class="mr-v">${ok ? num(V.decks) : '–'}</div></div></div>
-    <div class="mr-st">${ok ? `<div class="mr-art" ${cardArt(V.rows[0].id)}></div>` : ''}<div style="min-width:0"><div class="mr-l">Most used</div><div class="mr-v mr-v2">${ok ? `${esc(V.rows[0].name)} <small>${pct(V.rows[0].share)}</small>` : '–'}</div></div></div>
-    <div class="mr-st"><div><div class="mr-l">Win rate shown from</div><div class="mr-v">${CMIN} decks</div></div></div>
-  </div>`;
-  const head = `<div class="mr-stripes"></div><div class="mr-ph"><div class="mr-tick"></div><h3>${fmtName} cards vs ${pvp() ? 'Players' : 'Computer'}, last ${MS.days} days</h3><div style="flex:1"></div>${ok ? sortSel() : ''}</div>`;
-  if (!ok) return top + `<div class="mr mr-main"><div class="mr-pn mr-tbl">${head}${stateMsg(V)}</div><div class="mr-pn mr-spot"><div class="mr-stripes"></div><div class="mr-how" style="margin-top:18px"><div class="mr-note" style="display:flex;gap:10px">${I.grp}<div>${cardNote()}</div></div></div></div></div>`;
-  const list = MS.all ? V.rows : V.rows.slice(0, 25), mx = Math.max(...V.rows.map(r => r.share)), s1 = V.spot;
-  const tr = list.map((r, i) => `<div class="mr-tr${r === s1 ? ' mr-sel1' : ''}" data-mr="cpick" data-v="${r.id}"><div class="mr-rk${i < 3 ? ' mr-top' : ''}">${i + 1}</div><div class="mr-art" ${cardArt(r.id)}></div>
-    <div class="mr-nm"><span>${esc(r.name)}</span><i class="mr-tag">x${r.avg.toFixed(1)}</i></div>
-    <div class="mr-cell"><div class="mr-bar"><i style="width:${r.share / mx * 100}%"></i></div><div class="mr-n">${pct(r.share)}</div></div>
-    <div class="mr-cell"><div class="mr-n${r.low ? ' mr-low' : ''}">${pct(r.wr)}</div>${wrBar(r.wr)}</div>
-    <div class="mr-du">${num(r.plays)}</div></div>`).join('');
-  const more = V.rows.length > 25 ? `<button class="mr-k mr-ksm" data-mr="all">${MS.all ? 'Show top 25' : `Show all ${V.rows.length} cards`}</button>` : '';
-  return top + `<div class="mr mr-main">
-    <div class="mr-pn mr-tbl">${head}
+    <div class="mr-st"><div><div class="mr-l">Decks counted</div><div class="mr-v">${i||s.state==="empty"?g(s.total):"–"}</div></div></div>
+    <div class="mr-st"><div><div class="mr-l">Cards seen</div><div class="mr-v">${i?g(s.decks):"–"}</div></div></div>
+    <div class="mr-st">${i?`<div class="mr-art" ${E(s.rows[0].id)}></div>`:""}<div style="min-width:0"><div class="mr-l">Most used</div><div class="mr-v mr-v2">${i?`${$(s.rows[0].name)} <small>${f(s.rows[0].share)}</small>`:"–"}</div></div></div>
+    <div class="mr-st"><div><div class="mr-l">Win rate shown from</div><div class="mr-v">${R} decks</div></div></div>
+  </div>`,l=`<div class="mr-stripes"></div><div class="mr-ph"><div class="mr-tick"></div><h3>${d} cards vs ${y()?"Players":"Computer"}, last ${e.days} days</h3><div style="flex:1"></div>${i?q():""}</div>`;if(!i)return n+`<div class="mr mr-main"><div class="mr-pn mr-tbl">${l}${F(s)}</div><div class="mr-pn mr-spot"><div class="mr-stripes"></div><div class="mr-how" style="margin-top:18px"><div class=\
+"mr-note" style="display:flex;gap:10px">${b.grp}<div>${P()}</div></div></div></div></div>`;const v=e.all?s.rows:s.rows.slice(0,25),m=Math.max(...s.rows.map(c=>c.share)),r=s.spot,u=v.map((c,k)=>`<div class="mr-tr${c===r?" mr-sel1":""}" data-mr="cpick" data-v="${c.id}"><div class="mr-rk${k<3?" mr-top":""}">${k+1}</div><div class="mr-art" ${E(c.id)}></div>
+    <div class="mr-nm"><span>${$(c.name)}</span><i class="mr-tag">x${c.avg.toFixed(1)}</i></div>
+    <div class="mr-cell"><div class="mr-bar"><i style="width:${c.share/m*100}%"></i></div><div class="mr-n">${f(c.share)}</div></div>
+    <div class="mr-cell"><div class="mr-n${c.low?" mr-low":""}">${f(c.wr)}</div>${T(c.wr)}</div>
+    <div class="mr-du">${g(c.plays)}</div></div>`).join(""),a=s.rows.length>25?`<button class="mr-k mr-ksm" data-mr="all">${e.all?"Show top 25":`Show all ${s.rows.length} cards`}</button>`:"";return n+`<div class="mr mr-main">
+    <div class="mr-pn mr-tbl">${l}
       <div class="mr-tr mr-th"><div style="text-align:center">#</div><div></div><div>Card · average copies</div><div>In decks</div><div>Win rate</div><div style="text-align:right">Decks</div></div>
-      <div class="mr-rows${MS.all ? ' mr-allon' : ''}">${tr}</div>
-      <div class="mr-tfoot">${I.info}<div class="mr-note">In decks is the share of counted decks that run the card. Win rate is how those decks did${pvp() ? ' against other players' : ' against the computer'}. Under ${CMIN} decks it shows in grey.</div><div style="flex:1"></div>${more}</div>
+      <div class="mr-rows${e.all?" mr-allon":""}">${u}</div>
+      <div class="mr-tfoot">${b.info}<div class="mr-note">In decks is the share of counted decks that run the card. Win rate is how those decks did${y()?" against other players":" against the computer"}. Under ${R} decks it shows in grey.</div><div style="flex:1"></div>${a}</div>
     </div>
     <div class="mr-pn mr-spot"><div class="mr-stripes"></div>
-      <div class="mr-hero" ${cardArt(s1.id)}><span class="mr-badge mr-rk1">#${V.rows.indexOf(s1) + 1} ${MS.sort === 'wr' ? 'by win rate' : 'most used'}</span><div class="mr-plate"><div class="mr-k1">${fmtName}</div><div class="mr-nm1">${esc(s1.name)}</div></div></div>
-      <div class="mr-trio"><div><div class="mr-l">In decks</div><div class="mr-v">${pct(s1.share)}</div></div><div><div class="mr-l">Win rate</div><div class="mr-v${s1.low ? ' mr-low' : ''}">${pct(s1.wr)}</div></div><div><div class="mr-l">Avg copies</div><div class="mr-v">${s1.avg.toFixed(1)}</div></div></div>
-      <div class="mr-sec"><button class="mr-k mr-ksm" data-mr="czoom" data-v="${s1.id}">Read the card</button></div>
-      <div class="mr-how"><div class="mr-note" style="display:flex;gap:10px">${I.grp}<div>${cardNote()}</div></div></div>
-    </div></div>`;
-}
-function phoneCards(V, s, ok) {
-  const top = `<div class="mr-pstr mr-stripes"></div>
-    <div class="mr-pctl rankFilters">${s.v}${s.f}${s.t}${s.r}</div>
-    <div class="mr-psum"><span>${ok || V.state === 'empty' ? `<b>${num(V.total)}</b> decks · <b>${ok ? num(V.decks) : 0}</b> cards` : '&nbsp;'}</span><span>Practice not counted</span></div>`;
-  if (!ok) return top + `<div class="mr-plist">${stateMsg(V)}<div class="mr-pnote">${I.grp}<div>${cardNote()}</div></div></div>`;
-  const mx = Math.max(...V.rows.map(r => r.share)), list = MS.all ? V.rows : V.rows.slice(0, 25);
-  const rows = list.map((r, i) => `<div class="mr-prow${i === 0 ? ' mr-hl' : ''}" data-mr="czoom" data-v="${r.id}"><div class="mr-rk${i < 3 ? ' mr-top' : ''}">${i + 1}</div><div class="mr-art" ${cardArt(r.id)}></div>
-    <div style="min-width:0"><div class="mr-nm">${esc(r.name)}</div><div class="mr-sh"><span>${pct(r.share)} · x${r.avg.toFixed(1)}</span><div class="mr-bar"><i style="width:${r.share / mx * 100}%"></i></div></div></div>
-    <div class="mr-w"><b class="${r.low ? 'mr-low' : ''}">${r.wr.toFixed(1)}%</b><small>${num(r.plays)} DECKS</small></div></div>`).join('');
-  const more = V.rows.length > 25 ? `<button class="mr-k mr-ksm" data-mr="all">${MS.all ? 'Show top 25' : `Show all ${V.rows.length} cards`}</button>` : '';
-  return top + `<div class="mr-plist">
+      <div class="mr-hero" ${E(r.id)}><span class="mr-badge mr-rk1">#${s.rows.indexOf(r)+1} ${e.sort==="wr"?"by win rate":"most used"}</span><div class="mr-plate"><div class="mr-k1">${d}</div><div class="mr-nm1">${$(r.name)}</div></div></div>
+      <div class="mr-trio"><div><div class="mr-l">In decks</div><div class="mr-v">${f(r.share)}</div></div><div><div class="mr-l">Win rate</div><div class="mr-v${r.low?" mr-low":""}">${f(r.wr)}</div></div><div><div class="mr-l">Avg copies</div><div class="mr-v">${r.avg.toFixed(1)}</div></div></div>
+      <div class="mr-sec"><button class="mr-k mr-ksm" data-mr="czoom" data-v="${r.id}">Read the card</button></div>
+      <div class="mr-how"><div class="mr-note" style="display:flex;gap:10px">${b.grp}<div>${P()}</div></div></div>
+    </div></div>`}function ls(s,t,i){const d=`<div class="mr-pstr mr-stripes"></div>
+    <div class="mr-pctl rankFilters">${t.v}${t.f}${t.t}${t.r}</div>
+    <div class="mr-psum"><span>${i||s.state==="empty"?`<b>${g(s.total)}</b> decks · <b>${i?g(s.decks):0}</b> cards`:"&nbsp;"}</span><span>Practice not counted</span></div>`;if(!i)return d+`<div class="mr-plist">${F(s)}<div class="mr-pnote">${b.grp}<div>${P()}</div></div></div>`;const n=Math.max(...s.rows.map(r=>r.share)),v=(e.all?s.rows:s.rows.slice(0,25)).map((r,u)=>`<div class="mr-prow${u===0?"\
+ mr-hl":""}" data-mr="czoom" data-v="${r.id}"><div class="mr-rk${u<3?" mr-top":""}">${u+1}</div><div class="mr-art" ${E(r.id)}></div>
+    <div style="min-width:0"><div class="mr-nm">${$(r.name)}</div><div class="mr-sh"><span>${f(r.share)} · x${r.avg.toFixed(1)}</span><div class="mr-bar"><i style="width:${r.share/n*100}%"></i></div></div></div>
+    <div class="mr-w"><b class="${r.low?"mr-low":""}">${r.wr.toFixed(1)}%</b><small>${g(r.plays)} DECKS</small></div></div>`).join(""),m=s.rows.length>25?`<button class="mr-k mr-ksm" data-mr="all">${e.all?"Show top 25":`Show all ${s.rows.length} cards`}</button>`:"";return d+`<div class="mr-plist">
     <div class="mr-prow mr-phd"><div>#</div><div></div><div>CARD · IN DECKS</div><div style="text-align:right">WIN RATE</div></div>
-    ${rows}${more}
-    <div class="mr-pnote">${I.grp}<div>${cardNote()}</div></div></div>`;
-}
-function phone(V) {
-  const s = sliders(true), ok = V.state === 'ok', L = labels(V);
-  if (V.cards) return phoneCards(V, s, ok);
-  const top = `<div class="mr-pstr mr-stripes"></div>
-    <div class="mr-pctl rankFilters">${s.v}${s.w}${s.f}${s.t}${s.r}</div>
-    <div class="mr-psum"><span>${ok || V.state === 'empty' ? L.psum : '&nbsp;'}</span><span>Practice not counted</span></div>`;
-  if (!ok) return top + `<div class="mr-plist">${stateMsg(V)}<div class="mr-pnote">${I.grp}<div>${groupNote}</div></div></div>`;
-  const mx = V.byShare[0].share, O = V.other;
-  const row = (r, i, hl) => `<div class="mr-prow${hl ? ' mr-hl' : ''}"><div class="mr-rk${i < 3 ? ' mr-top' : ''}">${i + 1}</div><div class="mr-art" ${art(r.name)}></div>
-    <div style="min-width:0"><div class="mr-nm">${esc(r.name)}</div><div class="mr-sh"><span>${pct(r.share)}</span><div class="mr-bar"><i style="width:${r.share / mx * 100}%"></i></div></div></div>
-    <div class="mr-w"><b class="${r.low ? 'mr-low' : ''}">${r.wr.toFixed(1)}%</b><small>${num(r.plays)} DUELS</small></div></div>`;
-  const rows = V.rows.map((r, i) => row(r, i, i === 0)).join('');
-  const other = O ? `<div class="mr-prow mr-oth"><div class="mr-rk">·</div><div class="mr-art" style="background:#100c0a"></div>
-    <div style="min-width:0"><div class="mr-nm">${esc(L.other)}</div><div class="mr-sh"><span>${pct(O.share)}</span><div class="mr-bar"><i style="width:${Math.min(100, O.share / mx * 100)}%;background:#6b5a4b"></i></div></div></div>
-    <div class="mr-w"><b class="${O.low ? 'mr-low' : ''}">${O.wr.toFixed(1)}%</b><small>${num(O.plays)} DUELS</small></div></div>` : '';
-  return top + `<div class="mr-plist">
-    <div class="mr-prow mr-phd"><div>#</div><div></div><div>${L.phd}</div><div style="text-align:right">WIN RATE</div></div>
-    ${rows}${other}
-    <div class="mr-pnote">${I.grp}<div>${groupNote}</div></div></div>`;
-}
-
-/* ---------- the Ranks screen calls these ---------- */
-export function metaInit(g) { G = g; addEventListener('lr:acct', () => { MS.mine.clear(); if (MS.who === 'me' && MS.redraw) MS.redraw(); }); }   // signing in or out redraws Me
-// a fresh look each time the Decks tab is opened (the Worker and the browser cache each answer for an hour)
-export function metaOpen(redraw) {
-  MS.redraw = redraw; MS.data.clear(); MS.mine.clear(); MS.cards.clear(); MS.pick = null; MS.cpick = null; MS.all = false;
-  if (!MS.f) { let f = 'edison'; try { f = (JSON.parse(localStorage.getItem('lrplay:sel') || '{}').fmt) || f; } catch (e) {} MS.f = FMTN[f] ? f : 'edison'; }
-  if (MS.view === 'cards') loadCards(); else if (MS.who === 'me') loadMine(); else load();
-}
-export function metaHTML(mob) { const V = view(); if (V.state === 'loading') { if (V.cards) loadCards(); else if (V.me) loadMine(); else load(); } return mob ? `<div class="mr mr-pb">${phone(V)}</div>` : web(V); }
-// a click inside the report: returns true when it handled it
-export function metaClick(b) {
-  const k = b.dataset.mr; if (!k) return false;
-  if (k === 't') { if (b.dataset.v === MS.mode) return true; MS.mode = b.dataset.v === 'pvp' ? 'pvp' : 'cpu'; if (pvp()) MS.who = 'all'; MS.pick = null; MS.cpick = null; MS.all = false; if (MS.redraw) MS.redraw(); return true; }
-  if (k === 'v') { if (b.dataset.v === MS.view) return true; MS.view = b.dataset.v === 'cards' ? 'cards' : 'decks'; if (MS.view === 'cards') MS.who = 'all'; MS.all = false; if (MS.redraw) MS.redraw(); return true; }
-  if (k === 'cpick') { MS.cpick = b.dataset.v; if (MS.redraw) MS.redraw(); return true; }
-  if (k === 'czoom') { if (G.meta.zoom) G.meta.zoom(MS.f, b.dataset.v); return true; }
-  if (k === 'signin') { if (G.signIn) G.signIn(); return true; }
-  if (k === 'w') { if (b.dataset.v === MS.who) return true; MS.who = b.dataset.v === 'all' ? 'all' : 'me'; MS.pick = null; MS.all = false; }
-  else if (k === 'f' && b.dataset.v !== MS.f) { MS.f = b.dataset.v; MS.pick = null; MS.cpick = null; MS.all = false; }
-  else if (k === 'r' && +b.dataset.v !== MS.days) { MS.days = +b.dataset.v; MS.pick = null; }
-  else if (k === 'all') MS.all = !MS.all;
-  else if (k === 'pick') MS.pick = b.dataset.v;
-  else return true;
-  if (MS.redraw) MS.redraw(); return true;
-}
-export function metaChange(sel) {
-  const k = sel.dataset.mr;
-  if (k === 'lv') MS.level = sel.value; else if (k === 'sort') MS.sort = sel.value === 'wr' ? 'wr' : 'share'; else return false;
-  if (MS.redraw) MS.redraw(); return true;
-}
+    ${v}${m}
+    <div class="mr-pnote">${b.grp}<div>${P()}</div></div></div>`}function ns(s){const t=_(!0),i=s.state==="ok",d=J(s);if(s.cards)return ls(s,t,i);const n=`<div class="mr-pstr mr-stripes"></div>
+    <div class="mr-pctl rankFilters">${t.v}${t.w}${t.f}${t.t}${t.r}</div>
+    <div class="mr-psum"><span>${i||s.state==="empty"?d.psum:"&nbsp;"}</span><span>Practice not counted</span></div>`;if(!i)return n+`<div class="mr-plist">${F(s)}<div class="mr-pnote">${b.grp}<div>${I}</div></div></div>`;const l=s.byShare[0].share,v=s.other,m=(a,c,k)=>`<div class="mr-prow${k?" mr-hl":""}"><div class="mr-rk${c<3?" mr-top":""}">${c+1}</div><div class="mr-art" ${O(a.name)}></div>
+    <div style="min-width:0"><div class="mr-nm">${$(a.name)}</div><div class="mr-sh"><span>${f(a.share)}</span><div class="mr-bar"><i style="width:${a.share/l*100}%"></i></div></div></div>
+    <div class="mr-w"><b class="${a.low?"mr-low":""}">${a.wr.toFixed(1)}%</b><small>${g(a.plays)} DUELS</small></div></div>`,r=s.rows.map((a,c)=>m(a,c,c===0)).join(""),u=v?`<div class="mr-prow mr-oth"><div class="mr-rk">·</div><div class="mr-art" style="background:#100c0a"></div>
+    <div style="min-width:0"><div class="mr-nm">${$(d.other)}</div><div class="mr-sh"><span>${f(v.share)}</span><div class="mr-bar"><i style="width:${Math.min(100,v.share/l*100)}%;background:#6b5a4b"></i></div></div></div>
+    <div class="mr-w"><b class="${v.low?"mr-low":""}">${v.wr.toFixed(1)}%</b><small>${g(v.plays)} DUELS</small></div></div>`:"";return n+`<div class="mr-plist">
+    <div class="mr-prow mr-phd"><div>#</div><div></div><div>${d.phd}</div><div style="text-align:right">WIN RATE</div></div>
+    ${r}${u}
+    <div class="mr-pnote">${b.grp}<div>${I}</div></div></div>`}export function metaInit(s){w=s,addEventListener("lr:acct",()=>{e.mine.clear(),e.who==="me"&&e.redraw&&e.redraw()})}export function metaOpen(s){if(e.redraw=s,e.data.clear(),e.mine.clear(),e.cards.clear(),e.pick=null,e.cpick=null,e.all=!1,!e.f){let t="edison";try{t=JSON.parse(localStorage.getItem("lrplay:sel")||"{}").fmt||t}catch{}e.f=M[t]?
+t:"edison"}e.view==="cards"?K():e.who==="me"?z():j()}export function metaHTML(s){const t=ts();return t.state==="loading"&&(t.cards?K():t.me?z():j()),s?`<div class="mr mr-pb">${ns(t)}</div>`:as(t)}export function metaClick(s){const t=s.dataset.mr;if(!t)return!1;if(t==="t")return s.dataset.v===e.mode||(e.mode=s.dataset.v==="pvp"?"pvp":"cpu",y()&&(e.who="all"),e.pick=null,e.cpick=null,e.all=!1,e.redraw&&
+e.redraw()),!0;if(t==="v")return s.dataset.v===e.view||(e.view=s.dataset.v==="cards"?"cards":"decks",e.view==="cards"&&(e.who="all"),e.all=!1,e.redraw&&e.redraw()),!0;if(t==="cpick")return e.cpick=s.dataset.v,e.redraw&&e.redraw(),!0;if(t==="czoom")return w.meta.zoom&&w.meta.zoom(e.f,s.dataset.v),!0;if(t==="signin")return w.signIn&&w.signIn(),!0;if(t==="w"){if(s.dataset.v===e.who)return!0;e.who=s.dataset.
+v==="all"?"all":"me",e.pick=null,e.all=!1}else if(t==="f"&&s.dataset.v!==e.f)e.f=s.dataset.v,e.pick=null,e.cpick=null,e.all=!1;else if(t==="r"&&+s.dataset.v!==e.days)e.days=+s.dataset.v,e.pick=null;else if(t==="all")e.all=!e.all;else if(t==="pick")e.pick=s.dataset.v;else return!0;return e.redraw&&e.redraw(),!0}export function metaChange(s){const t=s.dataset.mr;if(t==="lv")e.level=s.value;else if(t===
+"sort")e.sort=s.value==="wr"?"wr":"share";else return!1;return e.redraw&&e.redraw(),!0}

@@ -1,36 +1,3 @@
-// The formats after Edison (Tengu, REDU, HAT): their data, card scans, rulings and the read order with Xyz materials.
-import '../data/tengu.js?v=1020&b=1798107804';
-import '../data/redu.js?v=1020&b=1798107804';
-import '../data/hat.js?v=1020&b=1798107804';
-import {NEW_FORMATS} from './formats.js?v=1020&b=1798107804';
-if(NEW_FORMATS.length){
-  const scans=Object.assign({},...NEW_FORMATS.map(f=>self[f.toUpperCase()+'_SCANS']||{}));
-  self.tenguFace=id=>scans[id] ? 'img/'+scans[id]+'.webp' : null;
-  document.documentElement.classList.add('tengu-lab');
-}
-
-const rules=new Map();
-self.tenguRules=async (id,fmt='tengu')=>{
-  const shard=Number(id)%32, key=fmt+'/'+shard;
-  if(!Number.isInteger(shard)||shard<0)return [];
-  if(!rules.has(key)) rules.set(key,fetch('data/rulings/'+key+'.json').then(r=>{
-    if(!r.ok)throw Error('Missing ruling shard '+key);
-    return r.json();
-  }));
-  try{return (await rules.get(key))[id]||[];}
-  catch{rules.delete(key);return [];}
-};
-
-// Keep physical instances distinct. Read only information in the player's view,
-// never the engine's hidden piles. Each material follows the monster it is under.
-self.tenguReadRows=view=>{
-  const [mine,other]=view.p, rows=[];
-  for(const card of [other.fz,...other.st,...other.m,...mine.m,...mine.st,mine.fz,...mine.hand]){
-    if(card?.id==null)continue;
-    rows.push(card);
-    if(card.up)for(const m of card.materials||[]){
-      if(m?.id!=null)rows.push({...m,host:card});
-    }
-  }
-  return rows;
-};
+import"../data/tengu.js?v=1026";import"../data/redu.js?v=1026";import"../data/hat.js?v=1026";import{NEW_FORMATS as a}from"./formats.js?v=1026";if(a.length){const n=Object.assign({},...a.map(e=>self[e.toUpperCase()+"_SCANS"]||{}));self.tenguFace=e=>n[e]?"img/"+n[e]+".webp":null,document.documentElement.classList.add("tengu-lab")}const o=new Map;self.tenguRules=async(n,e="tengu")=>{const r=Number(n)%
+32,t=e+"/"+r;if(!Number.isInteger(r)||r<0)return[];o.has(t)||o.set(t,fetch("data/rulings/"+t+".json").then(s=>{if(!s.ok)throw Error("Missing ruling shard "+t);return s.json()}));try{return(await o.get(t))[n]||[]}catch{return o.delete(t),[]}},self.tenguReadRows=n=>{const[e,r]=n.p,t=[];for(const s of[r.fz,...r.st,...r.m,...e.m,...e.st,e.fz,...e.hand])if(s?.id!=null&&(t.push(s),s.up))for(const u of s.
+materials||[])u?.id!=null&&t.push({...u,host:s});return t};

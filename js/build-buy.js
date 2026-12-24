@@ -1,27 +1,3 @@
-// Website import contract. Only send original card passcodes, never account,
-// binder, deck history, cosmetics or notes. The website reads little-endian YDKE.
-const site=location.hostname==='play.learnretro.com' ? 'https://learnretro.com'
-  : ['preview-play.learnretro.com','localhost','127.0.0.1'].includes(location.hostname)
-    ? 'https://preview.learnretro.com' : null;
-export function canSendDeck(format,deck){
-  return !!site && (format==='goat'||format==='edison') &&
-    [deck?.main,deck?.extra,deck?.side].some(zone=>zone?.length);
-}
-export function buildBuyLink(format,deck){
-  if(!canSendDeck(format,deck))return null;
-  const sections=[];
-  for(const zone of [deck.main,deck.extra,deck.side]){
-    if(zone!=null&&!Array.isArray(zone))return null;
-    const ids=zone||[];
-    const bytes=new DataView(new ArrayBuffer(ids.length*4));
-    for(const [i,id] of ids.entries()){
-      if(!/^\d{1,10}$/.test(String(id))||+id<=0||+id>0xffffffff)return null;
-      bytes.setUint32(i*4,+id,true);
-    }
-    sections.push(btoa(String.fromCharCode(...new Uint8Array(bytes.buffer))));
-  }
-  const url=new URL('/'+format+'/buy/',site);
-  url.searchParams.set('deck',sections.join('!')+'!');
-  url.searchParams.set('name',deck.name||'My deck');
-  return url.href;
-}
+const u=location.hostname==="play.learnretro.com"?"https://learnretro.com":["preview-play.learnretro.com","localhost","127.0.0.1"].includes(location.hostname)?"https://preview.learnretro.com":null,l={goat:"/goat/buy/",edison:"/edison/buy/",pc:"/buy/perfect-circle/",tengu:"/buy/tengu/",redu:"/buy/redu/",hat:"/buy/hat/"};export function canSendDeck(t,e){return!!u&&Object.prototype.hasOwnProperty.call(
+l,t)&&[e?.main,e?.extra,e?.side].some(r=>r?.length)}export function buildBuyLink(t,e){if(!canSendDeck(t,e))return null;const r=[];for(const a of[e.main,e.extra,e.side]){if(a!=null&&!Array.isArray(a))return null;const s=a||[],i=new DataView(new ArrayBuffer(s.length*4));for(const[c,n]of s.entries()){if(!/^\d{1,10}$/.test(String(n))||+n<=0||+n>4294967295)return null;i.setUint32(c*4,+n,!0)}r.push(btoa(
+String.fromCharCode(...new Uint8Array(i.buffer))))}const o=new URL(l[t],u);return o.searchParams.set("deck",r.join("!")+"!"),o.searchParams.set("name",e.name||"My deck"),o.href}

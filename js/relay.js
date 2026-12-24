@@ -1,60 +1,10 @@
-/* Learn Retro Play: friends watching your duel against the computer (1.98.1; Zack: "It should be online and CPU"). That duel runs in this browser, so
-   there is no room to watch until a friend asks: then this opens a small one (play/server/room/relay.js) and sends your own view of the duel to it,
-   only while someone is watching. Nothing is polled. What goes out is the board as you see it, never a question, a card you were shown in your Deck,
-   or the computer's hand and face-down cards. The friend's side is js/watch.js, the same as for an online duel. */
-import { ROOM_API } from './net.js?v=1020&b=1798107804';
-const REMATCH = 180000;   // after a duel ends, watchers wait this long for the next one
-
-const down = c => c && c.pos === 'set' ? { u: c.u, pos: 'set', up: false, ctrl: c.ctrl, owner: c.owner, ...(c.fdAtk ? { fdAtk: true } : {}) } : c;
-export function watchView(v) {
-  const [a, b] = v.p; return { ...v, p: [a, { ...b, hand: b.hand.map(c => c && c.pub ? c : { u: c && c.u }), extra: b.extra.map(c => ({ u: c && c.u })), m: b.m.map(down), st: b.st.map(down), fz: down(b.fz) }] };
-}
-/* G: { duel(): the live duel or null, can(D), on(): the setting, token(), pid(), head(D), restatus(), eye(list) } from game.js */
-export function makeRelay(G) {
-  const lines = l => { const n = G.head(G.duel()).players[0].name; return l.map(x => typeof x === 'string' ? x.replace(/\byour\b/g, 'their').replace(/\bYour\b/g, n + '’s').replace(/\bYou\b/g, n) : x); };   // the log says You: a watcher reads the player's name
-  let R = null, opening = false, said = '';
-  const can = () => G.on() && !!G.duel() && !(R && R.n >= R.max);
-  const send = o => { try { if (R && R.ws && R.ws.readyState === 1) { R.ws.send(JSON.stringify(o)); return true; } } catch (e) {} return false; };
-  const tell = force => { const k = JSON.stringify([api.info, can()]); if (force || k !== said) { said = k; G.restatus(); } };
-  async function ask() {   // a friend tapped Watch (from the friends hub)
-    if (!can()) return; if (R) return tell(true); if (opening) return; opening = true;
-    try {
-      const tok = await Promise.resolve(G.token()).catch(() => null); if (!tok || !can()) return;
-      const r = await fetch(ROOM_API + '/relay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tok, pid: G.pid() }) }), j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.code || !can()) return;
-      R = { code: j.code, token: j.token, pass: j.pass, n: 0, max: 8, seq: 0, game: 0, D: null, at: 0, tries: 0 }; connect(R);
-    } catch (e) { /* no connection: the friend is told by their own game */ } finally { opening = false; }
-  }
-  function connect(me) {
-    const ws = me.ws = new WebSocket(`${ROOM_API.replace(/^http/, 'ws')}/ws?${new URLSearchParams({ room: me.code, token: me.token })}`);
-    ws.onmessage = e => { if (R !== me || me.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'joined') { me.at = 0; me.tries = 0; me.up = true; me.D = null; next(); return tell(true); }
-      if (m.t === 'watchers') { me.n = m.n; me.max = m.max || 8; G.eye({ n: m.n, max: me.max, list: (m.list || []).map(x => ({ name: x.name, mine: true })) }); return tell(); }
-      if (m.t === 'want') return state(m.id); };
-    ws.onclose = e => { if (R !== me || me.ws !== ws) return; me.ws = null; me.up = false; me.at ||= Date.now();
-      if (e.code === 1000 || e.code === 4000 || Date.now() - me.at > 55000) return drop(); setTimeout(() => { if (R === me && !me.ws) connect(me); }, Math.min(8000, 1000 * 2 ** me.tries++)); };
-  }
-  function drop() { const me = R; if (!me) return; R = null; clearTimeout(me.wait); try { me.ws && me.ws.close(1000, 'ended'); } catch (e) {} G.eye(null); tell(); }
-  function end(why) { if (!R) return; send({ t: 'end', why }); drop(); }
-  // a new duel in the same sitting (the next game, a rematch): its names and score go first
-  function next() { const D = G.duel(); if (!R || !D || D === R.D) return false; clearTimeout(R.wait); R.D = D; R.done = false; R.game++; send({ t: 'head', ...G.head(D), game: R.game }); return true; }
-  const seen = v => ({ ...watchView(v), slv: [G.sleeve ? G.sleeve() : null, null] });   // friends see the sleeve you play with
-  function state(to) { const D = G.duel(); if (!R || !D || !D.newView) return; next(); send({ t: 'feed', ...(to ? { to } : {}), k: 'state', n: ++R.seq, view: seen(D.newView), events: [], log: lines((D.log || []).slice(-60)), over: R.done || null }); }
-  const api = {
-    ask, end, get can() { return can(); }, get info() { return R && R.up && R.n < R.max && G.duel() ? { c: R.code, p: R.pass } : null; }, get state() { return R; },
-    // every update of the duel, as the board gets it
-    feed(m) {
-      if (!R || !m.view || !G.duel()) return; const fresh = next(), D = R.D; if (!D) return;
-      if (m.over) { R.done = { winner: m.over.winner, why: m.over.why, wr: Number.isInteger(m.over.wr) ? m.over.wr : undefined, matchOver: G.head(D).match !== 3 }; clearTimeout(R.wait); R.wait = setTimeout(() => end('ended'), REMATCH); }
-      else if (R.done) { R.done = false; clearTimeout(R.wait); }   // the ending was taken back
-      if (!R.n) return;
-      const full = fresh || m.reset || m.rewound || m.resumed || m.fullLog;
-      send({ t: 'feed', k: full ? 'state' : 'update', n: ++R.seq, view: seen(m.view), events: full ? [] : (m.events || []).filter(e => e.type !== 'look'), log: lines(m.log || []), over: R.done || null });
-    },
-    // an ending the duel host doesn't send: giving up
-    over(o) { const D = G.duel(); if (R && D && D.newView && !R.done) api.feed({ view: D.newView, over: o, log: [] }); },
-    // the screen changed, or the setting did
-    check() { if (R && !G.on()) return end('off'); if (R && !R.done && !G.duel()) end('ended'); },
-  };
-  return api;
-}
+import{ROOM_API as v}from"./net.js?v=1026";const T=18e4;export const down=n=>n&&n.pos==="set"?{u:n.u,pos:"set",up:!1,ctrl:n.ctrl,owner:n.owner,...n.fdAtk?{fdAtk:!0}:{}}:n;export function watchView(n){const[i,t]=n.p;return{...n,p:[i,{...t,hand:t.hand.map(s=>s&&s.pub?s:{u:s&&s.u}),extra:t.extra.map(s=>({u:s&&s.u})),m:t.m.map(down),st:t.st.map(down),fz:down(t.fz)}]}}export const shut=n=>({...n,p:[{...n.
+p[0],hand:n.p[0].hand.map(i=>({u:i&&i.u})),extra:n.p[0].extra.map(i=>({u:i&&i.u})),m:n.p[0].m.map(down),st:n.p[0].st.map(down),fz:down(n.p[0].fz)},n.p[1]]});const b=n=>n==="gy"||n==="ban";export const shutEv=n=>n.id==null?n:n.type==="move"?n.shown||b(n.from)||b(n.to)||["m","st","fz"].includes(n.to)&&n.pos!=="set"?n:{...n,id:null}:n.type==="pos"&&n.pos==="set"?{...n,id:null}:n;export function makeRelay(n){
+const i=e=>{const r=n.head(n.duel()).players[0].name;return e.map(o=>typeof o=="string"?o.replace(/\byour\b/g,"their").replace(/\bYour\b/g,r+"’s").replace(/\bYou\b/g,r):o)};let t=null,s=!1,y="";const l=()=>n.on()&&!!n.duel()&&!(t&&t.n>=t.max),d=e=>{try{if(t&&t.ws&&t.ws.readyState===1)return t.ws.send(JSON.stringify(e)),!0}catch{}return!1},f=e=>{const r=JSON.stringify([h.info,l()]);(e||r!==y)&&(y=
+r,n.restatus())};async function D(){if(l()){if(t)return f(!0);if(!s){s=!0;try{const e=await Promise.resolve(n.token()).catch(()=>null);if(!e||!l())return;const r=await fetch(v+"/relay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tok:e,pid:n.pid()})}),o=await r.json().catch(()=>({}));if(!r.ok||!o.code||!l())return;t={code:o.code,token:o.token,pass:o.pass,n:0,max:8,
+seq:0,game:0,D:null,at:0,tries:0},g(t)}catch{}finally{s=!1}}}}function g(e){const r=e.ws=new WebSocket(`${v.replace(/^http/,"ws")}/ws?${new URLSearchParams({room:e.code,token:e.token})}`);r.onmessage=o=>{if(t!==e||e.ws!==r)return;let a;try{a=JSON.parse(o.data)}catch{return}if(a.t==="joined")return e.at=0,e.tries=0,e.up=!0,e.D=null,w(),f(!0);if(a.t==="watchers")return e.n=a.n,e.max=a.max||8,n.eye({
+n:a.n,max:e.max,list:(a.list||[]).map(u=>({name:u.name,mine:!0}))}),f();if(a.t==="want")return x(a.id)},r.onclose=o=>{if(!(t!==e||e.ws!==r)){if(e.ws=null,e.up=!1,e.at||=Date.now(),o.code===1e3||o.code===4e3||Date.now()-e.at>55e3)return m();setTimeout(()=>{t===e&&!e.ws&&g(e)},Math.min(8e3,1e3*2**e.tries++))}}}function m(){const e=t;if(e){t=null,clearTimeout(e.wait);try{e.ws&&e.ws.close(1e3,"ended")}catch{}
+n.eye(null),f()}}function c(e){t&&(d({t:"end",why:e}),m())}function w(){const e=n.duel();return!t||!e||e===t.D?!1:(clearTimeout(t.wait),t.D=e,t.done=!1,t.game++,d({t:"head",...n.head(e),game:t.game}),!0)}const p=()=>!!(n.hide&&n.hide()),k=e=>({...p()?shut(watchView(e)):watchView(e),slv:[n.sleeve?n.sleeve():null,null]});function x(e){const r=n.duel();!t||!r||!r.newView||(w(),d({t:"feed",...e?{to:e}:
+{},k:"state",n:++t.seq,view:k(r.newView),events:[],log:i((r.log||[]).slice(-60)),over:t.done||null}))}const h={ask:D,end:c,get can(){return l()},get info(){return t&&t.up&&t.n<t.max&&n.duel()?{c:t.code,p:t.pass}:null},get state(){return t},feed(e){if(!t||!e.view||!n.duel())return;const r=w(),o=t.D;if(!o||(e.over?(t.done={winner:e.over.winner,why:e.over.why,wr:Number.isInteger(e.over.wr)?e.over.wr:
+void 0,matchOver:n.head(o).match!==3},clearTimeout(t.wait),t.wait=setTimeout(()=>c("ended"),T)):t.done&&(t.done=!1,clearTimeout(t.wait)),!t.n))return;const a=r||e.reset||e.rewound||e.resumed||e.fullLog;d({t:"feed",k:a?"state":"update",n:++t.seq,view:k(e.view),events:a?[]:(e.events||[]).filter(u=>u.type!=="look").map(u=>p()?shutEv(u):u),log:i(e.log||[]),over:t.done||null})},over(e){const r=n.duel();
+t&&r&&r.newView&&!t.done&&h.feed({view:r.newView,over:e,log:[]})},check(){if(t&&!n.on())return c("off");t&&t.hid!==void 0&&t.hid!==p()&&t.n&&x(),t&&(t.hid=p()),t&&!t.done&&!n.duel()&&c("ended")}};return h}

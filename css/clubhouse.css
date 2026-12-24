@@ -1,51 +1,10 @@
-.colx.clubHouse{display:flex;flex-direction:column;background:linear-gradient(#170e0acf,#130b09f7),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover;color:#fff2df;font:700 16px 'Space Grotesk',sans-serif}
-.clubHouse.large{font-size:26px}
-.clubHouse button{cursor:pointer;color:inherit;font:inherit;background:#321e18;border:2px solid #885031;border-radius:.65em;padding:.5em;transition:filter .16s}
-.clubHouse button:is(:hover,:focus-visible){filter:brightness(1.22);outline:2px solid #ffd191}
-.clubHouse small{font:700 .7em 'Space Mono',monospace;color:#ffb26c;letter-spacing:.06em}
-.clubTop{display:flex;align-items:center;gap:.7em;padding:.6em 1em;background:#21130e}
-.clubTop b{margin-right:auto;font-size:1.25em}
-.clubTop button{display:flex;align-items:center;gap:.5em;font-size:.85em;min-height:42px}
-.clubTop svg,.roomLink svg{width:1.22em;height:1.22em}
-.clubInterior{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-evenly}
-.cabinet{position:relative;isolation:isolate;height:100%;width:100%}
-.large .cabinet{width:42%;height:96%;border-radius:1em;overflow:hidden}
-.cabinet .clubScene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.clubSign,.roomLink,.roomSpeech,.roomFan,.roomSleeves,.roomTable,.cabinet .roomPack{position:absolute}
-.clubSign,.clubHouse .roomLink{left:50%;transform:translate(-50%,-50%);background:#271819;border:2px solid #e59252;box-shadow:0 3px #180c0c,0 5px 10px #1e0c0b66;text-align:center;border-radius:.6em}
-.clubSign{top:17%;padding:.3em 1em}
-.clubSign b{display:block;font-size:1.45em}
-.clubHouse .roomLink{top:30%;padding:.3em .45em;min-width:25%}
-.roomLink span{display:flex;justify-content:center;align-items:center;gap:.3em}
-.roomLink.sleeves{left:17%}
-.roomLink.boards{left:83%}
-.roomLink.titles{top:49%;left:24%}
-.roomLink.badges{top:49%;left:76%}
-.clubHouse .roomLink.binders{top:66%;background:#ff6417;border-color:#ffe097;color:#200e08;font-size:1.18em;min-width:34%}
-.roomLink.binders small{color:inherit}
-.roomFan,.roomSleeves{display:flex;justify-content:center;height:9%;left:17%;top:34%;transform:translateX(-50%)}
-.roomFan{height:17%;left:50%;top:62%;width:80%}
-.cabinet img{height:100%;width:auto;border-radius:4%}
-.roomSleeves img:first-child,.roomFan img:first-child{transform:rotate(-12deg) translateX(8%)}
-.roomSleeves img:last-child,.roomFan img:last-child{transform:rotate(12deg) translateX(-8%)}
-.roomTable{top:35%;left:70%;width:26%;height:7%;background:url(../assets/scenes/prev-water-s.jpg?b=3) center/cover;border:3px solid #301819;transform:rotate(5deg)}
-.roomPack{background:linear-gradient(transparent,#160b18bb),url(../assets/art/73580471.webp) center/cover;display:flex;flex-direction:column;justify-content:end;aspect-ratio:.7;border:.12em solid #ffbc57;border-block:.25em ridge #ffd284;line-height:.95;text-shadow:0 2px 4px black;transform:rotate(-6deg);box-shadow:4px 6px #190d11}
-.cabinet .roomPack{top:34%;height:9%;left:44%;font-size:.8em}
-.clubHouse .roomSpeech{bottom:3%;left:4%;width:92%;display:flex;align-items:center;text-align:left;gap:.7em;background:#fff1d7;border:3px solid #291513;color:#301b15;box-shadow:0 4px #8e5331}
-.roomSpeech small{display:block;color:#ac3c10}
-.roomSpeech img{height:3.5em;image-rendering:pixelated}
-.roomSpeech b{margin-left:auto;font-size:1.6em}
-.roomFeature{width:38%;display:grid;justify-items:center;gap:.8em;background:radial-gradient(#b4582a66,transparent 68%)}
-.roomFeature strong{font-size:2em}
-.roomFeature .roomPack{font-size:2.4em;height:7em;margin:.6em}
-.roomFeature .roomPack small{font-size:.3em;padding:.6em}
-.roomFeature button{background:#fb6319;width:70%;border-color:#ff985e}
-.clubHouse .clubTop b{margin-right:auto!important}
-.clubHouse [data-k]{cursor:pointer}
-.clubHouse.portable .clubInterior{container-type:size}
-@container (height < 620px){
- .cabinet{font-size:14px}
- .clubSign{top:15%}
- .cabinet .roomPack,.roomSleeves{top:35%;height:8%}
- .clubHouse .roomSpeech{bottom:1.5%;padding:.3em}
-}
+.colx.clubHouse{display:flex;flex-direction:column;background:linear-gradient(#170e0acf,#130b09f7),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover;color:#fff2df;font:700 16px "Space Grotesk",sans-serif}.clubHouse.large{font-size:26px}.clubHouse button{cursor:pointer;color:inherit;font:inherit;background:#321e18;border:2px solid #885031;border-radius:.65em;padding:.5em;transition:filter
+.16s}.clubHouse button:is(:hover,:focus-visible){filter:brightness(1.22);outline:2px solid #ffd191}.clubHouse small{font:700 .7em "Space Mono",monospace;color:#ffb26c;letter-spacing:.06em}.clubTop{display:flex;align-items:center;gap:.7em;padding:.6em 1em;background:#21130e}.clubTop b{margin-right:auto;font-size:1.25em}.clubTop button{display:flex;align-items:center;gap:.5em;font-size:.85em;min-height:42px}
+.clubTop svg,.roomLink svg{width:1.22em;height:1.22em}.clubInterior{flex:1;min-height:0;display:flex;align-items:center;justify-content:space-evenly}.cabinet{position:relative;isolation:isolate;height:100%;width:100%}.large .cabinet{width:42%;height:96%;border-radius:1em;overflow:hidden}.cabinet .clubScene{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.clubSign,.roomLink,
+.roomSpeech,.roomFan,.roomSleeves,.roomTable,.cabinet .roomPack{position:absolute}.clubSign,.clubHouse .roomLink{left:50%;transform:translate(-50%,-50%);background:#271819;border:2px solid #e59252;box-shadow:0 3px #180c0c,0 5px 10px #1e0c0b66;text-align:center;border-radius:.6em}.clubSign{top:17%;padding:.3em 1em}.clubSign b{display:block;font-size:1.45em}.clubHouse .roomLink{top:30%;padding:.3em .45em;
+min-width:25%}.roomLink span{display:flex;justify-content:center;align-items:center;gap:.3em}.roomLink.sleeves{left:17%}.roomLink.boards{left:83%}.roomLink.titles{top:49%;left:24%}.roomLink.badges{top:49%;left:76%}.clubHouse .roomLink.binders{top:66%;background:#ff6417;border-color:#ffe097;color:#200e08;font-size:1.18em;min-width:34%}.roomLink.binders small{color:inherit}.roomFan,.roomSleeves{display:flex;
+justify-content:center;height:9%;left:17%;top:34%;transform:translateX(-50%)}.roomFan{height:17%;left:50%;top:62%;width:80%}.cabinet img{height:100%;width:auto;border-radius:4%}.roomSleeves img:first-child,.roomFan img:first-child{transform:rotate(-12deg) translateX(8%)}.roomSleeves img:last-child,.roomFan img:last-child{transform:rotate(12deg) translateX(-8%)}.roomTable{top:35%;left:70%;width:26%;
+height:7%;background:url(../assets/scenes/prev-water-s.jpg?b=3) center/cover;border:3px solid #301819;transform:rotate(5deg)}.roomPack{background:linear-gradient(transparent,#160b18bb),url(../assets/art/73580471.webp) center/cover;display:flex;flex-direction:column;justify-content:end;aspect-ratio:.7;border:.12em solid #ffbc57;border-block:.25em ridge #ffd284;line-height:.95;text-shadow:0 2px 4px black;
+transform:rotate(-6deg);box-shadow:4px 6px #190d11}.cabinet .roomPack{top:34%;height:9%;left:44%;font-size:.8em}.clubHouse .roomSpeech{bottom:3%;left:4%;width:92%;display:flex;align-items:center;text-align:left;gap:.7em;background:#fff1d7;border:3px solid #291513;color:#301b15;box-shadow:0 4px #8e5331}.roomSpeech small{display:block;color:#ac3c10}.roomSpeech img{height:3.5em;image-rendering:pixelated}
+.roomSpeech b{margin-left:auto;font-size:1.6em}.roomFeature{width:38%;display:grid;justify-items:center;gap:.8em;background:radial-gradient(#b4582a66,transparent 68%)}.roomFeature strong{font-size:2em}.roomFeature .roomPack{font-size:2.4em;height:7em;margin:.6em}.roomFeature .roomPack small{font-size:.3em;padding:.6em}.roomFeature button{background:#fb6319;width:70%;border-color:#ff985e}.clubHouse
+.clubTop b{margin-right:auto!important}.clubHouse [data-k]{cursor:pointer}.clubHouse.portable .clubInterior{container-type:size}@container (height < 620px){.cabinet{font-size:14px}.clubSign{top:15%}.cabinet .roomPack,.roomSleeves{top:35%;height:8%}.clubHouse .roomSpeech{bottom:1.5%;padding:.3em}}

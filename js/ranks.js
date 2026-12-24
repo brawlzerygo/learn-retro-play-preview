@@ -1,742 +1,148 @@
-import {ddKey,bindRanks,dismissRanks} from './rankSelect.js?v=1020&b=1798107804';
-import {pz,ic,face,cap,box,bar,tabs as tabBar,seg} from './panes.js?v=1020&b=1798107804';
-/* XP and the Ranks tab (1.90; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md, mock-ups play/mockups/xp/).
-   Signed in: the accounts Worker counts each duel's XP from the saved duel (POST /xp/claim) and keeps the boards; the game only shows it.
-   v2 for 1.92 (spec at the top of play/XP_PLAN.md): only signed-in players earn XP. A guest's duels show the XP they would have earned
-   (same rules, js/xp.js) and are held in this browser (lrplay:xp, held: duel ids and their one-time keys); making a profile here moves the
-   held duels over (POST /xp/claim-guest, once per profile on this browser). The look of all this waits for game-design's mock-up. */
-import { xpFor, xpLevel as xpLevelRaw, xpRank, xpStars, RANKS, XPR, XP_MULT, XP_RAPID, BADGES, XP_FORMATS, LOGIN_BADGES, xpLogin, xpCurve, xpOffset, GX_POOL } from './xp.js?v=1020&b=1798107804';
-// 1.93's squared XP curve (Zack 2026-12-10) is on for localhost and the preview; the live game keeps the 1.92 curve until 1.93 ships, when
-// server/xp-off-193.sql fills every account's offset and the accounts Worker deploys. On the 1.93 push: delete this line and C193's check below.
-const C193 = true;   // 1.93's squared XP curve is live (Hotfix v785, 2026-12-10)
-// Your level = the curve's level of your XP total plus your offset (xpOffset in xp.js: saved once at the switch, so nobody goes back a
-// level while totals and leaderboards stay as they are). Signed in: the server's off (a server from before 1.93 sends none: then the
-// offset of the current total, which shows the level the old curve gives). Guest: the local offset set once in loadL. Every xpLevel
-// in this file is your own level; other players' levels come from the server.
-const myOff = () => { const L = loadL(); if (!signedIn()) return L.off || 0; if (L.srvUid === myUid() && L.srvOff != null) return L.srvOff; return C193 ? xpOffset(L.srv || 0) : 0; };
-const xpLevel = t => xpLevelRaw((t || 0) + myOff());
-import { GI } from './xpicons.js?v=1020&b=1798107804';
-import { metaInit, metaOpen, metaHTML, metaClick, metaChange } from './meta.js?v=1020&b=1798107804';
-import { PC_ON, NEW_FORMATS, fmtName } from './formats.js?v=1020&b=1798107804';   // Perfect Circle's boards and lists open with 1.94
-
-let G = null;
-const LK = 'lrplay:xp';
-// the rank frames keep their 1.90 styles (css/site.css .r-*) until the mock-up gives each new rank its own
-const rkKey = r => ({ 'Player 1': 'common', 'Player 2': 'rare', 'Bonus Round': 'super', 'High Score': 'ultra', 'Boss Level': 'secret', 'Hall of Fame': 'legend' }[r] || 'common');
-// the boards: Total (computer and online together), each format, each mode. Online, Perfect Circle and No banlist join when they ship.
-const BOARDS = [['total', 'Total'], null, ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], ...NEW_FORMATS.map(f => [f, fmtName(f)]), null, ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['rapid', 'Rapid Retro']];
-const MODE_NAME = { goat: 'Goat', edison: 'Edison', tengu: 'Tengu', redu: 'REDU', hat: 'HAT', pc: 'Perfect Circle', sealed: 'Sealed', draft: 'Draft', random: 'Jank', nobanlist: 'No banlist', rapid: 'Rapid', gauntlet: 'Gauntlet', gxown: 'Gauntlet: own deck' };
-const duelName = x => [MODE_NAME[x.fmt] || MODE_NAME[x.mode] || '', ...(x.modes || []).map(k => MODE_NAME[k])].filter(Boolean).join(' · ');
-const num = n => Number(n || 0).toLocaleString('en-US');
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const chiDay = (t, week) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(new Date(t));
-  const g = k => p.find(x => x.type === k).value, day = `${g('year')}-${g('month')}-${g('day')}`;
-  if (!week) return day; const back = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(g('weekday')); const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); };
-
-/* ---------- this browser's XP (guests; signed-in players also keep the last server total here, to draw the bar before the server answers) ---------- */
-// a guest's level offset for the 1.93 curve, set once (same level, same share into it; the total itself never changes; cv marks it done)
-const loadL = () => { try { const o = JSON.parse(localStorage.getItem(LK)); if (o && Array.isArray(o.list)) { if (C193 && o.cv !== 193) { o.off = xpOffset(o.total || 0); o.cv = 193; localStorage.setItem(LK, JSON.stringify(o)); } return o; } } catch (e) {} return { total: 0, list: [], held: [], off: 0, cv: C193 ? 193 : undefined }; };
-const saveL = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) {} };
-function localCtx(d) {
-  const L = loadL(), today = chiDay(Date.now());
-  const day = L.list.filter(x => chiDay(x.at) === today);
-  let streak = 0; for (const x of L.list) { if (x.result !== 'win') break; streak++; }   // newest first
-  return { firstDuel: !L.list.length && !(L.srv > 0), firstWinToday: d.result === 'win' && !day.some(x => x.result === 'win'), streak, beginnerToday: day.filter(x => x.level === 'beginner').length, winsToday: day.filter(x => x.result === 'win').length };
-}
-// a guest's duel: what it would have earned, held in this browser until a profile is made here (at most 100, the last 30 days on the server)
-function localAdd(d, r) {
-  const L = loadL(); L.total = (L.total || 0) + r.xp;
-  L.list.unshift({ at: Date.now(), fmt: d.fmt, modes: d.modes, level: d.level, result: d.result, xp: r.xp, lines: r.lines });
-  L.list = L.list.slice(0, 60); saveL(L); return L.total;
-}
-function localHeld(duel, xk, xp, at) {
-  const L = loadL(), e = L.list.find(x => x.at === at); if (e) { L.total = (L.total || 0) - e.xp + xp; e.xp = xp; e.duel = duel; }
-  if (duel && xk) { L.held = [{ duel, xk, at }, ...(L.held || [])].slice(0, 100); } saveL(L);
-}
-const signedIn = () => !!(G && G.signedIn && G.signedIn());
-// the signed-in player's server XP total, kept with whose it is, so the top-right level, Profile and Ranks all show the same number (Zack, 2026-12-08:
-// the top right still showed a test account's Lv 23 while Ranks showed Lv 1)
-const myUid = () => { try { return G && G.uid ? G.uid() || '' : ''; } catch (e) { return ''; } };
-function setSrv(total, off) { const L = loadL(); L.srv = total; L.srvOff = off == null ? null : off; L.srvUid = myUid(); saveL(L); window.lrCards?.refresh?.(total); }
-const srvNow = () => { const L = loadL(); return L.srv != null && L.srvUid && L.srvUid === myUid() ? L.srv : null; };
-
-/* ---------- the accounts Worker ---------- */
-// leaderboards and /xp/me are kept 3 minutes in this tab, so moving between boards and tabs reads nothing again on the server
-// (Zack, 2026-12-07: "light on worker checks/rows/usage"); a new duel's XP clears them
-const MEMO = new Map(), MEMO_MS = 180000;
-const memoOk = p => /^\/xp\/(board\b|me\b)/.test(p);
-const ME = '/xp/me?nb=1&gx=1';   // nb: this game draws the 1.93 badges (older games get only the 1.92 ids)
-async function call(path, body, method) {
-  const A = G && G.acct; if (!A) return null;
-  // testing only, localhost: ?badgetest answers Ranks with some badges earned, to check the shelves (Collection) with owned and locked items
-  if (path === ME && location.hostname === 'localhost' && /[?&]badgetest\b/.test(location.search)) return { status: 200, total: 90000, off: 0, title: 'comeback', badges: ['first_win', 'lv10', 'lv25', 'comeback', 'duels100', 'login7', 'flawless', 'giant_slayer'].map((b, i) => ({ badge: b, at: new Date(Date.now() - i * 1e8).toISOString() })) };
-  if (path === '/me/title' && location.hostname === 'localhost' && /[?&]badgetest\b/.test(location.search)) return { status: 200 };
-  const mk = !body && !method && memoOk(path) ? path + "|" + (A.uid ? A.uid() : "") : null, hit = mk && MEMO.get(mk);
-  if (hit && Date.now() - hit.at < MEMO_MS) return hit.v;
-  if (body || method) MEMO.clear();
-  if(A.rewardRequest && signedIn() && (path===ME || path==='/xp/claim')){
-    try {
-      const j=await A.rewardRequest(myUid(),path,body);
-      if(j.status===200 && (!Number.isFinite(j.total) || (path===ME && !Array.isArray(j.badges))))return null;
-      if(mk && j.status===200)MEMO.set(mk,{at:Date.now(),v:j});
-      return j;
-    } catch {return null}
-  }
-  const tok = await A.token();
-  try { const r = await fetch(A.API + path, { method: method || (body ? 'POST' : 'GET'), headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({})); j.status = r.status; if (mk && r.ok) MEMO.set(mk, { at: Date.now(), v: j }); return j; } catch (e) { return null; }
-}
-const pidOf = () => { try { return localStorage.getItem('lrplay:pid') || undefined; } catch (e) { return undefined; } };
-// once per profile on this browser: the guest duels saved from here join the profile, and the picture goes to the boards
-let joining = false;
-async function joinGuest() { if (joining) return; joining = true; try { await joinGuestNow(); } finally { joining = false; } }
-async function joinGuestNow() {
-  if (!signedIn() || !G.uid) return; const uid = G.uid(); if (!uid) return; const k = 'lrplay:xpg:' + uid;
-  try { if (localStorage.getItem(k)) return; } catch (e) { return; }
-  const L0 = loadL(), held = (L0.held || []).filter(h => Date.now() - h.at < 29 * 864e5).map(h => ({ duel: h.duel, xk: h.xk }));
-  const r = await call('/xp/claim-guest', { pid: pidOf(), held, off: loadL().off || 0 }); if (r && r.status === 409) { try { localStorage.setItem(k, '1'); } catch (e) {} return; }   // not a new profile: held XP stays a guest's
-  if (!r || r.status !== 200) return;
-  try { localStorage.setItem(k, '1'); } catch (e) {}
-  const L = loadL(); L.srv = r.total; L.srvOff = r.off == null ? null : r.off; L.srvUid = myUid(); L.held = []; L.total = 0; L.list = []; saveL(L);   // the held XP is on the profile now
-  let pf = null; try { pf = JSON.parse(localStorage.getItem('lrplay:pfp')); } catch (e) {}
-  if (pf) call('/me/pfp', { pfp: String(pf) });
-}
-
-// Transfer saved progress (Profile, Account): the signed-out XP this browser still holds joins an account of any age, once
-self.lrMoveXP = async () => {
-  const L = loadL(), held = (L.held || []).filter(h => Date.now() - h.at < 29 * 864e5).map(h => ({ duel: h.duel, xk: h.xk }));
-  if (!signedIn() || !held.length) return;
-  const r = await call('/xp/claim-guest', { pid: pidOf(), held, move: true }); if (!r || r.status !== 200) return;
-  const N = loadL(); N.srv = r.total; N.srvOff = r.off == null ? null : r.off; N.srvUid = myUid(); N.held = []; N.total = 0; N.list = []; saveL(N); acctLevel();
-};
-self.lrGuestXP = () => (loadL().held || []).length ? loadL().total || 0 : 0;
-
-/* ---------- after a duel ---------- */
-// d: the duel's facts (js/game.js xpFacts). Returns a handle the game gives the saved duel's id to (claim) once the save answers.
-// online games (1.93): the room server counts the XP and each seat gets its share with the result; the top bar and Profile catch up
-self.lrXpGot = r => { if (!r || r.total == null) return; setSrv(r.total, r.off); const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges); };
-/* one missed request used to end it, with "this XP wasn't added", though the server counts a duel it has the next time the game opens (R-2315,
-   Dec 23). Asked again after 2 s and 6 s when there was no answer; the server counts a duel once, so asking twice adds nothing twice. */
-const noAnswer = r => !r || r.status === 429 || r.status >= 500;
-const linked = () => { try { return (JSON.parse(localStorage.getItem('lrplay:set')) || {}).share !== false; } catch (e) { return true; } };   // Link my duels off: the server can't tell the duel is theirs later
-async function claimTry(body) {
-  const t0 = Date.now(); let r = await call('/xp/claim', body);
-  for (const ms of [2000, 6000]) { if (!noAnswer(r) || Date.now() - t0 > 20000) break; await new Promise(f => setTimeout(f, ms)); r = await call('/xp/claim', body); }
-  return r;
-}
-export function xpAfterDuel(d, host, onXp, current = () => true) {   // onXp(xp, totalAfter): the Gauntlet adds each duel's XP to its run (v1.96)
-  if (!host && !onXp) return { claim() {} };
-  const ctx = localCtx(d), est = xpFor(d, ctx), L = loadL(), signed = signedIn();
-  const before = signed ? (srvNow() || 0) : (L.total || 0);
-  let at = 0; if (!signed) { localAdd(d, est); at = loadL().list[0].at; }
-  // the card waits for the server's count (up to 2.5 s) so it pops in once with the real numbers, not an estimate that then changes
-  const give = host?.paint; if (give) host = null;   // the post-duel screen draws it (js/post-duel.js)
-  if (host) { host.hidden = true; host.innerHTML = ''; }
-  const afterXP = host ? window.lrCards?.waitForXP?.() : null;
-  let shown = false;
-  const show = (r, b, st) => {
-    shown = true; clearTimeout(tm);
-    if (host?.isConnected && current()) {
-      paint(host, d, r, b, st);
-      const card = document.querySelector('#xvRes');
-      if (card && !card.hidden && !card.dataset.done) card.afterXP = afterXP;
-      else afterXP?.();
-    } else afterXP?.();
-    if (give && current()) give(xpModel(d, r, b, st));
-    if (onXp) onXp(r.xp || 0, (b || 0) + (r.xp || 0));
-  };   // called again when the server's count replaces the estimate
-  const tm = setTimeout(() => { if (!shown) show(est, before, ''); }, 2500);
-  return {
-    async claim(duelId, xk) { const paint = (h, dd, r, b, st) => show(r, b, st);
-      // a guest: roll the held amount from the saved duel's id (what the server will count if a profile is made here) and keep the key
-      if (!signed) { guestStreak(d); if (duelId) { const g = xpFor(d, ctx, +String(duelId).replace(/^D-/, '') - 1000); localHeld(duelId, xk, g.xp, at); paint(host, d, g, before, ''); } return; }
-      if (!duelId) { paint(host, d, est, before, 'offline'); return; }
-      const r = await claimTry({ duel: duelId, pid: pidOf(), xk, nb: 1, day: dayStr() });
-      if (!r || r.status !== 200) { paint(host, d, est, before, noAnswer(r) && linked() ? 'late' : 'offline'); return; }
-      const c0 = (r.claimed || [])[0]; if (c0 && c0.login) streakStep(c0.login, !!c0.loginStep, c0.loginBadges);
-      const c = (r.claimed || [])[0]; RK.me=null; MEMO.clear(); setSrv(r.total, r.off); acctPaint();   // the top right's "Lv N" and Profile's strip show the new total right away (they waited for the next sign-in event: a player's report, R-1739, 2026-12-13)
-      if (c) paint(host, d, c, r.total - c.xp, ''); else paint(host, d, est, before, '');
-    }
-  };
-}
-/* ---------- the XP v2 screens (1.92), built from game-design's mock-ups play/mockups/xp2/ (Zack, 2026-12-07: "exactly down to the pixel").
-   Markup mirrors the mock-up's index.html; the styles are css/xp2.css. ---------- */
-const ico = k => `<svg viewBox="0 0 512 512"><path d="${GI[k] || ''}"/></svg>`;
-const chev = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
-// each rank: its frame class, chip icon and the colour its level-up line takes (the mock-up's second ring colour)
-const RANKV = { 'Player 1': ['r1', 'p1', '#a8957a'], 'Player 2': ['r2', 'p2', '#2f8a80'], 'Bonus Round': ['r3', 'bonus', '#7046b8'], 'High Score': ['r4', 'high', '#e0901a'], 'Boss Level': ['r5', 'boss', '#b8241a'], 'Hall of Fame': ['r6', 'hof', '#e8501a'] };
-// each badge: icon, colour (by rarity) and how you earn it (1.93 titles: notes/sessions/game-design/specs/titles-and-login-streak.md; ids in js/xp.js BADGES)
-const RCOL = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#ff7a90' }, RNAME = { c: 'Common', r: 'Rare', e: 'Epic', l: 'Legendary', m: 'Mythic' };
-const BHOW = { lv400: ['crown', 'Reach level 400'], lv300: ['winged', 'Reach level 300'], lv250: ['laurel', 'Reach level 250'], lv150: ['shark', 'Reach level 150'],
-  week_top5: ['starmedal', 'Finish a week in the top 5 on Total'], week_top10: ['medal', 'Finish a week in the top 10 on Total'],
-  all_top3: ['podium', 'Reach the top 3 all time on Total'], all_top5: ['trophy', 'Reach the top 5 all time on Total'], all_top10: ['ribbon', 'Reach the top 10 all time on Total'], streak50: ['streak', 'Win 50 in a row against Tournament'], grand_champion: ['high', 'Finish #1 all time on Total'], perfect10: ['flawless', 'Win 10 in a row against Tournament without losing any LP'],
-  lv100: ['hof', 'Reach level 100'], lv200: ['boss', 'Reach level 200'], tour250: ['high', 'Win 250 duels against Tournament'], streak25: ['streak', 'Win 25 in a row against Advanced or Tournament'], number_one: ['first', 'Finish a week #1 on any leaderboard'], login365: ['hundred', '365-day duel streak'],
-  lv50: ['high', 'Reach level 50'], giant_slayer: ['slayer', 'Win 25 duels against Tournament'], streak10: ['streak', 'Win 10 in a row'], iron_wall: ['flawless', 'Win against Tournament without losing any LP (no Undo, 3 Hints at most)'], every_format: ['formats', 'Win 25 duels in every format'], login100: ['spark', '100-day duel streak'],
-  lv25: ['bonus', 'Reach level 25'], comeback: ['comeback', 'Win from 1000 LP or less (no Undo, 3 Hints at most)'], flawless: ['flawless', 'Win without losing any LP (no Undo, 3 Hints at most)'], duels100: ['hundred', 'Finish 100 duels'], special_win: ['special', 'Win with Exodia, Destiny Board...'], login30: ['crystal', '30-day duel streak'],
-  rookie: ['p1', 'Everyone starts with it'], tutorial: ['cap', 'Win the tutorial duel'], first_win: ['first', 'Win your first duel'], lv10: ['p2', 'Reach level 10'], login7: ['sun', '7-day duel streak'] };
-for (const [id, [kind]] of Object.entries(GX_POOL)) if (kind === 'title') {
-  const hint = { gx_last: 'Clear a Hardcore run', gx_legend: 'Clear all three Gauntlet formats',
-    gx_final: 'Clear Hardcore on Advanced or higher in best of three' }[id];
-  BHOW[id] = ['crown', hint || (id.endsWith('_champ') ? 'Clear the Gauntlet in this format' : 'Gauntlet reward')];
-}
-const BADGEV = Object.fromEntries(Object.keys(BADGES).map(id => [id, [BHOW[id][0], RCOL[BADGES[id][1]], BHOW[id][1]]]));
-const BADGE_GOT = Object.fromEntries(Object.keys(BADGES).map(id => [id, 'Title unlocked: ' + BADGES[id][0]]));
-const BNAME = Object.fromEntries(Object.keys(BADGES).map(id => [id, BADGES[id][0]])), BRAR = id => BADGES[id] ? BADGES[id][1] : 'c';
-const tutGot = () => { try { return !!localStorage.getItem('lrplay:tutdone'); } catch (e) { return false; } };
-const BIDS = Object.keys(BADGES);
-// the title, colored by its rarity (the mock-up's .ttl; dark: on a dark card)
-const ttl = (id, fs) => `<span class="ttl ${BRAR(id)}"${fs ? ` style="font-size:${fs}px"` : ''}>${esc(BNAME[id] || 'Rookie')}</span>`;
-const mbx = id => `<div class="mb" style="--c:${BADGEV[id][1]}">${ico(BADGEV[id][0])}</div>`;
-/* ---------- titles and the login streak (1.93; Zack approved 2026-12-09: play/mockups/profile-titles ?o=4, play/mockups/login-streak ?s=mix|mixb|mixp) ---------- */
-const LGK = 'lrplay:login', TTK = 'lrplay:title';
-const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;   // the device's own date
-function loginLocal() { try { const l = JSON.parse(localStorage.getItem(LGK)); return l && (l.uid || '') === (signedIn() ? myUid() : '') ? l : null; } catch (e) { return null; } }
-const loginSave = lg => { try { localStorage.setItem(LGK, JSON.stringify({ ...lg, uid: signedIn() ? myUid() : '' })); } catch (e) {} };
-const myLogin = () => { const l = loginLocal(); return { cur: 0, best: 0, days: 0, ...((RK.me && RK.me.login) || l || {}), up: l && l.up }; };   // up: the day the streak last went up on this device (the +1 tag)
-// the title in use: the server's, kept in this browser so Profile shows it before /xp/me answers
-const myTitle = () => { const t = RK.me && RK.me.title; if (t) return t; try { const c = JSON.parse(localStorage.getItem(TTK)); if (c && c.uid === myUid() && BADGES[c.t]) return c.t; } catch (e) {} return 'rookie'; };
-const titleKeep = t => { try { localStorage.setItem(TTK, JSON.stringify({ uid: myUid(), t })); } catch (e) {} };
-// the Student badge: the tutorial is won on this device, so tell the server once
-async function tutSync() { if (!signedIn() || !tutGot() || !RK.me || RK.me.badges.some(b => b.badge === 'tutorial')) return;
-  const r = await call('/xp/tutorial', {}); if (r && r.status === 200) RK.me.badges.push({ badge: 'tutorial', at: new Date().toISOString() }); }
-// the day's check-in: the first open of each day (the device's date). Signed in it goes to the server, which takes it only near its own date;
-// guests keep it in this browser. A new day shows the pop-up (never a new player's day 1).
-// the duel streak (Zack, 2026-12-09: "flip login streak to duel streak (needs to complete a duel per day)"): a day counts when you finish a
-// duel that earns XP (not practice or a give-up; a loss only from your turn 5). Signed in, the server counts it with the duel's XP claim
-// (POST /xp/claim with the device's date); a guest's count stays in this browser. The pop-up shows on Home after the day's first such duel.
-const streakDuel = d => !!d && !d.practice && !d.gaveUp && (d.result === 'win' || d.result === 'loss') && !(d.result === 'loss' && !(d.yourTurns >= 5));
-function streakStep(login, step, badges) {
-  const day = dayStr(), loc = loginLocal();
-  const lg = { ...login, up: step ? day : loc && loc.up, pend: step && login.days > 1 ? 1 : 0 }; loginSave(lg); if (RK.me) RK.me.login = login;
-  if (badges && badges.length && RK.me) for (const b of badges) if (!RK.me.badges.some(x => x.badge === b)) RK.me.badges.push({ badge: b, at: new Date().toISOString() });
-  if (lg.pend) ciPop(lg);
-}
-function guestStreak(d) { if (!streakDuel(d)) return; const r = xpLogin(loginLocal(), dayStr()); if (r.step) streakStep(r.lg, true, []); }
-// a pop-up still owed (the page reloaded before it showed)
-function owedPop() { const l = loginLocal(); if (l && l.pend && l.last === dayStr()) ciPop(l); }
-// this week, Monday first: a check on every day of the current streak, today outlined, the days still to come open
-function weekBoxes(lg) {
-  const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - (now.getDay() + 6) % 7);
-  const start = lg && lg.last && lg.cur ? (() => { const d = new Date(lg.last + 'T12:00:00'); d.setDate(d.getDate() - lg.cur + 1); return dayStr(d); })() : null;
-  return `<div class="wk">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((n, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const k = dayStr(d), t = dayStr(now);
-    const on = start && k >= start && k <= lg.last, c = (on ? 'on' : k > t ? 'todo' : '') + (k === t ? ' today' : '');
-    return `<div class="wd ${c}"><b>${n}</b><span>${on ? '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</span></div>`; }).join('')}</div>`;
-}
-const CAL = '<svg viewBox="0 0 24 24"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></svg>';
-// the pop-up (?s=mixp): Day N in a row, the streak card, the next streak badge, Let's duel. Waits for a quiet home screen: after the version
-// pop-up and the past-XP welcome, never in a duel
-async function ciPop(lg) {
-  const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, .cfdlg, #welcome, #xvWel, #lsPop, .dk3s') && !(G.verDue && G.verDue());
-  for (let i = 0; i < 400 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
-  if (!quiet() || document.getElementById('lsPop')) return;
-  if (signedIn() && !RK.me) { const me = await call(ME); if (me && me.status === 200) RK.me = me; }   // the badges you hold, so the next streak badge skips one already earned
-  if (document.getElementById('lsPop')) return;
-  { const l = loginLocal(); if (l) loginSave({ ...l, pend: 0 }); }
-  const own = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []), nx = LOGIN_BADGES.find(([id, n]) => lg.cur < n && !own.has(id)), o = document.createElement('div'); o.id = 'lsPop';
-  const left = nx ? nx[1] - lg.cur : 0, nb = nx && nx[0], r = nb && BRAR(nb);
-  o.innerHTML = `<div class="lsdim"></div><div class="lsbox xv lsz"><div class="lsttl">Day ${lg.cur} in a row</div>
+import{ddKey as Ve,bindRanks as Nt,dismissRanks as Ot}from"./rankSelect.js?v=1026";import{pz as me,ic as ge,face as Dt,cap as z,box as G,bar as oe,tabs as Ct,seg as Ne}from"./panes.js?v=1026";import{xpFor as Qe,xpLevel as Rt,xpRank as ie,xpStars as It,RANKS as Oe,XPR as Ze,XP_MULT as et,XP_RAPID as qt,BADGES as X,XP_FORMATS as ye,LOGIN_BADGES as tt,xpLogin as Bt,xpOffset as at,GX_POOL as At}from"./xp.js?v=1026";
+const De=!0,_t=()=>{const e=M();return x()?e.srvUid===C()&&e.srvOff!=null?e.srvOff:De?at(e.srv||0):0:e.off||0},D=e=>Rt((e||0)+_t());import{GI as Xt}from"./xpicons.js?v=1026";import{metaInit as zt,metaOpen as nt,metaHTML as Wt,metaClick as st,metaChange as lt}from"./meta.js?v=1026";import{PC_ON as Ce,NEW_FORMATS as be,fmtName as he}from"./formats.js?v=1026";let i=null;const Re="lrplay:xp",Aa=e=>({"\
+Player 1":"common","Player 2":"rare","Bonus Round":"super","High Score":"ultra","Boss Level":"secret","Hall of Fame":"legend"})[e]||"common",_a=[["total","Total"],null,["goat","Goat"],...Ce?[["pc","Perfect Circle"]]:[],["edison","Edison"],...be.map(e=>[e,he(e)]),null,["sealed","Sealed"],["draft","Draft"],["random","Jank"],["rapid","Rapid Retro"]],xe={goat:"Goat",edison:"Edison",tengu:"Tengu",redu:"\
+REDU",hat:"HAT",pc:"Perfect Circle",sealed:"Sealed",draft:"Draft",random:"Jank",nobanlist:"No banlist",rapid:"Rapid",gauntlet:"Gauntlet",gxown:"Gauntlet: own deck"},Xa=e=>[xe[e.fmt]||xe[e.mode]||"",...(e.modes||[]).map(t=>xe[t])].filter(Boolean).join(" · "),h=e=>Number(e||0).toLocaleString("en-US"),y=e=>String(e??"").replace(/[&<>"]/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[t]),$e=(e,t)=>{
+const a=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).formatToParts(new Date(e)),n=c=>a.find(d=>d.type===c).value,l=`${n("year")}-${n("month")}-${n("day")}`;if(!t)return l;const o=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(n("weekday")),r=new Date(l+"T12:00:00Z");return r.setUTCDate(r.getUTCDate()-o),r.toISOString().
+slice(0,10)},M=()=>{try{const e=JSON.parse(localStorage.getItem(Re));if(e&&Array.isArray(e.list))return De&&e.cv!==193&&(e.off=at(e.total||0),e.cv=193,localStorage.setItem(Re,JSON.stringify(e))),e}catch{}return{total:0,list:[],held:[],off:0,cv:De?193:void 0}},te=e=>{try{localStorage.setItem(Re,JSON.stringify(e))}catch{}};function jt(e){const t=M(),a=$e(Date.now()),n=t.list.filter(o=>$e(o.at)===a);
+let l=0;for(const o of t.list){if(o.result!=="win")break;l++}return{firstDuel:!t.list.length&&!(t.srv>0),firstWinToday:e.result==="win"&&!n.some(o=>o.result==="win"),streak:l,beginnerToday:n.filter(o=>o.level==="beginner").length,winsToday:n.filter(o=>o.result==="win").length}}function Ft(e,t){const a=M();return a.total=(a.total||0)+t.xp,a.list.unshift({at:Date.now(),fmt:e.fmt,modes:e.modes,level:e.
+level,result:e.result,xp:t.xp,lines:t.lines}),a.list=a.list.slice(0,60),te(a),a.total}function Ht(e,t,a,n){const l=M(),o=l.list.find(r=>r.at===n);o&&(l.total=(l.total||0)-o.xp+a,o.xp=a,o.duel=e),e&&t&&(l.held=[{duel:e,xk:t,at:n},...l.held||[]].slice(0,100)),te(l)}const x=()=>!!(i&&i.signedIn&&i.signedIn()),C=()=>{try{return i&&i.uid&&i.uid()||""}catch{return""}};function re(e,t){const a=M();a.srv=
+e,a.srvOff=t??null,a.srvUid=C(),te(a),window.lrCards?.refresh?.(e)}const j=()=>{const e=M();return e.srv!=null&&e.srvUid&&e.srvUid===C()?e.srv:null},ae=new Map,Gt=18e4,Ut=e=>/^\/xp\/(board\b|me\b)/.test(e),U="/xp/me?nb=1&gx=1";async function O(e,t,a){const n=i&&i.acct;if(!n)return null;if(e===U&&location.hostname==="localhost"&&/[?&]badgetest\b/.test(location.search))return{status:200,total:9e4,off:0,
+title:"comeback",badges:["first_win","lv10","lv25","comeback","duels100","login7","flawless","giant_slayer"].map((c,d)=>({badge:c,at:new Date(Date.now()-d*1e8).toISOString()}))};if(e==="/me/title"&&location.hostname==="localhost"&&/[?&]badgetest\b/.test(location.search))return{status:200};const l=!t&&!a&&Ut(e)?e+"|"+(n.uid?n.uid():""):null,o=l&&ae.get(l);if(o&&Date.now()-o.at<Gt)return o.v;if((t||
+a)&&ae.clear(),n.rewardRequest&&x()&&(e===U||e==="/xp/claim"))try{const c=await n.rewardRequest(C(),e,t);return c.status===200&&(!Number.isFinite(c.total)||e===U&&!Array.isArray(c.badges))?null:(l&&c.status===200&&ae.set(l,{at:Date.now(),v:c}),c)}catch{return null}const r=await n.token();try{const c=await fetch(n.API+e,{method:a||(t?"POST":"GET"),headers:{...r?{Authorization:"Bearer "+r}:{},...t?{
+"Content-Type":"application/json"}:{}},body:t?JSON.stringify(t):void 0}),d=await c.json().catch(()=>({}));return d.status=c.status,l&&c.ok&&ae.set(l,{at:Date.now(),v:d}),d}catch{return null}}const Ie=()=>{try{return localStorage.getItem("lrplay:pid")||void 0}catch{return}};let qe=!1;async function Be(){if(!qe){qe=!0;try{await Kt()}finally{qe=!1}}}async function Kt(){if(!x()||!i.uid)return;const e=i.
+uid();if(!e)return;const t="lrplay:xpg:"+e;try{if(localStorage.getItem(t))return}catch{return}const a=M(),n=(a.held||[]).filter(c=>Date.now()-c.at<29*864e5).map(c=>({duel:c.duel,xk:c.xk})),l=await O("/xp/claim-guest",{pid:Ie(),held:n,off:M().off||0});if(l&&l.status===409){try{localStorage.setItem(t,"1")}catch{}return}if(!l||l.status!==200)return;try{localStorage.setItem(t,"1")}catch{}const o=M();o.
+srv=l.total,o.srvOff=l.off==null?null:l.off,o.srvUid=C(),o.held=[],o.total=0,o.list=[],te(o);let r=null;try{r=JSON.parse(localStorage.getItem("lrplay:pfp"))}catch{}r&&O("/me/pfp",{pfp:String(r)})}self.lrMoveXP=async()=>{const e=M(),t=(e.held||[]).filter(l=>Date.now()-l.at<29*864e5).map(l=>({duel:l.duel,xk:l.xk}));if(!x()||!t.length)return;const a=await O("/xp/claim-guest",{pid:Ie(),held:t,move:!0});
+if(!a||a.status!==200)return;const n=M();n.srv=a.total,n.srvOff=a.off==null?null:a.off,n.srvUid=C(),n.held=[],n.total=0,n.list=[],te(n),le()},self.lrGuestXP=()=>(M().held||[]).length&&M().total||0,self.lrXpGot=e=>{if(!e||e.total==null)return;re(e.total,e.off);const t=(e.claimed||[])[0];t&&t.login&&ze(t.login,!!t.loginStep,t.loginBadges)};const ot=e=>!e||e.status===429||e.status>=500,Jt=()=>{try{return(JSON.
+parse(localStorage.getItem("lrplay:set"))||{}).share!==!1}catch{return!0}};async function Yt(e){const t=Date.now();let a=await O("/xp/claim",e);for(const n of[2e3,6e3]){if(!ot(a)||Date.now()-t>2e4)break;await new Promise(l=>setTimeout(l,n)),a=await O("/xp/claim",e)}return a}export function xpAfterDuel(e,t,a,n=()=>!0){if(!t&&!a)return{claim(){}};const l=jt(e),o=Qe(e,l),r=M(),c=x(),d=c?j()||0:r.total||
+0;let p=0;c||(Ft(e,o),p=M().list[0].at);const u=t?.paint;u&&(t=null),t&&(t.hidden=!0,t.innerHTML="");const f=t?window.lrCards?.waitForXP?.():null;let $=!1;const R=(S,L,g)=>{if($=!0,clearTimeout(b),t?.isConnected&&n()){mt(t,e,S,L,g);const m=document.querySelector("#xvRes");m&&!m.hidden&&!m.dataset.done?m.afterXP=f:f?.()}else f?.();u&&n()&&u(vt(e,S,L,g)),a&&a(S.xp||0,(L||0)+(S.xp||0))},b=setTimeout(
+()=>{$||R(o,d,"")},2500);return{async claim(S,L){const g=(q,w,v,P,E)=>R(v,P,E);if(!c){if(aa(e),S){const q=Qe(e,l,+String(S).replace(/^D-/,"")-1e3);Ht(S,L,q.xp,p),g(t,e,q,d,"")}return}if(!S){g(t,e,o,d,"offline");return}const m=await Yt({duel:S,pid:Ie(),xk:L,nb:1,day:J()});if(!m||m.status!==200){g(t,e,o,d,ot(m)&&Jt()?"late":"offline");return}const k=(m.claimed||[])[0];k&&k.login&&ze(k.login,!!k.loginStep,
+k.loginBadges);const N=(m.claimed||[])[0];s.me=null,ae.clear(),re(m.total,m.off),Te(),N?g(t,e,N,m.total-N.xp,""):g(t,e,o,d,"")}}}const Q=e=>`<svg viewBox="0 0 512 512"><path d="${Xt[e]||""}"/></svg>`,za='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',K={"Player 1":["r1","p1","#a8957a"],"Player 2":["r2","p2","#2f8a80"],"Bonus Round":["r3","bonus","#7046b8"],"High Score":["r4","high","#e09\
+01a"],"Boss Level":["r5","boss","#b8241a"],"Hall of Fame":["r6","hof","#e8501a"]},Vt={c:"#d9cbb4",r:"#5fc4b8",e:"#b28ae8",l:"#ffcf3f",m:"#ff7a90"},F={c:"Common",r:"Rare",e:"Epic",l:"Legendary",m:"Mythic"},ce={lv400:["crown","Reach level 400"],lv300:["winged","Reach level 300"],lv250:["laurel","Reach level 250"],lv150:["shark","Reach level 150"],week_top5:["starmedal","Finish a week in the top 5 on\
+ Total"],week_top10:["medal","Finish a week in the top 10 on Total"],all_top3:["podium","Reach the top 3 all time on Total"],all_top5:["trophy","Reach the top 5 all time on Total"],all_top10:["ribbon","Reach the top 10 all time on Total"],streak50:["streak","Win 50 in a row against Tournament"],grand_champion:["high","Finish #1 all time on Total"],perfect10:["flawless","Win 10 in a row against Tou\
+rnament without losing any LP"],lv100:["hof","Reach level 100"],lv200:["boss","Reach level 200"],tour250:["high","Win 250 duels against Tournament"],streak25:["streak","Win 25 in a row against Advanced or Tournament"],number_one:["first","Finish a week #1 on any leaderboard"],login365:["hundred","365-day duel streak"],lv50:["high","Reach level 50"],giant_slayer:["slayer","Win 25 duels against Tour\
+nament"],streak10:["streak","Win 10 in a row"],iron_wall:["flawless","Win against Tournament without losing any LP (no Undo, 3 Hints at most)"],every_format:["formats","Win 25 duels in every format"],login100:["spark","100-day duel streak"],lv25:["bonus","Reach level 25"],comeback:["comeback","Win from 1000 LP or less (no Undo, 3 Hints at most)"],flawless:["flawless","Win without losing any LP (no\
+ Undo, 3 Hints at most)"],duels100:["hundred","Finish 100 duels"],special_win:["special","Win with Exodia, Destiny Board..."],login30:["crystal","30-day duel streak"],rookie:["p1","Everyone starts with it"],tutorial:["cap","Win the tutorial duel"],first_win:["first","Win your first duel"],lv10:["p2","Reach level 10"],login7:["sun","7-day duel streak"]};for(const[e,[t]]of Object.entries(At))if(t===
+"title"){const a={gx_last:"Clear a Hardcore run",gx_legend:"Clear all three Gauntlet formats",gx_final:"Clear Hardcore on Advanced or higher in best of three"}[e];ce[e]=["crown",a||(e.endsWith("_champ")?"Clear the Gauntlet in this format":"Gauntlet reward")]}const T=Object.fromEntries(Object.keys(X).map(e=>[e,[ce[e][0],Vt[X[e][1]],ce[e][1]]])),Qt=Object.fromEntries(Object.keys(X).map(e=>[e,"Title \
+unlocked: "+X[e][0]])),I=Object.fromEntries(Object.keys(X).map(e=>[e,X[e][0]])),B=e=>X[e]?X[e][1]:"c",we=()=>{try{return!!localStorage.getItem("lrplay:tutdone")}catch{return!1}},A=Object.keys(X),Ae=(e,t)=>`<span class="ttl ${B(e)}"${t?` style="font-size:${t}px"`:""}>${y(I[e]||"Rookie")}</span>`,Zt=e=>`<div class="mb" style="--c:${T[e][1]}">${Q(T[e][0])}</div>`,it="lrplay:login",rt="lrplay:title",J=(e=new Date)=>`${e.
+getFullYear()}-${String(e.getMonth()+1).padStart(2,"0")}-${String(e.getDate()).padStart(2,"0")}`;function Z(){try{const e=JSON.parse(localStorage.getItem(it));return e&&(e.uid||"")===(x()?C():"")?e:null}catch{return null}}const _e=e=>{try{localStorage.setItem(it,JSON.stringify({...e,uid:x()?C():""}))}catch{}},ea=()=>{const e=Z();return{cur:0,best:0,days:0,...s.me&&s.me.login||e||{},up:e&&e.up}},W=()=>{
+const e=s.me&&s.me.title;if(e)return e;try{const t=JSON.parse(localStorage.getItem(rt));if(t&&t.uid===C()&&X[t.t])return t.t}catch{}return"rookie"},Y=e=>{try{localStorage.setItem(rt,JSON.stringify({uid:C(),t:e}))}catch{}};async function Xe(){if(!x()||!we()||!s.me||s.me.badges.some(t=>t.badge==="tutorial"))return;const e=await O("/xp/tutorial",{});e&&e.status===200&&s.me.badges.push({badge:"tutoria\
+l",at:new Date().toISOString()})}const ta=e=>!!e&&!e.practice&&!e.gaveUp&&(e.result==="win"||e.result==="loss")&&!(e.result==="loss"&&!(e.yourTurns>=5));function ze(e,t,a){const n=J(),l=Z(),o={...e,up:t?n:l&&l.up,pend:t&&e.days>1?1:0};if(_e(o),s.me&&(s.me.login=e),a&&a.length&&s.me)for(const r of a)s.me.badges.some(c=>c.badge===r)||s.me.badges.push({badge:r,at:new Date().toISOString()});o.pend&&ct(
+o)}function aa(e){if(!ta(e))return;const t=Bt(Z(),J());t.step&&ze(t.lg,!0,[])}function na(){const e=Z();e&&e.pend&&e.last===J()&&ct(e)}function sa(e){const t=new Date,a=new Date(t);a.setDate(t.getDate()-(t.getDay()+6)%7);const n=e&&e.last&&e.cur?(()=>{const l=new Date(e.last+"T12:00:00");return l.setDate(l.getDate()-e.cur+1),J(l)})():null;return`<div class="wk">${["M","T","W","T","F","S","S"].map(
+(l,o)=>{const r=new Date(a);r.setDate(a.getDate()+o);const c=J(r),d=J(t),p=n&&c>=n&&c<=e.last;return`<div class="wd ${(p?"on":c>d?"todo":"")+(c===d?" today":"")}"><b>${l}</b><span>${p?'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>':""}</span></div>`}).join("")}</div>`}const la='<svg viewBox="0 0 24 24"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 00-2-2\
+H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></svg>';async function ct(e){const t=()=>i.cur()==="title"&&!document.querySelector(".veil, .dlg, .cfdlg, #welcome, #xvWel, #lsPop, .dk3s")&&!(i.verDue&&i.verDue());for(let d=0;d<400&&!t();d++)await new Promise(p=>setTimeout(p,1500));if(!t()||document.getElementById("lsPop"))return;if(x()&&
+!s.me){const d=await O(U);d&&d.status===200&&(s.me=d)}if(document.getElementById("lsPop"))return;{const d=Z();d&&_e({...d,pend:0})}const a=new Set(s.me?s.me.badges.map(d=>d.badge):[]),n=tt.find(([d,p])=>e.cur<p&&!a.has(d)),l=document.createElement("div");l.id="lsPop";const o=n?n[1]-e.cur:0,r=n&&n[0],c=r&&B(r);l.innerHTML=`<div class="lsdim"></div><div class="lsbox xv lsz"><div class="lsttl">Day ${e.
+cur} in a row</div>
     <div class="xv-pn"><div class="xv-pb">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span class="gi" style="width:52px;height:52px">${CAL}</span><div style="flex:1"><div class="xv-cap">Duel streak</div><div class="big" style="font-size:34px">${lg.cur} day${lg.cur === 1 ? '' : 's'}</div></div><div style="text-align:right"><div class="xv-lbl" style="margin:0">DUELED</div><b class="xv-mono" style="font-size:20px">${num(lg.days)}</b><div class="xv-mono" style="font-size:11px;color:#7a6250">days</div></div></div>
-      ${weekBoxes(lg)}
-      ${nb ? `<div style="display:flex;align-items:center;gap:12px;background:#e9dfcc;border-radius:10px;padding:10px 12px;margin-top:14px">${badge(nb, 44, 1)}<div style="flex:1;min-width:0"><div style="font-size:15px"><span class="tn ${r}">${esc(BNAME[nb])}</span><span class="rtg ${r}">${RNAME[r]}</span></div><div class="xv-mono" style="font-size:11px;color:#5a4636">${left} more day${left === 1 ? '' : 's'} · duel again tomorrow</div><div style="height:8px;border-radius:5px;background:#cdbb98;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.max(2, Math.round(lg.cur / nx[1] * 100))}%;background:#f0500f"></i></div></div></div>` : ''}
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span class="gi" style="width:52px;height:52px">${la}</span><div style="flex:1"><div class="xv-cap">Duel streak</div><div class="big" style="font-size:34px">${e.cur} day${e.cur===1?"":"s"}</div></div><div style="text-align:right"><div class="xv-lbl" style="margin:0">DUELED</div><b class="xv-mono" style="font-size:20px">${h(
+e.days)}</b><div class="xv-mono" style="font-size:11px;color:#7a6250">days</div></div></div>
+      ${sa(e)}
+      ${r?`<div style="display:flex;align-items:center;gap:12px;background:#e9dfcc;border-radius:10px;padding:10px 12px;margin-top:14px">${We(r,44,1)}<div style="flex:1;min-width:0"><div style="font-size:15px"><span class="tn ${c}">${y(I[r])}</span><span class="rtg ${c}">${F[c]}</span></div><div class="xv-mono" style="font-size:11px;color:#5a4636">${o} more day${o===1?"":"s"} · duel again tomorrow\
+</div><div style="height:8px;border-radius:5px;background:#cdbb98;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.max(2,Math.round(e.cur/n[1]*100))}%;background:#f0500f"></i></div></div></div>`:""}
     </div></div>
-    <button class="xv-k xv-o" data-ls="go">Let's duel</button></div>`;
-  G.stage.appendChild(o); G.S.play && G.S.play('open');
-  o.addEventListener('click', e => { const go = e.target.closest('[data-ls="go"]'); if (!go && !e.target.classList.contains('lsdim')) return; G.S.play && G.S.play('click'); o.remove(); if (go) G.show('mode'); });
-}
-// the Badges page's streak section (?s=mixb): the four streak badges with rarity, progress, then How it counts
-// the Ranks card's second row (?s=mix): Login streak (+1 the day it went up), Days logged in, Best streak
-
-const myPfp = () => { try { return JSON.parse(localStorage.getItem('lrplay:pfp')); } catch (e) { return null; } };
-// the profile picture in its rank frame (the mock-up's person outline when there's no picture)
-function frame(rank, s, pfp, stars) {
-  const v = RANKV[rank] || RANKV['Player 1'], st = pfp && G.pfp ? G.pfp.style(pfp) : '';
-  return `<div class="xv-fr xv-${v[0]}" style="--s:${s}px"><div class="xv-ring"><i${st ? ` class="xv-pic" style="${st}"` : ''}></i></div><div class="xv-chip">${ico(v[1])}</div>${stars ? `<div class="xv-stars">${'<svg aria-hidden="true"><use href="#i-star"/></svg>'.repeat(Math.min(stars, 9))}</div>` : ''}</div>`;
-}
-// the wrapper draws the outline and drop shadow around the cut shape (Zack, 2026-12-08: badges were "squares sitting over their frame")
-const badge = (id, w, off) => { const v = BADGEV[id]; return `<div class="xv-bdw${off ? ' xv-off' : ''}" style="--b:${w}px"><div class="xv-bd" style="--c:${v[1]};--b:${w}px">${ico(v[0])}</div></div>`; };
-// a badge you can tap (Zack, 2026-12-07: "if you click on a badge you should be able to see what it is and what it takes to get there")
-// the badge's details in the app's confirm dialog look (.pn.dlg.askd), one Got it key; spec notes/sessions/game-design/specs/ranks-fixes.md
-function badgeInfo(id) {
-  const L = loadL(), me = RK.me, got = (id === 'rookie' && { at: 0 }) || (me && me.badges.find(b => b.badge === id)) || (id === 'tutorial' && tutGot() && { at: +localStorage.getItem('lrplay:tutdone') }), total = me ? me.total : signedIn() ? (srvNow() || 0) : (L.total || 0);
-  let line;
-  if (got) { const t = got.at ? new Date(got.at) : null; line = 'Earned' + (t && !isNaN(t) ? ' ' + t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''); }
-  else {
-    const pr = bProg(id, xpLevel(total)), prog = pr[1] > 0 || /^(lv|login)/.test(id) ? pr[0] : '';
-    line = 'Not earned yet' + (prog ? ' · ' + prog : '');
-  }
-  const stage = document.querySelector('#stage'); G.S.play && G.S.play('open');
-  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 69; const p = document.createElement('div'); p.className = 'pn dlg askd xv-bdlg'; p.style.zIndex = 70;
-  p.innerHTML = `<div class="xv" style="display:flex;justify-content:center;margin-bottom:12px">${badge(id, 64, !got)}</div><h3 class="askq">${esc(BNAME[id])} <span class="ttz" style="font-size:0"><span class="rt ${BRAR(id)}" style="font-size:9px">${RNAME[BRAR(id)]}</span></span></h3><p class="askm">How to earn it: ${esc(BADGEV[id][2])}</p><p class="askm xv-bst${got ? ' xv-got' : ''}">${esc(line)}</p><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
-  const done = () => { document.removeEventListener('keydown', key, true); v.remove(); p.remove(); };
-  const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); done(); } };
-  document.addEventListener('keydown', key, true); v.onclick = done; p.onclick = e => { if (e.target.closest('[data-y]')) { G.S.play && G.S.play('back'); done(); } };
-  stage.append(v, p);
-}
-// the rank card: frame, rank, level, bar, then This week / Total / Badges
-
-/* ---------- Profile > Rewards (?s=rewards phones, ?s=rewardsweb web, option 4): the title in use, N of 27, by rarity: earned first, then closest ---------- */
-const RORD = ['m', 'l', 'e', 'r', 'c'];
-const CHK = '<svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#2f8a5a;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';
-let RWF = 'all', rwBusy = 0, rwFail = 0;   // phones: All | Earned | Closest
-function rwData() {
-  const me = RK.me, got = new Map(), lv = xpLevel(me ? me.total : (srvNow() || 0));
-  got.set('rookie', null); if (me) for (const b of me.badges) if (BADGES[b.badge]) got.set(b.badge, b.at); if (tutGot() && !got.has('tutorial')) got.set('tutorial', null);
-  const pr = Object.fromEntries(BIDS.filter(id => !got.has(id)).map(id => [id, bProg(id, lv)]));
-  const of = r => BIDS.filter(id => BRAR(id) === r).sort((a, b) => (got.has(b) ? 1 : 0) - (got.has(a) ? 1 : 0) || ((pr[b] || [0, 0])[1] - (pr[a] || [0, 0])[1]));
-  return { got, pr, of, eq: myTitle(), n: got.size, all: BIDS.length };
-}
-const shortDay = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? ' ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
-// unearned badges keep their full color and wear a lock (Zack, 2026-12-10: "unearned badges should show the full color but have a locked icon"); Lucide lock (ISC)
-const LOCK = '<span class="nlk"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>';
-const nbx = (r, id, lk) => `<div class="nb ${r}">${ico(BADGEV[id][0])}${lk ? LOCK : ''}</div>`;
-function rwCell(D, id, showR) {
-  const r = BRAR(id), got = D.got.has(id), p = D.pr[id], eq = id === D.eq;
-  return `<button class="ncell${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${nbx(r, id, !got)}<div style="min-width:0;flex:1;text-align:left"><span class="ttl ${r}">${esc(BNAME[id])}</span>${showR && !got ? ` <span class="rt ${r}">${RNAME[r]}</span>` : ''}<em>${esc(BADGEV[id][2])}</em>${got ? `<div class="got">${CHK}Earned${shortDay(D.got.get(id))}${eq ? ' <span class="eqt">SHOWING</span>' : ''}</div>` : `<div class="pg"><u><i style="width:${Math.max(2, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b></div>`}</div></button>`;
-}
-function rwTile(D, id) {
-  const r = BRAR(id), got = D.got.has(id), p = D.pr[id], eq = id === D.eq;
-  return `<button class="tile${got ? '' : ' lk'}${eq ? ' eq' : ''}" data-bd="${id}">${eq ? '<span class="eqt">SHOWING</span>' : ''}${nbx(r, id, !got)}<span class="ttl ${r}">${esc(BNAME[id])}</span>${got ? '<span class="ok">Earned</span>' : `<u><i style="width:${Math.max(3, Math.round(p[1]))}%"></i></u><b>${esc(p[0])}</b>`}</button>`;
-}
-const rwEarned = (D, r) => D.of(r).filter(id => D.got.has(id)).length, rwAll = r => BIDS.filter(id => BRAR(id) === r).length;
-const rwCounts = D => `<div class="rw-cnt">${RORD.map(r => `<span><span class="rt ${r}">${RNAME[r]}</span>${rwEarned(D, r)}/${rwAll(r)}</span>`).join('')}</div>`;
-const RWCOL = { m: '#fff', l: '#ffcf3f', e: '#c49af5', r: '#5fd1c4', c: '#d9cbb4' };
-const rwCard = (D, id) => { const r = BRAR(id), got = D.got.has(id), p = D.pr[id], eq = id === D.eq;
-  return `<button type="button" class="nc${eq ? ' eq' : ''}" data-bd="${id}">${bdI(id, !got)}<div class="wh"><b style="color:${RWCOL[r]}">${esc(BNAME[id])}</b><em>${esc(BADGEV[id][2])}</em>${got ? `<span class="lv got">Earned${shortDay(D.got.get(id))}${eq ? ' · Showing' : ''}</span>` : `${bar(Math.max(2, p[1]))}<span class="lv">${esc(p[0])}</span>`}</div><span class="tag" style="color:${RWCOL[r]}">${RNAME[r]}</span></button>`; };
-function rewardsHTML(M) {   // short class names: account.js passes it through pz()
-  if (signedIn() && !RK.me) return say(rwFail ? "Couldn't load your rewards. Check your connection and open this tab again." : 'Loading your rewards…');
-  const D = rwData(), cards = L => `<div class="ncs">${L.map(id => rwCard(D, id)).join('')}</div>`, fr = r => `${rwEarned(D, r)} of ${rwAll(r)}`;
-  const top = `<div class="rw tt">${bdI(D.eq)}<div class="wh"><span class="lv">Showing under your name</span><b style="color:${RWCOL[BRAR(D.eq)]}">${esc(BNAME[D.eq] || 'Rookie')}</b></div><button type="button" class="b" data-rw="title">Change title</button></div>
-    <div class="cnt"><b>${D.n} of ${D.all} earned</b><span class="lv">Each badge unlocks its title</span><div>${RORD.map(r => `<span class="tag" style="color:${RWCOL[r]}">${RNAME[r]} ${rwEarned(D, r)}/${rwAll(r)}</span>`).join('')}</div></div>`;
-  if (!M) return top + RORD.map(r => `<div class="sect">${cap(RNAME[r], fr(r))}${cards(D.of(r))}</div>`).join('');
-  // phones: earned first, then the rest, each with its rarity (Zack, 2026-12-10)
-  const byR = got => RORD.flatMap(r => D.of(r).filter(id => D.got.has(id) === got)), earned = byR(true), left = byR(false);
-  const secs = RWF === 'closest' ? [['Closest to earning', left.slice().sort((a, b) => D.pr[b][1] - D.pr[a][1]).slice(0, 9)]] : RWF === 'earned' ? [['Earned', earned]] : [['Earned', earned], ['Still to earn', left]];
-  return top + `<div class="sgp">${seg([['all', 'All'], ['earned', 'Earned'], ['closest', 'Closest']], RWF, 'rwf')}</div>` + secs.filter(x => x[1].length).map(([h, L]) => cap(h, L.length) + cards(L)).join('');
-}
-// clicks inside Rewards: a badge opens its dialog, Change opens the title sheet, the phone filters redraw
-function rewardsClick(e, redraw) {
-  const f = e.target.closest('[data-rwf]'); if (f) { G.S.play && G.S.play('click'); RWF = f.dataset.rwf; redraw(); return true; }
-  if (e.target.closest('[data-rw="title"]')) { G.S.play && G.S.play('click'); titleSheet(redraw); return true; }
-  const b = e.target.closest('[data-bd]'); if (b) { badgeInfo(b.dataset.bd); return true; }
-  return false;
-}
-// Change title (the mock-up's picker, option 4): your earned titles, the one in use checked, then the closest locked ones
-function titleSheet(done) {
-  const D = rwData(), name = (G.userName && G.userName()) || 'You', earned = BIDS.filter(id => D.got.has(id));
-  const lk = BIDS.filter(id => !D.got.has(id)).sort((a, b) => D.pr[b][1] - D.pr[a][1]).slice(0, 3);
-  const row = (id, lock) => { const r = BRAR(id); return `<button class="ti${id === D.eq ? ' on' : ''}${lock ? ' lk' : ''}"${lock ? ' disabled' : ` data-tt="${id}"`}><span class="ic">${mbx(id)}</span><div><b>${ttl(id, 16)} <span class="rt ${r}">${RNAME[r]}</span></b><em>${esc(BADGEV[id][2])}</em></div>${lock ? `<span class="pr">${esc(D.pr[id][0])}<u><i style="width:${Math.max(2, Math.round(D.pr[id][1]))}%"></i></u></span>` : `<span class="ck">${id === D.eq ? '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</span>`}</button>`; };
-  const v = document.createElement('div'); v.className = 'veil'; v.style.zIndex = 70;
-  const p = document.createElement('div'); p.className = 'sh ttlsh xv ttz'; p.style.zIndex = 71;
-  const paint = eq => { p.innerHTML = `<div class="grab"></div><div class="shh"><h3>Your title</h3>${G.MOBILE ? `<span class="xv-mono" style="font-size:12px;color:#7a6250">${D.all - D.n} to unlock</span>` : '<button class="ttlx" data-tx aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>'}</div>
-    <div class="prev">${frame(xpLevel(RK.me ? RK.me.total : 0).rank, 44, myPfp() || (RK.me && RK.me.pfp), 0)}<div><div class="ppn">${esc(name)}</div>${ttl(eq, 15)}</div></div>
-    <div class="gh">UNLOCKED · ${earned.length}</div>${earned.map(id => row(id)).join('')}${lk.length ? `<div class="gh">LOCKED · CLOSEST FIRST</div>${lk.map(id => row(id, 1)).join('')}` : ''}`; };
-  paint(D.eq);
-  const close = () => { v.remove(); p.remove(); done && done(); };
-  v.onclick = close;
-  p.onclick = async e => { if (e.target.closest('[data-tx]')) { G.S.play && G.S.play('back'); return close(); }
-    const t = e.target.closest('[data-tt]'); if (!t) return; const id = t.dataset.tt; if (id === myTitle()) return close();
-    G.S.play && G.S.play('click'); const was = myTitle(); if (RK.me) RK.me.title = id; titleKeep(id); D.eq = id; paint(id);
-    const r = await call('/me/title', { title: id }); if (!r || r.status !== 200) { if (RK.me) RK.me.title = was; titleKeep(was); G.toast && G.toast("Couldn't save your title. Try again."); }
-    setTimeout(close, 250); };
-  G.stage.append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
-}
-// the title line under the player's name on Profile (both cards); guests have none
-const titleLine = dark => !signedIn() ? '' : lrFdr.on() ? `<span class="pttl" style="font-size:${dark ? 17 : 18}px">${lrFdr.title(1)}${lrFdr.chip}</span>` : `<span class="pttl${dark ? ' ttd' : ''}">${ttl(myTitle(), dark ? 17 : 18)}</span>`;
-
-/* ---------- the results XP screen (phones full screen; computers the same column centred over the results screen) ---------- */
-/* the XP card is the first thing after a duel, over the final board (Zack, 2026-12-08: "should be the first thing they see after result over
-   the duel board"): it sits in the duel's own layer with the board dimmed behind it. Review opens the results screen, Duel again starts the
-   rematch, See the board closes it onto the final board (log, Rewind, See results). Once closed it never pops back when the claim lands. */
-function resLayer() {
-  const duel = document.querySelector('#s-duel.on #layer'), sec = duel || document.querySelector('#s-results'); if (!sec) return null;
-  let o = document.querySelector('#xvRes');
-  if (o && o.parentNode !== sec && !duel) return o.dataset.done ? null : o;
-  if (!o) { o = document.createElement('div'); o.id = 'xvRes'; o.className = 'xv xv-scr'; sec.appendChild(o);
-    o.addEventListener('click', e => { const k = e.target.closest('[data-xv]'); if (!k) return; G.S.play && G.S.play('click');
-      const done = () => { o.hidden = true; o.dataset.done = '1'; o.afterXP?.(); };
-      if (k.dataset.xv === 'review') { done(); const r = document.querySelector('#postBar [data-p="res"]'); if (r) r.click(); else if (G.goResults) G.goResults(); }
-      else if (k.dataset.xv === 'board') done();
-      else if (k.dataset.xv === 'again') { done(); const a = document.querySelector('#resAgain'); if (a) a.click(); }
-      else if (k.dataset.xv === 'signup') { if (G.signUp) G.signUp(); }
-      else if (k.dataset.xv === 'signin') { if (G.signIn) G.signIn(); } }); }
-  if (o.dataset.done) return null;
-  o.classList.toggle('xv-duel', !!o.closest('#s-duel'));
-  o.classList.toggle('xv-m', !!G.MOBILE); o.classList.toggle('xv-w', !G.MOBILE); return o;
-}
-/* the XP card's keys, and the key does nothing else (a Discord report, 2026-12-09: the first Space should not slip past it to the next screen).
-   Space and Enter press Continue, the same as a click (a player's Instagram videos, 2026-12-10: in a match Space only closed the card, so the
-   next key skipped the Game won screen and went straight to siding); Esc still closes it onto the board. A held key's repeats are swallowed
-   for a moment so they don't press on through the screen it opened. */
-let xvKeyHold = 0;
-document.addEventListener('keydown', e => { if (![' ', 'Spacebar', 'Enter', 'Escape'].includes(e.key) || (e.target.closest && e.target.closest('input, textarea'))) return;
-  const o = document.querySelector('#xvRes');
-  if (!o || o.hidden || o.dataset.done || !o.closest('#s-results.on, #s-duel.on') || !o.getClientRects().length) return;
-  if (e.repeat && Date.now() < xvKeyHold) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-  e.preventDefault(); e.stopImmediatePropagation(); xvKeyHold = Date.now() + 600;
-  const go = e.key !== 'Escape' && o.querySelector('[data-xv="review"]'); if (go) return go.click();
-  G.S.play && G.S.play('click'); o.hidden = true; o.dataset.done = '1'; o.afterXP?.(); }, true);
-self.lrXpShow = r => { const c = r && (r.claimed || [])[0]; return c && r.total != null ? xpModel({ level: '' }, c, r.total - (c.xp || 0), '') : null; };   // an online duel's XP, as the room sent it
-// what the post-duel screen shows: the XP, the level before and after, new badges, and where the XP came from (the Duel review keeps that list)
-function xpModel(d, r, before, state) {
-  const miss = state === 'offline' || state === 'late', n = miss ? 0 : r.xp || 0, from = xpLevel(before || 0), to = xpLevel((before || 0) + n), L = (r.lines || []).map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
-  if (r.mult && r.mult !== 1 && r.xp) L.splice((r.lines || []).findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
-  return { guest: !signedIn(), n, from, to, lines: L, why: state === 'late' ? 'XP arrives next time you play' : state === 'offline' ? "This XP wasn't added" : r.why && !/turn 5/.test(r.why) ? r.why : '',
-    badges: miss ? [] : (r.badges || []).filter(id => BADGEV[id]).map(id => ({ kind: 'badge', name: BNAME[id], note: 'New badge', svg: ico(BADGEV[id][0]) })) };
-}
-function paint(host, d, r, before, state) {
-  if (host) { host.hidden = true; host.innerHTML = ''; }
-  const o = resLayer(); if (!o) return;
-  const anim = !o.dataset.shown && !matchMedia('(prefers-reduced-motion: reduce)').matches; o.dataset.shown = '1'; o.classList.toggle('xv-anim', anim);
-  const nI = (r.lines || []).length + 4;   // how many pieces pop in before the button
-  const win = d.result === 'win', head = win ? 'YOU WIN' : 'YOU LOSE', pfp = myPfp(), keys = (dark) => `<button class="xv-k ${dark ? 'xv-d' : 'xv-o'} xva" style="width:100%;--i:${nI + 2}" data-xv="review">Continue</button>`;   // always on to the review (Zack, 2026-12-08)
-  if (!signedIn()) {   // a guest: what this duel would have earned, and the prompt to make a profile
-    const held = loadL().total || 0, lv = xpLevel(held);
-    o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
-      <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700;opacity:.55;text-decoration:line-through 3px #ff7a2a">+${num(r.xp)} XP</div></div>
-      <div class="xv-pn xva" style="--i:1"><div class="xv-pb" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 12px">${frame(lv.rank, 76, pfp, 0)}</div><div style="font-size:22px;font-weight:700">Create a profile to save your XP</div>
-      <p style="font-size:14px;color:#5a4636;margin:8px 0 14px;line-height:1.45">This duel earned ${num(r.xp)} XP${lv.level > 1 ? ` and would take you to level ${lv.level}` : ''}. Make a free profile in this browser and it's yours, plus every duel after. Skip it and this XP isn't saved.</p>
+    <button class="xv-k xv-o" data-ls="go">Let's duel</button></div>`,i.stage.appendChild(l),i.S.play&&i.S.play("open"),l.addEventListener("click",d=>{const p=d.target.closest('[data-ls="go"]');!p&&!d.target.classList.contains("lsdim")||(i.S.play&&i.S.play("click"),l.remove(),p&&i.show("mode"))})}const _=()=>{try{return JSON.parse(localStorage.getItem("lrplay:pfp"))}catch{return null}};function de(e,t,a,n){
+const l=K[e]||K["Player 1"],o=a&&i.pfp?i.pfp.style(a):"";return`<div class="xv-fr xv-${l[0]}" style="--s:${t}px"><div class="xv-ring"><i${o?` class="xv-pic" style="${o}"`:""}></i></div><div class="xv-chip">${Q(l[1])}</div>${n?`<div class="xv-stars">${'<svg aria-hidden="true"><use href="#i-star"/></svg>'.repeat(Math.min(n,9))}</div>`:""}</div>`}const We=(e,t,a)=>{const n=T[e];return`<div class="xv-\
+bdw${a?" xv-off":""}" style="--b:${t}px"><div class="xv-bd" style="--c:${n[1]};--b:${t}px">${Q(n[0])}</div></div>`};function je(e){const t=M(),a=s.me,n=e==="rookie"&&{at:0}||a&&a.badges.find(f=>f.badge===e)||e==="tutorial"&&we()&&{at:+localStorage.getItem("lrplay:tutdone")},l=a?a.total:x()?j()||0:t.total||0;let o;if(n){const f=n.at?new Date(n.at):null;o="Earned"+(f&&!isNaN(f)?" "+f.toLocaleDateString(
+"en-US",{month:"short",day:"numeric",year:"numeric"}):"")}else{const f=Ke(e,D(l)),$=f[1]>0||/^(lv|login)/.test(e)?f[0]:"";o="Not earned yet"+($?" · "+$:"")}const r=document.querySelector("#stage");i.S.play&&i.S.play("open");const c=document.createElement("div");c.className="veil",c.style.zIndex=69;const d=document.createElement("div");d.className="pn dlg askd xv-bdlg",d.style.zIndex=70,d.innerHTML=
+`<div class="xv" style="display:flex;justify-content:center;margin-bottom:12px">${We(e,64,!n)}</div><h3 class="askq">${y(I[e])} <span class="ttz" style="font-size:0"><span class="rt ${B(e)}" style="font-size:9px">${F[B(e)]}</span></span></h3><p class="askm">How to earn it: ${y(T[e][2])}</p><p class="askm xv-bst${n?" xv-got":""}">${y(o)}</p><div class="btns"><button class="gb pri" data-y>Got it<spa\
+n class="shine"></span></button></div>`;const p=()=>{document.removeEventListener("keydown",u,!0),c.remove(),d.remove()},u=f=>{(f.key==="Escape"||f.key==="Enter")&&(f.preventDefault(),f.stopImmediatePropagation(),p())};document.addEventListener("keydown",u,!0),c.onclick=p,d.onclick=f=>{f.target.closest("[data-y]")&&(i.S.play&&i.S.play("back"),p())},r.append(c,d)}const ke=["m","l","e","r","c"],oa='\
+<svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#2f8a5a;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';let ne="all",Fe=0,pe=0;function ue(){const e=s.me,t=new Map,a=D(e?e.total:j()||0);if(t.set("rookie",null),e)for(const o of e.badges)X[o.badge]&&t.set(o.badge,o.at);we()&&!t.has("tutorial")&&t.set("tutorial",null);const n=Object.
+fromEntries(A.filter(o=>!t.has(o)).map(o=>[o,Ke(o,a)]));return{got:t,pr:n,of:o=>A.filter(r=>B(r)===o).sort((r,c)=>(t.has(c)?1:0)-(t.has(r)?1:0)||(n[c]||[0,0])[1]-(n[r]||[0,0])[1]),eq:W(),n:t.size,all:A.length}}const dt=e=>{const t=e?new Date(e):null;return t&&!isNaN(t)?" "+t.toLocaleDateString("en-US",{month:"short",day:"numeric"}):""},ia='<span class="nlk"><svg viewBox="0 0 24 24"><rect x="3" y="\
+11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>',pt=(e,t,a)=>`<div class="nb ${e}">${Q(T[t][0])}${a?ia:""}</div>`;function Wa(e,t,a){const n=B(t),l=e.got.has(t),o=e.pr[t],r=t===e.eq;return`<button class="ncell${l?"":" lk"}${r?" eq":""}" data-bd="${t}">${pt(n,t,!l)}<div style="min-width:0;flex:1;text-align:left"><span class="ttl ${n}">${y(I[t])}</span>${a&&
+!l?` <span class="rt ${n}">${F[n]}</span>`:""}<em>${y(T[t][2])}</em>${l?`<div class="got">${oa}Earned${dt(e.got.get(t))}${r?' <span class="eqt">SHOWING</span>':""}</div>`:`<div class="pg"><u><i style="width:${Math.max(2,Math.round(o[1]))}%"></i></u><b>${y(o[0])}</b></div>`}</div></button>`}function ja(e,t){const a=B(t),n=e.got.has(t),l=e.pr[t],o=t===e.eq;return`<button class="tile${n?"":" lk"}${o?
+" eq":""}" data-bd="${t}">${o?'<span class="eqt">SHOWING</span>':""}${pt(a,t,!n)}<span class="ttl ${a}">${y(I[t])}</span>${n?'<span class="ok">Earned</span>':`<u><i style="width:${Math.max(3,Math.round(l[1]))}%"></i></u><b>${y(l[0])}</b>`}</button>`}const He=(e,t)=>e.of(t).filter(a=>e.got.has(a)).length,Ge=e=>A.filter(t=>B(t)===e).length,Fa=e=>`<div class="rw-cnt">${ke.map(t=>`<span><span class="r\
+t ${t}">${F[t]}</span>${He(e,t)}/${Ge(t)}</span>`).join("")}</div>`,Se={m:"#fff",l:"#ffcf3f",e:"#c49af5",r:"#5fd1c4",c:"#d9cbb4"},ra=(e,t)=>{const a=B(t),n=e.got.has(t),l=e.pr[t],o=t===e.eq;return`<button type="button" class="nc${o?" eq":""}" data-bd="${t}">${Me(t,!n)}<div class="wh"><b style="color:${Se[a]}">${y(I[t])}</b><em>${y(T[t][2])}</em>${n?`<span class="lv got">Earned${dt(e.got.get(t))}${o?
+" · Showing":""}</span>`:`${oe(Math.max(2,l[1]))}<span class="lv">${y(l[0])}</span>`}</div><span class="tag" style="color:${Se[a]}">${F[a]}</span></button>`};function ca(e){if(x()&&!s.me)return V(pe?"Couldn't load your rewards. Check your connection and open this tab again.":"Loading your rewards…");const t=ue(),a=p=>`<div class="ncs">${p.map(u=>ra(t,u)).join("")}</div>`,n=p=>`${He(t,p)} of ${Ge(
+p)}`,l=`<div class="rw tt">${Me(t.eq)}<div class="wh"><span class="lv">Showing under your name</span><b style="color:${Se[B(t.eq)]}">${y(I[t.eq]||"Rookie")}</b></div><button type="button" class="b" data-rw="title">Change title</button></div>
+    <div class="cnt"><b>${t.n} of ${t.all} earned</b><span class="lv">Each badge unlocks its title</span><div>${ke.map(p=>`<span class="tag" style="color:${Se[p]}">${F[p]} ${He(t,p)}/${Ge(p)}</span>`).join("")}</div></div>`;if(!e)return l+ke.map(p=>`<div class="sect">${z(F[p],n(p))}${a(t.of(p))}</div>`).join("");const o=p=>ke.flatMap(u=>t.of(u).filter(f=>t.got.has(f)===p)),r=o(!0),c=o(!1),d=ne==="\
+closest"?[["Closest to earning",c.slice().sort((p,u)=>t.pr[u][1]-t.pr[p][1]).slice(0,9)]]:ne==="earned"?[["Earned",r]]:[["Earned",r],["Still to earn",c]];return l+`<div class="sgp">${Ne([["all","All"],["earned","Earned"],["closest","Closest"]],ne,"rwf")}</div>`+d.filter(p=>p[1].length).map(([p,u])=>z(p,u.length)+a(u)).join("")}function da(e,t){const a=e.target.closest("[data-rwf]");if(a)return i.S.
+play&&i.S.play("click"),ne=a.dataset.rwf,t(),!0;if(e.target.closest('[data-rw="title"]'))return i.S.play&&i.S.play("click"),ut(t),!0;const n=e.target.closest("[data-bd]");return n?(je(n.dataset.bd),!0):!1}function ut(e){const t=ue(),a=i.userName&&i.userName()||"You",n=A.filter(u=>t.got.has(u)),l=A.filter(u=>!t.got.has(u)).sort((u,f)=>t.pr[f][1]-t.pr[u][1]).slice(0,3),o=(u,f)=>{const $=B(u);return`\
+<button class="ti${u===t.eq?" on":""}${f?" lk":""}"${f?" disabled":` data-tt="${u}"`}><span class="ic">${Zt(u)}</span><div><b>${Ae(u,16)} <span class="rt ${$}">${F[$]}</span></b><em>${y(T[u][2])}</em></div>${f?`<span class="pr">${y(t.pr[u][0])}<u><i style="width:${Math.max(2,Math.round(t.pr[u][1]))}%"></i></u></span>`:`<span class="ck">${u===t.eq?'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"\
+/></svg>':""}</span>`}</button>`},r=document.createElement("div");r.className="veil",r.style.zIndex=70;const c=document.createElement("div");c.className="sh ttlsh xv ttz",c.style.zIndex=71;const d=u=>{c.innerHTML=`<div class="grab"></div><div class="shh"><h3>Your title</h3>${i.MOBILE?`<span class="xv-mono" style="font-size:12px;color:#7a6250">${t.all-t.n} to unlock</span>`:'<button class="ttlx" da\
+ta-tx aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>'}</div>
+    <div class="prev">${de(D(s.me?s.me.total:0).rank,44,_()||s.me&&s.me.pfp,0)}<div><div class="ppn">${y(a)}</div>${Ae(u,15)}</div></div>
+    <div class="gh">UNLOCKED · ${n.length}</div>${n.map(f=>o(f)).join("")}${l.length?`<div class="gh">LOCKED · CLOSEST FIRST</div>${l.map(f=>o(f,1)).join("")}`:""}`};d(t.eq);const p=()=>{r.remove(),c.remove(),e&&e()};r.onclick=p,c.onclick=async u=>{if(u.target.closest("[data-tx]"))return i.S.play&&i.S.play("back"),p();const f=u.target.closest("[data-tt]");if(!f)return;const $=f.dataset.tt;if($===
+W())return p();i.S.play&&i.S.play("click");const R=W();s.me&&(s.me.title=$),Y($),t.eq=$,d($);const b=await O("/me/title",{title:$});(!b||b.status!==200)&&(s.me&&(s.me.title=R),Y(R),i.toast&&i.toast("Couldn't save your title. Try again.")),setTimeout(p,250)},i.stage.append(r,c),i.MOBILE&&i.phoneSheet&&i.phoneSheet(c,p)}const pa=e=>x()?lrFdr.on()?`<span class="pttl" style="font-size:${e?17:18}px">${lrFdr.
+title(1)}${lrFdr.chip}</span>`:`<span class="pttl${e?" ttd":""}">${Ae(W(),e?17:18)}</span>`:"";function ua(){const e=document.querySelector("#s-duel.on #layer"),t=e||document.querySelector("#s-results");if(!t)return null;let a=document.querySelector("#xvRes");return a&&a.parentNode!==t&&!e?a.dataset.done?null:a:(a||(a=document.createElement("div"),a.id="xvRes",a.className="xv xv-scr",t.appendChild(
+a),a.addEventListener("click",n=>{const l=n.target.closest("[data-xv]");if(!l)return;i.S.play&&i.S.play("click");const o=()=>{a.hidden=!0,a.dataset.done="1",a.afterXP?.()};if(l.dataset.xv==="review"){o();const r=document.querySelector('#postBar [data-p="res"]');r?r.click():i.goResults&&i.goResults()}else if(l.dataset.xv==="board")o();else if(l.dataset.xv==="again"){o();const r=document.querySelector(
+"#resAgain");r&&r.click()}else l.dataset.xv==="signup"?i.signUp&&i.signUp():l.dataset.xv==="signin"&&i.signIn&&i.signIn()})),a.dataset.done?null:(a.classList.toggle("xv-duel",!!a.closest("#s-duel")),a.classList.toggle("xv-m",!!i.MOBILE),a.classList.toggle("xv-w",!i.MOBILE),a))}let ft=0;document.addEventListener("keydown",e=>{if(![" ","Spacebar","Enter","Escape"].includes(e.key)||e.target.closest&&
+e.target.closest("input, textarea"))return;const t=document.querySelector("#xvRes");if(!t||t.hidden||t.dataset.done||!t.closest("#s-results.on, #s-duel.on")||!t.getClientRects().length)return;if(e.repeat&&Date.now()<ft){e.preventDefault(),e.stopImmediatePropagation();return}e.preventDefault(),e.stopImmediatePropagation(),ft=Date.now()+600;const a=e.key!=="Escape"&&t.querySelector('[data-xv="review\
+"]');if(a)return a.click();i.S.play&&i.S.play("click"),t.hidden=!0,t.dataset.done="1",t.afterXP?.()},!0),self.lrXpShow=e=>{const t=e&&(e.claimed||[])[0];return t&&e.total!=null?vt({level:""},t,e.total-(t.xp||0),""):null};function vt(e,t,a,n){const l=n==="offline"||n==="late",o=l?0:t.xp||0,r=D(a||0),c=D((a||0)+o),d=(t.lines||[]).map((p,u)=>[p.label,p.k==="ST"&&p.pct?`+${p.pct}%`:u===0?h(p.n):`+${h(
+p.n)}`]);return t.mult&&t.mult!==1&&t.xp&&d.splice((t.lines||[]).findIndex(p=>p.k==="WL")<0?d.length:t.lines.findIndex(p=>p.k==="WL"),0,[`${i.levelName?i.levelName(e.level):e.level} computer`,`x${t.mult}`]),{guest:!x(),n:o,from:r,to:c,lines:d,why:n==="late"?"XP arrives next time you play":n==="offline"?"This XP wasn't added":t.why&&!/turn 5/.test(t.why)?t.why:"",badges:l?[]:(t.badges||[]).filter(p=>T[p]).
+map(p=>({kind:"badge",name:I[p],note:"New badge",svg:Q(T[p][0])}))}}function mt(e,t,a,n,l){e&&(e.hidden=!0,e.innerHTML="");const o=ua();if(!o)return;const r=!o.dataset.shown&&!matchMedia("(prefers-reduced-motion: reduce)").matches;o.dataset.shown="1",o.classList.toggle("xv-anim",r);const c=(a.lines||[]).length+4,d=t.result==="win",p=d?"YOU WIN":"YOU LOSE",u=_(),f=v=>`<button class="xv-k ${v?"xv-d":
+"xv-o"} xva" style="width:100%;--i:${c+2}" data-xv="review">Continue</button>`;if(!x()){const v=M().total||0,P=D(v);o.innerHTML=`<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
+      <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${p}</div><div style="font-size:44px;font-weight:700;opacity:.55;text-decoration:line-through 3px #ff7a2a">+${h(a.xp)} XP</div></div>
+      <div class="xv-pn xva" style="--i:1"><div class="xv-pb" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 12px">${de(P.rank,76,u,0)}</div><div style="font-size:22px;font-weight:700">Create a profile to save your XP</div>
+      <p style="font-size:14px;color:#5a4636;margin:8px 0 14px;line-height:1.45">This duel earned ${h(a.xp)} XP${P.level>1?` and would take you to level ${P.level}`:""}. Make a free profile in this browser and it's yours, plus every duel after. Skip it and this XP isn't saved.</p>
       <button class="xv-k xv-o" style="width:100%" data-xv="signup">Create a profile</button><div style="margin-top:12px;font-size:14px;color:#7a6250">Already have one? <button style="font-weight:700;color:#b83a06" data-xv="signin">Sign in</button></div></div></div>
-      ${keys(true)}</div>`.replace(`--i:${nI + 2}`, '--i:2');
-    o.hidden = !r.xp; return;
-  }
-  if (!r.xp && !r.lines.length && !r.why) { o.hidden = true; return; }   // a quick loss still shows its +0 and why
-  const after = before + r.xp, a = xpLevel(before), b = xpLevel(after), up = b.level > a.level, newRank = b.rank !== a.rank;
-  const L = r.lines.map((l, i) => [l.label, l.k === 'ST' && l.pct ? `+${l.pct}%` : i === 0 ? num(l.n) : `+${num(l.n)}`]);
-  if (r.mult !== 1 && r.xp) L.splice(r.lines.findIndex(l => l.k === 'WL') < 0 ? L.length : r.lines.findIndex(l => l.k === 'WL'), 0, [`${G.levelName ? G.levelName(d.level) : d.level} computer`, `x${r.mult}`]);
-  const v = RANKV[b.rank] || RANKV['Player 1'];
-  const nextRank=RANKS.find(([,from])=>from>b.level);
-  const cap = up ? `<div class="xv-cap"  style="color:${v[2]}">Level up${newRank ? ' · new rank' : ''}</div>` : `<div class="xv-cap">${b.rank}</div>`;
-  const bdg = (r.badges || []).filter(id => BADGEV[id]).map(id => `<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${badge(id, 46)}<div><div class="xv-cap">New badge</div><b>${esc(BNAME[id])}</b><div style="font-size:12px;color:#7a6250">${BADGE_GOT[id]}</div></div></div>`).join('');
-  const note = state === 'late' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">No connection. This duel's XP arrives the next time you open the game.</div>` : state === 'offline' ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">Couldn't reach your profile, so this duel's XP wasn't added.</div>` : r.why && !/turn 5/.test(r.why) ? `<div class="xv-mute xva" style="--i:${nI + 1};color:#fff7ec;text-align:center">${esc(r.why)}</div>` : ''   /* no turn-5 line on the card (Zack, 2026-12-08: "remove the losses before turn 5 text") */;
-  o.innerHTML = `<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
-    <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${head}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span> XP</div></div>
-    <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${L.map(([x, y], i) => `<div class="xv-how xva" style="--i:${i + 1.5}"><span>${esc(x)}</span><b>${y}</b></div>`).join('')}<div class="xv-how xva" style="--i:${L.length + 1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${r.xp}">${anim ? 0 : num(r.xp)}</span></b></div></div></div>
-    <div class="xv-pn xva${up ? ' xv-up' : ''}" style="--i:${L.length + 2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${frame(b.rank, 70, pfp, b.stars)}<div style="flex:1">${cap}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into / b.need * 100)}" style="width:${anim ? (up ? 0 : Math.round(a.into / a.need * 100)) : Math.round(b.into / b.need * 100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${num(b.need-b.into)} XP to level ${b.level+1}${nextRank?' · '+esc(nextRank[0])+' at Lv '+nextRank[1]:''}</div></div></div>${bdg}</div>
-    ${note}${keys(false)}</div>`;
-  o.hidden = false; if (anim) xvPlay(o, L.length);
-}
-// the pop-ins: pieces rise in one after another (CSS .xv-anim .xva), the XP counts up and the bar fills to where you are now
-function xvPlay(o, n) {
-  const t0 = performance.now(), dly = 140 + (n + 1.5) * 90, dur = 650;
-  G.S.play && G.S.play('place');
-  const tick = now => { if (!o.isConnected || o.hidden) return; const k = Math.min(1, Math.max(0, (now - t0 - 140) / dur)), e = 1 - (1 - k) ** 3;
-    o.querySelectorAll('[data-cnt]').forEach(c => { c.textContent = num(Math.round(+c.dataset.cnt * e)); }); if (k < 1) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-  setTimeout(() => { const i = o.querySelector('.xv-bar i[data-to]'); if (i && o.isConnected) { i.style.transition = 'width .6s cubic-bezier(.2,.8,.2,1)'; i.style.width = i.dataset.to + '%'; }
-    if (o.querySelector('.xv-up') && G.S.play) G.S.play('summon'); }, dly + 260);
-}
-
-/* ---------- the Ranks screen: phones (Ranks, Leaderboards, Badges) and computers (one screen) ---------- */
-let RK = { board: 'total', period: 'week', me: null, data: null, top: null, places: {}, pane: '' };   // pane: the Leaderboard | Decks switch (the meta report, js/meta.js; 2026-12-09)
-const MENU = [['total', 'Total'], ['online', 'Online', 'soon'], 0, 'FORMATS', ['goat', 'Goat'], ...(PC_ON ? [['pc', 'Perfect Circle']] : []), ['edison', 'Edison'], ...NEW_FORMATS.map(f => [f, fmtName(f)]), 0, 'MODES', ['sealed', 'Sealed'], ['draft', 'Draft'], ['random', 'Jank'], ['nobanlist', 'No banlist'], ...(self.__lrGx ? [['gauntlet', 'Gauntlet']] : [])];   // the Gauntlet board shows once the Gauntlet ships (Zack, 2026-12-15)
-const msoon = m => !!m[2] && !(m[0] === 'online' && self.__lrOnline);   // Online opens with online play (Zack, 2026-12-11)
-/* Total | Online switch (Zack, 2026-12-12, option A, play/mockups/lb-online/): Total keeps every board, Online has its own per format
-   (Quick match only). Perfect Circle's Online board opens with 1.94. */
-const ONLINE_PC = !!PC_ON;
-const OMENU = [['online', 'All formats'], ['online_goat', 'Goat'], ...(ONLINE_PC ? [['online_pc', 'Perfect Circle']] : []), ['online_edison', 'Edison'], ...NEW_FORMATS.map(f => ['online_' + f, fmtName(f)])];
-const isOnB = k => /^online/.test(k || ''), swOn = () => !!(self.__lrOnline && self.__lr1931);   /* the Total | Online switch ships with 1.93.1 */
-const smenu = () => !swOn() ? MENU : isOnB(RK.board) ? OMENU : MENU.filter(m => !(m && m[0] === 'online'));
-export async function renderRanks() {
-  const host = document.querySelector('#rkPz'); if (!host) return;
-  const signed = signedIn();
-  if (signed) joinGuest();
-  draw(host);
-  const [me, bd, top] = await Promise.all([signed ? call(ME) : null, call(`/xp/board?board=${RK.board}&period=${RK.period}`), RK.board === 'total' && RK.period === 'week' ? null : call('/xp/board?board=total&period=week')]);
-  RK.me = me && me.status === 200 ? me : null; RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true };
-  RK.top = RK.board === 'total' && RK.period === 'week' ? RK.data : top && top.status === 200 ? top : { rows: [], err: true };
-  if (RK.me && myPfp() && RK.me.pfp !== myPfp()) { call('/me/pfp', { pfp: myPfp() }, 'POST'); RK.me.pfp = myPfp(); }   // a picture picked before the server kept a copy (Zack, Dec 7: not showing on the leaderboard)
-  if (RK.me) { setSrv(RK.me.total, RK.me.off); acctPaint(); if (RK.me.title) titleKeep(RK.me.title); if (RK.me.login) { const l = loginLocal() || {}; loginSave({ ...RK.me.login, up: l.up, pend: l.pend }); } tutSync(); }
-  if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
-  draw(host);
-}
-const BDESC = { gauntlet: 'XP from Gauntlet duels you won', gxown: 'Gauntlet duels won with your own deck, half XP', total: 'Computer and online XP together', get online() { return self.__lr1931 ? 'Matchmaking XP in every format' : 'Ranked online duels'; },   /* read when drawn: game.js sets __lr1931 after this module loads */ online_goat: 'Matchmaking XP in Goat', online_edison: 'Matchmaking XP in Edison', online_tengu: 'Matchmaking XP in Tengu', online_redu: 'Matchmaking XP in REDU', online_hat: 'Matchmaking XP in HAT', online_pc: 'Matchmaking XP in Perfect Circle', nobanlist: 'XP earned with no banlist' };
-async function reloadBoard(host) {
-  const selection=RK.board+RK.period;RK.data = null; draw(host);
-  const bd = await call(`/xp/board?board=${RK.board}&period=${RK.period}`);
-  if(selection!==RK.board+RK.period)return;
-  RK.data = bd && bd.status === 200 ? bd : { rows: [], err: true }; if (RK.data.me) RK.places[RK.board + RK.period] = RK.data.me.place;
-  if (RK.board === 'total' && RK.period === 'week') RK.top = RK.data; draw(host);
-}
-/* a redraw on the same screen (a tab, This week / All time, a board chip, dark mode) keeps the scroll spot; a new screen starts at the top
-   (Zack, 2026-12-08: "clicking between challenges next badges recent xp kicks back to the top of the screen, needs to stay in same spot") */
-(self.lrTabs = self.lrTabs || {}).ranks = { get: () => [RK.pane, RK.tab, RWF], set: x => { [RK.pane, RK.tab, RWF] = x; }, first: () => ['', '', 'all'] };
-let lastPane = '';
-const wiredRanks=new WeakSet();
-function draw(host) {
-  const focused=host.querySelector('[data-filter-key]:focus')?.dataset.filterKey;
-  dismissRanks();
-  if(!wiredRanks.has(host)){
-    wiredRanks.add(host);
-    bindRanks(host,(key,value)=>{
-      G.S?.play?.('click');
-      if(key==='period'||key==='board'){
-        RK[key]=value;reloadBoard(host)
-      }else if(key==='lv'||key==='sort')metaChange({dataset:{mr:key},value});
-      else metaClick({dataset:{mr:key,v:value}})
-    })
-  }
-  const SC = '.pz-scr,.mr-rows,.mr-plist', same = host && lastPane === RK.pane, keep = same ? [...host.querySelectorAll(SC)].map(e => [e.scrollTop, e.scrollLeft]) : null;
-  draw0(host); if(focused)host.querySelector('[data-filter-key="'+focused+'"]')?.focus({preventScroll:true}); lastPane = RK.pane;
-  if (keep && host) host.querySelectorAll(SC).forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
-}
-/* ---------- the page (approved 2026-12-22: play/mockups/refresh, views RK and RY): dark panes with folder tabs. Computers: Leaderboard | Decks | Badges with your
-   level beside the leaderboard; phones start on My level ---------- */
-const avOf = (level, s, pfp, fdr) => face({ level, fdr }, s, pfp && G.pfp ? G.pfp.style(pfp) : '');
-const pct = p => Math.max(0, Math.min(100, Math.round(p)));
-const bdI = (id, off) => `<i class="bdi${off ? ' no' : ''}" style="${off ? '' : `border-color:${BADGEV[id][1]};color:${BADGEV[id][1]}`}">${ico(BADGEV[id][0])}${off ? `<s>${ic('lock', 11)}</s>` : ''}</i>`;
-const bdKey = (id, off, more = '') => `<button type="button" class="bdk${off ? ' no' : ''}" data-bd="${id}" title="${esc(BADGEV[id][2])}">${bdI(id, off)}<span>${esc(BNAME[id])}</span>${more}</button>`;
-const lbRow = (r, me) => { const M = G.MOBILE, who = r.username || (me && G.userName && G.userName()) || '';
-  return `<div class="rw lb${r.place && r.place < 4 ? ' t' + r.place : ''}${me ? ' mine' : ''}"${who ? ` data-pn="${esc(who)}" role="button" tabindex="0"` : ''}><span class="pl${String(r.place || '').length > 3 ? ' sml' : ''}">${r.place ? plc(r.place) : '-'}</span>${avOf(r.level, M ? 40 : 44, r.pfp || (me ? myPfp() : null), r.fdr)}<div class="wh"><b>${r.fdr ? lrFdr.name(r, esc(who)) : esc(me ? 'You' : r.username)}</b><span class="lv">${r.fdr ? lrFdr.title() + ' · ' : ''}Lv ${r.level} · ${xpRank(r.level)}</span></div><b class="xp">${num(r.xp)}</b></div>`; };
-const say = t => `<p class="say">${t}</p>`;
-function rowsH(D) {
-  if (!D) return say('Loading…');
-  if (D.err) return say("Couldn't load the leaderboard. Check your connection.");
-  if (!D.rows.length) return say('No one on this board yet. Win a duel to be first.');
-  return D.rows.slice(0, 50).map(r => lbRow(r, r.me)).join('');
-}
-function levelH(lv) {
-  const next = RANKS.find(([, from]) => from > lv.level), nx = next ? `Next rank: Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`, M = G.MOBILE;
-  return `<div class="dh lvl">${avOf(lv.level, M ? 66 : 92, myPfp() || (RK.me && RK.me.pfp), lrFdr.on())}<div class="wh"><div class="tw"><b>Level ${lv.level}</b><button type="button" class="lk" data-xv="howxp">How XP works</button></div><span class="lv">${lv.rank}${signedIn() ? ' · ' + (lrFdr.on() ? lrFdr.title() : esc(BNAME[myTitle()] || 'Rookie')) : ''}</span>${bar(lv.into / lv.need * 100)}<div class="tw"><span class="lv">${num(lv.into)} / ${num(lv.need)} XP</span><span class="lv">${nx}</span></div></div></div>`;
-}
-// your own player card, the one Profile opens (drawing: mockups/ranks-card)
-const cardKey = () => signedIn() && G.player ? `<div class="setb pck"><button type="button" class="b" data-xv="pcard">${ic('idcard', 18)}Player card</button></div>` : '';
-function draw0(host) {
-  const signed = signedIn(), M = G.MOBILE, L = loadL(), T = M ? [['me', 'My level'], ['lb', 'Leaders'], ['decks', 'Decks'], ['badges', 'Badges']] : [['lb', 'Leaderboard'], ['decks', 'Decks'], ['badges', 'Badges']];
-  if (!T.some(t => t[0] === RK.pane)) RK.pane = T[0][0];
-  const total = RK.me ? RK.me.total : signed ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total);
-  const week = RK.me ? RK.me.week : L.list.filter(x => chiDay(x.at, true) === chiDay(Date.now(), true)).reduce((a, x) => a + x.xp, 0);
-  const owned = new Set(RK.me ? RK.me.badges.map(b => b.badge) : []); owned.add('rookie'); if (tutGot()) owned.add('tutorial');
-  const nb = owned.size, lg = myLogin(), wk = RK.top && RK.top.me && RK.top.me.place ? RK.top.me : null, days = n => `${num(n || 0)} day${n === 1 ? '' : 's'}`;
-  const guest = signed ? '' : say(`Only signed-in players earn XP. <button type="button" class="lk" data-xv="signup">Create a profile</button>`);
-  const pane = (cls, inner) => `<div class="pane ${cls}">${inner}</div>`, scr = inner => `<div class="scr">${inner}</div>`;
-  let H = tabBar(T, RK.pane, 'rksw');
-  if (RK.pane === 'decks') H = pz(H) + `<div class="pz-pane pz-pW"><div class="xv mr-dk${M ? ' mr-dkm' : ''}">${metaHTML(M ? 1 : 0)}</div></div>`;
-  else if (RK.pane === 'badges') {
-    const all = BORD(owned).map(id => bdKey(id, !owned.has(id), `<em>${BADGEV[id][2]}</em>`)).join('');
-    const how = `<p class="say">Finish a duel once a day to keep your streak. Days end at midnight on your device. Miss a day and the streak starts over; your days dueled and best streak stay.</p>`;
-    const st = cap('Duel streak badges') + LOGIN_BADGES.map(([id, n]) => { const got = owned.has(id), cur = Math.min(lg.cur || 0, n); return `<button type="button" class="rw sbd" data-bd="${id}">${bdI(id, !got)}<div class="wh"><b>${esc(BNAME[id])}</b><span class="lv">Duel ${n} days in a row</span>${got ? '<span class="lv got">Earned</span>' : `${bar(cur / n * 100)}<span class="lv">${cur} of ${n} days</span>`}</div></button>`; }).join('') + cap('How it counts') + how;
-    const set = `<div class="setb"><button type="button" class="b" data-xv="rewards">Change your title</button></div>`, grid = cap('Badges', `${nb} of ${BIDS.length}`) + `<div class="bg2 all">${all}</div>`;
-    H = pz(H + (M ? pane('pL', scr(grid + (signed ? set : '') + st)) : pane('pL', scr(grid)) + pane('pR', scr(st + (signed ? set : '')))));
-  } else if (RK.pane === 'me') {
-    H = pz(H + pane('pL', scr(`<div class="gap"></div>${levelH(lv)}${cardKey()}<div class="b3">${box('XP', num(week), 'this week')}${box('Streak', num(lg.cur || 0), 'days in a row')}${box('Dueled', num(lg.days || 0), lg.days === 1 ? 'day' : 'days')}</div><div class="b3 two">${box('Total XP', num(total), 'all time')}${box('Best streak', days(lg.best), 'in a row')}</div>`
-      + (signed && RK.me ? (RK.me.challenges ? part('ch', owned, lv, 1) : '') + part('nb', owned, lv, 1) + part('rx', owned, lv, 1) : cap("Today's challenges") + part('ch', owned, lv)))));
-  } else {
-    const D = RK.data, boards = smenu().filter(Array.isArray).map(m => [m[0], m[0] === 'total' ? 'Total XP' : m[1], msoon(m)]), boardKey = ddKey('board', isOnB(RK.board) ? 'Format' : 'Board', RK.board, boards), time = ddKey('period', 'Time', RK.period, [['week', 'This week'], ['all', 'All time']]);
-    const side = swOn() ? seg([['total', ic('trophy', 17) + 'Total'], ['online', ic('globe', 17) + 'Online']], isOnB(RK.board) ? 'online' : 'total', 'side') : '';
-    const sub = [cnt(D) && cnt(D) + ' ranked', RK.period === 'week' && 'Resets Monday'].filter(Boolean).join(' · '), spot = signed ? spotH(M) : '';
-    const list = `<div class="scr lbs${spot ? ' sp' : ''}">${M ? `<div class="fl2">${side}<div>${boardKey}${time}</div></div>` : ''}${rowsH(D)}${guest}${M && sub ? `<p class="lv ctr">${sub}</p>` : ''}</div>${spot}`;
-    H = pz(H + (M ? pane('pL', list) : pane('pL lbw', `<div class="fl"><div>${side}</div>${boardKey}${time}<span class="lv">${sub}</span></div>${list}`)
-      + pane('pR', scr(`<div class="gap"></div>${levelH(lv)}${cardKey()}<div class="b3">${box('This week', num(week) + ' XP', wk ? `#${plc(wk.place)}${cnt(RK.top) ? ' of ' + cnt(RK.top) : ''}` : signed ? 'Not ranked yet' : '&nbsp;')}${box('Duel streak', days(lg.cur) + (lg.up === dayStr() ? ' <q>+1</q>' : ''), 'Best: ' + (lg.best || 0))}${box('Days dueled', num(lg.days || 0), `Total ${num(total)} XP`)}</div>
-        ${cap('Badges', `${nb} of ${BIDS.length}`)}<div class="bg2">${BORD(owned).slice(0, 10).map(id => bdKey(id, !owned.has(id))).join('')}</div><div class="setb"><button type="button" class="b" data-xv="rewards">See all badges${signed ? ' and titles' : ''}</button></div><div class="sect"></div>${tabPanel(owned, lv)}`))));
-  }
-  host.className = 'pz rkp' + (M ? ' pzm' : ''); host.innerHTML = H;
-  host.onchange = e => { const t = RK.pane === 'decks' && e.target.closest('select'); if (t && metaChange(t)) { G.S.play && G.S.play('click'); } };
-  host.onclick = e => {
-    const b = e.target.closest('button,[data-mr="pick"],[data-mr="cpick"],[data-mr="czoom"]'); if (!b || b.dataset.filterKey) return;
-    if (b.dataset.bd) return badgeInfo(b.dataset.bd);
-    G.S.play && G.S.play('click'); const x = b.dataset.xv;
-    if (b.dataset.rksw) { if (b.dataset.rksw === RK.pane) return; RK.pane = b.dataset.rksw; if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(host); }); if (RK.pane === 'lb' && !RK.data) return reloadBoard(host); return draw(host); }
-    if (b.dataset.mr) return metaClick(b);
-    if (x === 'rewards') return G.profileTab ? G.profileTab('rewards', 'ranks') : G.show('profile');   // badges and titles together, in Profile
-    if (x === 'pcard') return G.player.mine();
-    if (x === 'howxp') return howXp();
-    if (x === 'signup') return G.signUp && G.signUp();
-    if (b.dataset.tab) { RK.tab = b.dataset.tab; return draw(host); }
-    if (b.dataset.side) { const on = b.dataset.side === 'online'; if (on === isOnB(RK.board)) return; if (on) { RK.tboard = RK.board; RK.board = RK.oboard || 'online'; } else { RK.oboard = RK.board; RK.board = RK.tboard || 'total'; } return reloadBoard(host); }
-  };
-}
-
-/* ---------- under Badges: Challenges | Next badges | Recent XP; under the leaderboard: Your spot (Zack, 2026-12-07: "i love all of these, how can we get them all built in?"; mock-up play/mockups/xp2/ranks-spot/E-all-in.jpg) ---------- */
-const LVNAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', tournament: 'Tournament' };
-const FMTNAME = { goat: 'Goat', edison: 'Edison', tengu: 'Tengu', redu: 'REDU', hat: 'HAT', pc: 'Perfect Circle' };
-const hoursTo = t => { const h = Math.max(1, Math.round((t - Date.now()) / 3600000)); return h >= 48 ? `${Math.round(h / 24)} days` : `${h} h`; };
-// how far along a badge is: [label like "Lv 23 / 50" or "6 / 30", percent] (the Rewards tab, Next badges and the badge dialog)
-function bProg(id, lv) {
-  const me = RK.me || {}, bs = me.bs || {}, fw = bs.fw || {}, lg = me.login || loginLocal(), sp = me.spots || {}, f = (a, n) => [`${num(Math.min(a, n))} / ${num(n)}`, Math.min(100, a / n * 100)];
-  const lvN = /^lv(\d+)$/.exec(id); if (lvN) return [`Lv ${lv.level} / ${lvN[1]}`, Math.min(100, lv.level / +lvN[1] * 100)];
-  const lgN = /^login(\d+)$/.exec(id); if (lgN) return f((lg && lg.cur) || 0, +lgN[1]);
-  switch (id) {
-    case 'duels100': return f(me.duels || 0, 100); case 'giant_slayer': return f(bs.tw || 0, 25); case 'tour250': return f(bs.tw || 0, 250);
-    case 'streak10': return f(bs.sn || 0, 10); case 'streak25': return f(bs.sa || 0, 25); case 'streak50': return f(bs.st || 0, 50); case 'perfect10': return f(bs.sp || 0, 10);
-    case 'every_format': { const k = XP_FORMATS.filter(x => (fw[x] || 0) >= 25).length; return [`${k} / ${XP_FORMATS.length} formats`, XP_FORMATS.reduce((a, x) => a + Math.min(1, (fw[x] || 0) / 25), 0) / XP_FORMATS.length * 100]; }
-    case 'number_one': return sp.best ? [`Best #${sp.best}`, 100 / sp.best] : ['Not ranked yet', 0];
-    case 'grand_champion': return sp.bestAll ? [`Best #${sp.bestAll}`, 100 / sp.bestAll] : ['Not ranked yet', 0];
-    case 'week_top5': case 'week_top10': { const N = id === 'week_top5' ? 5 : 10; return sp.best ? [`Best #${sp.best}`, Math.min(100, N / sp.best * 100)] : ['Not ranked yet', 0]; }
-    case 'all_top3': case 'all_top5': case 'all_top10': { const N = +id.slice(7); return sp.bestAll ? [`Best #${sp.bestAll}`, Math.min(100, N / sp.bestAll * 100)] : ['Not ranked yet', 0]; }
-  }
-  return ['0 / 1', 0];
-}
-function nextBadges(owned, lv) {
-  return BIDS.filter(id => !owned.has(id)).map(id => { const [t, p] = bProg(id, lv), m = /^(?:Lv )?([\d,]+) \/ ([\d,]+)/.exec(t), n = v => +v.replace(/,/g, ''); return [id, t, p, m ? `${num(n(m[2]) - n(m[1]))} to go` : '']; }).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 3);
-}
-const line = (t, r, p, x, sub = '') => `<div class="ch"><div><div class="tw"><b>${t}</b><span class="lv">${r}</span></div>${bar(p)}${sub ? `<span class="lv sub">${sub}</span>` : ''}</div>${x}</div>`;
-const chRow = c => { const dn = c.have >= c.need; return line(esc(c.t), `${c.have} of ${c.need}`, c.have / c.need * 100, `<span class="xx${dn ? ' dn' : ''}">${dn ? 'Done' : `+${c.xp} XP`}</span>`); };
-// earned badges first, then the rest, each in its usual order (Zack, Dec 7: "completed badges should show completed first")
-const BORD = owned => [...BIDS.filter(id => owned.has(id)), ...BIDS.filter(id => !owned.has(id))];
-function part(k, owned, lv, head) {
-  const me = RK.me, ch = me && me.challenges;
-  if (!signedIn()) return `<p class="say">${{ ch: 'Sign in to view your daily and weekly challenges and earn bonus XP.', nb: 'Sign in to see which badges you are closest to and track your progress.', rx: 'Sign in to see the XP from your recent duels.' }[k]}</p><div class="setb"><button type="button" class="b o" data-xv="signup">Sign in</button></div>`;
-  if (!me) return say(RK.data ? "Couldn't load this. Check your connection." : 'Loading…');
-  const sec = (t, r) => `<div class="cpr">${cap(t)}<span class="lv">${r}</span></div>`;
-  if (k === 'ch') return sec(head ? "Today's challenges" : 'Today', `New in ${hoursTo(ch.dayEnds)}`) + (ch.day || []).map(chRow).join('') + (ch.week ? sec('This week', 'Ends Monday') + chRow(ch.week) : '');
-  if (k === 'nb') { const L = nextBadges(owned, lv); return (head ? cap('Next badges') : '') + (L.length ? L.map(([id, prog, p, left]) => `<button type="button" class="nbk" data-bd="${id}">${line(esc(BNAME[id]), esc(prog.replace(' / ', ' of ')), p, '', esc(BADGEV[id][2]) + (left ? ' · ' + left : ''))}</button>`).join('') : say('Every badge with a count is yours. The rest come from special wins.')); }
-  const R = (me.recent || []).slice(0, 4);
-  return (head ? cap('Recent XP') : '') + (R.length ? R.map(r => { const w = r.result === 'win', bon = (r.lines || []).filter(l => !['W', 'L', 'WL'].includes(l.k)).map(l => l.label.replace(/ by your turn 5| from 1000 LP or less/, '')).join(' · ');
-    return `<div class="rw rx"><span class="wl ${w ? 'W' : 'L'}">${w ? 'W' : 'L'}</span><div class="wh"><b>${w ? 'Win' : 'Loss'} vs ${LVNAME[r.level] || 'Computer'}</b><span class="lv">${esc([FMTNAME[r.fmt] || r.fmt, ...(r.modes || []).filter(m => m && m !== 'standard').map(m => MODE_NAME[m] || m[0].toUpperCase() + m.slice(1)), bon].filter(Boolean).join(' · '))}</span></div><b class="xx">+${r.xp}</b></div>`; }).join('') : say('Finish a duel to see the XP it earned here.'));
-}
-function tabPanel(owned, lv) {
-  const ch = RK.me && RK.me.challenges, T = [(ch || !signedIn()) && ['ch', 'Challenges'], ['nb', 'Next badges'], ['rx', 'Recent XP']].filter(Boolean);
-  if (!RK.tab || !T.some(t => t[0] === RK.tab)) RK.tab = T[0][0];
-  // every part keeps the tallest one's height, so the panel never jumps on a switch (Zack, Dec 7)
-  return `<div class="sgp">${seg(T, RK.tab, 'tab')}</div><div class="stk">${T.map(([k]) => `<div${k === RK.tab ? '' : ' class="hid"'}>${part(k, owned, lv)}</div>`).join('')}</div>`;
-}
-// "of 340 players": how many are ranked on a board (a player's ask, 2026-12-09); the server sends count, a number or "1,000+"; older answers have none
-const plc = v => typeof v === 'number' ? num(v) : esc(v);   // exact places with commas (#1,234), older answers may say "500+"
-const cnt = D => D && !D.err && D.count ? (typeof D.count === 'number' ? num(D.count) : esc(D.count)) : '';
-function spotH(M) {
-  const D = RK.data, me = D && D.me; if (!D || D.err) return '';
-  const S = (RK.me && RK.me.spots) || {}, st = [['Up this week', S.up != null ? (S.up > 0 ? `+${S.up} spots` : S.up < 0 ? `${S.up} spots` : 'Same') : null], ['Best ever', S.best && '#' + S.best], ['Goat', S.goat && '#' + S.goat], ['PC', S.pc && '#' + S.pc], ['Edison', S.edison && '#' + S.edison], ...NEW_FORMATS.map(f => [fmtName(f), S[f] && '#' + S[f]])].filter(x => x[1]);
-  let t, p = 0;
-  if (!me || !me.place) t = 'Win a duel to get on this board.';
-  else if (me.place === 1) { t = `You're <b>#1</b> on this board.`; p = 100; }
-  else { const above = D.rows.filter(r => r.place < me.place).pop(); if (above) { t = `<b>${num(above.xp - me.xp + 1)} XP</b> to pass <b>${esc(above.username)}</b> for #${above.place}`; p = me.xp / above.xp * 100; } else t = `<b>${num(me.xp)} XP</b> on this board`; }
-  return `<div class="spot"><b class="no">${me && me.place ? '#' + plc(me.place) : '-'}</b><div class="spt"><div>${t || ''}</div>${me && me.place ? bar(p) : ''}</div>${M ? '' : `${st.slice(0, 5).map(([a, b]) => `<div class="sps"><small>${a}</small><b>${b}</b></div>`).join('')}${me && me.place && cnt(D) ? `<span class="lv">of ${cnt(D)} players</span>` : ''}`}</div>`;
-}
-function howXp() {
-  const v = document.createElement('div'); v.className = 'veil'; const p = document.createElement('div'); p.className = 'pn dlg'; p.style.width = '480px';
-  p.innerHTML = `<h3 class="askq">How XP works</h3><div class="xv" style="margin:6px 0 14px;background:none">${EARN().map(([a, b]) => `<div class="xv-how"><span>${a}</span><b>${b}</b></div>`).join('')}</div><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;
-  const close = () => { v.remove(); p.remove(); }; v.onclick = close; p.querySelector('[data-y]').onclick = () => { G.S.play && G.S.play('click'); close(); };
-  (document.querySelector('#stage') || document.body).append(v, p); if (G.MOBILE && G.phoneSheet) G.phoneSheet(p, close);
-}
-// one typical number per row (Zack, Dec 7: the ranges read badly); the server still rolls within each range
-const EARN = () => { const rg = k => `${XPR[k][0]}-${XPR[k][1]}`; /* each line shows its real range: every duel rolls inside it (Zack, 2026-12-08: "gives an exact number when it should give a range") */ return [['Win', rg('win')], ['Loss (from your turn 5)', rg('loss')], ['First win of the day', '+' + rg('firstWin')], ['Win streak', `+${rg('streak')}% a win`], ['Flawless', '+' + rg('flawless')], ['Quick win (by turn 5)', '+' + rg('quick')], ['Comeback', '+' + rg('comeback')], ['Special win', '+' + rg('alt')], ['Advanced / Tournament wins', `x${XP_MULT.advanced} / x${XP_MULT.tournament}`], ['Rapid duels', `x${XP_RAPID}, no Quick win`]]; };
-
-// test only (?test): draw the screens with the mock-up's sample data, for the side-by-sides against play/mockups/xp2/
-export function xvDemo(k, data) {
-  if (k === 'ranks' || k === 'board' || k === 'badges') { Object.assign(RK, { pane: { ranks: '', board: 'lb', badges: 'badges' }[k], ...data }); const sv = G.signedIn; G.signedIn = () => !data.guest; draw(document.querySelector('#rkPz')); G.signedIn = sv; return; }
-  if (k === 'welcome') return xpWelcome(data);
-  if (k === 'result' || k === 'guest') { const L = loadL(); if (k === 'guest') { L.total = data.held; saveL(L); } const sv = G.signedIn; G.signedIn = () => k === 'result'; paint(null, data.d, data.r, data.before, ''); G.signedIn = sv; }
-}
-
-// the profile key at the top right shows your rank frame and level (Zack, 2026-12-07: "the profile icon in the top right should show the border and level")
-function decoAcct() {
-  if (!signedIn()) return; const t = srvNow(); if (t == null) return; const lv = xpLevel(t);
-  for (const b of document.querySelectorAll('.acctk.in')) { const a = b.querySelector('.abadge'), n = b.querySelector('.anm'); if (!a || !n) continue;
-    a.classList.add('xvring'); a.style.setProperty('--rc', (RANKV[lv.rank] || RANKV['Player 1'])[2]);   // the same round picture, ringed in the rank's color (Zack, Dec 7: "not a square... a ring around the prof pic")
-    let h = n.querySelector('.xvhdl'); if (!h) { h = document.createElement('small'); h.className = 'xvhdl'; n.appendChild(h); }
-    h.textContent = `Lv ${lv.level} · ${lv.rank}`; }   // rewritten each time, never left on an older total
-}
-// the top right and the Profile level strip, redrawn from the one server total
-function acctPaint() { decoAcct(); for (const el of document.querySelectorAll('[data-xvstrip]')) el.outerHTML = xpStrip(); }
-let acctAsked = 0;
-// one /xp/me read per visit (kept 3 minutes in the tab), so a total cached from an older visit or another account is corrected
-let acctTry = 0;
-async function acctLevel() { acctPaint(); if (acctAsked || !signedIn()) return;
-  // the saved sign-in shows before the sign-in itself is ready: wait for it rather than ask without a token (then nothing would ask again)
-  if (!(G.acct && G.acct.uid && G.acct.uid())) { if (acctTry++ < 15) setTimeout(acctLevel, 2000); return; }
-  acctAsked = 1; const me = await call(ME); if (me && me.status === 200) { setSrv(me.total, me.off); acctPaint();
-    if(!RK.me){RK.me=me; if(me.title)titleKeep(me.title); tutSync(); G.refreshCollection?.()}
-  } else { acctAsked = 0; if (acctTry++ < 15) setTimeout(acctLevel, 4000); } }
-// Profile's level strip (Zack, 2026-12-08: "add the level ui on the account screen"): rank, level, the bar to the next level; tap opens Ranks
-// Profile's level line and bar
-const pfLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
-function xpStrip() {
-  if (!signedIn()) return ''; const t = srvNow();
-  if (t == null) return '<div class="pxp pxp-wait" data-xvstrip></div>';
-  const lv = xpLevel(t), next = RANKS.find(([, from]) => from > lv.level), c = (RANKV[lv.rank] || RANKV['Player 1'])[2];
-  return `<button class="pxp" data-xvstrip data-a="ranks" type="button" style="--rc:${c}"><span class="pxph"><b>Level ${lv.level}</b><em>${esc(lv.rank)}</em><span class="pxpn">${num(lv.into)} / ${num(lv.need)} XP</span></span><i class="pxpb"><u style="width:${Math.round(lv.into / lv.need * 100)}%"></u></i><small>${next ? `Next rank: ${esc(next[0])} at Lv ${next[1]}` : `Next star: Lv ${lv.level - lv.level % 10 + 10}`}</small></button>`;
-}
-/* the 1.92 welcome (Zack, 2026-12-08: "C and option 2", play/mockups/xp2/?s=wb): once a signed-in player's past duels are scored, one pop-up on the
-   home screen shows how many duels counted, the XP they added and the level they start at. Count my duels runs the number up, then opens Ranks;
-   Later closes it and it comes back next visit. lrplay:xpwel keeps the XP already shown, so newly linked duels can show it again. */
-const WK = 'lrplay:xpwel';
-let welAsked = 0;
-let welTry = 0;
-async function xpWelcome(demo) {
-  let me = demo;
-  if (!demo) { if (welAsked || !signedIn()) return;
-  if (!(G.acct && G.acct.uid && G.acct.uid())) { if (welTry++ < 15) setTimeout(xpWelcome, 2000); return; }   // the sign-in isn't ready yet: ask once it is
-  welAsked = 1;
-  let seen = 0; try { seen = +localStorage.getItem(WK) || 0; } catch (e) {}
-  me = await call(ME); if (!me || me.status !== 200) { welAsked = 0; if (welTry++ < 15) setTimeout(xpWelcome, 4000); return; } if (!me.bf || !(me.bf.xp > seen)) return;
-  // on the home screen itself, after the welcome screen and after the version pop-up (Zack, 2026-12-08: "needs to pop up after 1.92 popup")
-  const quiet = () => G.cur() === 'title' && !document.querySelector('.veil, .dlg, .cfdlg, #welcome, #xvWel, .dk3s') && !(G.verDue && G.verDue());
-  for (let i = 0; i < 400 && !quiet(); i++) await new Promise(r => setTimeout(r, 1500));
-  if (!quiet()) { welAsked = 0; return; } }
-  const lv = xpLevel(me.total || 0), pct = lv.need ? Math.round(100 * lv.into / lv.need) : 100, o = document.createElement('div');
-  o.id = 'xvWel'; o.className = 'xv ' + (G.MOBILE ? 'xv-m' : 'xv-w');
-  o.innerHTML = `<div class="xvw-dim"></div><div class="xv-body xvw-body">
+      ${f(!0)}</div>`.replace(`--i:${c+2}`,"--i:2"),o.hidden=!a.xp;return}if(!a.xp&&!a.lines.length&&!a.why){o.hidden=!0;return}const $=n+a.xp,R=D(n),b=D($),S=b.level>R.level,L=b.rank!==R.rank,g=a.lines.map((v,P)=>[v.label,v.k==="ST"&&v.pct?`+${v.pct}%`:P===0?h(v.n):`+${h(v.n)}`]);a.mult!==1&&a.xp&&g.splice(a.lines.findIndex(v=>v.k==="WL")<0?g.length:a.lines.findIndex(v=>v.k==="WL"),0,[`${i.levelName?
+i.levelName(t.level):t.level} computer`,`x${a.mult}`]);const m=K[b.rank]||K["Player 1"],k=Oe.find(([,v])=>v>b.level),N=S?`<div class="xv-cap"  style="color:${m[2]}">Level up${L?" · new rank":""}</div>`:`<div class="xv-cap">${b.rank}</div>`,q=(a.badges||[]).filter(v=>T[v]).map(v=>`<div style="display:flex;gap:12px;align-items:center;border-top:1px solid #e2d6c2;padding:12px 16px">${We(v,46)}<div><\
+div class="xv-cap">New badge</div><b>${y(I[v])}</b><div style="font-size:12px;color:#7a6250">${Qt[v]}</div></div></div>`).join(""),w=l==="late"?`<div class="xv-mute xva" style="--i:${c+1};color:#fff7ec;text-align:center">No connection. This duel's XP arrives the next time you open the game.</div>`:l==="offline"?`<div class="xv-mute xva" style="--i:${c+1};color:#fff7ec;text-align:center">Couldn't r\
+each your profile, so this duel's XP wasn't added.</div>`:a.why&&!/turn 5/.test(a.why)?`<div class="xv-mute xva" style="--i:${c+1};color:#fff7ec;text-align:center">${y(a.why)}</div>`:"";o.innerHTML=`<div class="xv-bg"></div><div class="xv-body" style="top:24px;bottom:24px;justify-content:center">
+    <div class="xva" style="--i:0;text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">${p}</div><div style="font-size:44px;font-weight:700">+<span data-cnt="${a.xp}">${r?0:h(a.xp)}</span> XP</div></div>
+    <div class="xv-pn xva" style="--i:1"><div class="xv-pb">${g.map(([v,P],E)=>`<div class="xv-how xva" style="--i:${E+1.5}"><span>${y(v)}</span><b>${P}</b></div>`).join("")}<div class="xv-how xva" style="--i:${g.length+1.5};font-weight:700;font-size:16px"><span>Total</span><b style="font-size:16px">+<span data-cnt="${a.xp}">${r?0:h(a.xp)}</span></b></div></div></div>
+    <div class="xv-pn xva${S?" xv-up":""}" style="--i:${g.length+2.5}"><div class="xv-pb" style="display:flex;gap:14px;align-items:center">${de(b.rank,70,u,b.stars)}<div style="flex:1">${N}<div style="font-size:24px;font-weight:700">Level ${b.level} · ${b.rank}</div><div class="xv-bar" style="margin-top:8px"><i data-to="${Math.round(b.into/b.need*100)}" style="width:${r?S?0:Math.round(R.into/R.need*
+100):Math.round(b.into/b.need*100)}%"></i></div><div class="xv-mono" style="font-size:11px;color:#7a6250;margin-top:5px">${h(b.need-b.into)} XP to level ${b.level+1}${k?" · "+y(k[0])+" at Lv "+k[1]:""}</div></div></div>${q}</div>
+    ${w}${f(!1)}</div>`,o.hidden=!1,r&&fa(o,g.length)}function fa(e,t){const a=performance.now(),n=140+(t+1.5)*90,l=650;i.S.play&&i.S.play("place");const o=r=>{if(!e.isConnected||e.hidden)return;const c=Math.min(1,Math.max(0,(r-a-140)/l)),d=1-(1-c)**3;e.querySelectorAll("[data-cnt]").forEach(p=>{p.textContent=h(Math.round(+p.dataset.cnt*d))}),c<1&&requestAnimationFrame(o)};requestAnimationFrame(o),
+setTimeout(()=>{const r=e.querySelector(".xv-bar i[data-to]");r&&e.isConnected&&(r.style.transition="width .6s cubic-bezier(.2,.8,.2,1)",r.style.width=r.dataset.to+"%"),e.querySelector(".xv-up")&&i.S.play&&i.S.play("summon")},n+260)}let s={board:"total",period:"week",me:null,data:null,top:null,places:{},pane:""};const gt=[["total","Total"],["online","Online","soon"],0,"FORMATS",["goat","Goat"],...Ce?
+[["pc","Perfect Circle"]]:[],["edison","Edison"],...be.map(e=>[e,he(e)]),0,"MODES",["sealed","Sealed"],["draft","Draft"],["random","Jank"],["nobanlist","No banlist"],...self.__lrGx?[["gauntlet","Gauntlet"]]:[]],va=e=>!!e[2]&&!(e[0]==="online"&&self.__lrOnline),ma=!!Ce,ga=[["online","All formats"],["online_goat","Goat"],...ma?[["online_pc","Perfect Circle"]]:[],["online_edison","Edison"],...be.map(
+e=>["online_"+e,he(e)])],Le=e=>/^online/.test(e||""),yt=()=>!!(self.__lrOnline&&self.__lr1931),ya=()=>yt()?Le(s.board)?ga:gt.filter(e=>!(e&&e[0]==="online")):gt;export async function renderRanks(){const e=document.querySelector("#rkPz");if(!e)return;const t=x();t&&Be(),H(e);const[a,n,l]=await Promise.all([t?O(U):null,O(`/xp/board?board=${s.board}&period=${s.period}`),s.board==="total"&&s.period===
+"week"?null:O("/xp/board?board=total&period=week")]);if(s.me=a&&a.status===200?a:null,s.data=n&&n.status===200?n:{rows:[],err:!0},s.top=s.board==="total"&&s.period==="week"?s.data:l&&l.status===200?l:{rows:[],err:!0},s.me&&_()&&s.me.pfp!==_()&&(O("/me/pfp",{pfp:_()},"POST"),s.me.pfp=_()),s.me){if(re(s.me.total,s.me.off),Te(),s.me.title&&Y(s.me.title),s.me.login){const o=Z()||{};_e({...s.me.login,up:o.
+up,pend:o.pend})}Xe()}s.data.me&&(s.places[s.board+s.period]=s.data.me.place),H(e)}const Ha={gauntlet:"XP from Gauntlet duels you won",gxown:"Gauntlet duels won with your own deck, half XP",total:"Computer and online XP together",get online(){return self.__lr1931?"Matchmaking XP in every format":"Ranked online duels"},online_goat:"Matchmaking XP in Goat",online_edison:"Matchmaking XP in Edison",online_tengu:"\
+Matchmaking XP in Tengu",online_redu:"Matchmaking XP in REDU",online_hat:"Matchmaking XP in HAT",online_pc:"Matchmaking XP in Perfect Circle",nobanlist:"XP earned with no banlist"};async function Ue(e){const t=s.board+s.period;s.data=null,H(e);const a=await O(`/xp/board?board=${s.board}&period=${s.period}`);t===s.board+s.period&&(s.data=a&&a.status===200?a:{rows:[],err:!0},s.data.me&&(s.places[s.board+
+s.period]=s.data.me.place),s.board==="total"&&s.period==="week"&&(s.top=s.data),H(e))}(self.lrTabs=self.lrTabs||{}).ranks={get:()=>[s.pane,s.tab,ne],set:e=>{[s.pane,s.tab,ne]=e},first:()=>["","","all"]};let bt="";const ht=new WeakSet;function H(e){const t=e.querySelector("[data-filter-key]:focus")?.dataset.filterKey;Ot(),ht.has(e)||(ht.add(e),Nt(e,(o,r)=>{i.S?.play?.("click"),o==="period"||o==="bo\
+ard"?(s[o]=r,Ue(e)):o==="lv"||o==="sort"?lt({dataset:{mr:o},value:r}):st({dataset:{mr:o,v:r}})}));const a=".pz-scr,.mr-rows,.mr-plist",n=e&&bt===s.pane,l=n?[...e.querySelectorAll(a)].map(o=>[o.scrollTop,o.scrollLeft]):null;xa(e),t&&e.querySelector('[data-filter-key="'+t+'"]')?.focus({preventScroll:!0}),bt=s.pane,l&&e&&e.querySelectorAll(a).forEach((o,r)=>{l[r]&&(o.scrollTop=l[r][0],o.scrollLeft=l[r][1])})}
+const xt=(e,t,a,n)=>Dt({level:e,fdr:n},t,a&&i.pfp?i.pfp.style(a):""),Ga=e=>Math.max(0,Math.min(100,Math.round(e))),Me=(e,t)=>`<i class="bdi${t?" no":""}" style="${t?"":`border-color:${T[e][1]};color:${T[e][1]}`}">${Q(T[e][0])}${t?`<s>${ge("lock",11)}</s>`:""}</i>`,$t=(e,t,a="")=>`<button type="button" class="bdk${t?" no":""}" data-bd="${e}" title="${y(T[e][2])}">${Me(e,t)}<span>${y(I[e])}</span>${a}\
+</button>`,ba=(e,t)=>{const a=i.MOBILE,n=e.username||t&&i.userName&&i.userName()||"";return`<div class="rw lb${e.place&&e.place<4?" t"+e.place:""}${t?" mine":""}"${n?` data-pn="${y(n)}" role="button" tabindex="0"`:""}><span class="pl${String(e.place||"").length>3?" sml":""}">${e.place?Je(e.place):"-"}</span>${xt(e.level,a?40:44,e.pfp||(t?_():null),e.fdr)}<div class="wh"><b>${e.fdr?lrFdr.name(e,y(n)):
+y(t?"You":e.username)}</b><span class="lv">${e.fdr?lrFdr.title()+" · ":""}Lv ${e.level} · ${ie(e.level)}</span></div><b class="xp">${h(e.xp)}</b></div>`},V=e=>`<p class="say">${e}</p>`;function ha(e){return e?e.err?V("Couldn't load the leaderboard. Check your connection."):e.rows.length?e.rows.slice(0,50).map(t=>ba(t,t.me)).join(""):V("No one on this board yet. Win a duel to be first."):V("Loadi\
+ng…")}function wt(e){const t=Oe.find(([,l])=>l>e.level),a=t?`Next rank: Lv ${t[1]}`:`Next star: Lv ${e.level-e.level%10+10}`,n=i.MOBILE;return`<div class="dh lvl">${xt(e.level,n?66:92,_()||s.me&&s.me.pfp,lrFdr.on())}<div class="wh"><div class="tw"><b>Level ${e.level}</b><button type="button" class="lk" data-xv="howxp">How XP works</button></div><span class="lv">${e.rank}${x()?" · "+(lrFdr.on()?
+lrFdr.title():y(I[W()]||"Rookie")):""}</span>${oe(e.into/e.need*100)}<div class="tw"><span class="lv">${h(e.into)} / ${h(e.need)} XP</span><span class="lv">${a}</span></div></div></div>`}const kt=()=>x()&&i.player?`<div class="setb pck"><button type="button" class="b" data-xv="pcard">${ge("idcard",18)}Player card</button></div>`:"";function xa(e){const t=x(),a=i.MOBILE,n=M(),l=a?[["me","My level"],
+["lb","Leaders"],["decks","Decks"],["badges","Badges"]]:[["lb","Leaderboard"],["decks","Decks"],["badges","Badges"]];l.some(g=>g[0]===s.pane)||(s.pane=l[0][0]);const o=s.me?s.me.total:t?j()||0:n.total||0,r=D(o),c=s.me?s.me.week:n.list.filter(g=>$e(g.at,!0)===$e(Date.now(),!0)).reduce((g,m)=>g+m.xp,0),d=new Set(s.me?s.me.badges.map(g=>g.badge):[]);d.add("rookie"),we()&&d.add("tutorial");const p=d.size,
+u=ea(),f=s.top&&s.top.me&&s.top.me.place?s.top.me:null,$=g=>`${h(g||0)} day${g===1?"":"s"}`,R=t?"":V('Only signed-in players earn XP. <button type="button" class="lk" data-xv="signup">Create a profile</button>'),b=(g,m)=>`<div class="pane ${g}">${m}</div>`,S=g=>`<div class="scr">${g}</div>`;let L=Ct(l,s.pane,"rksw");if(s.pane==="decks")L=me(L)+`<div class="pz-pane pz-pW"><div class="xv mr-dk${a?" \
+mr-dkm":""}">${Wt(a?1:0)}</div></div>`;else if(s.pane==="badges"){const g=Mt(d).map(w=>$t(w,!d.has(w),`<em>${T[w][2]}</em>`)).join(""),k=z("Duel streak badges")+tt.map(([w,v])=>{const P=d.has(w),E=Math.min(u.cur||0,v);return`<button type="button" class="rw sbd" data-bd="${w}">${Me(w,!P)}<div class="wh"><b>${y(I[w])}</b><span class="lv">Duel ${v} days in a row</span>${P?'<span class="lv got">Earned\
+</span>':`${oe(E/v*100)}<span class="lv">${E} of ${v} days</span>`}</div></button>`}).join("")+z("How it counts")+'<p class="say">Finish a duel once a day to keep your streak. Days end at midnight on your device. Miss a day and the streak starts over; your days dueled and best streak stay.</p>',N='<div class="setb"><button type="button" class="b" data-xv="rewards">Change your title</button></div>',
+q=z("Badges",`${p} of ${A.length}`)+`<div class="bg2 all">${g}</div>`;L=me(L+(a?b("pL",S(q+(t?N:"")+k)):b("pL",S(q))+b("pR",S(k+(t?N:"")))))}else if(s.pane==="me")L=me(L+b("pL",S(`<div class="gap"></div>${wt(r)}${kt()}<div class="b3">${G("XP",h(c),"this week")}${G("Streak",h(u.cur||0),"days in a row")}${G("Dueled",h(u.days||0),u.days===1?"day":"days")}</div><div class="b3 two">${G("Total XP",h(o),
+"all time")}${G("Best streak",$(u.best),"in a row")}</div>`+(t&&s.me?(s.me.challenges?fe("ch",d,r,1):"")+fe("nb",d,r,1)+fe("rx",d,r,1):z("Today's challenges")+fe("ch",d,r)))));else{const g=s.data,m=ya().filter(Array.isArray).map(E=>[E[0],E[0]==="total"?"Total XP":E[1],va(E)]),k=Ve("board",Le(s.board)?"Format":"Board",s.board,m),N=Ve("period","Time",s.period,[["week","This week"],["all","All time"]]),
+q=yt()?Ne([["total",ge("trophy",17)+"Total"],["online",ge("globe",17)+"Online"]],Le(s.board)?"online":"total","side"):"",w=[se(g)&&se(g)+" ranked",s.period==="week"&&"Resets Monday"].filter(Boolean).join(" · "),v=t?Ma(a):"",P=`<div class="scr lbs${v?" sp":""}">${a?`<div class="fl2">${q}<div>${k}${N}</div></div>`:""}${ha(g)}${R}${a&&w?`<p class="lv ctr">${w}</p>`:""}</div>${v}`;L=me(L+(a?b("pL",P):
+b("pL lbw",`<div class="fl"><div>${q}</div>${k}${N}<span class="lv">${w}</span></div>${P}`)+b("pR",S(`<div class="gap"></div>${wt(r)}${kt()}<div class="b3">${G("This week",h(c)+" XP",f?`#${Je(f.place)}${se(s.top)?" of "+se(s.top):""}`:t?"Not ranked yet":"&nbsp;")}${G("Duel streak",$(u.cur)+(u.up===J()?" <q>+1</q>":""),"Best: "+(u.best||0))}${G("Days dueled",h(u.days||0),`Total ${h(o)} XP`)}</div>
+        ${z("Badges",`${p} of ${A.length}`)}<div class="bg2">${Mt(d).slice(0,10).map(E=>$t(E,!d.has(E))).join("")}</div><div class="setb"><button type="button" class="b" data-xv="rewards">See all badges${t?" and titles":""}</button></div><div class="sect"></div>${La(d,r)}`))))}e.className="pz rkp"+(a?" pzm":""),e.innerHTML=L,e.onchange=g=>{const m=s.pane==="decks"&&g.target.closest("select");m&&lt(
+m)&&i.S.play&&i.S.play("click")},e.onclick=g=>{const m=g.target.closest('button,[data-mr="pick"],[data-mr="cpick"],[data-mr="czoom"]');if(!m||m.dataset.filterKey)return;if(m.dataset.bd)return je(m.dataset.bd);i.S.play&&i.S.play("click");const k=m.dataset.xv;if(m.dataset.rksw)return m.dataset.rksw===s.pane?void 0:(s.pane=m.dataset.rksw,s.pane==="decks"&&nt(()=>{s.pane==="decks"&&H(e)}),s.pane==="lb"&&
+!s.data?Ue(e):H(e));if(m.dataset.mr)return st(m);if(k==="rewards")return i.profileTab?i.profileTab("rewards","ranks"):i.show("profile");if(k==="pcard")return i.player.mine();if(k==="howxp")return Ta();if(k==="signup")return i.signUp&&i.signUp();if(m.dataset.tab)return s.tab=m.dataset.tab,H(e);if(m.dataset.side){const N=m.dataset.side==="online";return N===Le(s.board)?void 0:(N?(s.tboard=s.board,s.
+board=s.oboard||"online"):(s.oboard=s.board,s.board=s.tboard||"total"),Ue(e))}}}const $a={beginner:"Beginner",intermediate:"Intermediate",advanced:"Advanced",tournament:"Tournament"},wa={goat:"Goat",edison:"Edison",tengu:"Tengu",redu:"REDU",hat:"HAT",pc:"Perfect Circle"},ka=e=>{const t=Math.max(1,Math.round((e-Date.now())/36e5));return t>=48?`${Math.round(t/24)} days`:`${t} h`};function Ke(e,t){const a=s.
+me||{},n=a.bs||{},l=n.fw||{},o=a.login||Z(),r=a.spots||{},c=(u,f)=>[`${h(Math.min(u,f))} / ${h(f)}`,Math.min(100,u/f*100)],d=/^lv(\d+)$/.exec(e);if(d)return[`Lv ${t.level} / ${d[1]}`,Math.min(100,t.level/+d[1]*100)];const p=/^login(\d+)$/.exec(e);if(p)return c(o&&o.cur||0,+p[1]);switch(e){case"duels100":return c(a.duels||0,100);case"giant_slayer":return c(n.tw||0,25);case"tour250":return c(n.tw||0,
+250);case"streak10":return c(n.sn||0,10);case"streak25":return c(n.sa||0,25);case"streak50":return c(n.st||0,50);case"perfect10":return c(n.sp||0,10);case"every_format":return[`${ye.filter(f=>(l[f]||0)>=25).length} / ${ye.length} formats`,ye.reduce((f,$)=>f+Math.min(1,(l[$]||0)/25),0)/ye.length*100];case"number_one":return r.best?[`Best #${r.best}`,100/r.best]:["Not ranked yet",0];case"grand_champ\
+ion":return r.bestAll?[`Best #${r.bestAll}`,100/r.bestAll]:["Not ranked yet",0];case"week_top5":case"week_top10":{const u=e==="week_top5"?5:10;return r.best?[`Best #${r.best}`,Math.min(100,u/r.best*100)]:["Not ranked yet",0]}case"all_top3":case"all_top5":case"all_top10":{const u=+e.slice(7);return r.bestAll?[`Best #${r.bestAll}`,Math.min(100,u/r.bestAll*100)]:["Not ranked yet",0]}}return["0 / 1",0]}
+function Sa(e,t){return A.filter(a=>!e.has(a)).map(a=>{const[n,l]=Ke(a,t),o=/^(?:Lv )?([\d,]+) \/ ([\d,]+)/.exec(n),r=c=>+c.replace(/,/g,"");return[a,n,l,o?`${h(r(o[2])-r(o[1]))} to go`:""]}).filter(a=>a[2]>0).sort((a,n)=>n[2]-a[2]).slice(0,3)}const St=(e,t,a,n,l="")=>`<div class="ch"><div><div class="tw"><b>${e}</b><span class="lv">${t}</span></div>${oe(a)}${l?`<span class="lv sub">${l}</span>`:""}\
+</div>${n}</div>`,Lt=e=>{const t=e.have>=e.need;return St(y(e.t),`${e.have} of ${e.need}`,e.have/e.need*100,`<span class="xx${t?" dn":""}">${t?"Done":`+${e.xp} XP`}</span>`)},Mt=e=>[...A.filter(t=>e.has(t)),...A.filter(t=>!e.has(t))];function fe(e,t,a,n){const l=s.me,o=l&&l.challenges;if(!x())return`<p class="say">${{ch:"Sign in to view your daily and weekly challenges and earn bonus XP.",nb:"Sign\
+ in to see which badges you are closest to and track your progress.",rx:"Sign in to see the XP from your recent duels."}[e]}</p><div class="setb"><button type="button" class="b o" data-xv="signup">Sign in</button></div>`;if(!l)return V(s.data?"Couldn't load this. Check your connection.":"Loading…");const r=(d,p)=>`<div class="cpr">${z(d)}<span class="lv">${p}</span></div>`;if(e==="ch")return r(n?
+"Today's challenges":"Today",`New in ${ka(o.dayEnds)}`)+(o.day||[]).map(Lt).join("")+(o.week?r("This week","Ends Monday")+Lt(o.week):"");if(e==="nb"){const d=Sa(t,a);return(n?z("Next badges"):"")+(d.length?d.map(([p,u,f,$])=>`<button type="button" class="nbk" data-bd="${p}">${St(y(I[p]),y(u.replace(" / "," of ")),f,"",y(T[p][2])+($?" · "+$:""))}</button>`).join(""):V("Every badge with a count is \
+yours. The rest come from special wins."))}const c=(l.recent||[]).slice(0,4);return(n?z("Recent XP"):"")+(c.length?c.map(d=>{const p=d.result==="win",u=(d.lines||[]).filter(f=>!["W","L","WL"].includes(f.k)).map(f=>f.label.replace(/ by your turn 5| from 1000 LP or less/,"")).join(" · ");return`<div class="rw rx"><span class="wl ${p?"W":"L"}">${p?"W":"L"}</span><div class="wh"><b>${p?"Win":"Loss"} \
+vs ${$a[d.level]||"Computer"}</b><span class="lv">${y([wa[d.fmt]||d.fmt,...(d.modes||[]).filter(f=>f&&f!=="standard").map(f=>xe[f]||f[0].toUpperCase()+f.slice(1)),u].filter(Boolean).join(" · "))}</span></div><b class="xx">+${d.xp}</b></div>`}).join(""):V("Finish a duel to see the XP it earned here."))}function La(e,t){const a=s.me&&s.me.challenges,n=[(a||!x())&&["ch","Challenges"],["nb","Next bad\
+ges"],["rx","Recent XP"]].filter(Boolean);return(!s.tab||!n.some(l=>l[0]===s.tab))&&(s.tab=n[0][0]),`<div class="sgp">${Ne(n,s.tab,"tab")}</div><div class="stk">${n.map(([l])=>`<div${l===s.tab?"":' class="hid"'}>${fe(l,e,t)}</div>`).join("")}</div>`}const Je=e=>typeof e=="number"?h(e):y(e),se=e=>e&&!e.err&&e.count?typeof e.count=="number"?h(e.count):y(e.count):"";function Ma(e){const t=s.data,a=t&&
+t.me;if(!t||t.err)return"";const n=s.me&&s.me.spots||{},l=[["Up this week",n.up!=null?n.up>0?`+${n.up} spots`:n.up<0?`${n.up} spots`:"Same":null],["Best ever",n.best&&"#"+n.best],["Goat",n.goat&&"#"+n.goat],["PC",n.pc&&"#"+n.pc],["Edison",n.edison&&"#"+n.edison],...be.map(c=>[he(c),n[c]&&"#"+n[c]])].filter(c=>c[1]);let o,r=0;if(!a||!a.place)o="Win a duel to get on this board.";else if(a.place===1)
+o="You're <b>#1</b> on this board.",r=100;else{const c=t.rows.filter(d=>d.place<a.place).pop();c?(o=`<b>${h(c.xp-a.xp+1)} XP</b> to pass <b>${y(c.username)}</b> for #${c.place}`,r=a.xp/c.xp*100):o=`<b>${h(a.xp)} XP</b> on this board`}return`<div class="spot"><b class="no">${a&&a.place?"#"+Je(a.place):"-"}</b><div class="spt"><div>${o||""}</div>${a&&a.place?oe(r):""}</div>${e?"":`${l.slice(0,5).map(
+([c,d])=>`<div class="sps"><small>${c}</small><b>${d}</b></div>`).join("")}${a&&a.place&&se(t)?`<span class="lv">of ${se(t)} players</span>`:""}`}</div>`}function Ta(){const e=document.createElement("div");e.className="veil";const t=document.createElement("div");t.className="pn dlg",t.style.width="480px",t.innerHTML=`<h3 class="askq">How XP works</h3><div class="xv" style="margin:6px 0 14px;backgr\
+ound:none">${Pa().map(([n,l])=>`<div class="xv-how"><span>${n}</span><b>${l}</b></div>`).join("")}</div><div class="btns"><button class="gb pri" data-y>Got it<span class="shine"></span></button></div>`;const a=()=>{e.remove(),t.remove()};e.onclick=a,t.querySelector("[data-y]").onclick=()=>{i.S.play&&i.S.play("click"),a()},(document.querySelector("#stage")||document.body).append(e,t),i.MOBILE&&i.phoneSheet&&
+i.phoneSheet(t,a)}const Pa=()=>{const e=t=>`${Ze[t][0]}-${Ze[t][1]}`;return[["Win",e("win")],["Loss (from your turn 5)",e("loss")],["First win of the day","+"+e("firstWin")],["Win streak",`+${e("streak")}% a win`],["Flawless","+"+e("flawless")],["Quick win (by turn 5)","+"+e("quick")],["Comeback","+"+e("comeback")],["Special win","+"+e("alt")],["Advanced / Tournament wins",`x${et.advanced} / x${et.
+tournament}`],["Rapid duels",`x${qt}, no Quick win`]]};export function xvDemo(e,t){if(e==="ranks"||e==="board"||e==="badges"){Object.assign(s,{pane:{ranks:"",board:"lb",badges:"badges"}[e],...t});const a=i.signedIn;i.signedIn=()=>!t.guest,H(document.querySelector("#rkPz")),i.signedIn=a;return}if(e==="welcome")return ve(t);if(e==="result"||e==="guest"){const a=M();e==="guest"&&(a.total=t.held,te(a));
+const n=i.signedIn;i.signedIn=()=>e==="result",mt(null,t.d,t.r,t.before,""),i.signedIn=n}}function Ea(){if(!x())return;const e=j();if(e==null)return;const t=D(e);for(const a of document.querySelectorAll(".acctk.in")){const n=a.querySelector(".abadge"),l=a.querySelector(".anm");if(!n||!l)continue;n.classList.add("xvring"),n.style.setProperty("--rc",(K[t.rank]||K["Player 1"])[2]);let o=l.querySelector(
+".xvhdl");o||(o=document.createElement("small"),o.className="xvhdl",l.appendChild(o)),o.textContent=`Lv ${t.level} · ${t.rank}`}}function Te(){Ea();for(const e of document.querySelectorAll("[data-xvstrip]"))e.outerHTML=Tt()}let Pe=0,Ye=0;async function le(){if(Te(),Pe||!x())return;if(!(i.acct&&i.acct.uid&&i.acct.uid())){Ye++<15&&setTimeout(le,2e3);return}Pe=1;const e=await O(U);e&&e.status===200?
+(re(e.total,e.off),Te(),s.me||(s.me=e,e.title&&Y(e.title),Xe(),i.refreshCollection?.())):(Pe=0,Ye++<15&&setTimeout(le,4e3))}const Na=()=>{const e=x()?j():null;return e==null?null:D(e)};function Tt(){if(!x())return"";const e=j();if(e==null)return'<div class="pxp pxp-wait" data-xvstrip></div>';const t=D(e),a=Oe.find(([,l])=>l>t.level);return`<button class="pxp" data-xvstrip data-a="ranks" type="butt\
+on" style="--rc:${(K[t.rank]||K["Player 1"])[2]}"><span class="pxph"><b>Level ${t.level}</b><em>${y(t.rank)}</em><span class="pxpn">${h(t.into)} / ${h(t.need)} XP</span></span><i class="pxpb"><u style="width:${Math.round(t.into/t.need*100)}%"></u></i><small>${a?`Next rank: ${y(a[0])} at Lv ${a[1]}`:`Next star: Lv ${t.level-t.level%10+10}`}</small></button>`}const Pt="lrplay:xpwel";let Ee=0,Et=0;async function ve(e){
+let t=e;if(!e){if(Ee||!x())return;if(!(i.acct&&i.acct.uid&&i.acct.uid())){Et++<15&&setTimeout(ve,2e3);return}Ee=1;let r=0;try{r=+localStorage.getItem(Pt)||0}catch{}if(t=await O(U),!t||t.status!==200){Ee=0,Et++<15&&setTimeout(ve,4e3);return}if(!t.bf||!(t.bf.xp>r))return;const c=()=>i.cur()==="title"&&!document.querySelector(".veil, .dlg, .cfdlg, #welcome, #xvWel, .dk3s")&&!(i.verDue&&i.verDue());for(let d=0;d<
+400&&!c();d++)await new Promise(p=>setTimeout(p,1500));if(!c()){Ee=0;return}}const a=D(t.total||0),n=a.need?Math.round(100*a.into/a.need):100,l=document.createElement("div");l.id="xvWel",l.className="xv "+(i.MOBILE?"xv-m":"xv-w"),l.innerHTML=`<div class="xvw-dim"></div><div class="xv-body xvw-body">
     <div style="text-align:center;color:#fff7ec"><div class="xv-mono" style="letter-spacing:.2em;font-size:13px;color:#f5c33b">NEW IN 1.92</div><div style="font-size:30px;font-weight:700;line-height:1.1">Levels, ranks and badges</div></div>
-    <div class="xv-pn"><div class="xv-pb" style="text-align:center;padding-top:16px"><div class="xv-mono" style="letter-spacing:.18em;font-size:12px;color:#b83a06;font-weight:700">${num(me.bf.duels)} DUEL${me.bf.duels === 1 ? '' : 'S'} COUNTED</div><div id="xvwX" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px" class="xvw-t">+${num(me.bf.xp)} XP</div>
-    <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left"><span id="xvwF">${frame(lv.rank, 58, myPfp(), lv.stars)}</span><div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t" id="xvwL">Level ${lv.level} · ${esc(lv.rank)}</div><div class="xv-bar" style="margin-top:8px"><i id="xvwB" style="width:${pct}%"></i></div></div></div></div>
+    <div class="xv-pn"><div class="xv-pb" style="text-align:center;padding-top:16px"><div class="xv-mono" style="letter-spacing:.18em;font-size:12px;color:#b83a06;font-weight:700">${h(t.bf.duels)} DUEL${t.bf.duels===1?"":"S"} COUNTED</div><div id="xvwX" style="font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px" class="xvw-t">+${h(t.bf.xp)} XP</div>
+    <div class="xvw-start"><div style="display:flex;gap:14px;align-items:center;text-align:left"><span id="xvwF">${de(a.rank,58,_(),a.stars)}</span><div style="flex:1;min-width:0"><div class="xv-cap" style="color:#2f8a80">You start at</div><div style="font-size:22px;font-weight:700;line-height:1.15" class="xvw-t" id="xvwL">Level ${a.level} · ${y(a.rank)}</div><div class="xv-bar" style="margin-top\
+:8px"><i id="xvwB" style="width:${n}%"></i></div></div></div></div>
     <div style="font-size:20px;font-weight:700;margin-top:16px" class="xvw-t">Your past duels count</div>
     <p class="xvw-p" style="font-size:14px;margin:6px 0 14px;line-height:1.45">Every duel now earns XP, so you don't start from zero.</p>
-    <div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-w="later">Later</button><button class="xv-k xv-o" style="flex:1.6" data-w="go">Count my duels</button></div></div></div></div>`;
-  G.stage.appendChild(o); G.S.play && G.S.play('open');
-  let busy = 0;
-  o.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || busy) return; G.S.play && G.S.play('click');
-    if (b.dataset.w === 'later') { o.remove(); return; }
-    busy = 1; try { localStorage.setItem(WK, String(me.bf.xp)); } catch (er) {}
-    // the bar fills once for every level the past duels earn, and each new level pops (Zack, 2026-12-08: "if theyre level 17 it pops 17 times (but can make it quick)")
-    const x = o.querySelector('#xvwX'), bar = o.querySelector('#xvwB'), lab = o.querySelector('#xvwL'), fr = o.querySelector('#xvwF'), t0 = performance.now();
-    const fl = v => { const l = xpLevel(v); return l.level + (l.need ? l.into / l.need : 0); }, f0 = fl(Math.max(0, (me.total || 0) - me.bf.xp)), f1 = fl(me.total || 0);
-    const ups = Math.floor(f1) - Math.floor(f0), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(4200, 700 + ups * 190);
-    let shown = Math.floor(f0), rk = xpRank(shown);
-    const showLv = L => { lab.textContent = `Level ${L} · ${xpRank(L)}`; if (xpRank(L) !== rk) { rk = xpRank(L); fr.innerHTML = frame(rk, 58, myPfp(), xpStars(L)); }
-      for (const el of [lab, bar.parentNode]) { el.classList.remove('xvw-pop'); void el.offsetWidth; el.classList.add('xvw-pop'); } G.S.play && G.S.play('place'); };
-    showLv(shown); lab.classList.remove('xvw-pop'); bar.parentNode.classList.remove('xvw-pop');
-    const step = t => { const k = Math.min(1, (t - t0) / D), e2 = k < 1 ? 1 - Math.pow(1 - k, 1.6) : 1, f = f0 + (f1 - f0) * e2, L = Math.floor(f);
-      x.textContent = `+${num(Math.round(me.bf.xp * e2))} XP`; bar.style.width = (L > shown && f - L < .02 ? 100 : Math.round((f - L) * 100)) + '%';
-      if (L > shown) { shown = L; showLv(L); }
-      if (k < 1) requestAnimationFrame(step); else { G.S.play && G.S.play('summon'); setTimeout(() => { o.remove(); G.show('ranks'); }, 900); } };
-    bar.style.width = '0%'; x.textContent = '+0 XP'; requestAnimationFrame(step); });
-}
-export function initRanks(g) {
-  G = g;
-  // the format whose leaderboard is on screen ('' on Total, Online and the modes): a player card opened from it shows that format (js/player.js)
-  G.boardFmt = () => RK.pane !== 'lb' ? '' : (/^(?:online_)?(goat|pc|edison|tengu|redu|hat)$/.exec(RK.board) || ['', ''])[1];
-  metaInit(g);
-  addEventListener('lr:show', e => { if (e.detail === 'ranks') { if (RK.pane === 'decks') metaOpen(() => { if (RK.pane === 'decks') draw(document.querySelector('#rkPz')); }); renderRanks(); } });
-  setTimeout(() => joinGuest(), 4000);
-  // the phone home's top bar (game-design, 2026-12-10; play/mockups/topnav option C): name, level, XP into the level, picture
-  self.lrMe = () => { const sg = signedIn(), L = loadL(), total = RK.me ? RK.me.total : sg ? (srvNow() || 0) : (L.total || 0), lv = xpLevel(total), p = myPfp();
-    return { s: sg, fdr: sg && lrFdr.on() ? 1 : 0, name: sg && G.userName ? G.userName() : '', level: lv.level, into: lv.into, need: lv.need, pic: p && G.pfp ? G.pfp.style(p) : '' }; };
-  G.badgeIcon = id => (BHOW[id] || [''])[0]; G.badgeHow = id => (BHOW[id] || ['', ''])[1]; G.titleSet = t => { if (RK.me) RK.me.title = t; titleKeep(t); };   // js/player.js
-  // the Collection shelf (1.95; js/collection.js): what you hold, read-only. badges: [id, at] earned, newest first; left: the rest, closest first
-  G.collInfo = () => { const D = rwData(), got = [...D.got.entries()].sort((a, b) => (Date.parse(b[1] || 0) || 0) - (Date.parse(a[1] || 0) || 0));
-    const left = BIDS.filter(id => !D.got.has(id)).sort((a, b) => (D.pr[b] || [0, 0])[1] - (D.pr[a] || [0, 0])[1]);
-    return { got, left, all: BIDS.length, name: id => BNAME[id], rar: BRAR, rname: r => RNAME[r], how: id => (BADGEV[id] || [])[2] || '', icon: id => ico((BADGEV[id] || [])[0]), color: id => (BADGEV[id] || [])[1], loaded: !signedIn() || !!RK.me }; };
-  G.badgeInfo = badgeInfo;
-  // Collection > Titles and Badges pages (1.95): the title in use, progress text, and setting it (same call as Change title)
-  G.titleId = () => myTitle(); G.badgeProg = id => { const D = rwData(); return D.got.has(id) ? '' : ((D.pr[id] || [''])[0] || ''); }; G.badgePct = id => (rwData().pr[id] || [0, 0])[1] || 0;
-  G.titlePick = async id => { if (!signedIn() || id === myTitle()) return true; const was = myTitle(); if (RK.me) RK.me.title = id; titleKeep(id);
-    const r = await call('/me/title', { title: id }); if (!r || r.status !== 200) { if (RK.me) RK.me.title = was; titleKeep(was); G.toast && G.toast("Couldn't save your title. Try again."); return false; } return true; };
-  G.titleLine = titleLine; G.pfLv = pfLv; G.titleSheet = done => { if (!RK.me) return G.toast && G.toast('Your titles are still loading. Try again in a moment.'); titleSheet(done); }; G.rewardsHTML = rewardsHTML; G.rewardsClick = rewardsClick;
-  // one request at a time; a failure waits 30 s before the tab asks again (it used to ask on every redraw)
-  let retryRewards, rewardsOwner=myUid();
-  G.rewardsLoad = async (redraw,retry=true) => {
-    const owner=myUid();
-    if (!signedIn() || RK.me || rwBusy || Date.now()-rwFail<30000 || G.acct?.uid()!==owner) return;
-    rwBusy=1; const me=await call(ME); rwBusy=0;
-    if(owner!==myUid())return;
-    if (me && me.status === 200) { RK.me = me; setSrv(me.total, me.off); rwFail = 0; if (me.title) titleKeep(me.title); tutSync(); } else {
-      rwFail=Date.now();
-      clearTimeout(retryRewards);
-      if(retry)retryRewards=setTimeout(()=>{if(owner===myUid() && !document.hidden && ['coll','profile'].includes(G.cur()))G.rewardsLoad(redraw,false)},30100);
-    }
-    redraw();
-  };
-  setTimeout(owedPop, 3000);
-  // the player as Ranks and Profile show them, for the online lobby and room (1.93; Zack, 2026-12-10: "it says im level 1 with no prof pic - should be the same profile")
-  G.userLv = () => { const t = signedIn() ? srvNow() : null; return t == null ? null : xpLevel(t); };
-  G.userLevel = () => { const l = G.userLv(); return l ? l.level : 1; };
-  G.userTitle = () => signedIn() ? lrFdr.on() ? 'Founder' : (BNAME[myTitle()] || 'Rookie') : ''; G.userTc = () => signedIn() ? BRAR(myTitle()) : '';
-  G.userPfp = () => myPfp() || (RK.me && RK.me.pfp) || null;
-  G.xpStrip = xpStrip; addEventListener('lr:acct', () => {
-    if(rewardsOwner!==myUid()){rewardsOwner=myUid(); RK.me=null; MEMO.clear()}
-    rwFail=0; acctAsked=0; acctTry=0; acctLevel();
-    joinGuest().then(()=>acctLevel()).catch(()=>{});   // right after sign-up: it waited for the next time the game opened, and after an hour the XP was lost (a player's report, 2026-12-22)
-  }); setTimeout(acctLevel, 1500);
-  addEventListener('lr:acct', () => xpWelcome()); setTimeout(xpWelcome, 2500);
-}
+    <div style="display:flex;gap:10px"><button class="xv-k" style="flex:1" data-w="later">Later</button><button class="xv-k xv-o" style="flex:1.6" data-w="go">Count my duels</button></div></div></div></div>`,i.stage.appendChild(l),i.S.play&&i.S.play("open");let o=0;l.addEventListener("click",r=>{const c=r.target.closest("[data-w]");if(!c||o)return;if(i.S.play&&i.S.play("click"),c.dataset.w==="late\
+r"){l.remove();return}o=1;try{localStorage.setItem(Pt,String(t.bf.xp))}catch{}const d=l.querySelector("#xvwX"),p=l.querySelector("#xvwB"),u=l.querySelector("#xvwL"),f=l.querySelector("#xvwF"),$=performance.now(),R=w=>{const v=D(w);return v.level+(v.need?v.into/v.need:0)},b=R(Math.max(0,(t.total||0)-t.bf.xp)),S=R(t.total||0),L=Math.floor(S)-Math.floor(b),g=matchMedia("(prefers-reduced-motion: reduc\
+e)").matches?1:Math.min(4200,700+L*190);let m=Math.floor(b),k=ie(m);const N=w=>{u.textContent=`Level ${w} · ${ie(w)}`,ie(w)!==k&&(k=ie(w),f.innerHTML=de(k,58,_(),It(w)));for(const v of[u,p.parentNode])v.classList.remove("xvw-pop"),v.offsetWidth,v.classList.add("xvw-pop");i.S.play&&i.S.play("place")};N(m),u.classList.remove("xvw-pop"),p.parentNode.classList.remove("xvw-pop");const q=w=>{const v=Math.
+min(1,(w-$)/g),P=v<1?1-Math.pow(1-v,1.6):1,E=b+(S-b)*P,ee=Math.floor(E);d.textContent=`+${h(Math.round(t.bf.xp*P))} XP`,p.style.width=(ee>m&&E-ee<.02?100:Math.round((E-ee)*100))+"%",ee>m&&(m=ee,N(ee)),v<1?requestAnimationFrame(q):(i.S.play&&i.S.play("summon"),setTimeout(()=>{l.remove(),i.show("ranks")},900))};p.style.width="0%",d.textContent="+0 XP",requestAnimationFrame(q)})}export function initRanks(e){
+i=e,i.boardFmt=()=>s.pane!=="lb"?"":(/^(?:online_)?(goat|pc|edison|tengu|redu|hat)$/.exec(s.board)||["",""])[1],zt(e),addEventListener("lr:show",n=>{n.detail==="ranks"&&(s.pane==="decks"&&nt(()=>{s.pane==="decks"&&H(document.querySelector("#rkPz"))}),renderRanks())}),setTimeout(()=>Be(),4e3),self.lrMe=()=>{const n=x(),l=M(),o=s.me?s.me.total:n?j()||0:l.total||0,r=D(o),c=_();return{s:n,fdr:n&&lrFdr.
+on()?1:0,name:n&&i.userName?i.userName():"",level:r.level,into:r.into,need:r.need,pic:c&&i.pfp?i.pfp.style(c):""}},i.badgeIcon=n=>(ce[n]||[""])[0],i.badgeHow=n=>(ce[n]||["",""])[1],i.titleSet=n=>{s.me&&(s.me.title=n),Y(n)},i.collInfo=()=>{const n=ue(),l=[...n.got.entries()].sort((r,c)=>(Date.parse(c[1]||0)||0)-(Date.parse(r[1]||0)||0)),o=A.filter(r=>!n.got.has(r)).sort((r,c)=>(n.pr[c]||[0,0])[1]-(n.
+pr[r]||[0,0])[1]);return{got:l,left:o,all:A.length,name:r=>I[r],rar:B,rname:r=>F[r],how:r=>(T[r]||[])[2]||"",icon:r=>Q((T[r]||[])[0]),color:r=>(T[r]||[])[1],loaded:!x()||!!s.me}},i.badgeInfo=je,i.titleId=()=>W(),i.badgeProg=n=>{const l=ue();return l.got.has(n)?"":(l.pr[n]||[""])[0]||""},i.badgePct=n=>(ue().pr[n]||[0,0])[1]||0,i.titlePick=async n=>{if(!x()||n===W())return!0;const l=W();s.me&&(s.me.
+title=n),Y(n);const o=await O("/me/title",{title:n});return!o||o.status!==200?(s.me&&(s.me.title=l),Y(l),i.toast&&i.toast("Couldn't save your title. Try again."),!1):!0},i.titleLine=pa,i.pfLv=Na,i.titleSheet=n=>{if(!s.me)return i.toast&&i.toast("Your titles are still loading. Try again in a moment.");ut(n)},i.rewardsHTML=ca,i.rewardsClick=da;let t,a=C();i.rewardsLoad=async(n,l=!0)=>{const o=C();if(!x()||
+s.me||Fe||Date.now()-pe<3e4||i.acct?.uid()!==o)return;Fe=1;const r=await O(U);Fe=0,o===C()&&(r&&r.status===200?(s.me=r,re(r.total,r.off),pe=0,r.title&&Y(r.title),Xe()):(pe=Date.now(),clearTimeout(t),l&&(t=setTimeout(()=>{o===C()&&!document.hidden&&["coll","profile"].includes(i.cur())&&i.rewardsLoad(n,!1)},30100))),n())},setTimeout(na,3e3),i.userLv=()=>{const n=x()?j():null;return n==null?null:D(n)},
+i.userLevel=()=>{const n=i.userLv();return n?n.level:1},i.userTitle=()=>x()?lrFdr.on()?"Founder":I[W()]||"Rookie":"",i.userTc=()=>x()?B(W()):"",i.userPfp=()=>_()||s.me&&s.me.pfp||null,i.xpStrip=Tt,addEventListener("lr:acct",()=>{a!==C()&&(a=C(),s.me=null,ae.clear()),pe=0,Pe=0,Ye=0,le(),Be().then(()=>le()).catch(()=>{})}),setTimeout(le,1500),addEventListener("lr:acct",()=>ve()),setTimeout(ve,2500)}

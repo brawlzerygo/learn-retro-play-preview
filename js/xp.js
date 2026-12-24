@@ -1,249 +1,31 @@
-/* XP and ranks (1.90, v2 for 1.92; Zack, 2026-12-04: "Yeah, let's build XP in the ranks as mocked"; spec play/XP_PLAN.md).
- The block between XP:BEGIN and XP:END is copied word for word into server/accounts-worker.js, which counts the XP that counts (signed in);
- the game uses the same code for guests and to show the numbers. server/test_xp.mjs fails if the two copies differ. */
-// XP:BEGIN
-// v2 (1.92; game-design's spec at the top of play/XP_PLAN.md, Zack 2026-12-07). Every amount is a range [low, high], rolled from the duel's
-// id on the server (xpRoll), so it can't be rerolled and isn't the same every time.
-const XPR = { win: [94, 108], loss: [36, 44], firstWin: [42, 56], streak: [8, 12], flawless: [54, 66], quick: [36, 44], comeback: [36, 44], alt: [135, 165], welcome: [45, 55] };
-const XP_STREAK_MAX = 50;   // the win streak adds up to +50%
-const XP_MULT = { beginner: 0.5, intermediate: 1, advanced: 1.5, tournament: 2 };
-// a player's report (Dec 20): Rapid burn decks won in 90 seconds with every bonus (Zack, 2026-12-20: "Fix bonuses + daily slow",
-// "rapid as a whole should prob pay less"). Rapid (4000 LP, half a duel) pays x0.6 with no Quick win and half Flawless; wins
-// against the computer past 40 in a day pay half. Shipped silently (no release notes).
-const XP_RAPID = 0.6, XP_DAY_WINS = 40, XP_DAY_LATE = 0.5;
-const XP_BEGINNER_DAY = 10, XP_BEGINNER_LATE = 0.25;   // after 10 Beginner duels in a day, Beginner keeps giving XP at x0.25
-const XP_GAUNTLET = 2;   // a Gauntlet duel won counts twice; a Gauntlet loss earns nothing (Zack, 2026-12-13: "yes xp"; spec gauntlet-gameplay.md: "XP for duels won")
-const XP_ONLINE = 1.5;   // online duels (planned; only the server marks a duel online)
-// Preserve pre-Tengu achievement requirements for existing players.
-const XP_LEGACY = ['goat', 'pc', 'edison'];
-const XP_FORMATS = [...XP_LEGACY, 'tengu', 'redu', 'hat'];   // a board each, in the game's order (js/formats.js); Perfect Circle joined in 1.95, so Every format needs wins there too
-const XP_MODES = ['sealed', 'draft', 'random', 'nobanlist', 'rapid', 'gauntlet', 'gxown'];   // gxown: Gauntlet runs with your own deck, half XP, its own board (Zack, 2026-12-15, spec gauntlet-scaling.md 5b)
-//   // a board each; Jank is 'random'; add each new mode as it ships
-const XP_BOARDS = ['total', 'online', ...XP_FORMATS.map(f => 'online_' + f), ...XP_FORMATS, ...XP_MODES];   // online_<format>: Quick match per format (Zack, 2026-12-12, option A)   // 'online' stays hidden in the game until online play launches
-// a rank every 10 levels; from 50 on, a star every 10 levels (names are placeholders until Zack picks them on the mock-up)
-const RANKS = [['Player 1', 1], ['Player 2', 10], ['Bonus Round', 20], ['High Score', 30], ['Boss Level', 40], ['Hall of Fame', 50]];
-// a whole number in [lo, hi] from the duel's id and what it's for (FNV-1a), the same on the server and in the game
-function xpRoll(seed, key, r) {
-  let h = 2166136261; const s = String(seed) + ':' + key;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return r[0] + h % (r[1] - r[0] + 1);
-}
-// the XP one finished duel earns. d: { result: win|loss|draw, gaveUp, level, fmt, modes: [], source: cpu|online, practice, undos, hints, lpLost, minLp, yourTurns, alt }
-// ctx (the player's counters before this duel): { firstDuel, firstWinToday, streak (wins in a row before this one), beginnerToday }. seed: the duel's id.
-function xpFor(d, ctx = {}, seed = 0) {
-  const lines = [], add = (k, label, n) => lines.push({ k, label, n }), roll = k => xpRoll(seed, k, XPR[k]);
-  /* the opponent left an online duel (Zack's card, 2026-12-16: "give the player who stays partial or full XP when the opponent quits"). ol 1: they
-     conceded or dropped before turn 4, ol 3: the same opponent did that already today (no XP, so friends can't farm it), ol 2: they left from turn 4 */
-  if (d && d.ol === 3) return { xp: 0, lines, mult: 1, why: 'Your opponent left early again today: no XP this time.' };
-  if (!d || d.practice || d.gaveUp || !(d.result === 'win' || d.result === 'loss')) return { xp: 0, lines, mult: 1, why: d && d.gaveUp ? 'Giving up earns no XP.' : 'No XP for this duel.' };
-  // no XP for a loss before your turn 5, so losing fast on purpose earns nothing (Zack, 2026-12-08: "if they lose in under 5 turns to penalize/no xp")
-  if (d.result === 'loss' && !(d.yourTurns >= 5)) return { xp: 0, lines, mult: 1, why: 'Losses before your turn 5 earn no XP.' };
-  const gx = (d.modes || []).includes('gauntlet') || (d.modes || []).includes('gxown');
-  if (gx && d.result !== 'win') return { xp: 0, lines, mult: 1, why: 'Gauntlet losses earn no XP.' };
-  // before turn 4: half a win, then the online x1.5, and no bonus lines
-  if (d.ol === 1 && d.result === 'win') { add('OL', 'Opponent left', Math.round(roll('win') / 2)); const base = lines[0].n; let xp = Math.round(base * XP_ONLINE);
-    if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }
-    return { xp, lines, mult: XP_ONLINE, base, fair: true, why: '' }; }
-  const level = XP_MULT[d.level] ? d.level : 'intermediate', win = d.result === 'win';
-  add(win ? 'W' : 'L', win ? 'Win' : 'Loss (finished)', roll(win ? 'win' : 'loss'));
-  const fair = !(d.undos > 0) && !(d.hints > 3), rapid = (d.modes || []).includes('rapid');
-  if (win && fair) {
-    if (ctx.firstWinToday) add('1st', 'First win of the day', roll('firstWin'));
-    if (d.lpLost === 0 && d.ol !== 2) add('FL', 'Flawless', rapid ? Math.round(roll('flawless') / 2) : roll('flawless'));   // ol 2: the opponent left, so no Flawless or Quick win
-    if (!rapid && d.yourTurns > 0 && d.yourTurns <= 5 && d.ol !== 2) add('Q', 'Quick win by your turn 5', roll('quick'));
-    if (d.minLp > 0 && d.minLp <= 1000) add('CB', 'Comeback from 1000 LP or less', roll('comeback'));
-    if (d.alt) add('EX', 'Special win', roll('alt'));
-  }
-  let sum = lines.reduce((a, l) => a + l.n, 0);
-  const streak = win && fair ? ctx.streak || 0 : 0;
-  if (streak) { const pct = Math.min(XP_STREAK_MAX, streak * roll('streak')), n = Math.round(sum * pct / 100); add('ST', `Win streak x${streak + 1}`, n); lines[lines.length - 1].pct = pct; sum += n; }
-  // a loss never gets more than x1: harder computers pay more for winning, not for losing (Zack, 2026-12-08: "need to patch that xp gap")
-  let mult = win ? XP_MULT[level] : Math.min(1, XP_MULT[level]);
-  if (level === 'beginner' && (ctx.beginnerToday || 0) >= XP_BEGINNER_DAY) mult = XP_BEGINNER_LATE;
-  if (rapid) mult *= XP_RAPID;
-  const late = win && d.source !== 'online' && (ctx.winsToday || 0) >= XP_DAY_WINS;
-  if (late) mult *= XP_DAY_LATE;
-  if (d.source === 'online') mult *= XP_ONLINE;
-  if (gx) mult *= (d.modes || []).includes('gxown') ? XP_GAUNTLET / 2 : XP_GAUNTLET;
-  let xp = Math.round(sum * mult);
-  if (ctx.firstDuel) { const n = roll('welcome'); add('WL', 'Welcome to Learn Retro', n); xp += n; }   // not multiplied: every first duel reaches level 2
-  return { xp, lines, mult, base: sum, fair, why: fair ? (mult === XP_BEGINNER_LATE ? 'More than 10 Beginner duels today: x0.25.' : late ? 'More than 40 wins today: computer wins pay half.' : '') : 'Undo or more than 3 Hints: base XP only.' };
-}
-// what going from level n to n+1 costs (1.93, the squared curve; Zack, 2026-12-10): 60 + 40(n-1) up to level 30 (unchanged from 1.92),
-// then round(1220 * (n/30)^2), so every level from 31 costs more than the one before, faster and faster. No cap.
-// XP_CURVE: 193 (the default, and the Worker's from its 1.93 deploy); the game sets 192 with xpCurve() on the live game until 1.93 ships
-let XP_CURVE = 193; function xpCurve(v) { XP_CURVE = v; }
-function xpNeed(n) { return XP_CURVE === 192 ? xpNeed192(n) : n <= 30 ? 60 + 40 * (n - 1) : Math.round(1220 * (n / 30) ** 2); }
-// the 1.92 curve, kept only to work out each player's offset at the switch
-function xpNeed192(n) { return n <= 30 ? 60 + 40 * (n - 1) : n <= 50 ? 1220 + 10 * (n - 30) : 1420 + 5 * (n - 50); }
-// the level offset at the switch to the 1.93 curve (Zack, 2026-12-10: XP totals and leaderboards stay exactly as they are, and nobody
-// goes back a level): the new-curve XP to reach the player's 1.92 level plus the same share into it, minus their total. Saved once per
-// player (accounts: profiles.xp_off, filled by server/xp-off-193.sql; guests: lrplay:xp .off); their level is xpLevel(total + offset).
-// 0 under level 31 and for new players.
-function xpOffset(total) {
-  const t = Math.max(0, Math.floor(total || 0)); let lv = 1, left = t, start = 0;
-  while (left >= xpNeed192(lv)) { left -= xpNeed192(lv); start += xpNeed(lv); lv++; }
-  return start + Math.floor(left * xpNeed(lv) / xpNeed192(lv)) - t;
-}
-function xpLevel(total) {
-  let lv = 1, left = Math.max(0, Math.floor(total || 0));
-  while (left >= xpNeed(lv)) { left -= xpNeed(lv); lv++; }
-  return { level: lv, into: left, need: xpNeed(lv), rank: xpRank(lv), stars: xpStars(lv) };
-}
-function xpRank(level) { let r = RANKS[0][0]; for (const [n, from] of RANKS) if (level >= from) r = n; return r; }
-function xpStars(level) { return level >= 60 ? Math.floor((level - 50) / 10) : 0; }
-// badges and the titles they unlock (1.93; Zack, 2026-12-08/09: 27 in all, by rarity; spec notes/sessions/game-design/specs/titles-and-login-streak.md).
-// id -> [title, rarity: c common, r rare, e epic, l legendary, m mythic]. Ids from 1.92 that keep their meaning keep their id (first_win is Victor,
-// flawless Untouchable...), so nothing earned moves. Giant Slayer and Globetrotter got harder; anyone who already had them keeps them.
-// rookie is everyone's from the start (no row). lv20, lv30, lv40, streak5 and lv500 are retired: their rows stay, nothing shows them.
-// 1.93 level and leaderboard badges (Zack, 2026-12-10, picked reachable spacing; spec notes/sessions/game-design/specs/badges-193.md): lv150, lv250,
-// lv300, lv400 (Duel King moved here from lv500), week_top5 / week_top10 (Total board, a finished week), all_top3 / 5 / 10 (best all-time Total place).
-const BADGES = { lv400: ['Duel King', 'm'], lv300: ['Final Form', 'm'], lv250: ['Living Legend', 'm'], streak50: ['Unbeatable', 'm'], grand_champion: ['Grand Champion', 'm'], perfect10: ['Perfect Game', 'm'],
-  lv100: ['Legend', 'l'], lv200: ['Final Boss', 'l'], tour250: ['King of Games', 'l'], streak25: ['Immortal', 'l'], number_one: ['Number One', 'l'], login365: ['Old Faithful', 'l'], lv150: ['Card Master', 'l'], all_top3: ['Podium', 'l'],
-  lv50: ['Top Decker', 'e'], giant_slayer: ['Giant Slayer', 'e'], streak10: ['Unstoppable', 'e'], iron_wall: ['Iron Wall', 'e'], every_format: ['Globetrotter', 'e'], login100: ['Ironclad', 'e'], week_top5: ['Top Seed', 'e'], all_top5: ['Champion', 'e'], all_top10: ['Elite', 'e'],
-  lv25: ['Locals Champ', 'r'], comeback: ['Comeback Kid', 'r'], flawless: ['Untouchable', 'r'], duels100: ['Centurion', 'r'], special_win: ['Miracle Drawer', 'r'], login30: ['Devoted', 'r'], week_top10: ['Contender', 'r'],
-  rookie: ['Rookie', 'c'], tutorial: ['Student', 'c'], first_win: ['Victor', 'c'], lv10: ['Regular', 'c'], login7: ['Checked In', 'c'] };
-// the ids the 1.92 game knows: the server sends an older game only these, so it never meets a badge it can't draw
-const BADGES_192 = ['lv10', 'lv20', 'lv30', 'lv40', 'lv50', 'first_win', 'flawless', 'comeback', 'special_win', 'streak5', 'giant_slayer', 'every_format', 'duels100', 'tutorial'];
-// Gauntlet rewards (1.96; Zack, 2026-12-12, spec notes/sessions/game-design/specs/gauntlet-gameplay.md, "Run rewards" and "Rewards, round 2").
-// Every Gauntlet cosmetic, earned only there. Each boss win and each run clear rolls one drop: a rarity first (GX_ODDS, tilted up by Hardcore,
-// Advanced or Tournament, best of 3 and a clear), then an item of that rarity the player doesn't own yet; a rarity with nothing left steps to the
-// nearest one that has something (the lower one on a tie). id -> [kind: title|board|style|sleeve, name, rarity, when, fixed]. when limits where an item
-// can drop ({ ev: 'clear', fmt, hc, adv, bo3 }); fixed items never drop (they are guaranteed rewards). Titles join BADGES below, so they work
-// like every other title. The champion badge per format (gold once cleared on Hardcore) and Retro City Legend (all three formats cleared) are
-// given on top of the drops. Art for boards and styles is placeholder until visual-design's (js/gauntlet-rewards.js GX_ART).
-const GX_POOL = {
-  gx_walkin: ['title', 'Walk-In', 'c'], gx_binder: ['title', 'Binder Kid', 'c'], gx_regular: ['title', 'Shop Regular', 'c'], gx_cracker: ['title', 'Pack Ripper', 'c'],
-  gx_s_chrome: ['style', 'Chrome', 'c'],
-  gx_goat_champ: ['title', 'Goat City Champ', 'r', { ev: 'clear', fmt: 'goat' }], gx_pc_champ: ['title', 'Perfect Circle City Champ', 'r', { ev: 'clear', fmt: 'pc' }],
-  gx_edison_champ: ['title', 'Edison City Champ', 'r', { ev: 'clear', fmt: 'edison' }], gx_mallrat: ['title', 'Mall Kid', 'r'], gx_sage: ['title', 'Side Deck Sage', 'r'],
-  gx_s_neon: ['style', 'Neon', 'r'],
-  gx_last: ['title', 'Last One Standing', 'e', { hc: 1 }], gx_breaker: ['title', 'Boss Breaker', 'e'], gx_night: ['title', 'Night Shift', 'e'],
-  gx_s_holo: ['style', 'Holo', 'e'],
-  gx_key: ['title', 'Key to the City', 'l'], gx_main: ['title', 'Main Event', 'l'], gx_s_prism: ['style', 'Prism', 'l'],
-  gx_legend: ['title', 'Retro City Legend', 'l', null, 1],
-  // fixed unlocks, never dropped (blueprint 2026-12-13): a stage's board and sleeve the first time its boss is beaten; Retro City's on a run clear
-  gx_b_shop: ['board', 'Card Shop', 'e', null, 1], gx_b_hall: ['board', 'Convention Hall', 'e', null, 1], gx_b_arena: ['board', 'Arena Stage', 'e', null, 1],
-  gx_b_day: ['board', 'Retro City', 'e', null, 1], gx_b_night: ['board', 'Retro City at night', 'l', null, 1],
-  gx_sl_tetsu: ['sleeve', 'Old Man Tetsu', 'r', null, 1], gx_sl_mirai: ['sleeve', 'Mirai Kurogane', 'e', null, 1], gx_sl_yoru: ['sleeve', 'Dr. Yoru Shinsei', 'l', null, 1],
-  gx_sl_city: ['sleeve', 'Retro City', 'r', null, 1], gx_sl_gold: ['sleeve', 'Retro City gold foil', 'l', null, 1],
-  gx_final: ['title', 'The Final Answer', 'm', { ev: 'clear', hc: 1, adv: 1, bo3: 1 }], gx_urban: ['title', 'Urban Legend', 'm'], gx_s_void: ['style', 'Void', 'm'] };
-// Gauntlet titles share the title picker. Inventory is separate from XP awards.
-for (const [id, it] of Object.entries(GX_POOL)) if (it[0] === 'title') BADGES[id] = [it[1], it[2]];
-const GX_RAR = ['c', 'r', 'e', 'l', 'm'];
-// the odds: rarity -> [weight, x per tilt step]. Each of Hardcore, Advanced (or Tournament), best of 3 and a run clear is one step
-// (relative weights before applying the minimum rarity)
-const GX_ODDS = { c: [52, 0.75], r: [28, 0.95], e: [13, 1.2], l: [5, 1.4], m: [2, 1.6] };
-const GX_BOSS = [3, 9, 13];   // the boss stops on the run's road (js/gauntlet-run.js ROAD); the last is the final boss
-const GX_LEVELS = ['beginner', 'intermediate', 'advanced', 'tournament'];
-const gxIsId = id => /^gx_/.test(String(id || ''));
-// what a drop depends on, from the run: ev 'boss'|'clear'
-const gxCtx = (run, ev, stop = run.stop) => ({ ev, finalBoss: ev === 'boss' && stop === GX_BOSS[GX_BOSS.length - 1], fmt: run.fmt, hc: run.mode === 'hardcore' ? 1 : 0, adv: run.level === 'advanced' || run.level === 'tournament' ? 1 : 0, bo3: +run.bo === 3 ? 1 : 0 });
-const gxFloor = ctx => ctx.ev === 'clear' || ctx.finalBoss ? 'e' : 'r';   // the lowest rarity a drop can be
-function gxWeights(ctx) {
-  const n = (ctx.hc ? 1 : 0) + (ctx.adv ? 1 : 0) + (ctx.bo3 ? 1 : 0) + (ctx.ev === 'clear' ? 1 : 0);
-  // the final boss and run clear each drop Epic or better.
-  // and a boss never drops a Common, first run or tenth (Zack, 2026-12-16: "after beating a boss, you shouldn't get a common drop... even if you've played through it multiple times")
-  const lo = GX_RAR.indexOf(gxFloor(ctx));
-  return Object.fromEntries(GX_RAR.map((r, i) => [r, i < lo ? 0 : GX_ODDS[r][0] * GX_ODDS[r][1] ** n]));
-}
-function gxCan(id, ctx) {
-  const it = GX_POOL[id]; if (!it || it[4] || it[0] === 'style') return false; const w = it[3] || {};   // badge styles stay out of the drops until a screen shows them (Zack, 2026-12-23); ones already won are kept
-  return (!w.ev || w.ev === ctx.ev) && (!w.fmt || w.fmt === ctx.fmt) && (!w.hc || !!ctx.hc) && (!w.adv || !!ctx.adv) && (!w.bo3 || !!ctx.bo3);
-}
-// one drop from two random numbers in [0, 1) (the game rolls them with crypto): { id, rar, rolled } or null when nothing is left
-function gxDrop(ctx, owned, u1, u2) {
-  const W = gxWeights(ctx), tot = GX_RAR.reduce((a, r) => a + W[r], 0); let x = u1 * tot, rolled = 'm';
-  for (const r of GX_RAR) { if (x < W[r]) { rolled = r; break; } x -= W[r]; }
-  const left = r => Object.keys(GX_POOL).filter(id => GX_POOL[id][2] === r && gxCan(id, ctx) && !owned.includes(id)), i0 = GX_RAR.indexOf(rolled);
-  /* nothing left at the rolled rarity: look rarer first, then down, never under the floor (owning every Common used to hand out Commons anyway) */
-  const lo = GX_RAR.indexOf(gxFloor(ctx));
-  for (let d = 0; d < GX_RAR.length; d++) for (const j of d ? [i0 + d, i0 - d] : [i0]) { const r = GX_RAR[j]; if (!r || j < lo) continue; const L = left(r); if (L.length) return { id: L[Math.min(L.length - 1, Math.floor(u2 * L.length))], rar: r, rolled }; }
-  return null;
-}
-// the guaranteed rewards of a clear: the format's champion badge (n clears, gold once one is on Hardcore) and, with all three formats, Retro City Legend
-function gxChamp(champ, fmt, hc, at) { const c = { ...(champ || {}) }, o = c[fmt] || { n: 0, hc: 0, at }; c[fmt] = { n: o.n + 1, hc: o.hc || (hc ? 1 : 0), at: o.at || at }; return c; }
-const gxLegend = champ => XP_LEGACY.every(f => champ && champ[f] && champ[f].n > 0);
-const LOGIN_BADGES = [['login7', 7], ['login30', 30], ['login100', 100], ['login365', 365]];
-// a fair win: no undo and 3 Hints at most (Zack's fairness rule for badges)
-const xpFair = d => !(d.undos > 0) && !(d.hints > 3) && d.ol !== 1;   // an opponent who left before turn 4 (ol 1) is no fair win: no streaks or win badges
-// the badge counters kept on the profile (profiles.xp_bs), moved on by one duel that earned XP. tw: Tournament wins; sn: wins in a row (not
-// Beginner); st: wins in a row against Tournament; sa: against Advanced or Tournament; sp: Tournament wins in a row without losing LP;
-// fw: wins per format; best*: the longest each streak has been. A loss or draw ends a streak; a Beginner or unfair win leaves it as it was.
-function xpBsStep(bs, d) {
-  const s = { tw: 0, sn: 0, st: 0, sa: 0, sp: 0, fw: {}, bsn: 0, bst: 0, bsa: 0, bsp: 0, ...(bs || {}) }; s.fw = { ...(s.fw || {}) };
-  const win = d.result === 'win', ok = win && xpFair(d), T = d.level === 'tournament', A = T || d.level === 'advanced';
-  if (!win) { s.sn = 0; if (T) { s.st = 0; s.sp = 0; } if (A) s.sa = 0; }
-  else if (ok && d.level !== 'beginner') {
-    s.sn++; s.fw[d.fmt] = (s.fw[d.fmt] || 0) + 1;
-    if (A) s.sa++; if (T) { s.tw++; s.st++; s.sp = d.lpLost === 0 ? s.sp + 1 : 0; }
-  }
-  s.bsn = Math.max(s.bsn, s.sn); s.bst = Math.max(s.bst, s.st); s.bsa = Math.max(s.bsa, s.sa); s.bsp = Math.max(s.bsp, s.sp);
-  return s;
-}
-// the badges this duel unlocks. ctx: { duels (counted duels including this one), bs (xpBsStep after this duel), allPlace (place on the all-time
-// Total board after this duel, or null), weekOne (finished last week #1 on a board), weekPlace (last week's Total
-// board place if 10 or better, else null); bs.ba is the best all-time Total place ever reached }; have: badge ids already earned
-function xpBadges(d, ctx, levelAfter, have = []) {
-  const win = d.result === 'win', fair = win && xpFair(d), bs = ctx.bs || {}, fw = bs.fw || {}, got = [];
-  const ok = { lv10: levelAfter >= 10, lv25: levelAfter >= 25, lv50: levelAfter >= 50, lv100: levelAfter >= 100, lv150: levelAfter >= 150, lv200: levelAfter >= 200, lv250: levelAfter >= 250, lv300: levelAfter >= 300, lv400: levelAfter >= 400,
-    first_win: win && d.ol !== 1, flawless: fair && d.lpLost === 0 && !d.ol, comeback: fair && d.minLp > 0 && d.minLp <= 1000, special_win: win && !!d.alt, duels100: (ctx.duels || 0) >= 100,
-    iron_wall: fair && d.level === 'tournament' && d.lpLost === 0 && !d.ol, giant_slayer: bs.tw >= 25, tour250: bs.tw >= 250,
-    streak10: bs.sn >= 10, streak25: bs.sa >= 25, streak50: bs.st >= 50, perfect10: bs.sp >= 10, every_format: XP_LEGACY.every(f => (fw[f] || 0) >= 25),
-    grand_champion: ctx.allPlace === 1, number_one: !!ctx.weekOne,
-    week_top5: ctx.weekPlace > 0 && ctx.weekPlace <= 5, week_top10: ctx.weekPlace > 0 && ctx.weekPlace <= 10,
-    all_top3: bs.ba > 0 && bs.ba <= 3, all_top5: bs.ba > 0 && bs.ba <= 5, all_top10: bs.ba > 0 && bs.ba <= 10 };
-  for (const id of Object.keys(ok)) if (ok[id] && !have.includes(id)) got.push(id);
-  return got;
-}
-// the login streak, by the device's own date (YYYY-MM-DD). lg: { last, cur, best, days }. A new day after `last` adds a day; the very next day
-// keeps the streak going, a gap starts it over at 1. Days logged in and the best streak never go down. Returns { lg, step } (step: a new day).
-function xpLogin(lg, day) {
-  const s = { last: null, cur: 0, best: 0, days: 0, ...(lg || {}) };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || (s.last && day <= s.last)) return { lg: s, step: false };
-  const gap = s.last ? Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(s.last + 'T12:00:00Z')) / 864e5) : 0;
-  s.cur = gap === 1 ? s.cur + 1 : 1; s.days++; s.best = Math.max(s.best, s.cur); s.last = day;
-  return { lg: s, step: true };
-}
-// daily and weekly challenges (1.92; Zack, 2026-12-07: "yes build it"; spec notes/sessions/game-design/specs/xp-challenges.md). Picked by date, the same
-// for every player; only duels that earn XP count, and a "win" challenge never counts a Beginner win. d: xpFor's duel facts plus second, turn, lpLeft.
-const chWin = d => d.result === 'win' && d.level !== 'beginner', chMode = (d, ...k) => (d.modes || []).some(m => k.includes(m));
-const XP_CH = {
-  easy: [{ id: 'e_play2', t: 'Play 2 duels', need: 2, xp: 20, f: () => true }, { id: 'e_goat', t: 'Play a Goat duel', need: 1, xp: 20, f: d => d.fmt === 'goat' },
-    { id: 'e_edison', t: 'Play an Edison duel', need: 1, xp: 20, f: d => d.fmt === 'edison' }, { id: 'e_limited', t: 'Play a Draft or Sealed duel', need: 1, xp: 20, f: d => chMode(d, 'draft', 'sealed') },
-    { id: 'e_jank', t: 'Play a Random & Jank duel', need: 1, xp: 20, f: d => chMode(d, 'random') }],
-  med: [{ id: 'm_win2', t: 'Win 2 duels', need: 2, xp: 40, f: chWin }, { id: 'm_goat', t: 'Win a Goat duel', need: 1, xp: 40, f: d => chWin(d) && d.fmt === 'goat' },
-    { id: 'm_edison', t: 'Win an Edison duel', need: 1, xp: 40, f: d => chWin(d) && d.fmt === 'edison' }, { id: 'm_lp', t: 'Win with 2000 LP or more left', need: 1, xp: 40, f: d => chWin(d) && d.lpLeft >= 2000 },
-    { id: 'm_second', t: 'Win going second', need: 1, xp: 40, f: d => chWin(d) && !!d.second }],
-  hard: [{ id: 'h_adv', t: 'Win against Advanced or higher', need: 1, xp: 50, f: d => chWin(d) && (d.level === 'advanced' || d.level === 'tournament') },
-    { id: 'h_t6', t: 'Win a duel by turn 6', need: 1, xp: 50, f: d => chWin(d) && d.turn > 0 && d.turn <= 6 },
-    { id: 'h_nohint', t: 'Win without using a Hint', need: 1, xp: 50, f: d => chWin(d) && !(d.hints > 0) }, { id: 'h_draft', t: 'Win a Draft duel', need: 1, xp: 50, f: d => chWin(d) && chMode(d, 'draft') }],
-  week: [{ id: 'w_goat3', t: 'Win 3 Goat duels', need: 3, xp: 150, f: d => chWin(d) && d.fmt === 'goat' }, { id: 'w_edison3', t: 'Win 3 Edison duels', need: 3, xp: 150, f: d => chWin(d) && d.fmt === 'edison' },
-    { id: 'w_win5', t: 'Win 5 duels', need: 5, xp: 150, f: chWin }, { id: 'w_tour2', t: 'Win 2 against Tournament', need: 2, xp: 150, f: d => chWin(d) && d.level === 'tournament' },
-    { id: 'w_limited3', t: 'Win 3 Draft or Sealed duels', need: 3, xp: 150, f: d => chWin(d) && chMode(d, 'draft', 'sealed') }, { id: 'w_play10', t: 'Play 10 duels', need: 10, xp: 150, f: () => true }]
-};
-// the day's 3 and the week's 1. dayKey/wkKey: the Chicago midnight that starts the day / Monday, as ISO. Consecutive days step each list by one, so no
-// challenge repeats two days running.
-function xpChPick(dayKey, wkKey) {
-  const i = Math.round(Date.parse(dayKey) / 864e5), w = Math.round(Date.parse(wkKey) / 6048e5), at = (L, n) => L[((n % L.length) + L.length) % L.length];
-  return { day: [at(XP_CH.easy, i), at(XP_CH.med, i + 2), at(XP_CH.hard, i + 1)], week: at(XP_CH.week, w) };
-}
-// moves the player's challenges on by one finished duel. st: { d, dh: {id: have}, w, wh } (profiles.xp_ch). Returns the new state and a results line
-// for each challenge this duel finishes ({ k: 'CH', label, n }).
-function xpChallenges(d, earned, st, dayKey, wkKey) {
-  const s = { d: dayKey, dh: st && st.d === dayKey ? { ...st.dh } : {}, w: wkKey, wh: st && st.w === wkKey ? { ...st.wh } : {} }, lines = [];
-  if (!earned) return { st: s, lines };
-  const P = xpChPick(dayKey, wkKey), step = (c, h, label) => { const was = h[c.id] || 0; if (was >= c.need || !c.f(d)) return;
-    h[c.id] = was + 1; if (h[c.id] >= c.need) lines.push({ k: 'CH', label: `${label}: ${c.t}`, n: c.xp }); };
-  P.day.forEach(c => step(c, s.dh, 'Daily challenge')); step(P.week, s.wh, 'Weekly challenge');
-  return { st: s, lines };
-}
-// what the Ranks screen shows: each challenge with how far along it is
-function xpChView(st, dayKey, wkKey) {
-  const P = xpChPick(dayKey, wkKey), dh = st && st.d === dayKey ? st.dh || {} : {}, wh = st && st.w === wkKey ? st.wh || {} : {};
-  const v = (c, h) => ({ id: c.id, t: c.t, need: c.need, xp: c.xp, have: Math.min(c.need, h[c.id] || 0) });
-  return { day: P.day.map(c => v(c, dh)), week: v(P.week, wh) };
-}
-// XP:END
-export { GX_POOL, GX_RAR, GX_ODDS, GX_BOSS, GX_LEVELS, gxIsId, gxCtx, gxWeights, gxFloor, gxCan, gxDrop, gxChamp, gxLegend };
-export { XPR, XP_MULT, XP_RAPID, XP_FORMATS, XP_MODES, XP_BOARDS, RANKS, BADGES, BADGES_192, LOGIN_BADGES, xpFair, xpBsStep, xpLogin, xpRoll, xpFor, xpNeed, xpNeed192, xpOffset, xpCurve, xpLevel, xpRank, xpStars, xpBadges, XP_CH, xpChPick, xpChallenges, xpChView };
+const T={win:[94,108],loss:[36,44],firstWin:[42,56],streak:[8,12],flawless:[54,66],quick:[36,44],comeback:[36,44],alt:[135,165],welcome:[45,55]},K=50,P={beginner:.5,intermediate:1,advanced:1.5,tournament:2},B=.6,q=40,Q=.5,Z=10,N=.25,A=2,M=1.5,C=["goat","pc","edison"],S=[...C,"tengu","redu","hat"],F=["sealed","draft","random","nobanlist","rapid","gauntlet","gxown"],J=["total","online",...S.map(e=>"\
+online_"+e),...S,...F],W=[["Player 1",1],["Player 2",10],["Bonus Round",20],["High Score",30],["Boss Level",40],["Hall of Fame",50]];function I(e,n,t){let l=2166136261;const o=String(e)+":"+n;for(let a=0;a<o.length;a++)l^=o.charCodeAt(a),l=Math.imul(l,16777619)>>>0;return t[0]+l%(t[1]-t[0]+1)}function z(e,n={},t=0){const l=[],o=(p,h,k)=>l.push({k:p,label:h,n:k}),a=p=>I(t,p,T[p]);if(e&&e.ol===3)return{
+xp:0,lines:l,mult:1,why:"Your opponent left early again today: no XP this time."};if(!e||e.practice||e.gaveUp||!(e.result==="win"||e.result==="loss"))return{xp:0,lines:l,mult:1,why:e&&e.gaveUp?"Giving up earns no XP.":"No XP for this duel."};if(e.result==="loss"&&!(e.yourTurns>=5))return{xp:0,lines:l,mult:1,why:"Losses before your turn 5 earn no XP."};const i=(e.modes||[]).includes("gauntlet")||(e.
+modes||[]).includes("gxown");if(i&&e.result!=="win")return{xp:0,lines:l,mult:1,why:"Gauntlet losses earn no XP."};if(e.ol===1&&e.result==="win"){o("OL","Opponent left",Math.round(a("win")/2));const p=l[0].n;let h=Math.round(p*M);if(n.firstDuel){const k=a("welcome");o("WL","Welcome to Learn Retro",k),h+=k}return{xp:h,lines:l,mult:M,base:p,fair:!0,why:""}}const r=P[e.level]?e.level:"intermediate",c=e.
+result==="win";o(c?"W":"L",c?"Win":"Loss (finished)",a(c?"win":"loss"));const s=!(e.undos>0)&&!(e.hints>3),f=(e.modes||[]).includes("rapid");c&&s&&(n.firstWinToday&&o("1st","First win of the day",a("firstWin")),e.lpLost===0&&e.ol!==2&&o("FL","Flawless",f?Math.round(a("flawless")/2):a("flawless")),!f&&e.yourTurns>0&&e.yourTurns<=5&&e.ol!==2&&o("Q","Quick win by your turn 5",a("quick")),e.minLp>0&&e.
+minLp<=1e3&&o("CB","Comeback from 1000 LP or less",a("comeback")),e.alt&&o("EX","Special win",a("alt")));let u=l.reduce((p,h)=>p+h.n,0);const d=c&&s&&n.streak||0;if(d){const p=Math.min(K,d*a("streak")),h=Math.round(u*p/100);o("ST",`Win streak x${d+1}`,h),l[l.length-1].pct=p,u+=h}let m=c?P[r]:Math.min(1,P[r]);r==="beginner"&&(n.beginnerToday||0)>=Z&&(m=N),f&&(m*=B);const w=c&&e.source!=="online"&&(n.
+winsToday||0)>=q;w&&(m*=Q),e.source==="online"&&(m*=M),i&&(m*=(e.modes||[]).includes("gxown")?A/2:A);let O=Math.round(u*m);if(n.firstDuel){const p=a("welcome");o("WL","Welcome to Learn Retro",p),O+=p}return{xp:O,lines:l,mult:m,base:u,fair:s,why:s?m===N?"More than 10 Beginner duels today: x0.25.":w?"More than 40 wins today: computer wins pay half.":"":"Undo or more than 3 Hints: base XP only."}}let U=193;
+function ee(e){U=e}function x(e){return U===192?b(e):e<=30?60+40*(e-1):Math.round(1220*(e/30)**2)}function b(e){return e<=30?60+40*(e-1):e<=50?1220+10*(e-30):1420+5*(e-50)}function te(e){const n=Math.max(0,Math.floor(e||0));let t=1,l=n,o=0;for(;l>=b(t);)l-=b(t),o+=x(t),t++;return o+Math.floor(l*x(t)/b(t))-n}function ne(e){let n=1,t=Math.max(0,Math.floor(e||0));for(;t>=x(n);)t-=x(n),n++;return{level:n,
+into:t,need:x(n),rank:H(n),stars:j(n)}}function H(e){let n=W[0][0];for(const[t,l]of W)e>=l&&(n=t);return n}function j(e){return e>=60?Math.floor((e-50)/10):0}const Y={lv400:["Duel King","m"],lv300:["Final Form","m"],lv250:["Living Legend","m"],streak50:["Unbeatable","m"],grand_champion:["Grand Champion","m"],perfect10:["Perfect Game","m"],lv100:["Legend","l"],lv200:["Final Boss","l"],tour250:["Kin\
+g of Games","l"],streak25:["Immortal","l"],number_one:["Number One","l"],login365:["Old Faithful","l"],lv150:["Card Master","l"],all_top3:["Podium","l"],lv50:["Top Decker","e"],giant_slayer:["Giant Slayer","e"],streak10:["Unstoppable","e"],iron_wall:["Iron Wall","e"],every_format:["Globetrotter","e"],login100:["Ironclad","e"],week_top5:["Top Seed","e"],all_top5:["Champion","e"],all_top10:["Elite",
+"e"],lv25:["Locals Champ","r"],comeback:["Comeback Kid","r"],flawless:["Untouchable","r"],duels100:["Centurion","r"],special_win:["Miracle Drawer","r"],login30:["Devoted","r"],week_top10:["Contender","r"],rookie:["Rookie","c"],tutorial:["Student","c"],first_win:["Victor","c"],lv10:["Regular","c"],login7:["Checked In","c"]},le=["lv10","lv20","lv30","lv40","lv50","first_win","flawless","comeback","s\
+pecial_win","streak5","giant_slayer","every_format","duels100","tutorial"],v={gx_walkin:["title","Walk-In","c"],gx_binder:["title","Binder Kid","c"],gx_regular:["title","Shop Regular","c"],gx_cracker:["title","Pack Ripper","c"],gx_s_chrome:["style","Chrome","c"],gx_goat_champ:["title","Goat City Champ","r",{ev:"clear",fmt:"goat"}],gx_pc_champ:["title","Perfect Circle City Champ","r",{ev:"clear",fmt:"\
+pc"}],gx_edison_champ:["title","Edison City Champ","r",{ev:"clear",fmt:"edison"}],gx_mallrat:["title","Mall Kid","r"],gx_sage:["title","Side Deck Sage","r"],gx_s_neon:["style","Neon","r"],gx_last:["title","Last One Standing","e",{hc:1}],gx_breaker:["title","Boss Breaker","e"],gx_night:["title","Night Shift","e"],gx_s_holo:["style","Holo","e"],gx_key:["title","Key to the City","l"],gx_main:["title",
+"Main Event","l"],gx_s_prism:["style","Prism","l"],gx_legend:["title","Retro City Legend","l",null,1],gx_b_shop:["board","Card Shop","e",null,1],gx_b_hall:["board","Convention Hall","e",null,1],gx_b_arena:["board","Arena Stage","e",null,1],gx_b_day:["board","Retro City","e",null,1],gx_b_night:["board","Retro City at night","l",null,1],gx_sl_tetsu:["sleeve","Old Man Tetsu","r",null,1],gx_sl_mirai:[
+"sleeve","Mirai Kurogane","e",null,1],gx_sl_yoru:["sleeve","Dr. Yoru Shinsei","l",null,1],gx_sl_city:["sleeve","Retro City","r",null,1],gx_sl_gold:["sleeve","Retro City gold foil","l",null,1],gx_final:["title","The Final Answer","m",{ev:"clear",hc:1,adv:1,bo3:1}],gx_urban:["title","Urban Legend","m"],gx_s_void:["style","Void","m"]};for(const[e,n]of Object.entries(v))n[0]==="title"&&(Y[e]=[n[1],n[2]]);
+const _=["c","r","e","l","m"],X={c:[52,.75],r:[28,.95],e:[13,1.2],l:[5,1.4],m:[2,1.6]},D=[3,9,13],oe=["beginner","intermediate","advanced","tournament"],ae=e=>/^gx_/.test(String(e||"")),ie=(e,n,t=e.stop)=>({ev:n,finalBoss:n==="boss"&&t===D[D.length-1],fmt:e.fmt,hc:e.mode==="hardcore"?1:0,adv:e.level==="advanced"||e.level==="tournament"?1:0,bo3:+e.bo==3?1:0}),E=e=>e.ev==="clear"||e.finalBoss?"e":"r";
+function V(e){const n=(e.hc?1:0)+(e.adv?1:0)+(e.bo3?1:0)+(e.ev==="clear"?1:0),t=_.indexOf(E(e));return Object.fromEntries(_.map((l,o)=>[l,o<t?0:X[l][0]*X[l][1]**n]))}function $(e,n){const t=v[e];if(!t||t[4]||t[0]==="style")return!1;const l=t[3]||{};return(!l.ev||l.ev===n.ev)&&(!l.fmt||l.fmt===n.fmt)&&(!l.hc||!!n.hc)&&(!l.adv||!!n.adv)&&(!l.bo3||!!n.bo3)}function se(e,n,t,l){const o=V(e),a=_.reduce(
+(u,d)=>u+o[d],0);let i=t*a,r="m";for(const u of _){if(i<o[u]){r=u;break}i-=o[u]}const c=u=>Object.keys(v).filter(d=>v[d][2]===u&&$(d,e)&&!n.includes(d)),s=_.indexOf(r),f=_.indexOf(E(e));for(let u=0;u<_.length;u++)for(const d of u?[s+u,s-u]:[s]){const m=_[d];if(!m||d<f)continue;const w=c(m);if(w.length)return{id:w[Math.min(w.length-1,Math.floor(l*w.length))],rar:m,rolled:r}}return null}function re(e,n,t,l){
+const o={...e||{}},a=o[n]||{n:0,hc:0,at:l};return o[n]={n:a.n+1,hc:a.hc||(t?1:0),at:a.at||l},o}const ue=e=>C.every(n=>e&&e[n]&&e[n].n>0),ce=[["login7",7],["login30",30],["login100",100],["login365",365]],R=e=>!(e.undos>0)&&!(e.hints>3)&&e.ol!==1;function fe(e,n){const t={tw:0,sn:0,st:0,sa:0,sp:0,fw:{},bsn:0,bst:0,bsa:0,bsp:0,...e||{}};t.fw={...t.fw||{}};const l=n.result==="win",o=l&&R(n),a=n.level===
+"tournament",i=a||n.level==="advanced";return l?o&&n.level!=="beginner"&&(t.sn++,t.fw[n.fmt]=(t.fw[n.fmt]||0)+1,i&&t.sa++,a&&(t.tw++,t.st++,t.sp=n.lpLost===0?t.sp+1:0)):(t.sn=0,a&&(t.st=0,t.sp=0),i&&(t.sa=0)),t.bsn=Math.max(t.bsn,t.sn),t.bst=Math.max(t.bst,t.st),t.bsa=Math.max(t.bsa,t.sa),t.bsp=Math.max(t.bsp,t.sp),t}function de(e,n,t,l=[]){const o=e.result==="win",a=o&&R(e),i=n.bs||{},r=i.fw||{},
+c=[],s={lv10:t>=10,lv25:t>=25,lv50:t>=50,lv100:t>=100,lv150:t>=150,lv200:t>=200,lv250:t>=250,lv300:t>=300,lv400:t>=400,first_win:o&&e.ol!==1,flawless:a&&e.lpLost===0&&!e.ol,comeback:a&&e.minLp>0&&e.minLp<=1e3,special_win:o&&!!e.alt,duels100:(n.duels||0)>=100,iron_wall:a&&e.level==="tournament"&&e.lpLost===0&&!e.ol,giant_slayer:i.tw>=25,tour250:i.tw>=250,streak10:i.sn>=10,streak25:i.sa>=25,streak50:i.
+st>=50,perfect10:i.sp>=10,every_format:C.every(f=>(r[f]||0)>=25),grand_champion:n.allPlace===1,number_one:!!n.weekOne,week_top5:n.weekPlace>0&&n.weekPlace<=5,week_top10:n.weekPlace>0&&n.weekPlace<=10,all_top3:i.ba>0&&i.ba<=3,all_top5:i.ba>0&&i.ba<=5,all_top10:i.ba>0&&i.ba<=10};for(const f of Object.keys(s))s[f]&&!l.includes(f)&&c.push(f);return c}function pe(e,n){const t={last:null,cur:0,best:0,days:0,
+...e||{}};if(!/^\d{4}-\d{2}-\d{2}$/.test(n||"")||t.last&&n<=t.last)return{lg:t,step:!1};const l=t.last?Math.round((Date.parse(n+"T12:00:00Z")-Date.parse(t.last+"T12:00:00Z"))/864e5):0;return t.cur=l===1?t.cur+1:1,t.days++,t.best=Math.max(t.best,t.cur),t.last=n,{lg:t,step:!0}}const g=e=>e.result==="win"&&e.level!=="beginner",L=(e,...n)=>(e.modes||[]).some(t=>n.includes(t)),y={easy:[{id:"e_play2",t:"\
+Play 2 duels",need:2,xp:20,f:()=>!0},{id:"e_goat",t:"Play a Goat duel",need:1,xp:20,f:e=>e.fmt==="goat"},{id:"e_edison",t:"Play an Edison duel",need:1,xp:20,f:e=>e.fmt==="edison"},{id:"e_limited",t:"Play a Draft or Sealed duel",need:1,xp:20,f:e=>L(e,"draft","sealed")},{id:"e_jank",t:"Play a Random & Jank duel",need:1,xp:20,f:e=>L(e,"random")}],med:[{id:"m_win2",t:"Win 2 duels",need:2,xp:40,f:g},{id:"\
+m_goat",t:"Win a Goat duel",need:1,xp:40,f:e=>g(e)&&e.fmt==="goat"},{id:"m_edison",t:"Win an Edison duel",need:1,xp:40,f:e=>g(e)&&e.fmt==="edison"},{id:"m_lp",t:"Win with 2000 LP or more left",need:1,xp:40,f:e=>g(e)&&e.lpLeft>=2e3},{id:"m_second",t:"Win going second",need:1,xp:40,f:e=>g(e)&&!!e.second}],hard:[{id:"h_adv",t:"Win against Advanced or higher",need:1,xp:50,f:e=>g(e)&&(e.level==="advanc\
+ed"||e.level==="tournament")},{id:"h_t6",t:"Win a duel by turn 6",need:1,xp:50,f:e=>g(e)&&e.turn>0&&e.turn<=6},{id:"h_nohint",t:"Win without using a Hint",need:1,xp:50,f:e=>g(e)&&!(e.hints>0)},{id:"h_draft",t:"Win a Draft duel",need:1,xp:50,f:e=>g(e)&&L(e,"draft")}],week:[{id:"w_goat3",t:"Win 3 Goat duels",need:3,xp:150,f:e=>g(e)&&e.fmt==="goat"},{id:"w_edison3",t:"Win 3 Edison duels",need:3,xp:150,
+f:e=>g(e)&&e.fmt==="edison"},{id:"w_win5",t:"Win 5 duels",need:5,xp:150,f:g},{id:"w_tour2",t:"Win 2 against Tournament",need:2,xp:150,f:e=>g(e)&&e.level==="tournament"},{id:"w_limited3",t:"Win 3 Draft or Sealed duels",need:3,xp:150,f:e=>g(e)&&L(e,"draft","sealed")},{id:"w_play10",t:"Play 10 duels",need:10,xp:150,f:()=>!0}]};function G(e,n){const t=Math.round(Date.parse(e)/864e5),l=Math.round(Date.
+parse(n)/6048e5),o=(a,i)=>a[(i%a.length+a.length)%a.length];return{day:[o(y.easy,t),o(y.med,t+2),o(y.hard,t+1)],week:o(y.week,l)}}function ge(e,n,t,l,o){const a={d:l,dh:t&&t.d===l?{...t.dh}:{},w:o,wh:t&&t.w===o?{...t.wh}:{}},i=[];if(!n)return{st:a,lines:i};const r=G(l,o),c=(s,f,u)=>{const d=f[s.id]||0;d>=s.need||!s.f(e)||(f[s.id]=d+1,f[s.id]>=s.need&&i.push({k:"CH",label:`${u}: ${s.t}`,n:s.xp}))};
+return r.day.forEach(s=>c(s,a.dh,"Daily challenge")),c(r.week,a.wh,"Weekly challenge"),{st:a,lines:i}}function me(e,n,t){const l=G(n,t),o=e&&e.d===n?e.dh||{}:{},a=e&&e.w===t?e.wh||{}:{},i=(r,c)=>({id:r.id,t:r.t,need:r.need,xp:r.xp,have:Math.min(r.need,c[r.id]||0)});return{day:l.day.map(r=>i(r,o)),week:i(l.week,a)}}export{v as GX_POOL,_ as GX_RAR,X as GX_ODDS,D as GX_BOSS,oe as GX_LEVELS,ae as gxIsId,
+ie as gxCtx,V as gxWeights,E as gxFloor,$ as gxCan,se as gxDrop,re as gxChamp,ue as gxLegend};export{T as XPR,P as XP_MULT,B as XP_RAPID,S as XP_FORMATS,F as XP_MODES,J as XP_BOARDS,W as RANKS,Y as BADGES,le as BADGES_192,ce as LOGIN_BADGES,R as xpFair,fe as xpBsStep,pe as xpLogin,I as xpRoll,z as xpFor,x as xpNeed,b as xpNeed192,te as xpOffset,ee as xpCurve,ne as xpLevel,H as xpRank,j as xpStars,
+de as xpBadges,y as XP_CH,G as xpChPick,ge as xpChallenges,me as xpChView};

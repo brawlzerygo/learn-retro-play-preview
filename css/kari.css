@@ -1,57 +1,13 @@
-/* Kari, the Gauntlet guide (v1.96): the dialogue box, as play/mockups/guide/ draws it (game-design, approved by Zack 2026-12-13) */
-#kari{position:absolute;inset:0;z-index:70;font-family:'Space Grotesk',sans-serif;color:#1d1510;animation:kIn .2s ease-out}
-#kari.out{opacity:0;transition:opacity .2s}
-#kari.dim{background:rgba(12,8,6,.74)}
-#kari.small{pointer-events:none}#kari.small .kbox{pointer-events:auto}
-@keyframes kIn{from{opacity:0}}
-#kari .khole{position:absolute;border-radius:18px;box-shadow:0 0 0 4000px rgba(12,8,6,.74);outline:4px solid #ff5b1f;outline-offset:6px;pointer-events:none}
-#kari .kptr{position:absolute;width:40px;height:56px;margin-top:-28px;background:#f4ead8;clip-path:polygon(0 0,100% 50%,0 100%)}#kari .kptr.f{transform:scaleX(-1)}
-#kari .kpf{position:absolute;background:linear-gradient(#b8763a,#7a4a22);border-radius:22px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.18)}
-#kari .kbox .kpf{border-radius:16px;padding:9px;box-shadow:0 8px 18px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.18)}
-#kari .kpf .scr{width:100%;height:100%;border-radius:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,#ff5b1f 38%,#2a1d14),#120d0a 75%);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
-#kari .kbox .kpf .scr{border-radius:9px}
-#kari .kpf img{width:100%;image-rendering:pixelated;display:block}
-#kari .kpf.talk img{animation:none}   /* no bob while she talks (Zack, 2026-12-13: "have Kari stop bobbing up and down while talking") */
-@keyframes kBob{50%{transform:translateY(-3%)}}
-#kari .kbox{position:absolute;background:#f4ead8;color:#1d1510;border-radius:18px;padding:44px 48px 34px;box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 -5px 0 #e6d7bd;cursor:pointer}
-#kari .kbox.in{animation:kRise .22s ease-out}
-@keyframes kRise{from{transform:translateY(10px);opacity:0}}
-#kari .kbox.said{filter:brightness(.78)}#kari .kbox.said .knext{display:none}
-#kari .ktag{position:absolute;left:36px;top:-24px;background:#ff5b1f;color:#fff;border-radius:10px;padding:10px 18px 9px;font-size:20px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
-#kari .ktag.dk{background:#3a2c21}#kari .ktag.r{left:auto;right:36px}
-#kari .ktag span{font-family:'Space Mono',monospace;font-size:13px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;opacity:.9;margin-left:10px}
-#kari .ksay{font-size:31px;line-height:1.38;font-weight:500}
-#kari .kbox.inb .ksay{font-size:27px}
-#kari .ksay b{color:#c2410c}
-#kari .kcur{display:inline-block;width:3px;height:1em;background:#c2410c;vertical-align:-3px;margin-left:3px;animation:kBlink .9s steps(1) infinite}
-@keyframes kBlink{50%{opacity:0}}
-#kari .knext{position:absolute;right:30px;bottom:22px;font-size:15px;color:#7a6650;opacity:0;transition:opacity .2s}
-#kari .knext.l{right:auto;left:30px}
-#kari .knext svg{width:16px;height:16px;vertical-align:-3px;margin-left:6px}
-#kari .kbox.done .knext{opacity:1;animation:kNudge 1s ease-in-out infinite}
-#kari .kbox:has(.knext){padding-bottom:52px}
-@keyframes kNudge{50%{transform:translateY(4px)}}
-#kari .kbtns{display:flex;gap:16px;margin-top:28px;align-items:center;transition:opacity .25s}
-#kari .kbox.typing .kbtns{opacity:0;pointer-events:none}
-#kari .kk{border-radius:12px;padding:16px 26px;font-size:21px;font-weight:700;border:0;font-family:inherit;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer}
-#kari .kk.p{background:#ff5b1f;color:#fff}#kari .kk.s{background:#efe1c8;color:#3b2c20;box-shadow:inset 0 0 0 2px #cdb796,0 5px 0 rgba(0,0,0,.12)}
-#kari .kk.t{background:none;box-shadow:none;color:#7a6650;font-weight:500;font-size:18px;padding:16px 8px}
-#kari .kk:hover{filter:brightness(1.06)}#kari .kk:active{transform:translateY(2px)}
-#kari .knote{margin-left:auto;color:#7a6650;font-size:16px}
-#kari .kdots{display:flex;gap:8px;margin-left:auto}#kari .kdots i{width:10px;height:10px;border-radius:50%;background:#d7c3a2}#kari .kdots i.on{background:#ff5b1f}
-/* phones */
-#kari.m .kpf{border-radius:14px;padding:7px}#kari.m .kpf .scr{border-radius:8px}
-#kari.m .kbox .kpf{border-radius:10px;padding:5px}#kari.m .kbox .kpf .scr{border-radius:6px}
-#kari.m .khole{border-radius:12px;outline-width:3px;outline-offset:4px}
-#kari.m .kbox{border-radius:14px;padding:28px 18px 16px}
-#kari.m .kbox:has(.knext){padding-bottom:32px}
-#kari.m .ktag{left:16px;top:-17px;font-size:15px;padding:7px 12px 6px;border-radius:8px}#kari.m .ktag.r{left:auto;right:16px}#kari.m .ktag span{font-size:10px;margin-left:6px}
-#kari.m .ksay,#kari.m .kbox.inb .ksay{font-size:17px;line-height:1.4}
-#kari.m .kk{font-size:16px;padding:13px 16px;border-radius:10px}#kari.m .kk.t{font-size:14px}
-#kari.m .kbtns{gap:10px;margin-top:16px}#kari.m .kbtns .kk.p{flex:1}#kari.m .kbtns .kk{white-space:nowrap}#kari.m .kbtns .kk.s{flex:1;padding:13px 10px}
-#kari.m .knote{display:none}
-#kari.m .knext{font-size:12px;right:16px;bottom:10px}#kari.m .knext.l{right:auto;left:16px}
-@media (prefers-reduced-motion:reduce){#kari .kpf.talk img,#kari .kbox.done .knext,#kari .kcur{animation:none}#kari,#kari .kbox.in{animation:none}}
-#kari .kbox:not(.done) .kbtns{opacity:0;pointer-events:none}
-/* the speaker's name tag never grows (a phone-wide .dk rule made it 104 px tall and it covered the line) */
-#kari .ktag{min-height:0!important;line-height:1.2}
+#kari{position:absolute;inset:0;z-index:70;font-family:"Space Grotesk",sans-serif;color:#1d1510;animation:kIn .2s ease-out}#kari.out{opacity:0;transition:opacity .2s}#kari.dim{background:rgba(12,8,6,.74)}#kari.small{pointer-events:none}#kari.small .kbox{pointer-events:auto}@keyframes kIn{from{opacity:0}}#kari .khole{position:absolute;border-radius:18px;box-shadow:0 0 0 4000px rgba(12,8,6,.74);outline:4px
+solid #ff5b1f;outline-offset:6px;pointer-events:none}#kari .kptr{position:absolute;width:40px;height:56px;margin-top:-28px;background:#f4ead8;clip-path:polygon(0 0,100% 50%,0 100%)}#kari .kptr.f{transform:scaleX(-1)}#kari .kpf{position:absolute;background:linear-gradient(#b8763a,#7a4a22);border-radius:22px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.18)}#kari
+.kbox .kpf{border-radius:16px;padding:9px;box-shadow:0 8px 18px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.18)}#kari .kpf .scr{width:100%;height:100%;border-radius:12px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,#ff5b1f 38%,#2a1d14),#120d0a 75%);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}#kari .kbox .kpf .scr{border-radius:9px}#kari .kpf img{width:100%;
+image-rendering:pixelated;display:block}#kari .kpf.talk img{animation:none}@keyframes kBob{50%{transform:translateY(-3%)}}#kari .kbox{position:absolute;background:#f4ead8;color:#1d1510;border-radius:18px;padding:44px 48px 34px;box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 -5px 0 #e6d7bd;cursor:pointer}#kari .kbox.in{animation:kRise .22s ease-out}@keyframes kRise{from{transform:translateY(10px);opacity:0}}
+#kari .kbox.said{filter:brightness(.78)}#kari .kbox.said .knext{display:none}#kari .ktag{position:absolute;left:36px;top:-24px;background:#ff5b1f;color:#fff;border-radius:10px;padding:10px 18px 9px;font-size:20px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}#kari .ktag.dk{background:#3a2c21}#kari .ktag.r{left:auto;right:36px}#kari .ktag span{font-family:"Space Mono",monospace;
+font-size:13px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;opacity:.9;margin-left:10px}#kari .ksay{font-size:31px;line-height:1.38;font-weight:500}#kari .kbox.inb .ksay{font-size:27px}#kari .ksay b{color:#c2410c}#kari .kcur{display:inline-block;width:3px;height:1em;background:#c2410c;vertical-align:-3px;margin-left:3px;animation:kBlink .9s steps(1) infinite}@keyframes kBlink{50%{
+opacity:0}}#kari .knext{position:absolute;right:30px;bottom:22px;font-size:15px;color:#7a6650;opacity:0;transition:opacity .2s}#kari .knext.l{right:auto;left:30px}#kari .knext svg{width:16px;height:16px;vertical-align:-3px;margin-left:6px}#kari .kbox.done .knext{opacity:1;animation:kNudge 1s ease-in-out infinite}#kari .kbox:has(.knext){padding-bottom:52px}@keyframes kNudge{50%{transform:translateY(4px)}}
+#kari .kbtns{display:flex;gap:16px;margin-top:28px;align-items:center;transition:opacity .25s}#kari .kbox.typing .kbtns{opacity:0;pointer-events:none}#kari .kk{border-radius:12px;padding:16px 26px;font-size:21px;font-weight:700;border:0;font-family:inherit;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer}#kari .kk.p{background:#ff5b1f;color:#fff}#kari .kk.s{background:#efe1c8;color:#3b2c20;box-shadow:inset
+0 0 0 2px #cdb796,0 5px 0 rgba(0,0,0,.12)}#kari .kk.t{background:none;box-shadow:none;color:#7a6650;font-weight:500;font-size:18px;padding:16px 8px}#kari .kk:hover{filter:brightness(1.06)}#kari .kk:active{transform:translateY(2px)}#kari .knote{margin-left:auto;color:#7a6650;font-size:16px}#kari .kdots{display:flex;gap:8px;margin-left:auto}#kari .kdots i{width:10px;height:10px;border-radius:50%;background:#d7c3a2}
+#kari .kdots i.on{background:#ff5b1f}#kari.m .kpf{border-radius:14px;padding:7px}#kari.m .kpf .scr{border-radius:8px}#kari.m .kbox .kpf{border-radius:10px;padding:5px}#kari.m .kbox .kpf .scr{border-radius:6px}#kari.m .khole{border-radius:12px;outline-width:3px;outline-offset:4px}#kari.m .kbox{border-radius:14px;padding:28px 18px 16px}#kari.m .kbox:has(.knext){padding-bottom:32px}#kari.m .ktag{left:16px;
+top:-17px;font-size:15px;padding:7px 12px 6px;border-radius:8px}#kari.m .ktag.r{left:auto;right:16px}#kari.m .ktag span{font-size:10px;margin-left:6px}#kari.m .ksay,#kari.m .kbox.inb .ksay{font-size:17px;line-height:1.4}#kari.m .kk{font-size:16px;padding:13px 16px;border-radius:10px}#kari.m .kk.t{font-size:14px}#kari.m .kbtns{gap:10px;margin-top:16px}#kari.m .kbtns .kk.p{flex:1}#kari.m .kbtns .kk{
+white-space:nowrap}#kari.m .kbtns .kk.s{flex:1;padding:13px 10px}#kari.m .knote{display:none}#kari.m .knext{font-size:12px;right:16px;bottom:10px}#kari.m .knext.l{right:auto;left:16px}@media(prefers-reduced-motion:reduce){#kari .kpf.talk img,#kari .kbox.done .knext,#kari .kcur{animation:none}#kari,#kari .kbox.in{animation:none}}#kari .kbox:not(.done) .kbtns{opacity:0;pointer-events:none}#kari .ktag{
+min-height:0!important;line-height:1.2}

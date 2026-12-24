@@ -1,211 +1,51 @@
-/* Deck Builder tabs, deck bar, dropdowns and New deck prompt (js/deck-bar.js), drawn from the approved picture play/mockups/deck-bar */
-#stage #s-build :is(.dktabs,#dkBar,.dkpool,.dkdrop,.dktour) :is(button,button *),#stage .ndp *{letter-spacing:normal;text-transform:none}
-#stage :where(.dktabs,#dkBar,.dkpool,.dkdrop) button,#stage button.dktour,#stage .ndp button{appearance:none;margin:0;border:0;background:none;font-family:'Space Grotesk',sans-serif;cursor:pointer;text-shadow:none;-webkit-tap-highlight-color:transparent}
-#stage :is(.dktabs,#dkBar,.dkpool,.dkdrop) button:focus-visible,#stage button.dktour:focus-visible,#stage .ndp button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#stage :is(.dktabs,#dkBar,.dkpool,.dkdrop,.ndp) svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#stage .dkv{stroke-width:2.4!important}
-/* tabs on the top edge of the Your Deck pane, the same place on all four pages */
-#stage:not(.m) #s-build .dktabs{position:absolute;left:562px;top:93px;height:42px;z-index:12;display:flex;gap:5px;align-items:flex-end}
-#stage:not(.m) #s-build .dktabs button{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#1a130f;color:#c9b59b;font-weight:600;font-size:16px;white-space:nowrap}
-#stage:not(.m) #s-build .dktabs button.on{height:42px;background:#1a130f;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px 0 #ff6a26;cursor:default}
-#stage:not(.m) #s-build .dktabs button.new{color:#ff9a5a;border-color:transparent;background:none;padding:0 14px}
-#stage .dktabs svg{width:17px;height:17px}
-@media(hover:hover){#stage:not(.m) #s-build .dktabs button:not(.on):hover{color:#fff6e6}}
-/* Your Deck: the name, count and state on top, every tool on one bar */
-#stage:not(.m) #s-build.dkbar #bDhead .bdn{flex:1 1 auto!important;max-width:none!important;min-width:0}
-#stage:not(.m) #s-build.dkbar #bDhead>.sp{display:none}
-#stage:not(.m) #s-build.dkbar #bDhead #bName{max-width:400px;margin-right:-9px}
-#stage .mdcount{flex:none;font:700 15px 'Space Mono',monospace;letter-spacing:.12em;color:#ff6a26;white-space:nowrap}
-#stage:not(.m) #s-build.dkbar #bDhead .bready{height:32px;flex:none;margin:0;font-size:12px}
-#stage:not(.m) #s-build #dkBar{position:absolute;left:561px;top:228px;width:858px;height:34px;z-index:5;display:flex;gap:6px;align-items:stretch}
-#stage #dkBar button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 auto;height:34px;padding:0 7px;border-radius:7px;background:#f3ead9;color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}
-#stage #dkBar svg{width:16px;height:16px}
-#stage #dkBar .dkv{width:12px;height:12px;margin-left:-2px}
-#stage #dkBar button.i{flex:0 0 34px;padding:0;opacity:1}
-#stage #dkBar button.i:disabled{opacity:.45;cursor:default}
-#stage #dkBar button:is(.sv,.dopen),#stage .dkpool button.dopen{background:#e8561c;color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}
-#stage #dkBar .sv::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E") center/contain no-repeat}
-#stage :is(#dkBar,.dkpool) button:not(:disabled):active{transform:translateY(1px)}
-/* card pool: search, Filters and Sort on one row, Format and Type under it */
-#stage:not(.m) #s-build.dkbar #bBar{gap:6px;row-gap:8px}
-#stage:not(.m) #s-build.dkbar #bBar .dksearch{height:34px}
-#stage:not(.m) #s-build.dkbar #bBar .inp{height:34px!important;font-size:15px!important;border-radius:7px!important;border-color:#5a3f2d!important;padding-left:34px!important}
-#stage:not(.m) #s-build.dkbar #bBar .dksearch svg{width:16px!important;height:16px!important;left:10px!important}
-#stage:not(.m) #s-build.dkbar #bBar .fltk{height:34px;padding:0 10px;gap:6px;border:0!important;border-radius:7px;background:#f3ead9!important;color:#20150e!important;box-shadow:inset 0 -3px 0 #cdbb98!important;font-size:14.5px}
-#stage:not(.m) #s-build.dkbar #bBar .fltk :is(svg,span){color:inherit!important}
-#stage:not(.m) #s-build.dkbar #bBar .fltk svg{width:16px;height:16px}
-#stage:not(.m) #s-build.dkbar #bBar .fltk.on{background:#e8561c!important;color:#fff!important;box-shadow:inset 0 -3px 0 #b83a0c!important}
-#stage:not(.m) #s-build.dkbar #bBar .inp::placeholder{color:#a8967f!important;opacity:1}
-#stage .dkpool{flex:0 0 100%;display:flex;gap:6px}
-#stage .dkpool button{flex:1 1 0;min-width:0;height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:7px;background:#f3ead9;color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}
-#stage .dkpool small{font:600 13px 'Space Grotesk',sans-serif;color:#7d6851}
-#stage .dkpool .dopen small{color:#ffe3d2}
-#stage .dkpool .dkv{margin-left:auto;width:13px;height:13px}
-#stage:not(.m) #s-build.dkbar #bLgnd{top:300px}
-#stage:not(.m) #s-build.dkbar #bPool{top:336px}
-/* the dropdowns */
-#stage .dkdrop{position:absolute;z-index:65;box-sizing:border-box;min-width:230px;padding:8px;background:#1c120d;border:2px solid #5a3f2d;border-radius:11px;box-shadow:0 14px 34px #000b}
-#stage .dkdrop:has([role=menuitemradio]){min-width:0}
-#stage .dkdrop button{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:38px;padding:0 12px;border-radius:7px;font-weight:600;font-size:16px;color:#f7ecda;white-space:nowrap;text-align:left}
-#stage .dkdrop button[data-a=buildBuy]{padding-block:6px}
-#stage .dkdrop button span{flex:1}
-#stage .dkdrop svg{width:18px;height:18px}
-#stage .dkdrop button.red{color:#f2706a}
-#stage .dkdrop button.sel{background:#38241a}
-#stage .dkdrop button.sel>svg{color:#ff8a52}
-#stage .dkdrop button:focus-visible{outline-offset:-3px}
-#stage .dkdrop hr{border:0;border-top:1px solid #4a3527;margin:6px 4px}
-@media(hover:hover){#stage .dkdrop button:hover{background:#38241a}}
-/* the tour, beside How it works */
-#stage #s-build .kick.dkhow{display:flex;align-items:center;justify-content:space-between}
-#stage #s-build button.dktour{display:flex;align-items:center;gap:5px;height:18px;margin:-9px -6px -9px 0;padding:0;font:600 14px 'Space Grotesk',sans-serif;color:#ff9a5a;position:relative}
-#stage #s-build button.dktour::after{content:"";position:absolute;inset:-12px -8px}
-#stage #s-build button.dktour svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-/* the empty deck after Start from scratch */
-#stage:not(.m) #s-build #bDeck .dmain2:has(.dkempty){border:1px solid #2e1809;border-radius:10px}
-#stage .dkempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
-#stage .dkempty b{font:700 26px 'Space Grotesk',sans-serif}
-#stage .dkempty p{margin:0;font:500 17px 'Space Grotesk',sans-serif;color:#c9b59b}
-#stage .dkempty button{appearance:none;border:0;background:none;padding:10px;margin:-10px;display:flex;align-items:center;gap:6px;font:600 15px 'Space Grotesk',sans-serif;color:#ff9a5a;cursor:pointer}
-#stage .dkempty svg{width:17px;height:17px;fill:none;stroke:currentColor}
-/* New deck prompt */
-#stage#stage#stage .veil.ndv{z-index:80;background:#0b0705cc!important}
-#stage .ndp{position:absolute;z-index:81;left:50%;top:50%;translate:-50% -50%;width:640px;box-sizing:border-box;padding:20px 22px 22px;background:#1c1612;border:1px solid #4a3c31;border-radius:14px;color:#f3ead9;font-family:'Space Grotesk',sans-serif}
-#stage .ndp *{box-sizing:border-box}
-#stage .ndp h3{margin:0;font:700 24px 'Space Grotesk',sans-serif;color:#f3ead9}
-#stage .ndp .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-#stage .ndp .hd button{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid #4a3c31;border-radius:8px;color:inherit}
-#stage .ndp .hd svg{width:16px;height:16px;stroke-width:2.4}
-#stage .ndp .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#stage .ndp .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px 18px;border:1.5px solid #5a3f2d;border-radius:12px;background:#261a13;color:inherit;text-align:left}
-#stage .ndp .t em{width:46px;height:46px;margin-bottom:4px;display:grid;place-items:center;border-radius:10px;background:#3b2419;color:#ff8a52}
-#stage .ndp .t em svg{width:23px;height:23px}
-#stage .ndp .t b{font:700 19px 'Space Grotesk',sans-serif}
-#stage .ndp .t p{margin:0;font:500 15px/1.35 'Space Grotesk',sans-serif;color:#d3c3ad}
-#stage .ndp .t:disabled{opacity:.4;cursor:default}
-#stage .ndp .pz.ndd{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
-#stage .ndp .pz.ndd button.pz-dd{height:52px;width:100%;box-shadow:none}
-@media(hover:hover){#stage .ndp .t:not(:disabled):hover{border-color:#ff8a52}}
-#stage.m .ndp.mob{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;border-radius:18px 18px 0 0;padding:22px 16px max(26px,calc(var(--sab,0px) + 14px))}
-#stage.m .ndp.mob .grab{position:absolute;left:50%;top:8px;width:44px;height:5px;margin:0 0 0 -22px;border-radius:3px;background:#5a4535}
-#stage.m .ndp.mob .hd{margin-bottom:12px}
-#stage.m .ndp.mob .pz.ndd{gap:8px;margin-bottom:12px}
-#stage.m .ndp.mob .hd button{width:44px;height:44px}
-#stage.m .ndp.mob .two{grid-template-columns:minmax(0,1fr);gap:10px}
-#stage.m .ndp.mob .t{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:14px;row-gap:3px;padding:14px}
-#stage.m .ndp.mob .t em{grid-row:1/3;margin:0;align-self:center}
-#stage.m .ndp.mob .t b{font-size:18px}
-#stage.m .ndp.mob .t p{line-height:1.3;margin-bottom:.8px}
-
-/* the folder row in the New deck prompt (phones, a folder open in My decks) */
-#stage .ndp .ndi{display:flex;align-items:center;gap:12px;width:100%;height:52px;margin-bottom:12px;padding:0 14px;border-radius:11px;border:1.5px solid #4a3329;background:#261812;color:#fff6e6;text-align:left}
-#stage .ndp .ndi>svg{width:20px;height:20px;flex:none;fill:none;stroke:#ff9a5a;stroke-width:2}
-#stage .ndp .ndi span{flex:1;min-width:0}
-#stage .ndp .ndi b{display:block;font:700 15px/1.25 'Space Grotesk',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#stage .ndp .ndi small{display:block;font:500 12.5px/1.3 'Space Grotesk',sans-serif;color:#c9b59b}
-#stage .ndp .ndi i{position:relative;width:44px;height:26px;flex:none;border-radius:13px;background:#0f0a07;box-shadow:inset 0 0 0 1.5px #6a4838}
-#stage .ndp .ndi i::after{content:'';position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#c9b59b;transition:transform .15s}
-#stage .ndp .ndi[aria-checked=true]:not(:disabled) i{background:#e8561c;box-shadow:none}
-#stage .ndp .ndi[aria-checked=true]:not(:disabled) i::after{transform:translateX(18px);background:#fff}
-#stage .ndp .ndi:disabled{opacity:.4}
-
-/* Phones: the web's folder tabs on a pane, the same place on all four pages (approved play/mockups/deck-bar/shots/final-phone, 2026-12-22) */
-html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs{top:calc(var(--dkt) + 62px)!important;left:14px!important;right:14px!important;height:44px!important;padding:0!important;gap:3px!important;align-items:flex-end!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
-html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{flex:1 1 auto!important;width:auto!important;min-width:0!important;height:39px!important;padding:0 7px!important;box-sizing:border-box!important;border:1.5px solid #6a4838!important;border-bottom:0!important;border-radius:10px 10px 0 0!important;background:#1a130f!important;color:#d9c7ae!important;box-shadow:none!important;text-shadow:none!important;font:600 13.5px 'Space Grotesk',sans-serif!important;letter-spacing:0!important}
-html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{height:44px!important;border-color:#6a4838!important;background:#1a130f!important;color:#fff6e6!important;box-shadow:inset 0 3px 0 #ff6a26!important;font-weight:700!important}
-html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.new{border-color:transparent!important;background:none!important;color:#ff9a5a!important;font-weight:700!important}
-@media(max-width:379px){html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{padding:0 5px!important;font-size:12.5px!important}}
-#stage.m:not(.ml) #s-build.dk3 #dk3bg::after{content:'';position:absolute;left:5px;right:5px;top:calc(var(--dkt) + 104px);bottom:-20px;box-sizing:border-box;border:1.5px solid #6a4838;border-radius:12px 12px 0 0;background:#1a130f}
-
-/* Phones: the Deck menu in the web's groups */
-#stage .deckHub .hubCap{padding:0;font:700 11px 'Space Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a5a33}
-.skdark #stage .deckHub .hubCap{color:#d9a679}
-#stage .xv.dk3s .deckHub .d3mi:not([data-a=back]){height:54px}
-#stage .xv.dk3s .deckHub .d3mi:not([data-a=back]):has(i){height:58px}
-#stage .xv.dk3s .deckHub [data-a=buildBuy] span svg{width:15px!important;height:15px!important;vertical-align:-2px!important;margin:0 0 0 6px!important}
-#stage .xv.dk3s .deckHub [data-a=buildBuy] small{margin:2px 0 0!important;line-height:normal!important;opacity:.76!important}
-
-/* Phones, Your deck: counts, Add card and the menu in one row; a red line under it only when the deck has a problem (Zack, 2026-12-22) */
-html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow{display:flex!important;align-items:center;gap:7px;height:44px;margin:0!important;padding:0}
-#stage #bDeck .topRow .kinds{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:44px;box-sizing:border-box;border:1.5px solid #3d2a1f;border-radius:10px;background:#0f0a07;overflow:hidden}
-#stage #bDeck .topRow .kinds>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-bottom:3px solid #d98a45;cursor:pointer}
-#stage #bDeck .topRow .kinds>div+div{border-left:1.5px solid #2c1d15;border-bottom-color:#3fae97}
-#stage #bDeck .topRow .kinds>div:last-child{border-bottom-color:#c65a93}
-#stage #bDeck .topRow .kinds b{font:700 16px/17px 'Space Grotesk',sans-serif;color:#fff6e6}
-#stage #bDeck .topRow .kinds i{font:500 11px/13px 'Space Grotesk',sans-serif;color:#c9b59b}
-#stage #bDeck .topRow .kinds .litKind{background:#432111}
-#stage #bDeck .topRow .kinds .litKind :is(b,i){color:#ffa26b}
-html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow :is(#findAdd,#deckActions){height:44px!important;margin:0!important;flex:none}
-html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow #deckActions{width:44px!important}
-#stage#stage #bDeck .d3st.bad{flex:none;display:flex;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1.5px solid #7d3427;border-radius:9px;background:#3a1713;color:#ffc9bb;font:600 14px/1.25 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
-#stage#stage #bDeck .d3st.bad svg{width:16px;height:16px;stroke:currentColor;stroke-width:2}
-#stage #dk3 .d3cp b.bad{color:#ff8f7a!important}
-
-/* Phones, Your deck: Test hand, Stats, Share, Undo and Guide stay above the menu bar; the cards end where the row starts (Zack picked B, 2026-12-22) */
-#stage #deckRow{display:none}
-#stage.m #s-build.dk3.deckview:not(.listview,.libraryMode) #deckRow{display:block;position:absolute;left:5px;right:5px;bottom:var(--mtb);z-index:6;box-sizing:border-box;padding:8px 8px 20px;border:1.5px solid #6a4838;border-bottom:0;background:#1a130f;box-shadow:0 -10px 20px #1a130fcc}
-#stage #deckRow>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid #4a3329;border-radius:12px;background:#0f0a07;overflow:hidden}
-#stage #deckRow button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:54px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#f5ead5;font:600 12px/13px 'Space Grotesk',sans-serif;letter-spacing:0;white-space:nowrap}
-#stage #deckRow button+button{border-left:1.5px solid #2c1d15}
-#stage #deckRow button:active{background:#432111}
-#stage #deckRow button:disabled{color:#7d6c5c}
-#stage #deckRow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 86px)!important}
-
-/* Phones: the search bars on Cards, Lists and My decks are one size, with the same magnifier (2026-12-22) */
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools{margin:0 6px!important}
-@layer listBrowser{html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listQuery{height:40px!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel #lQ::placeholder{color:#8f7a62!important}}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listQuery{border-color:#261b12;background:#fff9eb}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools>.listSelect{height:38px}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 .embeddedDecks .dksearch{gap:8px!important;padding:0 11px!important}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#bListsPanel .listQuery,.embeddedDecks .dksearch)>svg{width:20px!important;height:20px!important;stroke-width:2.2!important;fill:none;stroke-linecap:round}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 #mdQ::placeholder{color:#8f7a62!important}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#dk3 .d3sf,#bListsPanel .listQuery,.embeddedDecks .dksearch)>svg{color:#7a6250;stroke:#7a6250!important}
-html.sk #stage#stage.m:not(.ml) #s-build.dk3 #dk3 .d3sf input::placeholder{color:#8f7a62}
-
-/* The Dec 22 screen check (game-design's list) */
-/* phones: the bar stays put on Draft, Sealed, Pick a format and the Collection; only the page under it scrolls, so the picture behind never runs out */
-html.sk #stage.m:not(.ml) :is(#s-draft,#s-sealed)[data-step=pools]{overflow:hidden!important}
-html.sk #stage.m:not(.ml) :is(#s-draft,#s-sealed)[data-step=pools]>.draft{position:absolute!important;left:0!important;right:0!important;top:calc(max(0px,var(--sat,10px) - 10px) + clamp(0px,calc(var(--sat,10px) - 10px),7px) + 66px)!important;bottom:var(--mtb,58px)!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;margin:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-html.sk #stage.m:not(.ml) .screen.skrun[data-step=pools] .draft .dgroups{overflow:visible!important}
-html.sk #stage.m:not(.ml) #s-format{overflow:hidden!important}
-html.sk #stage.m:not(.ml) #s-format>.skh .col{bottom:0!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none;padding-bottom:12px!important}
-html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:0!important}
-html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>header.tbHold{display:none!important}
-/* phones: the top bar is bolted to the screen, so pulling the page down moves only the page (Zack, 2026-12-24: "we should bolt that top nav to the top no?") */
-html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:calc(clamp(0px,var(--skt,0px),7px) + 76px)!important}
-html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>.tbar.tbph{position:fixed;top:calc(var(--skt,0px) + var(--tbt,0px));left:0;right:0;margin:0;background:#110c09;box-shadow:0 -60px 0 #110c09}
-html.m.sk #stage.m:not(.ml) #four>.mhd.tnc{position:fixed;top:var(--skt,0px);left:0;right:0}
-/* phones: Home's text no longer shows through the name bar */
-html.sk #stage.m:not(.ml) :is(#four,#s-profile) .tbar.tbhm{background:#110c09;box-shadow:0 -60px 0 #110c09}
-/* phones: titles that were cut off */
-#stage .tbar.tbph .tbTtl.lng{font-size:18px}
-#stage.m #lrCards#lrCards .pkTile .pkName b{max-width:none!important}
-/* phones: small text links take a 44 px tap */
-#stage.m .xv .xv-lnk{position:relative;overflow:visible}
-#stage.m .xv .xv-lnk::after{content:'';position:absolute;inset:-16px -10px}
-#stage.m #pfBody .plink{position:relative}
-#stage.m #pfBody .plink::after{content:'';position:absolute;inset:-16px -5px}
-/* computers: every pool on Draft and Sealed sits above the footer, and the list scrolls when a window is too short for it */
-html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools]>.draft{bottom:74px!important;height:auto!important}
-html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools] .draft .dgroups{overflow-y:auto;overflow-x:hidden;padding-top:4px}
-html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row.fmt-row{margin-bottom:8px!important;padding-bottom:4px!important}
-html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row .fmt{height:300px!important}
-
-/* Phones: a shorter menu bar in the Deck Builder and slimmer rows on Your deck, so the Main Deck and the Extra or Side Deck show at once (Zack, 2026-12-22) */
-html.m.sk.v192 #stage.m:not(.ml)[data-scr=build]{--mtb:calc(50px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}
-html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button{gap:2px!important;font-size:9px!important}
-html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button svg{width:18px!important;height:18px!important}
-html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb{width:40px;height:40px;margin-top:-20px}
-html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb svg{width:20px!important;height:20px!important}
-#stage.m #s-build.dk3.deckview:not(.listview,.libraryMode) #deckRow{padding:5px 8px 13px}
-#stage #deckRow button{height:44px;gap:2px;font-size:11.5px}
-#stage #deckRow svg{width:18px;height:18px}
-html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 66px)!important}
-#stage.m:not(.ml) #bDeck .d3g{grid-template-columns:repeat(var(--dc,8),minmax(0,1fr))}
-html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3lt2,html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .d3lt2{margin:0!important}
-/* Pick a format on short phones: two columns (skin.js draw) */
-html.sk #stage.m:not(.ml) #s-format>.skh .col.fm2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
-html.sk #stage.m:not(.ml) #s-format .fm2 .case{margin:0!important}
-html.sk #stage.m:not(.ml) #s-format .fm2 .case .lab{padding:5px 9px 6px!important}
-html.sk #stage.m:not(.ml) #s-format .fm2 .case .pill{display:block!important}
+#stage #s-build :is(.dktabs,#dkBar,.dkpool,.dkdrop,.dktour) :is(button,button *),#stage .ndp *{letter-spacing:normal;text-transform:none}#stage :where(.dktabs,#dkBar,.dkpool,.dkdrop) button,#stage button.dktour,#stage .ndp button{appearance:none;margin:0;border:0;background:none;font-family:"Space Grotesk",sans-serif;cursor:pointer;text-shadow:none;-webkit-tap-highlight-color:transparent}#stage :is(.dktabs,
+#dkBar,.dkpool,.dkdrop) button:focus-visible,#stage button.dktour:focus-visible,#stage .ndp button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#stage :is(.dktabs,#dkBar,.dkpool,.dkdrop,.ndp) svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#stage .dkv{stroke-width:2.4!important}#stage:not(.m) #s-build .dktabs{position:absolute;left:562px;
+top:93px;height:42px;z-index:12;display:flex;gap:5px;align-items:flex-end}#stage:not(.m) #s-build .dktabs button{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 20px;border:2px solid #4a3329;border-bottom:0;border-radius:11px 11px 0 0;background:#1a130f;color:#c9b59b;font-weight:600;font-size:16px;white-space:nowrap}#stage:not(.m) #s-build .dktabs button.on{height:42px;
+background:#1a130f;border-color:#6a4838;color:#fff6e6;box-shadow:inset 0 3px 0 #ff6a26;cursor:default}#stage:not(.m) #s-build .dktabs button.new{color:#ff9a5a;border-color:transparent;background:none;padding:0 14px}#stage .dktabs svg{width:17px;height:17px}@media(hover:hover){#stage:not(.m) #s-build .dktabs button:not(.on):hover{color:#fff6e6}}#stage:not(.m) #s-build.dkbar #bDhead .bdn{flex:1 1 auto!important;
+max-width:none!important;min-width:0}#stage:not(.m) #s-build.dkbar #bDhead>.sp{display:none}#stage:not(.m) #s-build.dkbar #bDhead #bName{max-width:400px;margin-right:-9px}#stage .mdcount{flex:none;font:700 15px "Space Mono",monospace;letter-spacing:.12em;color:#ff6a26;white-space:nowrap}#stage:not(.m) #s-build.dkbar #bDhead .bready{height:32px;flex:none;margin:0;font-size:12px}#stage:not(.m) #s-build
+#dkBar{position:absolute;left:561px;top:228px;width:858px;height:34px;z-index:5;display:flex;gap:6px;align-items:stretch}#stage #dkBar button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 auto;height:34px;padding:0 7px;border-radius:7px;background:#f3ead9;color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}#stage #dkBar svg{
+width:16px;height:16px}#stage #dkBar .dkv{width:12px;height:12px;margin-left:-2px}#stage #dkBar button.i{flex:0 0 34px;padding:0;opacity:1}#stage #dkBar button.i:disabled{opacity:.45;cursor:default}#stage #dkBar button:is(.sv,.dopen),#stage .dkpool button.dopen{background:#e8561c;color:#fff;box-shadow:inset 0 -3px 0 #b83a0c}#stage #dkBar .sv::before{content:"";width:16px;height:16px;flex:none;background:url("\
+data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E") center/contain
+no-repeat}#stage :is(#dkBar,.dkpool) button:not(:disabled):active{transform:translateY(1px)}#stage:not(.m) #s-build.dkbar #bBar{gap:6px;row-gap:8px}#stage:not(.m) #s-build.dkbar #bBar .dksearch{height:34px}#stage:not(.m) #s-build.dkbar #bBar .inp{height:34px!important;font-size:15px!important;border-radius:7px!important;border-color:#5a3f2d!important;padding-left:34px!important}#stage:not(.m) #s-build.dkbar
+#bBar .dksearch svg{width:16px!important;height:16px!important;left:10px!important}#stage:not(.m) #s-build.dkbar #bBar .fltk{height:34px;padding:0 10px;gap:6px;border:0!important;border-radius:7px;background:#f3ead9!important;color:#20150e!important;box-shadow:inset 0 -3px 0 #cdbb98!important;font-size:14.5px}#stage:not(.m) #s-build.dkbar #bBar .fltk :is(svg,span){color:inherit!important}#stage:not(.m)
+#s-build.dkbar #bBar .fltk svg{width:16px;height:16px}#stage:not(.m) #s-build.dkbar #bBar .fltk.on{background:#e8561c!important;color:#fff!important;box-shadow:inset 0 -3px 0 #b83a0c!important}#stage:not(.m) #s-build.dkbar #bBar .inp::placeholder{color:#a8967f!important;opacity:1}#stage .dkpool{flex:0 0 100%;display:flex;gap:6px}#stage .dkpool button{flex:1 1 0;min-width:0;height:34px;display:flex;
+align-items:center;gap:6px;padding:0 12px;border-radius:7px;background:#f3ead9;color:#20150e;box-shadow:inset 0 -3px 0 #cdbb98;font-weight:700;font-size:14.5px;white-space:nowrap}#stage .dkpool small{font:600 13px "Space Grotesk",sans-serif;color:#7d6851}#stage .dkpool .dopen small{color:#ffe3d2}#stage .dkpool .dkv{margin-left:auto;width:13px;height:13px}#stage:not(.m) #s-build.dkbar #bLgnd{top:300px}
+#stage:not(.m) #s-build.dkbar #bPool{top:336px}#stage .dkdrop{position:absolute;z-index:65;box-sizing:border-box;min-width:230px;padding:8px;background:#1c120d;border:2px solid #5a3f2d;border-radius:11px;box-shadow:0 14px 34px #000b}#stage .dkdrop:has([role=menuitemradio]){min-width:0}#stage .dkdrop button{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:38px;padding:0
+12px;border-radius:7px;font-weight:600;font-size:16px;color:#f7ecda;white-space:nowrap;text-align:left}#stage .dkdrop button[data-a=buildBuy]{padding-block:6px}#stage .dkdrop button span{flex:1}#stage .dkdrop svg{width:18px;height:18px}#stage .dkdrop button.red{color:#f2706a}#stage .dkdrop button.sel{background:#38241a}#stage .dkdrop button.sel>svg{color:#ff8a52}#stage .dkdrop button:focus-visible{
+outline-offset:-3px}#stage .dkdrop hr{border:0;border-top:1px solid #4a3527;margin:6px 4px}@media(hover:hover){#stage .dkdrop button:hover{background:#38241a}}#stage #s-build .kick.dkhow{display:flex;align-items:center;justify-content:space-between}#stage #s-build button.dktour{display:flex;align-items:center;gap:5px;height:18px;margin:-9px -6px -9px 0;padding:0;font:600 14px "Space Grotesk",sans-serif;
+color:#ff9a5a;position:relative}#stage #s-build button.dktour::after{content:"";position:absolute;inset:-12px -8px}#stage #s-build button.dktour svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#stage:not(.m) #s-build #bDeck .dmain2:has(.dkempty){border:1px solid #2e1809;border-radius:10px}#stage .dkempty{height:100%;display:flex;
+flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#f3ead9;font-family:"Space Grotesk",sans-serif}#stage .dkempty b{font:700 26px "Space Grotesk",sans-serif}#stage .dkempty p{margin:0;font:500 17px "Space Grotesk",sans-serif;color:#c9b59b}#stage .dkempty button{appearance:none;border:0;background:none;padding:10px;margin:-10px;display:flex;align-items:center;gap:6px;font:600
+15px "Space Grotesk",sans-serif;color:#ff9a5a;cursor:pointer}#stage .dkempty svg{width:17px;height:17px;fill:none;stroke:currentColor}#stage#stage#stage .veil.ndv{z-index:80;background:#0b0705cc!important}#stage .ndp{position:absolute;z-index:81;left:50%;top:50%;translate:-50% -50%;width:640px;box-sizing:border-box;padding:20px 22px 22px;background:#1c1612;border:1px solid #4a3c31;border-radius:14px;
+color:#f3ead9;font-family:"Space Grotesk",sans-serif}#stage .ndp *{box-sizing:border-box}#stage .ndp h3{margin:0;font:700 24px "Space Grotesk",sans-serif;color:#f3ead9}#stage .ndp .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}#stage .ndp .hd button{width:34px;height:34px;padding:0;display:grid;place-items:center;border:1px solid #4a3c31;border-radius:8px;color:inherit}
+#stage .ndp .hd svg{width:16px;height:16px;stroke-width:2.4}#stage .ndp .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#stage .ndp .t{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px 18px;border:1.5px solid #5a3f2d;border-radius:12px;background:#261a13;color:inherit;text-align:left}#stage .ndp .t em{width:46px;height:46px;margin-bottom:4px;display:grid;
+place-items:center;border-radius:10px;background:#3b2419;color:#ff8a52}#stage .ndp .t em svg{width:23px;height:23px}#stage .ndp .t b{font:700 19px "Space Grotesk",sans-serif}#stage .ndp .t p{margin:0;font:500 15px/1.35 "Space Grotesk",sans-serif;color:#d3c3ad}#stage .ndp .t:disabled{opacity:.4;cursor:default}#stage .ndp .pz.ndd{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:12px;margin-bottom:16px}#stage .ndp .pz.ndd button.pz-dd{height:52px;width:100%;box-shadow:none}@media(hover:hover){#stage .ndp .t:not(:disabled):hover{border-color:#ff8a52}}#stage.m .ndp.mob{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;border-radius:18px 18px 0 0;padding:22px 16px max(26px,calc(var(--sab,0px) + 14px))}#stage.m .ndp.mob .grab{position:absolute;left:50%;top:8px;width:44px;
+height:5px;margin:0 0 0 -22px;border-radius:3px;background:#5a4535}#stage.m .ndp.mob .hd{margin-bottom:12px}#stage.m .ndp.mob .pz.ndd{gap:8px;margin-bottom:12px}#stage.m .ndp.mob .hd button{width:44px;height:44px}#stage.m .ndp.mob .two{grid-template-columns:minmax(0,1fr);gap:10px}#stage.m .ndp.mob .t{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:14px;row-gap:3px;padding:14px}#stage.m
+.ndp.mob .t em{grid-row:1/3;margin:0;align-self:center}#stage.m .ndp.mob .t b{font-size:18px}#stage.m .ndp.mob .t p{line-height:1.3;margin-bottom:.8px}#stage .ndp .ndi{display:flex;align-items:center;gap:12px;width:100%;height:52px;margin-bottom:12px;padding:0 14px;border-radius:11px;border:1.5px solid #4a3329;background:#261812;color:#fff6e6;text-align:left}#stage .ndp .ndi>svg{width:20px;height:20px;
+flex:none;fill:none;stroke:#ff9a5a;stroke-width:2}#stage .ndp .ndi span{flex:1;min-width:0}#stage .ndp .ndi b{display:block;font:700 15px/1.25 "Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stage .ndp .ndi small{display:block;font:500 12.5px/1.3 "Space Grotesk",sans-serif;color:#c9b59b}#stage .ndp .ndi i{position:relative;width:44px;height:26px;flex:none;border-radius:13px;
+background:#0f0a07;box-shadow:inset 0 0 0 1.5px #6a4838}#stage .ndp .ndi i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#c9b59b;transition:transform .15s}#stage .ndp .ndi[aria-checked=true]:not(:disabled) i{background:#e8561c;box-shadow:none}#stage .ndp .ndi[aria-checked=true]:not(:disabled) i::after{transform:translateX(18px);background:#fff}
+#stage .ndp .ndi:disabled{opacity:.4}html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs{top:calc(var(--dkt) + 62px)!important;left:14px!important;right:14px!important;height:44px!important;padding:0!important;gap:3px!important;align-items:flex-end!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}html.m.sk body #stage#stage#stage.m:not(.ml)
+#s-build.dk3 #mbTabs button{flex:1 1 auto!important;width:auto!important;min-width:0!important;height:39px!important;padding:0 7px!important;box-sizing:border-box!important;border:1.5px solid #6a4838!important;border-bottom:0!important;border-radius:10px 10px 0 0!important;background:#1a130f!important;color:#d9c7ae!important;box-shadow:none!important;text-shadow:none!important;font:600 13.5px "Spa\
+ce Grotesk",sans-serif!important;letter-spacing:0!important}html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.on{height:44px!important;border-color:#6a4838!important;background:#1a130f!important;color:#fff6e6!important;box-shadow:inset 0 3px 0 #ff6a26!important;font-weight:700!important}html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button.new{border-color:transparent!important;
+background:none!important;color:#ff9a5a!important;font-weight:700!important}@media(max-width:379px){html.m.sk body #stage#stage#stage.m:not(.ml) #s-build.dk3 #mbTabs button{padding:0 5px!important;font-size:12.5px!important}}#stage.m:not(.ml) #s-build.dk3 #dk3bg::after{content:"";position:absolute;left:5px;right:5px;top:calc(var(--dkt) + 104px);bottom:-20px;box-sizing:border-box;border:1.5px solid
+#6a4838;border-radius:12px 12px 0 0;background:#1a130f}#stage .deckHub .hubCap{padding:0;font:700 11px "Space Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a5a33}.skdark #stage .deckHub .hubCap{color:#d9a679}#stage .xv.dk3s .deckHub .d3mi:not([data-a=back]){height:54px}#stage .xv.dk3s .deckHub .d3mi:not([data-a=back]):has(i){height:58px}#stage .xv.dk3s .deckHub [data-a=buildBuy]
+span svg{width:15px!important;height:15px!important;vertical-align:-2px!important;margin:0 0 0 6px!important}#stage .xv.dk3s .deckHub [data-a=buildBuy] small{margin:2px 0 0!important;line-height:normal!important;opacity:.76!important}html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow{display:flex!important;align-items:center;gap:7px;height:44px;margin:0!important;padding:0}#stage #bDeck .topRow
+.kinds{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:44px;box-sizing:border-box;border:1.5px solid #3d2a1f;border-radius:10px;background:#0f0a07;overflow:hidden}#stage #bDeck .topRow .kinds>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-bottom:3px solid #d98a45;cursor:pointer}#stage #bDeck .topRow .kinds>div+
+div{border-left:1.5px solid #2c1d15;border-bottom-color:#3fae97}#stage #bDeck .topRow .kinds>div:last-child{border-bottom-color:#c65a93}#stage #bDeck .topRow .kinds b{font:700 16px/17px "Space Grotesk",sans-serif;color:#fff6e6}#stage #bDeck .topRow .kinds i{font:500 11px/13px "Space Grotesk",sans-serif;color:#c9b59b}#stage #bDeck .topRow .kinds .litKind{background:#432111}#stage #bDeck .topRow .kinds
+.litKind :is(b,i){color:#ffa26b}html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow :is(#findAdd,#deckActions){height:44px!important;margin:0!important;flex:none}html.m.sk body #stage#stage.m #s-build.dk3 #bDeck .topRow #deckActions{width:44px!important}#stage#stage #bDeck .d3st.bad{flex:none;display:flex;gap:8px;min-height:34px;box-sizing:border-box;padding:6px 12px;border:1.5px solid #7d3427;
+border-radius:9px;background:#3a1713;color:#ffc9bb;font:600 14px/1.25 "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}#stage#stage #bDeck .d3st.bad svg{width:16px;height:16px;stroke:currentColor;stroke-width:2}#stage #dk3 .d3cp b.bad{color:#ff8f7a!important}#stage #deckRow{display:none}#stage.m #s-build.dk3.deckview:not(.listview,.libraryMode) #deckRow{display:block;
+position:absolute;left:5px;right:5px;bottom:var(--mtb);z-index:6;box-sizing:border-box;padding:8px 8px 20px;border:1.5px solid #6a4838;border-bottom:0;background:#1a130f;box-shadow:0 -10px 20px #1a130fcc}#stage #deckRow>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1.5px solid #4a3329;border-radius:12px;background:#0f0a07;overflow:hidden}#stage #deckRow button{display:flex;
+flex-direction:column;align-items:center;justify-content:center;gap:4px;height:54px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#f5ead5;font:600 12px/13px "Space Grotesk",sans-serif;letter-spacing:0;white-space:nowrap}#stage #deckRow button+button{border-left:1.5px solid #2c1d15}#stage #deckRow button:active{background:#432111}#stage #deckRow button:disabled{
+color:#7d6c5c}#stage #deckRow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 86px)!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools{margin:0 6px!important}@layer listBrowser{html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel
+.listQuery{height:40px!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel #lQ::placeholder{color:#8f7a62!important}}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listQuery{border-color:#261b12;background:#fff9eb}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #bListsPanel .listTools>.listSelect{height:38px}html.sk #stage#stage.m:not(.ml) #s-build.dk3 .embeddedDecks .dksearch{
+gap:8px!important;padding:0 11px!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#bListsPanel .listQuery,.embeddedDecks .dksearch)>svg{width:20px!important;height:20px!important;stroke-width:2.2!important;fill:none;stroke-linecap:round}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #mdQ::placeholder{color:#8f7a62!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 :is(#dk3 .d3sf,#bListsPanel
+.listQuery,.embeddedDecks .dksearch)>svg{color:#7a6250;stroke:#7a6250!important}html.sk #stage#stage.m:not(.ml) #s-build.dk3 #dk3 .d3sf input::placeholder{color:#8f7a62}html.sk #stage.m:not(.ml) :is(#s-draft,#s-sealed)[data-step=pools]{overflow:hidden!important}html.sk #stage.m:not(.ml) :is(#s-draft,#s-sealed)[data-step=pools]>.draft{position:absolute!important;left:0!important;right:0!important;top:calc(max(0px,var(--sat,10px)
+- 10px) + clamp(0px,calc(var(--sat,10px) - 10px),7px) + 66px)!important;bottom:var(--mtb,58px)!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;margin:0!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}html.sk #stage.m:not(.ml) .screen.skrun[data-step=pools] .draft .dgroups{overflow:visible!important}
+html.sk #stage.m:not(.ml) #s-format{overflow:hidden!important}html.sk #stage.m:not(.ml) #s-format>.skh .col{bottom:0!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none;padding-bottom:12px!important}html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:0!important}html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>header.tbHold{display:none!important}
+html.sk #stage.m:not(.ml) #s-coll .colx.cxHome{padding-top:calc(clamp(0px,var(--skt,0px),7px) + 76px)!important}html.sk #stage.m:not(.ml) #s-coll .colx.cxHome>.tbar.tbph{position:fixed;top:calc(var(--skt,0px) + var(--tbt,0px));left:0;right:0;margin:0;background:#110c09;box-shadow:0 -60px 0 #110c09}html.m.sk #stage.m:not(.ml) #four>.mhd.tnc{position:fixed;top:var(--skt,0px);left:0;right:0}html.sk #stage.m:not(.ml)
+:is(#four,#s-profile) .tbar.tbhm{background:#110c09;box-shadow:0 -60px 0 #110c09}#stage .tbar.tbph .tbTtl.lng{font-size:18px}#stage.m #lrCards#lrCards .pkTile .pkName b{max-width:none!important}#stage.m .xv .xv-lnk{position:relative;overflow:visible}#stage.m .xv .xv-lnk::after{content:"";position:absolute;inset:-16px -10px}#stage.m #pfBody .plink{position:relative}#stage.m #pfBody .plink::after{content:"";
+position:absolute;inset:-16px -5px}html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools]>.draft{bottom:74px!important;height:auto!important}html.sk #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun[data-step=pools] .draft .dgroups{overflow-y:auto;overflow-x:hidden;padding-top:4px}html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row.fmt-row{
+margin-bottom:8px!important;padding-bottom:4px!important}html.hybrid #stage:not(.m) :is(#s-draft,#s-sealed).screen.skrun.skrun[data-step=pools] .draft .fmt-row .fmt{height:300px!important}html.m.sk.v192 #stage.m:not(.ml)[data-scr=build]{--mtb:calc(50px + max(0px, env(safe-area-inset-bottom,0px) - 26px))}html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button{gap:2px!important;font-size:9px!important}
+html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button svg{width:18px!important;height:18px!important}html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb{width:40px;height:40px;margin-top:-20px}html.m.sk.v192 body #stage.m:not(.ml)[data-scr=build] #mTabs#mTabs button.mduel .orb svg{width:20px!important;height:20px!important}#stage.m #s-build.dk3.deckview:not(.listview,
+.libraryMode) #deckRow{padding:5px 8px 13px}#stage #deckRow button{height:44px;gap:2px;font-size:11.5px}#stage #deckRow svg{width:18px;height:18px}html.m.sk body #stage#stage.m #s-build.dk3 #bDeck{bottom:calc(var(--mtb) + 66px)!important}#stage.m:not(.ml) #bDeck .d3g{grid-template-columns:repeat(var(--dc,8),minmax(0,1fr))}html.m.sk body #stage.m.dk3 #s-build.dk3 #bDeck .d3lt2,html.m.sk body #stage#stage.m
+#s-build.dk3 #bDeck .d3lt2{margin:0!important}html.sk #stage.m:not(.ml) #s-format>.skh .col.fm2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}html.sk #stage.m:not(.ml) #s-format .fm2 .case{margin:0!important}html.sk #stage.m:not(.ml) #s-format .fm2 .case .lab{padding:5px 9px 6px!important}html.sk #stage.m:not(.ml) #s-format .fm2 .case .pill{display:block!important}

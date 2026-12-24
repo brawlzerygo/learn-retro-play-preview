@@ -1,55 +1,8 @@
-// Stats page, Online side: the signed-in player's own finished online duels, kept in this browser so each visit asks only for new ones.
-const KEY = uid => 'lrplay:olduels:' + uid, USE = 'lrplay:oluse', KEEP = 1000, WAIT = 30000;
-const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: this visit still shows them */ } };
-let S = { uid: null, rows: [], state: 'idle', at: 0 };
-
-function load(uid) { if (S.uid !== uid) { const c = uid ? read(KEY(uid), null) : null; S = { uid, rows: Array.isArray(c) ? c : [], state: Array.isArray(c) ? 'ok' : 'idle', at: 0 }; } return S; }
-export const onlineState = uid => (uid ? load(uid).state : 'ok');
-
-// ask for the duels after the newest one kept here; done() runs only when something on the page can change
-export async function onlineFetch(acct, done, force) {
-  const uid = acct && acct.uid(); if (!uid) return; const s = load(uid);
-  if (s.state === 'busy' || (!force && Date.now() - s.at < WAIT)) return;
-  const had = s.state; s.state = s.rows.length ? 'ok' : 'busy'; s.at = Date.now();
-  try {
-    const tok = await acct.token(), after = s.rows.length ? s.rows[0].id : 0;
-    const r = await fetch(acct.API + '/duels/online', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ after }) });
-    if (!r.ok) throw Error(r.status); const { duels } = await r.json(); if (!Array.isArray(duels)) throw Error('bad answer');
-    if (S !== s) return;
-    const first = had !== 'ok'; s.state = 'ok';
-    if (duels.length) { const seen = new Set(s.rows.map(d => d.id)); s.rows = [...duels.filter(d => !seen.has(d.id)), ...s.rows].slice(0, KEEP); }
-    if (duels.length || first) { write(KEY(uid), s.rows); done(); }
-  } catch (e) { if (S === s) { if (!s.rows.length) { s.state = 'error'; done(); } } }
-}
-
-// the cards drawn and played in an online duel, from this browser (the server doesn't keep them): Stats > By deck > Cards
-export function onlineUse(room, game, cu) { if (!room || !cu || !Object.keys(cu).length) return;
-  write(USE, [{ r: room, g: game || 1, at: Date.now(), cu }, ...read(USE, [])].slice(0, 200)); }
-
-/* the saved rows as the Stats page's own duel records, newest first. The games of one best of three share a mid and the match score; a
-   room can play several matches, so a new one starts when the game number stops going down or an earlier game already decided a match. */
-export function onlineMatches(uid, name = (f, n) => n) {
-  if (!uid) return []; const use = read(USE, []), out = []; let g = null;
-  const close = () => { if (!g) return; let w = 0, l = 0; for (const m of g) { if (m.result === 'win') w++; else if (m.result === 'loss') l++; }
-    const mo = g[0].mo; if (mo === 'win') { w = Math.max(2, w); l = Math.min(1, l); } else if (mo === 'loss') { l = Math.max(2, l); w = Math.min(1, w); }
-    for (const m of g) { m.mid = 'o' + g[0].id; m.mscore = [w, l]; } g = null; };
-  for (const d of load(uid).rows) {
-    const at = Date.parse(d.at), cu = use.find(u => u.r === d.room && u.g === (d.game || 1) && Math.abs(u.at - at) < 6e5);
-    const m = { id: 'o' + d.id, at, fmt: d.fmt, you: name(d.fmt, d.you || 'Deck'), cpu: d.cpu || 'Deck', level: d.mm ? 'quick' : 'friend', result: d.result, gaveUp: d.why === 'gave up', turns: d.turns || 0, first: !d.second, room: d.room, game: d.game || 1, mo: d.mo || null, ...(d.rapid ? { lp0: 4000 } : {}), ...(cu ? { cu: cu.cu } : {}) };
-    if (d.bo !== 3) { close(); out.push(m); continue; }
-    const last = g && g[g.length - 1]; if (last && (last.room !== m.room || m.game >= last.game || m.mo)) close();
-    (g || (g = [])).push(m); out.push(m);
-  }
-  close(); return out;
-}
-
-/* the Online page's own panel: the record as Profile counts it (a best of three is one result, one still being played is left out) and the last few duels */
-export function onlineRecord(ms, n = 3) {
-  const U = []; for (const m of ms) { const last = U[U.length - 1]; if (m.mid && last && last.mid === m.mid) { last.games.push(m); continue; } U.push({ mid: m.mid || null, games: [m] }); }
-  const rows = U.map(u => { const g = u.games[0], sc = u.mid ? g.mscore || [0, 0] : null, result = !sc ? g.result : Math.max(...sc) < 2 ? 'open' : sc[0] > sc[1] ? 'win' : 'loss';
-    return { result, you: g.you, cpu: g.cpu, at: u.games[u.games.length - 1].at, turns: g.turns, quick: g.level === 'quick', score: sc && sc.join('-') }; });
-  const D = rows.filter(r => r.result !== 'open'), w = D.filter(r => r.result === 'win').length, l = D.filter(r => r.result === 'loss').length, first = D.length && D[0].result !== 'draw' ? D[0].result : null;
-  let run = 0; for (const r of D) { if (r.result !== first) break; run++; }
-  return { n: rows.length, w, l, d: D.length - w - l, rate: D.length ? Math.round(w / D.length * 100) : null, run, runWon: first === 'win', rows: rows.slice(0, n) };
-}
+const p=r=>"lrplay:olduels:"+r,g="lrplay:oluse",k=1e3,A=3e4,w=(r,n)=>{try{return JSON.parse(localStorage.getItem(r))??n}catch{return n}},y=(r,n)=>{try{localStorage.setItem(r,JSON.stringify(n))}catch{}};let m={uid:null,rows:[],state:"idle",at:0};function d(r){if(m.uid!==r){const n=r?w(p(r),null):null;m={uid:r,rows:Array.isArray(n)?n:[],state:Array.isArray(n)?"ok":"idle",at:0}}return m}export const onlineState=r=>r?
+d(r).state:"ok";export async function onlineFetch(r,n,l){const i=r&&r.uid();if(!i)return;const t=d(i);if(t.state==="busy"||!l&&Date.now()-t.at<3e4)return;const f=t.state;t.state=t.rows.length?"ok":"busy",t.at=Date.now();try{const o=await r.token(),a=t.rows.length?t.rows[0].id:0,u=await fetch(r.API+"/duels/online",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+o},
+body:JSON.stringify({after:a})});if(!u.ok)throw Error(u.status);const{duels:e}=await u.json();if(!Array.isArray(e))throw Error("bad answer");if(m!==t)return;const s=f!=="ok";if(t.state="ok",e.length){const c=new Set(t.rows.map(h=>h.id));t.rows=[...e.filter(h=>!c.has(h.id)),...t.rows].slice(0,1e3)}(e.length||s)&&(y(p(i),t.rows),n())}catch{m===t&&(t.rows.length||(t.state="error",n()))}}export function onlineUse(r,n,l){
+!r||!l||!Object.keys(l).length||y(g,[{r,g:n||1,at:Date.now(),cu:l},...w(g,[])].slice(0,200))}export function onlineMatches(r,n=(l,i)=>i){if(!r)return[];const l=w(g,[]),i=[];let t=null;const f=()=>{if(!t)return;let o=0,a=0;for(const e of t)e.result==="win"?o++:e.result==="loss"&&a++;const u=t[0].mo;u==="win"?(o=Math.max(2,o),a=Math.min(1,a)):u==="loss"&&(a=Math.max(2,a),o=Math.min(1,o));for(const e of t)
+e.mid="o"+t[0].id,e.mscore=[o,a];t=null};for(const o of d(r).rows){const a=Date.parse(o.at),u=l.find(c=>c.r===o.room&&c.g===(o.game||1)&&Math.abs(c.at-a)<6e5),e={id:"o"+o.id,at:a,fmt:o.fmt,you:n(o.fmt,o.you||"Deck"),cpu:o.cpu||"Deck",level:o.mm?"quick":"friend",result:o.result,gaveUp:o.why==="gave up",turns:o.turns||0,first:!o.second,room:o.room,game:o.game||1,mo:o.mo||null,...o.rapid?{lp0:4e3}:{},
+...u?{cu:u.cu}:{}};if(o.bo!==3){f(),i.push(e);continue}const s=t&&t[t.length-1];s&&(s.room!==e.room||e.game>=s.game||e.mo)&&f(),(t||(t=[])).push(e),i.push(e)}return f(),i}export function onlineRecord(r,n=3){const l=[];for(const e of r){const s=l[l.length-1];if(e.mid&&s&&s.mid===e.mid){s.games.push(e);continue}l.push({mid:e.mid||null,games:[e]})}const i=l.map(e=>{const s=e.games[0],c=e.mid?s.mscore||
+[0,0]:null;return{result:c?Math.max(...c)<2?"open":c[0]>c[1]?"win":"loss":s.result,you:s.you,cpu:s.cpu,at:e.games[e.games.length-1].at,turns:s.turns,quick:s.level==="quick",score:c&&c.join("-")}}),t=i.filter(e=>e.result!=="open"),f=t.filter(e=>e.result==="win").length,o=t.filter(e=>e.result==="loss").length,a=t.length&&t[0].result!=="draw"?t[0].result:null;let u=0;for(const e of t){if(e.result!==a)
+break;u++}return{n:i.length,w:f,l:o,d:t.length-f-o,rate:t.length?Math.round(f/t.length*100):null,run:u,runWon:a==="win",rows:i.slice(0,n)}}

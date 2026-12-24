@@ -648,7 +648,11 @@ function noFind(g, L) {
    other monsters the turn you activate this card"): say so and name the card stopping it, instead of "found no valid card" or "had no
    effect" (R-1210, Gravekeeper's Spy after Scapegoat; Zack picked option C, 2026-12-05). Read from the core with the same throwaway-memory
    probe as E.why, so any lock card works. Guard NF4 in tests/nofind.mjs. */
-  if (could && /special summon/i.test(s.what)) { const lock = spLock(g, L.p);
+  /* a Special Summon by name has no word "monster" (Reborn Tengu: "Special Summon 1 "Reborn Tengu" from your Deck"), so it couldn't be read and the
+     lock went unnamed (a player's report R-2423, 2026-12-24, Tengu, after Scapegoat). Only for naming the lock: the pause stays the same, so saved
+     duels replay unchanged. Guard NF14 in tests/nofind.mjs. */
+  const named = could == null && /special summon/i.test(s.what) && couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what + ' monster');
+  if ((could || named) && /special summon/i.test(s.what)) { const lock = spLock(g, L.p);
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} stops Summons this turn.`);
       if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e; return; } }
@@ -1583,6 +1587,8 @@ function castleFor(g, p, c) {
   const need = (d.lv >= 7 ? 2 : 1) - g.p.filter(P => P.fz && P.fz.pos !== 'set' && !P.fz.negated && E.name(P.fz) === 'Geartown').length;
   return need > 0 ? g.p[p].st.find(x => x && x.pos !== 'set' && !x.negated && E.name(x) === 'Ancient Gear Castle' && Object.values(x.ctr || {}).reduce((a, b) => a + b, 0) >= need) || null : null;
 }
+// the first sentence of a card's text that fits (no lookbehind: Safari before 16.4 can't read it)
+const sentenceOf = (t, fit) => { const x = String(t || '').split(/\.\s+|\n/).find(fit); return x ? x.trim().replace(/\.?$/, '.') : null; };
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
@@ -1686,7 +1692,10 @@ E.why = function (g, p, u, opts = {}) {
     if (a === 'pos' || a === 'flip') {
       if (!myTurn) { add('not_your_turn'); return R; }
       if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
-      for (const w of lock('no_pos_change')) add('no_pos_change', w.by);
+      /* the card's own effect holds its position (Goblin Attack Force after it attacks): quote it, it isn't another card's lock (a player's report
+         R-2425, 2026-12-24, Goat). Guard in tests/why.mjs. */
+      for (const w of lock('no_pos_change')) { const own = w.by && w.by.u === c.u && sentenceOf(txt, x => /battle position (?:cannot|can't) be changed|(?:cannot|can't) change (?:its|this card's|this) battle position/i.test(x));
+        if (own) add('own_pos_lock', null, { q: own }); else add('no_pos_change', w.by); }
       if (R.length) return R;
       if (st.summonTurn || c.turnIn === g.turnNo) add('summoned_this_turn', null, { flip: a === 'flip' });
       else if (st.formChanged) add('pos_changed');
@@ -1981,6 +1990,12 @@ E.why = function (g, p, u, opts = {}) {
     if (!R.length && a === 'act' && d.n === 'Ancient Gear Castle' && c.zone === 'st' && c.pos !== 'set') {
       const can = P.hand.filter(x => castleFor(g, p, x) === c && pr && pr.p === p && pr.opts.some(o => o.key === 'ns:' + x.u)).map(x => E.name(x));
       R.push({ code: 'castle_tribute', n: { ctr: Object.values(c.ctr || {}).reduce((x, y) => x + y, 0), can: [...new Set(can)], used: g.ns && g.ns[p] || 0 } }); }
+    /* a card that Fusion Summons right away (Polymerization, Power Bond, Dragon's Mirror): with no Fusion Monster whose Fusion Materials are where
+       the card can use them, the check said the reason was unclear (a player's report R-2444, 2026-12-24, Goat). Guard in tests/why.mjs. */
+    if (R.every(w => w.code === 'no_targets') && a === 'act' && k !== 'monster' && d.n !== 'Miracle Fusion' && d.n !== 'Future Fusion') {   // no_targets: Dark Fusion's "can't target it" isn't a target of its own
+      const q = sentenceOf(txt, x => /Fusion Summon 1 .*Fusion Monster from your (?:Extra|Fusion) Deck|Fusion Material Monsters that are listed on an? .*Fusion Monster Card/i.test(x));
+      if (q) { R.length = 0; const fus = (P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion');
+        if (!fus.length) R.push({ code: 'no_fusion' }); else R.push({ code: 'fusion_none_fit', n: { cards: [...new Set(fus.map(x => x.n))].join(', '), q } }); } }
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
     /* a face-up card whose only effect to activate starts "When this card is destroyed / is Normal or Special Summoned": it waits for that. Geartown
        and Green Gadget said the reason was unclear (players' reports R-2318 and R-2319, 2026-12-23). Guard in tests/why.mjs */

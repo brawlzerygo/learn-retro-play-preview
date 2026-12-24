@@ -1,97 +1,22 @@
-/* The community footer on every main screen, web only (Zack, 2026-12-23: "lets get our footer on every main page", "downscale it slightly", "across all screens including home").
-   One 118px bar: every link and button on one row with equal gaps, the fine print under them (Zack picked C, 2026-12-23). Panels end above it, so nothing sits behind it. Duels, the Gauntlet and phones don't use it. */
-html.hybrid #stage:not(.m):has(:is(#s-build,#s-profile,#s-player,#s-ranks,#s-stats,#s-coll,#s-online,#s-friends,#s-practice).on,#s-trade.on .hero) #skFoot.fullCommunity{display:block}   /* Trade: the friend picker; a live trade keeps the whole screen, like a duel */
-html.hybrid #stage:not(.m):has(:is(#s-build,#s-profile,#s-player,#s-ranks,#s-stats,#s-coll,#s-online,#s-friends,#s-practice,#s-random,#s-draft,#s-sealed,#s-trade).on){height:calc(1080px + var(--tall,0px))!important}
-html.sk #stage:not(.m) #skFoot.fullCommunity .fcon{height:118px;border-top-width:4px;box-shadow:inset 0 1px 0 #7d4722,0 -2px 0 #2e1809}
-html.sk #stage:not(.m) #skFoot.fullCommunity .fcon::after{bottom:40px}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq{justify-content:space-between;gap:0}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .flbl{position:static;height:48px;font-size:13px;letter-spacing:.12em}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.k{flex:0 0 auto;height:48px;min-height:0;padding:0 12px;gap:8px;font-size:16px;border-radius:9px;white-space:nowrap;justify-content:center}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.k svg{width:18px;height:18px}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.sup{background:#b8325a!important;color:#fff!important;border-color:#2a1c12}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.sup:hover{background:#cc3f69!important}
-html.sk #stage:not(.m) #skFoot.fullCommunity .foot.fbot :is(.legal,.ver){font-size:14px}
-/* screens that ran to the bottom edge: their panels end 22px above the footer and grow with a taller window */
-html.hybrid #stage#stage:not(.m) :is(#s-friends :is(.pz-pL,.pz-pR,.pz-pW),#s-ranks :is(.pz-pL,.pz-pR,.pz-pW,.pz-dL,.pz-dR),#s-profile .pz-pfR,#s-practice .pz-prl){height:auto;bottom:140px}
-html.hybrid #stage#stage:not(.m) #s-practice .pz-prt{bottom:140px;grid-template-rows:1fr 1fr}
-html.hybrid #stage#stage:not(.m) #s-practice .pz-prt .pz-bt3{height:auto;min-height:0}
-html.hybrid #stage#stage:not(.m) #s-online .pz-onQ{height:calc(508px + var(--tall,0px))}
-html.hybrid #stage#stage:not(.m) #s-online :is(.pz-onP,.pz-onF,.pz-onD2){top:auto;bottom:140px;height:306px}
-/* Your online duels: the record stays put, the list under it scrolls and shows three whole rows (Zack, 2026-12-23: "cant scroll/cut off") */
-html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-ol{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}
-html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-rw{box-sizing:border-box;height:62px;min-height:62px;padding-top:0;padding-bottom:0}
-html.hybrid #stage#stage:not(.m) #s-player #ppBody{bottom:118px!important;height:auto!important}
-html.hybrid #stage#stage:not(.m) #s-build .bpw,html.hybrid #stage#stage:not(.m) #s-build :is(#bRead,#czoom){height:calc(808px + var(--tall,0px))}
-html.hybrid #stage#stage:not(.m) #s-build #bDeck{bottom:148px}
-html.hybrid #stage#stage:not(.m) #s-build #bLegend{top:auto;bottom:156px}
-html.hybrid #stage#stage:not(.m) #s-build #bPool{bottom:196px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bLegend .nbtog) #bPool{bottom:230px!important}
-html.hybrid #stage#stage:not(.m) #s-build.listview #bListsPanel{bottom:140px!important}
-html.hybrid #stage#stage:not(.m) #s-build .bsaved{bottom:120px}
-html.hybrid #stage#stage:not(.m) #s-build .rslot{min-width:230px;gap:8px;padding:0 14px}
-html.hybrid #stage#stage:not(.m) #s-build .rslot .ib{width:44px;height:44px;flex:none}
-html.hybrid #stage#stage:not(.m) #s-coll .colskh{bottom:140px!important;height:auto!important}   /* every Collection page fits itself to this box */
-html.hybrid #stage#stage:not(.m) #s-coll .cxHome{padding-bottom:0}
-html.hybrid #stage#stage:not(.m) #s-coll .cxHome .cxTop{height:calc(438px + var(--tall,0px) * .6)}
-html.hybrid #stage#stage:not(.m) #s-coll .cxHome .cxMore{height:calc(226px + var(--tall,0px) * .4)}
-html.hybrid #stage#stage:not(.m) #s-trade .lrTrade:has(.hero) .lc-inner{padding-bottom:126px}
-html.hybrid #stage#stage:not(.m) #s-trade .lrTrade .hero .front{height:calc(800px + var(--tall,0px))}
-html.hybrid #stage#stage:not(.m) #s-trade .lrTrade .say{bottom:218px}
-html.hybrid #stage#stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .rfp.pz-themes{bottom:140px}
-/* Pick a mode and Pick your duel: the space the slimmer footer frees goes to the pictures */
-html.hybrid #stage#stage:not(.m) :is(#s-pick,#s-mode,#s-match) .hdMenu .body{bottom:calc(156px + var(--menuAir))!important}
-/* the Support LR pop-up, over any page and the footer */
-html.sk #stage:not(.m) #supHost{position:absolute!important;inset:0!important;height:auto!important;z-index:60;background:none!important;pointer-events:none}
-html.sk #stage #supHost:not(:has(.supx)),html.sk #stage.m #supHost{display:none!important}
-html.sk #stage:not(.m) #supHost .supx{pointer-events:auto}
-html.sk #stage:not(.m) #supHost{z-index:200!important}   /* over the full Boards page too, which sits at 120 */
-/* Deck Builder (Zack, 2026-12-23: "deckbuilder needs to be in the center", "this can be smaller"): the name sits in the middle of the top bar like every page,
-   the tabs sit under it, the panels start at 120 and their controls stay close together, so the cards give up as little as possible */
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-12px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,#bRead,#czoom){margin-top:-12px;height:calc(830px + var(--tall,0px))}
-/* the open card covers its panel exactly, so only one frame shows; its shadow stays under the card name (Zack, 2026-12-24: "it looks like theres two overlays on this pane") */
-html.hybrid #stage#stage:not(.m) #s-build #czoom{border-radius:16px;border:2px solid #624735}
-html.hybrid #stage#stage:not(.m) #s-build #czoom::before{border-radius:14px!important}
-html.hybrid #stage#stage:not(.m) #s-build #czoom .zc{z-index:-1;margin-top:38px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView).listview #bListsPanel{margin-top:-12px;bottom:130px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .bptl{margin-top:-14px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bBar{margin-top:-16px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLgnd{margin-top:-20px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-24px;bottom:176px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(#bLegend .nbtog) #bPool{bottom:176px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLegend{bottom:146px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead{margin-top:-16px;height:54px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bpic{width:52px;height:52px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .kick{line-height:12px;margin:0;font-size:12px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bnm{height:27px;margin:0}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bst{line-height:13px;margin:0}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #dkBar{margin-top:-20px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDeck{margin-top:-16px;bottom:138px}
-/* guests: one line under the card pool about saving, so that panel ends a little sooner */
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bp1{height:calc(812px + var(--tall,0px))!important}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bsaved{bottom:123px}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:194px!important}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend .nbtog) #bPool{bottom:194px!important}
-html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bLegend{bottom:164px}
-
-/* the card list's page keys: one slim row, fixed at the bottom of the list while the cards scroll under it. Computers: No banlist sits at the
-   right end of the same row (Zack, 2026-12-24: "page keys and the no banlist on the same line", "too much wasted space") */
-#stage #bPool .poolFoot{box-sizing:border-box;grid-column:1/-1;position:sticky;bottom:-8px;z-index:4;display:flex;align-items:center;gap:10px;height:46px;margin:0 -8px -8px;padding:0 0 3px 8px;background:#17120f;border-top:1px solid #3a2e25}
-#stage #bPool .poolFoot button{appearance:none;box-sizing:border-box;position:relative;display:grid;place-items:center;flex:none;width:34px;height:28px;margin:0;padding:0;border:0;border-radius:6px;background:#f3ead9;color:#221b16;box-shadow:0 2px 0 #a08c70;cursor:pointer}
-#stage #bPool .poolFoot button::after{content:'';position:absolute;inset:-8px -6px}   /* a full-size tap area around the small key */
-#stage #bPool .poolFoot button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
-#stage #bPool .poolFoot button:disabled{background:#33291f;color:#8a7a68;box-shadow:0 2px 0 #0b0807;cursor:default}
-#stage #bPool .poolFoot svg{width:15px;height:15px;fill:none;stroke:currentColor}
-#stage #bPool .poolFoot span{display:flex;align-items:center;gap:6px;font:700 14px 'Space Mono',monospace;color:#a89c8d;white-space:nowrap}
-#stage #bPool .poolFoot b{color:#f3ead9}
-#stage #bPool .poolFoot i{font:400 13px 'Space Mono',monospace;color:#a89c8d;margin-left:4px;white-space:nowrap}
-#stage:not(.m) #s-build:has(#bView) #bLegend .nbtog{bottom:calc(100% + 17px)}
-#stage.m #bPool .poolFoot{justify-content:center;margin-right:0;gap:14px;height:42px;padding:0 0 2px;box-shadow:0 24px 0 #17120f}
-#stage.m #bPool .poolFoot .jumpPage{box-sizing:border-box;width:40px;height:28px;padding:0;font-size:16px}
-
-/* phones: Report a problem, Suggest a feature, Support LR in one row on Home */
-html.m.sk .skh .f3{display:flex;gap:6px}
-html.m.sk .skh .f3 .k.k{flex:1 1 auto;min-width:0;position:relative;height:32px!important;min-height:32px!important;padding:0 4px;justify-content:center;gap:4px;font-size:11.5px!important;letter-spacing:0;white-space:nowrap}
-html.m.sk .skh .f3 .k.k::after{content:"";position:absolute;inset:-6px 0}   /* the tap area stays 44 px */
-html.m.sk .skh .f3 .k.k svg{width:14px;height:14px}
+html.hybrid #stage:not(.m):has(:is(#s-build,#s-profile,#s-player,#s-ranks,#s-stats,#s-coll,#s-online,#s-friends,#s-practice).on,#s-trade.on .hero) #skFoot.fullCommunity{display:block}html.hybrid #stage:not(.m):has(:is(#s-build,#s-profile,#s-player,#s-ranks,#s-stats,#s-coll,#s-online,#s-friends,#s-practice,#s-random,#s-draft,#s-sealed,#s-trade).on){height:calc(1080px + var(--tall,0px))!important}html.sk
+#stage:not(.m) #skFoot.fullCommunity .fcon{height:118px;border-top-width:4px;box-shadow:inset 0 1px 0 #7d4722,0 -2px 0 #2e1809}html.sk #stage:not(.m) #skFoot.fullCommunity .fcon::after{bottom:40px}html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq{justify-content:space-between;gap:0}html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .flbl{position:static;height:48px;font-size:13px;letter-spacing:.12em}
+html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.k{flex:0 0 auto;height:48px;min-height:0;padding:0 12px;gap:8px;font-size:16px;border-radius:9px;white-space:nowrap;justify-content:center}html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.k svg{width:18px;height:18px}html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.sup{background:#b8325a!important;color:#fff!important;border-color:#2a1c12}
+html.sk #stage:not(.m) #skFoot.fullCommunity .foot.feq .k.sup:hover{background:#cc3f69!important}html.sk #stage:not(.m) #skFoot.fullCommunity .foot.fbot :is(.legal,.ver){font-size:14px}html.hybrid #stage#stage:not(.m) :is(#s-friends :is(.pz-pL,.pz-pR,.pz-pW),#s-ranks :is(.pz-pL,.pz-pR,.pz-pW,.pz-dL,.pz-dR),#s-profile .pz-pfR,#s-practice .pz-prl){height:auto;bottom:140px}html.hybrid #stage#stage:not(.m)
+#s-practice .pz-prt{bottom:140px;grid-template-rows:1fr 1fr}html.hybrid #stage#stage:not(.m) #s-practice .pz-prt .pz-bt3{height:auto;min-height:0}html.hybrid #stage#stage:not(.m) #s-online .pz-onQ{height:calc(508px + var(--tall,0px))}html.hybrid #stage#stage:not(.m) #s-online :is(.pz-onP,.pz-onF,.pz-onD2){top:auto;bottom:140px;height:306px}html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-ol{
+overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a3c31 transparent}html.hybrid #stage#stage:not(.m) #s-online .pz-onD2 .pz-rw{box-sizing:border-box;height:62px;min-height:62px;padding-top:0;padding-bottom:0}html.hybrid #stage#stage:not(.m) #s-player #ppBody{bottom:118px!important;height:auto!important}html.hybrid #stage#stage:not(.m) #s-build .bpw,html.hybrid
+#stage#stage:not(.m) #s-build :is(#bRead,#czoom){height:calc(808px + var(--tall,0px))}html.hybrid #stage#stage:not(.m) #s-build #bDeck{bottom:148px}html.hybrid #stage#stage:not(.m) #s-build #bLegend{top:auto;bottom:156px}html.hybrid #stage#stage:not(.m) #s-build #bPool{bottom:196px!important}html.hybrid #stage#stage:not(.m) #s-build:has(#bLegend .nbtog) #bPool{bottom:230px!important}html.hybrid #stage#stage:not(.m)
+#s-build.listview #bListsPanel{bottom:140px!important}html.hybrid #stage#stage:not(.m) #s-build .bsaved{bottom:120px}html.hybrid #stage#stage:not(.m) #s-build .rslot{min-width:230px;gap:8px;padding:0 14px}html.hybrid #stage#stage:not(.m) #s-build .rslot .ib{width:44px;height:44px;flex:none}html.hybrid #stage#stage:not(.m) #s-coll .colskh{bottom:140px!important;height:auto!important}html.hybrid #stage#stage:not(.m)
+#s-coll .cxHome{padding-bottom:0}html.hybrid #stage#stage:not(.m) #s-coll .cxHome .cxTop{height:calc(438px + var(--tall,0px) * .6)}html.hybrid #stage#stage:not(.m) #s-coll .cxHome .cxMore{height:calc(226px + var(--tall,0px) * .4)}html.hybrid #stage#stage:not(.m) #s-trade .lrTrade:has(.hero) .lc-inner{padding-bottom:126px}html.hybrid #stage#stage:not(.m) #s-trade .lrTrade .hero .front{height:calc(800px
++ var(--tall,0px))}html.hybrid #stage#stage:not(.m) #s-trade .lrTrade .say{bottom:218px}html.hybrid #stage#stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .rfp.pz-themes{bottom:140px}html.hybrid #stage#stage:not(.m) :is(#s-pick,#s-mode,#s-match) .hdMenu .body{bottom:calc(156px + var(--menuAir))!important}html.sk #stage:not(.m) #supHost{position:absolute!important;inset:0!important;height:auto!important;
+z-index:60;background:none!important;pointer-events:none}html.sk #stage #supHost:not(:has(.supx)),html.sk #stage.m #supHost{display:none!important}html.sk #stage:not(.m) #supHost .supx{pointer-events:auto}html.sk #stage:not(.m) #supHost{z-index:200!important}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-12px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,
+#bRead,#czoom){margin-top:-12px;height:calc(830px + var(--tall,0px))}html.hybrid #stage#stage:not(.m) #s-build #czoom{border-radius:16px;border:2px solid #624735}html.hybrid #stage#stage:not(.m) #s-build #czoom::before{border-radius:14px!important}html.hybrid #stage#stage:not(.m) #s-build #czoom .zc{z-index:-1;margin-top:38px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView).listview #bListsPanel{
+margin-top:-12px;bottom:130px!important}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .bptl{margin-top:-14px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bBar{margin-top:-16px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLgnd{margin-top:-20px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-24px;bottom:176px!important}html.hybrid #stage#stage:not(.m)
+#s-build:has(#bView):has(#bLegend .nbtog) #bPool{bottom:176px!important}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLegend{bottom:146px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead{margin-top:-16px;height:54px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bpic{width:52px;height:52px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .kick{
+line-height:12px;margin:0;font-size:12px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bnm{height:27px;margin:0}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bst{line-height:13px;margin:0}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #dkBar{margin-top:-20px}html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDeck{margin-top:-16px;bottom:138px}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bp1{height:calc(812px + var(--tall,0px))!important}html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bsaved{bottom:123px}html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:194px!important}html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend
+.nbtog) #bPool{bottom:194px!important}html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bLegend{bottom:164px}#stage #bPool .poolFoot{box-sizing:border-box;grid-column:1/-1;position:sticky;bottom:-8px;z-index:4;display:flex;align-items:center;gap:10px;height:46px;margin:0 -8px -8px;padding:0 0 3px 8px;background:#17120f;border-top:1px solid #3a2e25}#stage #bPool .poolFoot
+button{appearance:none;box-sizing:border-box;position:relative;display:grid;place-items:center;flex:none;width:34px;height:28px;margin:0;padding:0;border:0;border-radius:6px;background:#f3ead9;color:#221b16;box-shadow:0 2px 0 #a08c70;cursor:pointer}#stage #bPool .poolFoot button::after{content:"";position:absolute;inset:-8px -6px}#stage #bPool .poolFoot button:active:not(:disabled){transform:translateY(2px);
+box-shadow:none}#stage #bPool .poolFoot button:disabled{background:#33291f;color:#8a7a68;box-shadow:0 2px 0 #0b0807;cursor:default}#stage #bPool .poolFoot svg{width:15px;height:15px;fill:none;stroke:currentColor}#stage #bPool .poolFoot span{display:flex;align-items:center;gap:6px;font:700 14px "Space Mono",monospace;color:#a89c8d;white-space:nowrap}#stage #bPool .poolFoot b{color:#f3ead9}#stage #bPool
+.poolFoot i{font:400 13px "Space Mono",monospace;color:#a89c8d;margin-left:4px;white-space:nowrap}#stage:not(.m) #s-build:has(#bView) #bLegend .nbtog{bottom:calc(100% + 17px)}#stage.m #bPool .poolFoot{justify-content:center;margin-right:0;gap:14px;height:42px;padding:0 0 2px;box-shadow:0 24px 0 #17120f}#stage.m #bPool .poolFoot .jumpPage{box-sizing:border-box;width:40px;height:28px;padding:0;font-size:16px}
+html.m.sk .skh .f3{display:flex;gap:6px}html.m.sk .skh .f3 .k.k{flex:1 1 0;min-width:0;position:relative;height:32px!important;min-height:32px!important;padding:0 2px;justify-content:center;gap:3px;font-size:min(11.5px,2.9vw)!important;letter-spacing:0;white-space:nowrap}html.m.sk .skh .f3 .k.k::after{content:"";position:absolute;inset:-6px 0}html.m.sk .skh .f3 .k.k svg{width:13px;height:13px;flex:none}
 html.m.sk .skh .f3 .k.sup{background:#b8325a!important;color:#fff!important}

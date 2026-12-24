@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="lr-build" content="1798107804">
-<script src="preview-gate.js?v=1&b=1798107804"></script>
+<script src="preview-gate.js?v=1"></script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Preview · Learn Retro</title>
@@ -18,8 +17,8 @@ if(r.status===403){if(L.k!=='pid'){L.k='pid';localStorage.setItem(K,JSON.stringi
 <meta name="description" content="Duel the computer in classic Yu-Gi-Oh! formats: Edison and Goat. Free, from Learn Retro.">
 <link rel="icon" href="assets/icon-d4-32.png">
 <link rel="apple-touch-icon" href="assets/icon-d4-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=1020&b=1798107804">
-<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=1020&b=1798107804'}catch(e){}})()</script>
+<link rel="manifest" href="manifest.webmanifest?v=1026">
+<script>/* computers install as a normal app window (manifest-pc: standalone, any orientation); phones keep the full-screen portrait one */(function(){try{if(!/[?&]v192off\b/.test(location.search))document.documentElement.classList.add('v192')}catch(e){}})();(function(){try{if(!/[?&]v192off\b/.test(location.search)&&matchMedia('(pointer: fine)').matches&&!/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]').href='manifest-pc.webmanifest?v=1026'}catch(e){}})()</script>
 <meta name="theme-color" content="#17120f">
 <!-- no snap on open (Zack, 2026-12-08: "it starts cut away on the screen and snaps in place to load"): the stage stays hidden until game.js has sized it, then fades in -->
 <style>html.boot{background:#17120f}html.boot #stage{opacity:0!important}#stage{transition:opacity .18s ease-out}</style>
@@ -59,47 +58,112 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     document.documentElement.style.setProperty('--t' + (i + 1), 'url(' + new URL(s2, location.href).href + ')'); }); })();
 </script>
 <style>@layer keys;</style>
-<link rel="stylesheet" href="css/game.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/rewind.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/mobile.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/site.css?v=1020&b=1798107804">
+<link rel="modulepreload" href="js/game.js?v=1026">
+<link rel="modulepreload" href="js/playerGuides.js?v=1026">
+<link rel="modulepreload" href="js/deck-steps.js?v=1026">
+<link rel="modulepreload" href="js/rankSelect.js?v=1026">
+<link rel="modulepreload" href="js/table.js?v=1026">
+<link rel="modulepreload" href="js/alternate-art.js?v=1026">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="js/formats.js?v=1026">
+<link rel="modulepreload" href="js/sfx.js?v=1026">
+<link rel="modulepreload" href="js/fx.js?v=1026">
+<link rel="modulepreload" href="js/boards.js?v=1026">
+<link rel="modulepreload" href="js/icons.js?v=1026">
+<link rel="modulepreload" href="js/owned.js?v=1026">
+<link rel="modulepreload" href="js/sleeve-set.js?v=1026">
+<link rel="modulepreload" href="js/notes.js?v=1026">
+<link rel="modulepreload" href="js/bugfixes.js?v=1026">
+<link rel="modulepreload" href="js/menubg.js?v=1026">
+<link rel="modulepreload" href="js/account.js?v=1026">
+<link rel="modulepreload" href="js/panes.js?v=1026">
+<link rel="modulepreload" href="js/xp.js?v=1026">
+<link rel="modulepreload" href="js/post-duel.js?v=1026">
+<link rel="modulepreload" href="js/cut-list.js?v=1026">
+<link rel="modulepreload" href="js/boardfx.js?v=1026">
+<link rel="modulepreload" href="js/popups.js?v=1026">
+<link rel="modulepreload" href="js/ranks.js?v=1026">
+<link rel="modulepreload" href="js/xpicons.js?v=1026">
+<link rel="modulepreload" href="js/meta.js?v=1026">
+<link rel="modulepreload" href="js/friends.js?v=1026">
+<link rel="modulepreload" href="js/collection.js?v=1026">
+<link rel="modulepreload" href="js/collection-view.js?v=1026">
+<link rel="modulepreload" href="js/kari.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-travel.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-run.js?v=1026">
+<link rel="modulepreload" href="js/deck-look.js?v=1026">
+<link rel="modulepreload" href="js/deck-bar.js?v=1026">
+<link rel="modulepreload" href="js/card-rewards.js?v=1026">
+<link rel="modulepreload" href="js/card-art.js">
+<link rel="modulepreload" href="js/prints/pool.js">
+<link rel="modulepreload" href="js/prints/rarity-pool.js">
+<link rel="modulepreload" href="js/art-catalog.js">
+<link rel="modulepreload" href="js/prints/icon-sets.js?v=1026">
+<link rel="modulepreload" href="js/prints/pool.js?v=1026">
+<link rel="modulepreload" href="js/player.js?v=1026">
+<link rel="modulepreload" href="js/net.js?v=1026">
+<link rel="modulepreload" href="js/online.js?v=1026">
+<link rel="modulepreload" href="js/build-buy.js?v=1026">
+<link rel="modulepreload" href="js/share-deck.js?v=1026">
+<link rel="modulepreload" href="js/watch.js?v=1026">
+<link rel="modulepreload" href="js/relay.js?v=1026">
+<link rel="modulepreload" href="js/entrance.js?v=1026">
+<link rel="modulepreload" href="js/coin.js?v=1026">
+<link rel="modulepreload" href="js/stats-online.js?v=1026">
+<link rel="modulepreload" href="js/welcome.js?v=1026">
+<link rel="modulepreload" href="js/mini-tours.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-rewards.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-drops.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-stops.js?v=1026">
+<link rel="modulepreload" href="js/gauntlet-starters.js?v=1026">
+<link rel="modulepreload" href="js/tengu.js?v=1026">
+<link rel="modulepreload" href="data/tengu.js?v=1026">
+<link rel="modulepreload" href="data/redu.js?v=1026">
+<link rel="modulepreload" href="data/hat.js?v=1026">
+<link rel="modulepreload" href="js/prints/wallet.js">
+<link rel="stylesheet" href="css/game.css?v=1026">
+<link rel="stylesheet" href="css/rewind.css?v=1026">
+<link rel="stylesheet" href="css/mobile.css?v=1026">
+<link rel="stylesheet" href="css/site.css?v=1026">
 <!-- The refreshed look (visual-design, 2026-12-06; live in 1.91 for everyone, lrplay:skin = 0 turns it off for testing). On localhost: localStorage lrplay:skin = 1. -->
 <script>(function(){var h=location.hostname,k=null;try{k=localStorage.getItem('lrplay:skin')}catch(e){}if(k==='0')return;document.documentElement.classList.add('sk');try{if(localStorage.getItem('lrplay:dark')==='1')document.documentElement.classList.add('skdark')}catch(e){}var V='81';/* preview only: reload by itself when a newer skin is up (Zack, 2026-12-06) */if(h==='preview-play.learnretro.com'){var ck=function(){try{fetch('skin-v.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(/^\d+$/.test(t)&&t!==V&&location.search.indexOf('r='+t)<0){try{sessionStorage.setItem('lrplay:wquick','1')}catch(e){}location.replace(location.pathname+'?r='+t)}})}catch(e){}};ck();document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})}['skin','skin-run','skin-deck','skin-misc','skin-pop'].forEach(function(n){var l=document.createElement('link');l.rel='stylesheet';l.href='css/'+n+'.css?s='+V;document.head.appendChild(l);var s=document.createElement('script');s.src='js/'+n+'.js?s='+V;s.defer=true;document.head.appendChild(s)});var dl=document.createElement('link');dl.rel='stylesheet';dl.href='css/skin-dark.css?s='+V;document.head.appendChild(dl)})()</script>
-<link rel="stylesheet" href="css/boards-ui.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/board-fx.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/xp2.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/friends.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/post-duel.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/player.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/gauntlet.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/gauntlet-travel.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/gauntlet-power.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/kari.css?v=1020&b=1798107804" data-kari="1">
-<link rel="stylesheet" href="css/online.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/titles.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/pfframe.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/nb.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/inst.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/h192.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/dk3.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/ruling.css?v=1020&b=1798107804">
+<link rel="stylesheet" href="css/boards-ui.css?v=1026">
+<link rel="stylesheet" href="css/board-fx.css?v=1026">
+<link rel="stylesheet" href="css/xp2.css?v=1026">
+<link rel="stylesheet" href="css/friends.css?v=1026">
+<link rel="stylesheet" href="css/post-duel.css?v=1026">
+<link rel="stylesheet" href="css/player.css?v=1026">
+<link rel="stylesheet" href="css/gauntlet.css?v=1026">
+<link rel="stylesheet" href="css/gauntlet-travel.css?v=1026">
+<link rel="stylesheet" href="css/gauntlet-power.css?v=1026">
+<link rel="stylesheet" href="css/kari.css?v=1026" data-kari="1">
+<link rel="stylesheet" href="css/online.css?v=1026">
+<link rel="stylesheet" href="css/titles.css?v=1026">
+<link rel="stylesheet" href="css/pfframe.css?v=1026">
+<link rel="stylesheet" href="css/nb.css?v=1026">
+<link rel="stylesheet" href="css/inst.css?v=1026">
+<link rel="stylesheet" href="css/h192.css?v=1026">
+<link rel="stylesheet" href="css/dk3.css?v=1026">
+<link rel="stylesheet" href="css/ruling.css?v=1026">
 
-<link rel="stylesheet" href="css/topbar.css?v=1020&b=1798107804"><link rel="stylesheet" href="css/founder.css?v=1020&b=1798107804">
-<script src="js/founder-look.js?v=1020&b=1798107804"></script>
-<script src="js/topbar.js?v=1020&b=1798107804"></script>
-<script src="js/bg-monsters.js?v=1020&b=1798107804"></script>
-<script src="js/tabtap.js?v=1020&b=1798107804"></script>
-<link rel="stylesheet" href="css/builder196.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/console196.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/boards3.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/deck-look.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/deck-bar.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/entrance.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/panes.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/refresh.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/popups.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/my-cards.css?v=1020&b=1798107804">
-<link rel="stylesheet" href="css/footer.css?v=1020&b=1798107804"><link rel="stylesheet" href="css/deck-steps.css?v=1020&b=1798107804"><link rel="stylesheet" href="css/keys.css?v=1020&b=1798107804">
+<link rel="stylesheet" href="css/topbar.css?v=1026"><link rel="stylesheet" href="css/founder.css?v=1026">
+<script src="js/founder-look.js?v=1026"></script>
+<script src="js/topbar.js?v=1026"></script>
+<script src="js/bg-monsters.js?v=1026"></script>
+<script src="js/tabtap.js?v=1026"></script>
+<link rel="stylesheet" href="css/builder196.css?v=1026">
+<link rel="stylesheet" href="css/console196.css?v=1026">
+<link rel="stylesheet" href="css/boards3.css?v=1026">
+<link rel="stylesheet" href="css/deck-look.css?v=1026">
+<link rel="stylesheet" href="css/deck-bar.css?v=1026">
+<link rel="stylesheet" href="css/entrance.css?v=1026">
+<link rel="stylesheet" href="css/panes.css?v=1026">
+<link rel="stylesheet" href="css/refresh.css?v=1026">
+<link rel="stylesheet" href="css/popups.css?v=1026">
+<link rel="stylesheet" href="css/my-cards.css?v=1026">
+<link rel="stylesheet" href="css/footer.css?v=1026"><link rel="stylesheet" href="css/deck-steps.css?v=1026"><link rel="stylesheet" href="css/keys.css?v=1026">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
@@ -180,7 +244,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
   <symbol id="i-fb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M13.2 21.8v-7.2h2.3l.4-2.7h-2.7v-1.7c0-.8.3-1.3 1.4-1.3H16V6.5a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.2-3.4 3.5v2h-2.3v2.7h2.3v7.2z" fill="#221b16" stroke="none"/></symbol>
   <symbol id="i-xlogo" viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-dc" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 14.06 4 20M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol><symbol id="i-twitch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2H3v16h5v4l4-4h5l4-4V2Z"/><path d="M11 11V7M16 11V7"/></symbol><symbol id="i-shirt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></symbol><symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 14.06 4 20M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/></symbol>
 </svg>
 <!-- phones held upright: the game is played sideways (Zack, 2026-11-24: touch + landscape) -->
@@ -206,7 +270,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <button hidden id="goFriends" data-go="friends"></button><button hidden id="goColl" data-go="coll"></button><button hidden id="goBuy" data-href="https://learnretro.com/buy/"></button><div class="wtiles">
       <button class="wtile" data-go="build"><i class="art"></i><span class="lb"><svg><use href="#i-cards"/></svg><span><b>Decks</b><small>Build, browse, favorite</small></span></span></button>
       <button class="wtile" data-href="https://learnretro.com/"><i class="art"></i><span class="lb"><svg><use href="#i-book"/></svg><span><b>learnretro.com<svg class="ext"><use href="#i-ext"/></svg></b><small>Lessons and deck guides</small></span></span></button>
-      <button class="wtile" data-go="practice"><i class="art"></i><span class="soon new">New</span><span class="lb"><svg><use href="#i-target"/></svg><span><b>Practice</b><small>Set up any board</small></span></span></button>
+      <button class="wtile" data-go="practice"><i class="art"></i><span class="soon new">New</span><span class="lb"><svg><use href="#i-target"/></svg><span><b>Practice</b><small>Test hands, combos and rulings</small></span></span></button>
       <div class="wtile off"><i class="art"></i><span class="soon">Coming soon</span><span class="lb"><svg><use href="#i-globe"/></svg><span><b>Online</b><small>Duel other players</small></span></span></div>
     </div>
     <div class="mhero" id="mHero"><div class="art"></div><div class="in"><div class="t">Duel</div><div class="s">Online or against the computer</div><button class="mplay" data-go="pick">Play now</button></div></div>
@@ -228,7 +292,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
          then one line of fine print (short legal note, Full legal, Privacy, the save note, the version and What's new) -->
     <div class="cfoot" id="cFoot">
       <!-- the work-in-progress note sits just above the community row; bugs go to Report a problem below it (Zack, 2026-11-30) -->
-      <div class="wip" id="wipNote" hidden><b><i class="wfull">Work in progress</i><i class="wabbr">WIP</i></b><span><i class="wlong">The duel simulator is still being built. Found a bug? Use Report a problem below.</i><i class="wshort">Still being built. Found a bug? Report a problem below.</i></span><button class="wipx" id="wipX" aria-label="Hide this note"><svg><use href="#i-x"/></svg></button></div>
+      <div class="wip" id="wipNote" hidden><b><i class="wfull">Work in progress</i><i class="wabbr">WIP</i></b><span><i class="wlong">The duel simulator is still being built. Found a bug? Use Report a bug below.</i><i class="wshort">Still being built. Found a bug? Report a bug below.</i></span><button class="wipx" id="wipX" aria-label="Hide this note"><svg><use href="#i-x"/></svg></button></div>
       <div class="cf-row">
         <span class="cf-lbl">Join the community</span>
         <div class="cf-links">
@@ -240,7 +304,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
           <a class="cf-k" href="https://x.com/LearnRetro" target="_blank" rel="noopener" aria-label="Learn Retro on X (Twitter)"><svg><use href="#i-xlogo"/></svg><b>X</b></a>
           <a class="cf-k" href="https://discord.gg/tftPbNRSFX" target="_blank" rel="noopener" aria-label="Join the Learn Retro Discord"><svg><use href="#i-dc"/></svg><b>Discord</b></a>
         </div>
-        <div class="cf-acts"><button class="cf-rep" id="cfReport"><svg><use href="#i-bug"/></svg>Report a problem</button><button class="cf-rep cf-idea" id="cfIdea"><svg><use href="#i-bulb"/></svg>Suggest a feature</button><button class="cf-rep cf-inv" id="cfInvite"><svg><use href="#i-share2"/></svg>Invite a friend</button></div>
+        <div class="cf-acts"><button class="cf-rep" id="cfReport"><svg><use href="#i-bug"/></svg>Report a bug</button><button class="cf-rep cf-idea" id="cfIdea"><svg><use href="#i-bulb"/></svg>Share an idea</button><button class="cf-rep cf-inv" id="cfInvite"><svg><use href="#i-share2"/></svg>Invite a friend</button></div>
       </div>
       <div class="cf-fine">
         <p>Fan-made and free. <span class="cf-long">Yu-Gi-Oh! is a trademark of Shueisha and Konami; card names, text and art are Konami's. </span>Not affiliated with Konami or 4K Media. <button class="cf-l" id="cfLegal">Full legal</button> · <a class="cf-l" href="https://learnretro.com/privacy/" target="_blank" rel="noopener">Privacy</a></p>
@@ -420,7 +484,7 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
       <button class="gb" data-go="deck"><svg><use href="#i-cards"/></svg><span class="nom">Change </span>decks<span class="shine"></span></button>
       <button class="gb" id="resInvite" hidden><svg><use href="#i-share2"/></svg>Invite a friend<span class="shine"></span></button>
       <button class="gb" data-go="title"><svg><use href="#i-home"/></svg>Home<span class="shine"></span></button>
-      <button class="gb" id="resReport" hidden>Report a problem<span class="shine"></span></button></div>
+      <button class="gb" id="resReport" hidden>Report a bug<span class="shine"></span></button></div>
     </div>
     <div class="review pn" id="resReview"></div>
   </section>
@@ -490,13 +554,13 @@ self.LR_CYC = function (key, list, n) { var K = 'lrplay:cyc:' + key, st = null, 
     <div class="center"><div><div class="coinwrap"><div class="coin3" id="coin"></div></div><div class="disp" style="font-size:64px" id="loadTxt">Shuffling…</div><div class="mute" style="font-size:22px;margin-top:10px" id="loadSub"></div></div></div>
   </section>
 </div>
-<script src="data/edison.js?v=1020&b=1798107804"></script>
-<script src="data/goat.js?v=1020&b=1798107804"></script>
-<script src="data/pc.js?v=1020&b=1798107804"></script>   <!-- Perfect Circle, the third format (v1.95) -->
+<script src="data/edison.js?v=1026"></script>
+<script src="data/goat.js?v=1026"></script>
+<script src="data/pc.js?v=1026"></script>   <!-- Perfect Circle, the third format (v1.95) -->
 <script src="data/draft-pools.js"></script>
 <script src="data/box-mix.js"></script>
-<script src="data/tokens.js?v=1020&b=1798107804"></script><script src="data/token-img.js?v=1020&b=1798107804"></script>
-<script type="module" src="js/game.js?v=1020&b=1798107804"></script>
+<script src="data/tokens.js?v=1026"></script><script src="data/token-img.js?v=1026"></script>
+<script type="module" src="js/game.js?v=1026"></script>
 <div style="position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;padding:2px 10px;opacity:.85;background:#ff6a1f;color:#140a04;font:800 13px/1.4 Verdana,sans-serif;letter-spacing:.12em;border-radius:3px;pointer-events:none">PREVIEW</div>
 <script type="module">
     if(new URLSearchParams(location.search).has('tradepractice')){

@@ -1,18 +1,5 @@
-/* Install Play as an app on computers (v1.92, mock-ups in mockups/install-app/) */
-/* the key is filled orange like Sign in, in light and dark mode (Zack, 2026-12-07: "fill orange") */
-html.sk #stage .skh .k.inst,html.sk.skdark #stage .skh .k.inst,#stage .whead .hk.inst,#stage .hk.inst,html.sk body #stage .fsc.inst.inst,html.sk body #stage #pfHr .fsc.inst.inst,#stage .fsc.inst{background:#e8561c!important;color:#fff7ec!important;border-color:transparent!important;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}
-html.sk #stage .skh .k.inst svg,#stage .hk.inst svg,html.sk body #stage .fsc.inst svg,html.sk body #stage #pfHr .fsc.inst.inst svg,#stage .fsc.inst svg{color:#fff7ec!important;stroke:currentColor}
-#stage .pn.dlg.instdlg{z-index:61;position:absolute;inset:0;margin:auto;width:640px;max-width:calc(100% - 32px);height:max-content;translate:none}
-#stage .pn.dlg.instdlg h3{color:#2a1f17}
-#stage .pn.dlg.instdlg .instln{margin:8px 0 6px;font:400 17px/1.45 'Space Grotesk',sans-serif;color:#5c4936}
-#stage .instdlg .instep{display:grid;grid-template-columns:40px minmax(0,1fr) 34px;align-items:center;gap:14px;padding:14px 16px;border:1px solid #d9c9ad;border-radius:8px;background:#efe5d3;margin-top:10px}
-#stage .instdlg .instep>b{width:34px;height:34px;border-radius:50%;background:#ff5b1f;color:#16110e;display:grid;place-items:center;font:700 17px 'Space Grotesk',sans-serif}
-#stage .instdlg .instep>span{font:400 18px/1.4 'Space Grotesk',sans-serif;color:#2a1f17}
-#stage .instdlg .instep>span b{font-weight:700}
-#stage .instdlg .instep>svg{width:28px;height:28px;color:#c2410c}
-#stage .instdlg .btns{margin-top:18px}
-/* dark mode (a player's report, 2026-12-09): the dark skin turns every dialog's text light, so the steps' cream boxes go dark with it
-   (panels and their text change together); without this the step text was light on cream and could not be read */
-html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep{background:#3d2c20;border-color:#4a3c31}
-html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep>span{color:#f3ead9!important}
-html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep>svg{color:#ff8a4c}
+html.sk #stage .skh .k.inst,html.sk.skdark #stage .skh .k.inst,#stage .whead .hk.inst,#stage .hk.inst,html.sk body #stage .fsc.inst.inst,html.sk body #stage #pfHr .fsc.inst.inst,#stage .fsc.inst{background:#e8561c!important;color:#fff7ec!important;border-color:transparent!important;box-shadow:0 6px 0 #150d08,0 12px 18px rgba(0,0,0,.4)!important}html.sk #stage .skh .k.inst svg,#stage .hk.inst svg,html.sk
+body #stage .fsc.inst svg,html.sk body #stage #pfHr .fsc.inst.inst svg,#stage .fsc.inst svg{color:#fff7ec!important;stroke:currentColor}#stage .pn.dlg.instdlg{z-index:61;position:absolute;inset:0;margin:auto;width:640px;max-width:calc(100% - 32px);height:max-content;translate:none}#stage .pn.dlg.instdlg h3{color:#2a1f17}#stage .pn.dlg.instdlg .instln{margin:8px 0 6px;font:400 17px/1.45 "Space Grot\
+esk",sans-serif;color:#5c4936}#stage .instdlg .instep{display:grid;grid-template-columns:40px minmax(0,1fr) 34px;align-items:center;gap:14px;padding:14px 16px;border:1px solid #d9c9ad;border-radius:8px;background:#efe5d3;margin-top:10px}#stage .instdlg .instep>b{width:34px;height:34px;border-radius:50%;background:#ff5b1f;color:#16110e;display:grid;place-items:center;font:700 17px "Space Grotesk",sans-serif}
+#stage .instdlg .instep>span{font:400 18px/1.4 "Space Grotesk",sans-serif;color:#2a1f17}#stage .instdlg .instep>span b{font-weight:700}#stage .instdlg .instep>svg{width:28px;height:28px;color:#c2410c}#stage .instdlg .btns{margin-top:18px}html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep{background:#3d2c20;border-color:#4a3c31}html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg
+.instep>span{color:#f3ead9!important}html.sk.skdark body:not(:has(#s-duel.on)) #stage .instdlg .instep>svg{color:#ff8a4c}

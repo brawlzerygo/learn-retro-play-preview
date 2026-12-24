@@ -1,49 +1,12 @@
-/* Gauntlet power-ups and curses (v1.96, Arcade revamp): the bag and the curses on the duel intro and the map, and the duel's Mulligan and Peek.
-   Built to game-design's mock-up (mockups/powerups). Own file, hand-written: css/gauntlet.css is generated and never edited by hand. */
-#stage#stage #s-gauntlet .gx .g-chip.g-cu{background:#fff0ec;border-color:#c8331f;color:#c8331f;box-shadow:0 3px 0 #c8331f}
-#stage#stage #s-gauntlet .gx .g-pups{margin-top:18px}
-#stage#stage #s-gauntlet .gx .g-puh{display:flex;align-items:baseline;margin-bottom:14px}
-#stage#stage #s-gauntlet .gx .g-puh b{font:700 13px 'Space Mono';letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
-#stage#stage #s-gauntlet .gx .g-puh span{font:400 13px 'Space Mono';letter-spacing:.05em;color:var(--mut);margin-left:8px}
-#stage#stage #s-gauntlet .gx .g-pur{display:flex;gap:8px}
-#stage#stage #s-gauntlet .gx .g-pu{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);font:700 15px 'Space Grotesk';color:var(--ink);position:relative;cursor:pointer;transition:transform .12s}
-#stage#stage #s-gauntlet .gx .g-pu:hover{transform:translateY(-1px)}
-#stage#stage #s-gauntlet .gx .g-pu:active{transform:translateY(2px)}
-#stage#stage #s-gauntlet .gx .g-pu svg{width:20px;height:20px;flex:none;color:var(--or)}
-#stage#stage #s-gauntlet .gx .g-pu .g-nm{flex:1;line-height:1.1}
-#stage#stage #s-gauntlet .gx .g-pu .g-ct{position:absolute;top:-9px;left:8px;font:700 10px/1.4 'Space Mono';background:var(--ink);color:#fff;border-radius:5px;padding:0 5px;border:1.5px solid var(--ink)}
-#stage#stage #s-gauntlet .gx .g-pu .g-onb{position:absolute;top:-9px;right:8px;font:700 10px/1.4 'Space Mono';background:#ffd21f;color:var(--ink);border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;letter-spacing:.1em}
-#stage#stage #s-gauntlet .gx .g-pu.g-on{background:var(--or);color:#fff;border-color:#9e3510;box-shadow:0 3px 0 #9e3510}
-#stage#stage #s-gauntlet .gx .g-pu.g-on svg{color:#fff}
-#stage#stage #s-gauntlet .gx .g-pu.g-on .g-ct{background:#fff;color:var(--or)}
-#stage#stage #s-gauntlet .gx .g-pu.g-none{opacity:.38;box-shadow:none;background:#efe6d6;cursor:default}
-#stage#stage #s-gauntlet .gx .g-pu.g-none:hover,#stage#stage #s-gauntlet .gx .g-pu.g-lock:hover,#stage#stage #s-gauntlet .gx .g-pu.g-none:active,#stage#stage #s-gauntlet .gx .g-pu.g-lock:active{transform:none}
-#stage#stage #s-gauntlet .gx .g-pu.g-lock{cursor:default}
-#stage#stage #s-gauntlet .gx .g-custrip{background:#fff0ec;border:2px solid #c8331f;border-radius:12px;padding:10px 14px;color:#c8331f;font:500 14px/1.35 'Space Grotesk'}
-#stage#stage #s-gauntlet .gx .g-custrip b{display:flex;align-items:center;gap:6px;font:700 12px 'Space Mono';letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
-#stage#stage #s-gauntlet .gx .g-custrip b svg{width:14px;height:14px}
-#stage#stage.m #s-gauntlet .gx .g-chip.g-cu{box-shadow:0 2px 0 #c8331f}
-#stage#stage.m #s-gauntlet .gx .g-mfoot.g-tray{background:#1c1410;border-top:2px solid #3a2a20}
-#stage#stage.m #s-gauntlet .gx .g-mfoot.g-tray .g-mb{padding-top:0}
-#stage#stage.m #s-gauntlet .gx .g-pups{margin:0;padding:10px 12px 12px}
-#stage#stage.m #s-gauntlet .gx .g-puh{justify-content:space-between;margin-bottom:8px}
-#stage#stage.m #s-gauntlet .gx .g-puh b{font-size:11px;color:#f5ecdc}
-#stage#stage.m #s-gauntlet .gx .g-puh span{font-size:11px;color:#cbb79c;margin:0}
-#stage#stage.m #s-gauntlet .gx .g-pur{flex-wrap:wrap;gap:12px 6px;padding-top:4px}
-#stage#stage.m #s-gauntlet .gx .g-pu{flex:0 0 calc((100% - 12px)/3);height:44px;font-size:13px;gap:6px;padding:0 8px;border-width:1.5px;box-shadow:0 2px 0 var(--ink)}
-#stage#stage.m #s-gauntlet .gx .g-pu svg{width:16px;height:16px}
-#stage#stage.m #s-gauntlet .gx .g-pu .g-ct{font-size:9px}
-#stage#stage.m #s-gauntlet .gx .g-pu.g-on{box-shadow:0 2px 0 #9e3510}
-#stage#stage.m #s-gauntlet .gx .g-pu.g-none{background:#3a2c22;color:#cbb79c;border-color:#4b3a2e;opacity:.55;box-shadow:none}
-#stage#stage.m #s-gauntlet .gx .g-pu.g-none svg{color:#cbb79c}
-#stage#stage.m #s-gauntlet .gx .g-custrip{font-size:13px;padding:8px 12px;margin-bottom:10px}
-/* the duel */
-#s-duel .gxmull{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:60;width:520px;padding:24px 28px;text-align:center}
-#s-duel .gxmull h3{margin:0;font:600 24px/1.3 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9}
-#s-duel .gxmull p{margin:8px 0 18px;font:400 15px/1.5 'Space Grotesk',sans-serif;color:#a89c8d}
-#s-duel .gxmull .btns{display:flex;gap:12px;justify-content:center}
-#stage.m #s-duel .gxmull{width:340px;top:40%;padding:16px 16px}
-#stage.m #s-duel .gxmull h3{font-size:20px}
-#stage.m #s-duel .gxmull p{font-size:14px;margin-bottom:12px}
-#stage.m #s-duel .gxmull .gb{min-height:46px;flex:1}
-#s-duel.gxpeek .ohand{pointer-events:auto;cursor:pointer}
+#stage#stage #s-gauntlet .gx .g-chip.g-cu{background:#fff0ec;border-color:#c8331f;color:#c8331f;box-shadow:0 3px 0 #c8331f}#stage#stage #s-gauntlet .gx .g-pups{margin-top:18px}#stage#stage #s-gauntlet .gx .g-puh{display:flex;align-items:baseline;margin-bottom:14px}#stage#stage #s-gauntlet .gx .g-puh b{font:700 13px "Space Mono";letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}#stage#stage
+#s-gauntlet .gx .g-puh span{font:400 13px "Space Mono";letter-spacing:.05em;color:var(--mut);margin-left:8px}#stage#stage #s-gauntlet .gx .g-pur{display:flex;gap:8px}#stage#stage #s-gauntlet .gx .g-pu{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);font:700 15px "Space\
+ Grotesk";color:var(--ink);position:relative;cursor:pointer;transition:transform .12s}#stage#stage #s-gauntlet .gx .g-pu:hover{transform:translateY(-1px)}#stage#stage #s-gauntlet .gx .g-pu:active{transform:translateY(2px)}#stage#stage #s-gauntlet .gx .g-pu svg{width:20px;height:20px;flex:none;color:var(--or)}#stage#stage #s-gauntlet .gx .g-pu .g-nm{flex:1;line-height:1.1}#stage#stage #s-gauntlet .gx
+.g-pu .g-ct{position:absolute;top:-9px;left:8px;font:700 10px/1.4 "Space Mono";background:var(--ink);color:#fff;border-radius:5px;padding:0 5px;border:1.5px solid var(--ink)}#stage#stage #s-gauntlet .gx .g-pu .g-onb{position:absolute;top:-9px;right:8px;font:700 10px/1.4 "Space Mono";background:#ffd21f;color:var(--ink);border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;letter-spacing:.1em}
+#stage#stage #s-gauntlet .gx .g-pu.g-on{background:var(--or);color:#fff;border-color:#9e3510;box-shadow:0 3px 0 #9e3510}#stage#stage #s-gauntlet .gx .g-pu.g-on svg{color:#fff}#stage#stage #s-gauntlet .gx .g-pu.g-on .g-ct{background:#fff;color:var(--or)}#stage#stage #s-gauntlet .gx .g-pu.g-none{opacity:.38;box-shadow:none;background:#efe6d6;cursor:default}#stage#stage #s-gauntlet .gx .g-pu.g-none:hover,
+#stage#stage #s-gauntlet .gx .g-pu.g-lock:hover,#stage#stage #s-gauntlet .gx .g-pu.g-none:active,#stage#stage #s-gauntlet .gx .g-pu.g-lock:active{transform:none}#stage#stage #s-gauntlet .gx .g-pu.g-lock{cursor:default}#stage#stage #s-gauntlet .gx .g-custrip{background:#fff0ec;border:2px solid #c8331f;border-radius:12px;padding:10px 14px;color:#c8331f;font:500 14px/1.35 "Space Grotesk"}#stage#stage
+#s-gauntlet .gx .g-custrip b{display:flex;align-items:center;gap:6px;font:700 12px "Space Mono";letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}#stage#stage #s-gauntlet .gx .g-custrip b svg{width:14px;height:14px}#stage#stage.m #s-gauntlet .gx .g-chip.g-cu{box-shadow:0 2px 0 #c8331f}#stage#stage.m #s-gauntlet .gx .g-mfoot.g-tray{background:#1c1410;border-top:2px solid #3a2a20}#stage#stage.m
+#s-gauntlet .gx .g-mfoot.g-tray .g-mb{padding-top:0}#stage#stage.m #s-gauntlet .gx .g-pups{margin:0;padding:10px 12px 12px}#stage#stage.m #s-gauntlet .gx .g-puh{justify-content:space-between;margin-bottom:8px}#stage#stage.m #s-gauntlet .gx .g-puh b{font-size:11px;color:#f5ecdc}#stage#stage.m #s-gauntlet .gx .g-puh span{font-size:11px;color:#cbb79c;margin:0}#stage#stage.m #s-gauntlet .gx .g-pur{flex-wrap:wrap;
+gap:12px 6px;padding-top:4px}#stage#stage.m #s-gauntlet .gx .g-pu{flex:0 0 calc((100% - 12px)/3);height:44px;font-size:13px;gap:6px;padding:0 8px;border-width:1.5px;box-shadow:0 2px 0 var(--ink)}#stage#stage.m #s-gauntlet .gx .g-pu svg{width:16px;height:16px}#stage#stage.m #s-gauntlet .gx .g-pu .g-ct{font-size:9px}#stage#stage.m #s-gauntlet .gx .g-pu.g-on{box-shadow:0 2px 0 #9e3510}#stage#stage.m #s-gauntlet
+.gx .g-pu.g-none{background:#3a2c22;color:#cbb79c;border-color:#4b3a2e;opacity:.55;box-shadow:none}#stage#stage.m #s-gauntlet .gx .g-pu.g-none svg{color:#cbb79c}#stage#stage.m #s-gauntlet .gx .g-custrip{font-size:13px;padding:8px 12px;margin-bottom:10px}#s-duel .gxmull{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:60;width:520px;padding:24px 28px;text-align:center}#s-duel
+.gxmull h3{margin:0;font:600 24px/1.3 "Space Grotesk",sans-serif;letter-spacing:0;text-transform:none;color:#f3ead9}#s-duel .gxmull p{margin:8px 0 18px;font:400 15px/1.5 "Space Grotesk",sans-serif;color:#a89c8d}#s-duel .gxmull .btns{display:flex;gap:12px;justify-content:center}#stage.m #s-duel .gxmull{width:340px;top:40%;padding:16px 16px}#stage.m #s-duel .gxmull h3{font-size:20px}#stage.m #s-duel
+.gxmull p{font-size:14px;margin-bottom:12px}#stage.m #s-duel .gxmull .gb{min-height:46px;flex:1}#s-duel.gxpeek .ohand{pointer-events:auto;cursor:pointer}
