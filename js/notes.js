@@ -164,6 +164,7 @@ export const NOTES = [
     { t: 'Xyz Monsters: open the card to see its materials as cards, and tap one to read it. On the field, the materials show at the right and bottom of the stack.', shot: '199/xyz-887' },
     { t: 'Every pack shows how much of its set you own, with a bar for each rarity.', shot: '199/packs-887', tour: 'packs-887' },
     { t: 'Friends can watch without seeing your hand: Settings > Friends can watch my duels > Hand hidden. Your Set cards stay hidden too.', shot: '199/watch-887' },
+    { t: 'Gauntlet opponents no longer play floodgates such as Gravity Bind, Messenger of Peace and Skill Drain. A run in progress keeps its opponents.', noshot: 'a change to the opponents\' decks, nothing new on screen', notour: 'no screen change' },
     { t: 'Tokens have rarities. Open the new Token Pack, or buy one in the Market. They go up to Legendary.', shot: '199/tokens-889', tour: 'tokens-889' },
     { t: 'Your tokens show their rarity in duels, online too. One copy covers every token of that name.', shot: '199/tokduel-889', notour: 'nothing moved on the board' },
     { t: 'When a card on the field targets something, a trail of light runs to it until the effect resolves.', shot: '199/target-889', notour: 'nothing moved on the board' },
