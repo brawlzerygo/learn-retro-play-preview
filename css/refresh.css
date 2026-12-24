@@ -313,7 +313,6 @@
 #stage .onp .pz-onP .pz-cp{padding-bottom:4px}
 #stage .onp .pz-onP .pz-onD{padding-bottom:11px}
 #stage .onp .pz-qm{position:relative;display:grid;gap:14px;padding:28px 30px}
-#stage .onp .pz-qh{min-height:178px}
 #stage .onp .pz-qh b{font-size:34px;line-height:1.2}
 #stage .onp .pz-qh p{font-size:17px;line-height:1.4;color:#e8d8c2;margin-top:3px;max-width:560px}
 #stage .onp .pz-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
@@ -327,7 +326,30 @@
 #stage .onp .pz-m3{display:flex;gap:6px}
 #stage .onp .pz-dk .pz-mc{background-color:#2b2019;flex:none}
 #stage .onp .pz-red{color:#ff9d8a}
-#stage .onp .pz-cnt{justify-self:start}
+/* Quick match: your deck and a random player side by side, as in Quick Play */
+#stage .onp .pz-vst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+#stage .onp .pz-vt{display:block;position:relative;box-sizing:border-box;width:100%;height:322px;padding:0;overflow:hidden;text-align:left;border:2px solid #6a4838;border-radius:13px;background:#0f0a07;box-shadow:none;color:#fff6e6;grid-area:1/2}
+#stage .onp .pz-vt.pz-me{grid-area:1/1;border-color:#ff6a26;cursor:pointer}
+#stage .onp .pz-vt :is(.pz-va,.pz-vb){position:absolute;inset:0}
+#stage .onp .pz-va{transition:transform .25s}
+@media(hover:hover){#stage .onp:not(.pzm) .pz-me:hover .pz-va{transform:scale(1.035)}}
+@media(prefers-reduced-motion:reduce){#stage .onp .pz-va{transition:none}}
+#stage .onp .pz-vb{display:flex;justify-content:center;background:radial-gradient(circle at 50% 35%,#5b3420,#1b110c 72%)}
+#stage .onp .pz-vb img{height:57%;margin-top:26px;border-radius:8px;box-shadow:0 8px 18px #0009}
+#stage .onp .pz-vt:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 42%,#0f0a07e8 82%)}
+#stage .onp .pz-vw{position:absolute;z-index:1;left:20px;right:54px;bottom:16px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#stage .onp .pz-vw small{margin:0;font:400 13px 'Space Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#e8d8c2}
+#stage .onp .pz-me .pz-vw small:not(.pz-red){color:#ffb98c}
+#stage .onp .pz-vw b{font:700 32px/1.1 'Space Grotesk',sans-serif;color:#fff6e6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#stage .onp .pz-vw em{font:400 14.5px/20px 'Space Mono',monospace;color:#e0cfba;min-height:20px}
+#stage .onp .pz-vw .pz-cnt{min-height:20px;font-size:14.5px}
+#stage .onp .pz-vt>svg{position:absolute;z-index:1;right:18px;bottom:30px;color:#ffab78}
+#stage .onp .pz-vd{grid-area:1/1/2/3;place-self:center;z-index:1;width:72px;height:72px;margin-bottom:36px;box-sizing:border-box;display:grid;place-items:center;border:2.5px solid #ff6a26;border-radius:50%;background:#1a130f;color:#fff6e6;font:700 24px 'Space Grotesk',sans-serif;pointer-events:none}
+#stage .onp .pz-qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#stage .onp .pz-qk .pz-dd{height:60px;width:100%}
+#stage .onp:not(.pzm) .pz-qk .pz-dd .pz-ddl{font-size:12.5px}
+#stage .onp:not(.pzm) .pz-qk .pz-dd b{font-size:18px}
+#stage .onp:not(.pzm) .pz-qk .pz-dd svg{top:19px}
 #stage .onp .pz-soon{color:#a8967f}
 #stage .onp .pz-wrap{white-space:normal;line-height:1.35}
 #stage .onp .pz-frpiece .pz-rw,#stage .onp .frpiece .pz-rw{min-height:62px}
@@ -395,6 +417,21 @@
 #stage .onp.pzm .pz-two{gap:8px}
 #stage .onp.pzm .pz-pd2{padding:0 12px}
 #stage .onp.pzm .pz-find{height:50px;font-size:17px}
+#stage .onp.pzm .pz-vst,#stage .onp.pzm .pz-qk{gap:8px}
+#stage .onp.pzm .pz-qk .pz-dd{height:50px}
+#stage .onp.pzm .pz-vt{height:clamp(146px,23.2dvh,196px)}
+#stage .onp.pzm .pz-va{right:auto;left:50%;width:auto;height:100%;aspect-ratio:1;min-width:100%;transform:translateX(-50%)}
+#stage .onp.pzm .pz-vt:after{background:linear-gradient(transparent 30%,#0f0a07d9 62%,#0f0a07f2)}
+#stage .onp.pzm .pz-vb img{height:52%;margin-top:6%}
+#stage .onp.pzm .pz-vw{left:10px;right:30px;bottom:10px;gap:2px}
+#stage .onp.pzm .pz-vt:not(.pz-me) .pz-vw{right:8px}
+#stage .onp.pzm .pz-vw small{font-size:11px;letter-spacing:0}
+#stage .onp.pzm .pz-vw b{font-size:17.5px}
+#stage .onp.pzm .pz-vw em,#stage .onp.pzm .pz-vw .pz-cnt{font-size:11.5px;line-height:16px;min-height:16px}
+#stage .onp.pzm .pz-vt>svg{right:7px;bottom:21px;width:20px;height:20px}
+#stage .onp.pzm .pz-vd{width:46px;height:46px;margin-bottom:44px;font-size:16px}
+#stage .onp.pzm .pz-qk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#stage .onp.pzm .pz-qk>:first-child{grid-column:1/-1}
 #stage .onp.pzm .pz-dk{height:64px}
 #stage .onp.pzm .pz-dk .pz-mc{width:34px;height:49px}
 #stage .onp.pzm .pz-dk .pz-b{height:42px}

@@ -8,11 +8,11 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { GI } from './xpicons.js?v=973&b=1798073218';
-import { xpRank } from './xp.js?v=973&b=1798073218';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=973&b=1798073218';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=973&b=1798073218';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=973&b=1798073218';
+import { GI } from './xpicons.js?v=974';
+import { xpRank } from './xp.js?v=974';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=974';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=974';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=974';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;
@@ -144,13 +144,15 @@ const countsH = f => { const c = MM.cnt[f]; return `<span class="fst on cnt${c ?
 /* ---------- the Online pages in the dark pane look (approved 2026-12-22: play/mockups/refresh, shots online-2 and RM) ---------- */
 const mini = (id, k = '') => `<span class="mc ${k}"${id ? ` style="background-image:url(${IMG(id)})"` : ''}></span>`;
 const B = (cls, a, inner, off, more = '') => `<button type="button" class="b ${cls}" data-a="${a}"${off ? ' disabled' : ''} ${more}>${inner}</button>`;
-const fmtSeg = f => seg(FORMATS.map(k => [k, fmtName(k)]), f, 'a="mmfmt" data-v');
+const FMTDD = f => ddKey('mmfmt', 'Format', f, FORMATS.map(k => [k, fmtName(k)]));
+// your deck against a random player, the same tiles as Quick Play on Home (Zack picked them 2026-12-23)
 const qmBlock = M => { const f = mmFmt(), busy = !!ON.mm, d = MM.decks[f] = busy ? MM.decks[f] : freshDeck(f, MM.decks[f], mmNb()); if (d && d.src && API.deckCheck) d.problem = API.deckCheck(f, d, mmNb());
-  const cs = (d && d.cards) || [];
-  return `<div class="art1" style="background-image:url(${ART(72989439)})"></div><div class="qm"><div class="qh"><b>Quick match</b><p>Duel a random player. You still earn XP.</p></div>${fmtSeg(f)}
-  <div class="fd dk">${M ? mini(cs[0]) : `<div class="m3">${[0, 1, 2].map(i => mini(cs[i])).join('')}</div>`}<div class="wh"><small${d && d.problem ? ' class="red"' : ''}>${d && d.problem ? 'Not legal online' : 'Your deck'}</small><b>${esc(d ? d.name : 'Pick a deck')}</b></div>${B('', 'mmdeck', 'Change', busy)}</div>
-  <div class="two">${ddKey('mmbo', 'Match', mmBo(), [[1, 'Single duel'], [3, 'Best of three']])}${ddKey('mmnb', 'Banlist', mmNb() ? 1 : 0, [[0, 'Format banlist'], [1, 'No banlist']])}</div>
-  ${B('o find', 'mmfind', pic('search', 21) + (busy ? 'Searching\u2026' : 'Find a match'), busy)}${countsH(f)}</div>`; };
+  const bad = d && d.problem, art = d && d.cards && d.cards[0] ? (API.deckArt ? API.deckArt(f, d) : `background-image:url(${ART(d.cards[0])});background-size:cover`) : '';
+  return `<div class="qm"><div class="qh"><b>Quick match</b><p>Duel a random player. You still earn XP.</p></div>
+  <div class="vst"><button type="button" class="vt me" data-a="mmdeck" aria-label="Your deck: ${esc(d ? d.name : 'none picked')}. Change deck"><i class="va" style="${art}"></i><span class="vw"><small${bad ? ' class="red"' : ''}>${bad ? 'Not legal online' : 'Your deck'}</small><b>${esc(d ? d.name : 'Pick a deck')}</b><em>${d && d.size ? num(d.size) + ' cards' : ''}</em></span>${pic('down', 24)}</button>
+  <div class="vt"><i class="vb"><img alt="" src="img/back.webp"></i><span class="vw"><small>Opponent</small><b>Random player</b>${countsH(f)}</span></div><span class="vd" aria-hidden="true">VS</span></div>
+  <div class="qk">${FMTDD(f)}${ddKey('mmbo', 'Match', mmBo(), [[1, 'Single duel'], [3, 'Best of three']])}${ddKey('mmnb', 'Banlist', mmNb() ? 1 : 0, [[0, 'Format banlist'], [1, 'No banlist']])}</div>
+  ${B('o find', 'mmfind', pic('search', 21) + (busy ? 'Searching\u2026' : 'Find a match'), busy)}</div>`; };
 const guestBlock = () => `<div class="art1" style="background-image:url(${ART(72989439)})"></div><div class="qm"><div class="qh"><b>Sign in to duel online</b><p>Quick match and private rooms need a free account, so other players know it's you. Your decks and XP come with you.</p></div><div class="two">${B('o g', 'signin', pic('login') + 'Sign in')}${B('g', 'signup', 'Create an account')}</div></div>`;
 const roomKeys = () => `<div class="two pd2">${B('g o', 'create', pic('plus') + 'Create room', ON.busy)}${B('g', 'join', pic('login') + 'Join with code')}</div>`;
 const rankedRow = () => `<div class="rw soon">${pic('trophy', 24)}<div class="wh"><b>Ranked</b><span class="lv">Climb the ladder</span></div><span class="tag">COMING LATER</span></div>`;
@@ -465,7 +467,7 @@ function section() {
   if (!SEC) { SEC = document.createElement('section'); SEC.className = 'screen'; SEC.id = 's-online'; SEC.innerHTML = '<div id="onBody"></div>';
     const ref = document.getElementById('s-friends') || document.querySelector('#stage .screen'); (ref ? ref.parentNode : (G.stage || document.getElementById('stage'))).appendChild(SEC); }
   if (!SEC.querySelector('#onBody')) SEC.insertAdjacentHTML('beforeend', '<div id="onBody"></div>');
-  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); bindRanks(h, (k, v) => { if (k === 'mmbo' || k === 'mmnb') return act(k, { dataset: { v: String(v) } }); const x = RL().find(r => 'rk-' + r[1] === k), o = x && x[2].find(o => String(o[0]) === String(v)); if (o) { play('click'); setRule(x[1], o[0]); } });   // Match, Banlist and every room rule
+  const h = SEC.querySelector('#onBody'); if (!h.dataset.on) { h.dataset.on = 1; h.addEventListener('click', onClick); bindRanks(h, (k, v) => { if (k === 'mmfmt' || k === 'mmbo' || k === 'mmnb') return act(k, { dataset: { v: String(v) } }); const x = RL().find(r => 'rk-' + r[1] === k), o = x && x[2].find(o => String(o[0]) === String(v)); if (o) { play('click'); setRule(x[1], o[0]); } });   // Format, Match, Banlist and every room rule
   h.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-a][role=button]')) { e.preventDefault(); e.target.click(); } }); }
   return SEC;
 }

@@ -161,7 +161,7 @@ export const NOTES = [
     { t: 'Xyz Summoning, in Tengu, REDU and HAT. Open an Xyz Monster to see its materials.', shot: '199/xyz' },
     { t: 'Play the new formats everywhere: against the computer, Online, in Draft, Sealed, Practice and the Gauntlet.', shot: '199/online' },
     { t: 'Four new packs: Tengu Icons, REDU Icons, HAT Icons and Xyz Rising. 18 cards from the new formats can be Mythic.', shot: '199/packs' },
-    { t: 'Quick Play on Home has a new look: pick your deck, then duel the computer or a random player online. It remembers your last choices.', shot: '199/quick' },
+    { t: 'Quick Play on Home and Quick match on the Online page have a new look: pick your deck, then duel the computer or a random player online. Quick Play remembers your last choices.', shot: '199/quick' },
     { t: 'Buy several packs of a set at once in the pack shop.', shot: '199/buy-packs' },
     { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal' },
   ] },
