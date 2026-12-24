@@ -84,7 +84,7 @@
 #homeSwitch .switchhead span{font-size:24px;color:#dcc6aa}
 #homeSwitch .findDeck{display:flex;align-items:center;gap:9px;border-radius:9px;border:1px solid #725541;background:#160e0a;color:#c4ae97;padding:11px;margin:12px 0 15px;font-size:14px}
 #homeSwitch .deckOption{display:flex;align-items:center;gap:12px;height:60px;padding:7px 11px;border-bottom:1px solid #493327}
-#homeSwitch .deckOption img{height:40px;border-radius:5px}
+#homeSwitch .deckOption .deckPic{width:40px;height:40px;flex:none;margin:0;border-radius:5px}
 #homeSwitch .deckOption[aria-pressed=true]{margin-top:8px;border-radius:9px;background:#442514;border:1px solid #ff792d}
 #homeSwitch .deckOption span{margin-left:auto;color:#ffa261;font-size:21px}
 #homeSwitch .manage{display:flex;gap:9px;align-items:center;justify-content:center;color:#ffa36b;margin-top:17px;font-size:14px}
@@ -536,11 +536,8 @@ html.m.sk body #stage.m.dk3 #s-build.dk3 #bPool .poolTools button{flex:auto;min-
 #four #hp.mob .copy:has(.againCPU:not([hidden])) .hsub br{display:none}
 #four #hp.mob .copy:has(.againCPU:not([hidden])) .hsub{display:none}
 .qpPanel .qpSetup{font:600 16px 'Space Grotesk';color:#fff5e8;padding:6px 0 14px}
-.qpPanel .qpDeck{display:flex;align-items:center;gap:14px;border-bottom:1px solid #533727;padding-bottom:14px}
-.qpPanel .qpDeck img{width:74px;height:74px;object-fit:cover;border-radius:10px}
-.qpPanel .qpDeck strong{display:block;font-size:21px;overflow-wrap:anywhere}
-.qpPanel .qpDeck small{font:700 11px 'Space Mono';color:#87d89e}
-.qpPanel .qpDeck span{color:#dac4b0;font-size:14px}
+.qpPanel .qpDeck{display:flex;align-items:center;gap:10px}
+.qpPanel .qpDeck .deckPic{width:44px;height:44px;flex:none;border-radius:9px}
 .qpPanel .qpPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .qpPanel .qpField{min-width:0}
 html.m .qpPanel .qpPair{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:0 8px}
@@ -549,9 +546,10 @@ html.m .qpPanel .qpPair .rankSelect{font-size:14px;padding:0 10px;gap:6px}
 .qpPanel .qpSetup .rankSelect span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qpPanel .rankSelect svg{width:16px;height:16px;flex:none;fill:none;stroke:#ffaf75;stroke-width:2;transition:transform .2s}
 .qpPanel .rankSelect[aria-expanded=true] svg{transform:rotate(180deg)}
-.qpPanel .qpField+.qpDeck{margin-top:14px}
+.qpPanel .qpDeck .qpMenu{flex:1}
+.qpPanel .qpDeck #myMenu{left:-54px}
 .qpPanel .qpSetup>.qpField:first-child h4{margin-top:0}
-.qpPanel .qpSetup:has(.qpChoice[aria-expanded=true]){padding-bottom:112px}
+.qpPanel .qpSetup:has(.qpOpponent .qpChoice[aria-expanded=true]){padding-bottom:112px}
 .qpLevels,.qpLife{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qpPanel .qpSetup button{font:700 15px 'Space Grotesk';border:1px solid #624630;border-radius:9px;min-height:44px;background:#342419;color:#f6e5ce}
 .qpPanel .qpSetup button[aria-pressed=true]{background:#4f2714;color:#ffac77;border-color:#ff833e}
@@ -579,26 +577,26 @@ html.hybrid #four #hp.wide .hero .copy{top:50%;transform:translateY(-50%);left:3
 #four #hp.wide .homeActions :is(button.cta,button.quickCPU){margin:0;width:100%;min-width:0;box-sizing:border-box;height:40px;gap:12px;padding:0 10px;font-size:16px;justify-content:center;text-align:center}
 html.hybrid #four #hp.wide .copy button.loadout{position:relative;inset:auto;box-sizing:border-box;width:100%;height:55px;margin:10px 0 0}
 #four #hp.wide .copy .againCPU{margin-top:4px}
-.qpOpponent{position:relative}
-.qpPanel .qpOpponent .qpChoice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 13px;text-align:left}
+.qpMenu{position:relative;min-width:0}
+.qpPanel .qpMenu .qpChoice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 13px;text-align:left}
 .qpChoice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qpChoice svg{color:#ffaf75;flex:none;transition:transform .2s}
 .qpChoice[aria-expanded=true] svg{transform:rotate(180deg)}
-.qpPanel #oppMenu{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:2;background:#24170f;border:1px solid #905e3b;border-radius:12px;padding:7px;box-shadow:0 10px 22px #10080380;transition:opacity .16s,transform .2s,visibility .2s}
-.qpPanel #oppMenu[inert]{opacity:0;pointer-events:none;transform:translateY(-6px);visibility:hidden}
-#oppMenu input{display:block;box-sizing:border-box;width:100%;height:39px;border:1px solid #805435;background:#130d09;color:#fff5e4;padding:0 10px;border-radius:7px;font:500 16px 'Space Grotesk'}
-#oppMenu input::placeholder{color:#c8b29e}
+.qpPanel :is(#oppMenu,#myMenu){position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:2;background:#24170f;border:1px solid #905e3b;border-radius:12px;padding:7px;box-shadow:0 10px 22px #10080380;transition:opacity .16s,transform .2s,visibility .2s}
+.qpPanel :is(#oppMenu,#myMenu)[inert]{opacity:0;pointer-events:none;transform:translateY(-6px);visibility:hidden}
+:is(#oppMenu,#myMenu) input{display:block;box-sizing:border-box;width:100%;height:39px;border:1px solid #805435;background:#130d09;color:#fff5e4;padding:0 10px;border-radius:7px;font:500 16px 'Space Grotesk'}
+:is(#oppMenu,#myMenu) input::placeholder{color:#c8b29e}
 .qpList{margin-top:5px;max-height:clamp(132px,28dvh,195px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#876044 transparent}
-#oppMenu .qpList button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;width:100%;text-align:left;background:none;border:0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
-#oppMenu .qpList button[aria-pressed=true],#oppMenu .qpList button:hover{color:#ffab73;background:#482616}
+:is(#oppMenu,#myMenu) .qpList button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;width:100%;text-align:left;background:none;border:0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+:is(#oppMenu,#myMenu) .qpList button[aria-pressed=true],:is(#oppMenu,#myMenu) .qpList button:hover{color:#ffab73;background:#482616}
 .qpList small{color:#d6ba9c;flex:none;font-weight:500}
 .qpList p{font-size:14px;text-align:center}
-@media(prefers-reduced-motion:reduce){.qpPanel #oppMenu,.qpChoice svg{transition:none}}
+@media(prefers-reduced-motion:reduce){.qpPanel :is(#oppMenu,#myMenu),.qpChoice svg{transition:none}}
 
 #four #hp.wide .homeActions:has(.quickCPU[hidden]) .cta{grid-column:1/-1}
-.qpPanel .qpSetup:has(.qpChoice[aria-expanded=true]) > :is(h4,.qpLevels,.qpLife,.qpPair,.qpStart){visibility:hidden}
-.qpPanel #oppMenu .qpList{max-height:184px}
-#oppMenu .qpList button{min-height:44px}
+.qpPanel .qpSetup:has(.qpOpponent .qpChoice[aria-expanded=true]) > :is(h4,.qpLevels,.qpLife,.qpPair,.qpStart){visibility:hidden}
+.qpPanel :is(#oppMenu,#myMenu) .qpList{max-height:184px}
+:is(#oppMenu,#myMenu) .qpList button{min-height:44px}
 
 /* Sprite glyphs follow the text colour and cannot become system emoji on iOS. */
 svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
@@ -642,13 +640,11 @@ svg.uiIcon,#hp svg.uiIcon,#homeSwitch svg.uiIcon,#cardFinder svg.uiIcon{
 #four #hp.mob .hero .copy>.tag svg{display:none}
 #four #hp.mob .hero .copy>.tag::before{display:inline-block;content:"";width:27px;height:27px;margin:-6px 5px -6px 0;vertical-align:middle;background:url(../assets/logo-t4.png) center/contain no-repeat}
 
-#hp .hero .tenguLive{position:absolute;top:8px;right:6px;z-index:2;pointer-events:none;transform:rotate(8deg);width:104px;aspect-ratio:108/100}
-#hp .hero .tenguLive svg{display:block;width:100%;height:100%;overflow:visible;stroke:none;filter:drop-shadow(0 3px 4px #5a1a0a73)}
-#hp .hero .tenguLive text{text-anchor:middle;font:700 16.5px 'Space Grotesk',sans-serif;fill:#fff6e2}
-#hp .hero .tenguLive .lsNames{filter:drop-shadow(.7px .9px 0 #a3240f)}
-#hp .hero .tenguLive .lsNames text+text{font-size:13.5px}
-#hp .hero .tenguLive .lsNow{font-size:17px;font-style:italic;fill:#c22d14;letter-spacing:-.2px}
-#hp.wide .hero .tenguLive{top:14px;right:14px;width:132px}
+#hp .hero .tenguLive{position:absolute;top:8px;right:8px;z-index:2;pointer-events:none;transform:rotate(12deg);width:104px;aspect-ratio:1}
+#hp .hero .tenguLive svg{display:block;width:100%;height:100%;overflow:visible;stroke:none;filter:drop-shadow(0 3px 0 #5a1a0a66)}
+#hp .hero .tenguLive polygon{fill:#ffd21f}
+#hp .hero .tenguLive text{text-anchor:middle;font:italic 700 13.5px 'Space Grotesk',sans-serif;fill:#2a1c12;letter-spacing:.01em}
+#hp.wide .hero .tenguLive{top:14px;right:14px;width:136px}
 /* the boards by category, under All, Owned and Locked (2026-12-22; mock-up mockups/collection-view/boards.js) */
 .galleryView [hidden]{display:none!important}
 .galleryView .bwrap{display:flex;flex-direction:column;min-height:0;min-width:0;gap:16px}

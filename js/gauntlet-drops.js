@@ -2,9 +2,9 @@
    Only about a dozen Gauntlet items can drop, so a player who has them all used to get nothing. Now that drop is a 1.98 sleeve or board they
    don't own, and the final boss has a 1 in 4 chance of a Legendary sleeve in place of its drop, from the first run. Beginner runs get neither.
    The accounts Worker rolls it for a signed-in player (server/cards.js), because these sleeves can't be claimed by a browser; guests roll here. */
-import {GX_POOL,GX_BOSS,gxCan,gxFloor,gxWeights} from './xp.js?v=969&b=1798068778';
-import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=969&b=1798068778';
-import {dropPack} from './card-rewards.js?v=969&b=1798068778';
+import {GX_POOL,GX_BOSS,gxCan,gxFloor,gxWeights} from './xp.js?v=970';
+import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=970';
+import {dropPack} from './card-rewards.js?v=970';
 export const FINAL_LEGEND=1/4;
 const KEEP=200;   // answers kept on the account, so a retry gets the same one
 /* what a drop depends on, from the boss duel itself. The boss plays one level above the run (gauntlet-run.js levelOf), so a Beginner run's bosses

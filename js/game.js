@@ -1,15 +1,15 @@
-import {playerGuides} from './playerGuides.js?v=969&b=1798068778';
-import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs} from './rankSelect.js?v=969&b=1798068778';
+import {playerGuides} from './playerGuides.js?v=970';
+import {filterKey as prefsKey,ddKey,bindRanks as bindPrefs} from './rankSelect.js?v=970';
 /* Learn Retro: the game. Screens, the deck picker, and the duel: engine events (from js/worker.js) become animations on
  the 3D table (js/table.js) and the HUD; your choices go back to the engine. The engine decides every rule; this file only
  shows the duel and passes on what you pick. */
-import { Table } from './table.js?v=969&b=1798068778';
-import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=969&b=1798068778';
-import * as S from './sfx.js?v=969&b=1798068778';
-import * as FX from './fx.js?v=969&b=1798068778';
-import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=969&b=1798068778';
+import { Table } from './table.js?v=970';
+import { FORMATS as FMTS, NEW_FORMATS, PC_ON, fmtName, fmtShort, fmtUp, xlName, xlDeck, fmtColor, newer, fmtWhen } from './formats.js?v=970';
+import * as S from './sfx.js?v=970';
+import * as FX from './fx.js?v=970';
+import { Board, layoutOf, matChoice, wideZones, bigPiles, GX_BOARDS, PIC_BOARDS, boardGlow } from './boards.js?v=970';
 const LIM = { act: false, go: false, seed: null, mode: null, pool: null, fmt: null, end: 0, peer: null, style: 'side', dp: [], offers: [], sent: false, rev: null };   // Sealed and Draft with a friend (see limLobby)
-import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=969&b=1798068778';
+import { NOTES, N192, N1921, N193, N1931, N194, N1951, verLabel } from './notes.js?v=970';
 /* 1.93.1 (online matchmaking, the Duel step, the Online boards switch, its pop-up): off until it ships, so a hotfix built from this folder
    carries none of it (Zack, 2026-12-12: "get this hotfix out now, will make 1.93.1 lighter"). On locally with ?v1931 or lrplay:v1931 = 1.
    Set true on the 1.93.1 push. */
@@ -17,40 +17,40 @@ const V1931_ON = true;
 self.__lrColl = true;   // 1.95 Collection: its home tile takes Friends' spot (js/skin.js, js/collection.js)
 const V194_ON = true;   // 1.94 What's new (Perfect Circle, languages); the format itself is PC_ON in formats.js
 self.__lr1931 = V1931_ON;
-import { BUGFIXES } from './bugfixes.js?v=969&b=1798068778';
-import { paintMenuBg } from './menubg.js?v=969&b=1798068778';
-import { initAccount, account as ACCT } from './account.js?v=969&b=1798068778';
-import { postDuel } from './post-duel.js?v=969&b=1798068778';
-import * as BFX from './boardfx.js?v=969&b=1798068778';   // phase, turn, summon, attack, destroy and result moments in the board's own material
-import './popups.js?v=969&b=1798068778';
-import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=969&b=1798068778';
-import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=969&b=1798068778';
-import { initFriends } from './friends.js?v=969&b=1798068778';
-import { initCollection } from './collection.js?v=969&b=1798068778';
-import { initKari } from './kari.js?v=969&b=1798068778';
-import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=969&b=1798068778';
-import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=969&b=1798068778';
-import { deckLook } from './deck-look.js?v=969&b=1798068778';
-import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=969&b=1798068778';   // Deck look (1.98.1)
-import { GX_POOL } from './xp.js?v=969&b=1798068778'; import { boosters } from './card-rewards.js?v=969&b=1798068778';   // names in the badge style pop-up
-import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=969&b=1798068778';   // owned items and sleeves (1.95)   // Collection (1.95)
-import { initPlayer } from './player.js?v=969&b=1798068778';
-import { makeNet, RoomHost, flipSeat } from './net.js?v=969&b=1798068778';
-import { initOnline } from './online.js?v=969&b=1798068778';
-import { metaGroup } from './meta.js?v=969&b=1798068778';
-import {canSendDeck,buildBuyLink} from './build-buy.js?v=969&b=1798068778';
-import { packDeck, unpackDeck } from './share-deck.js?v=969&b=1798068778';
-import { initWatch } from './watch.js?v=969&b=1798068778';
-import { makeRelay } from './relay.js?v=969&b=1798068778';
-import * as ENTER from './entrance.js?v=969&b=1798068778';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
-import { tossCoins } from './coin.js?v=969&b=1798068778';
-import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=969&b=1798068778';   // Stats > Online
+import { BUGFIXES } from './bugfixes.js?v=970';
+import { paintMenuBg } from './menubg.js?v=970';
+import { initAccount, account as ACCT } from './account.js?v=970';
+import { postDuel } from './post-duel.js?v=970';
+import * as BFX from './boardfx.js?v=970';   // phase, turn, summon, attack, destroy and result moments in the board's own material
+import './popups.js?v=970';
+import { pz, ic as pic, cap as pzCap, seg as pzSeg, bar as pzBar, box as pzBox, note as pzNote } from './panes.js?v=970';
+import { initRanks, xpAfterDuel, xvDemo } from './ranks.js?v=970';
+import { initFriends } from './friends.js?v=970';
+import { initCollection } from './collection.js?v=970';
+import { initKari } from './kari.js?v=970';
+import { initTravel, travel as gTravel } from './gauntlet-travel.js?v=970';
+import { SHOP_BOARDS, boardPrice } from './sleeve-set.js?v=970';
+import { deckLook } from './deck-look.js?v=970';
+import { tabsHtml, barHtml, dropHtml, openDrop, closeDrop, newDeckPrompt, GROUPS } from './deck-bar.js?v=970';   // Deck look (1.98.1)
+import { GX_POOL } from './xp.js?v=970'; import { boosters } from './card-rewards.js?v=970';   // names in the badge style pop-up
+import { own, has as ownHas, equipped, sleeveUrl, sleeveSide, mirror as ownMirror } from './owned.js?v=970';   // owned items and sleeves (1.95)   // Collection (1.95)
+import { initPlayer } from './player.js?v=970';
+import { makeNet, RoomHost, flipSeat } from './net.js?v=970';
+import { initOnline } from './online.js?v=970';
+import { metaGroup } from './meta.js?v=970';
+import {canSendDeck,buildBuyLink} from './build-buy.js?v=970';
+import { packDeck, unpackDeck } from './share-deck.js?v=970';
+import { initWatch } from './watch.js?v=970';
+import { makeRelay } from './relay.js?v=970';
+import * as ENTER from './entrance.js?v=970';   // the way into a duel: clash, coin, pick, rewind (2026-12-22)
+import { tossCoins } from './coin.js?v=970';
+import { onlineMatches, onlineFetch, onlineState, onlineUse } from './stats-online.js?v=970';   // Stats > Online
 /* global stats (Hotfix v856): an online deck is counted under the same deck group as a duel against the computer; the room passes it on with the saved duel */
 function onlineGroup(d) { try { const f = NET.fmt; if (!d || !f) return null; const g = typeof d.src === 'object' ? metaGroup(f, { ...d.src, key: d.key, custom: d.src.custom != null ? d.src.custom : String(d.key || '').startsWith('my:') }) : metaGroup(f, { key: d.src, name: d.name }); return g ? g.g : null; } catch (e) { return null; } }   // the meta report's deck group for each saved duel (Ranks > Decks, 2026-12-09)
-import { welcome } from './welcome.js?v=969&b=1798068778';
-import { initGauntlet } from './gauntlet.js?v=969&b=1798068778';
-import * as GRUN from './gauntlet-run.js?v=969&b=1798068778';
-import { initStops, openStop } from './gauntlet-stops.js?v=969&b=1798068778';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
+import { welcome } from './welcome.js?v=970';
+import { initGauntlet } from './gauntlet.js?v=970';
+import * as GRUN from './gauntlet-run.js?v=970';
+import { initStops, openStop } from './gauntlet-stops.js?v=970';   // the Gauntlet's stops between duels (sim-builder): Pack Shop, Scout, Arcade, Trader, Free pack, Cut a card
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
@@ -357,7 +357,7 @@ const cTextH = (f, r, id) => { const t = lgRec(id); if (!t) {
   return `<p data-lgp="${esc(id)}" data-lgf="${esc(f)}"><button type="button" class="lgen" data-lgen aria-pressed="false" aria-label="Show this card in English" title="Show this card in English">EN</button>${per ? `<small class="lgnote">This card's ${lgYear(f)} text, in English</small>` : ''}<span class="lgt">${esc(per ? cardText(f, r) : t[1])}</span></p>`; };
 const lgLoading = {};
 function loadLang(then) { const l = langOn(); if (!l || (self.LANG && self.LANG[l])) return then && then(); if (lgLoading[l]) { if (then) lgLoading[l].add(then); return; } lgLoading[l] = new Set(then ? [then] : []);
-  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=969&b=1798068778`;
+  const sc = document.createElement('script'); sc.src = `data/lang/${l}.js?v=970`;
   sc.onload = () => { const callbacks = lgLoading[l]; delete lgLoading[l]; if (langOn() !== l) return;
     // A player can open a card while the dictionary is in flight. Update
     // only the name and text, preserving the scroll position and controls.
@@ -473,7 +473,7 @@ function renderSettings() {
 // the phone one on phones (assets/scenes/prev-<id>[-m].jpg, frames from tools/record.mjs duel clips)
 // small: the 640 px (web) / 300 px (phone) copies for thumbnails (prev-<id>[-m]-s.jpg, ffmpeg -q:v 4), so the picker doesn't load 7 full stills
 const previewBoards=new Set([...stockTables, ...shopTables, ...tableRewards.keys()]);
-const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3&b=1798068778':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
+const prevImg = (v, small, phone=MOBILE) => previewBoards.has(v)?'assets/gallery/'+(small?'thumb/':'')+v+(phone?'-phone':'-web')+'.jpg?v=3':`assets/scenes/prev-${v || 'rewind'}${phone ? '-m' : ''}${small ? '-s' : ''}.jpg?b=3`;
 // the board picker (Zack, 2026-11-26: "when someone is looking at the preview image, they can select that board... not sure if
 // arrows/cycling thru them is the best experience"; mock-up mockups/board-picker/): every table at once, the one you look at large
 // with its own Use button. Web: a grid on the right, arrows move, Enter uses, Esc closes. Phones: a swipe row and a pinned button.
@@ -735,7 +735,7 @@ $('#setList').onclick = e => { if (e.target.closest('a')) return; const row = e.
 renderSettings();
 
 /* ---------- data ---------- */
-import './tengu.js?v=859&b=1798068778';
+import './tengu.js?v=859';
 const FM = window.FORMATS, TOKEN_ART = window.TOKEN_ART;
 for (const f of Object.keys(FM)) if (!FMTS.includes(f)) delete FM[f];   // a format whose switch is off (js/formats.js)
 // Browser catalog only. Preserve the curated simulation tiers for Gauntlet and draft.
@@ -797,7 +797,7 @@ const backOf = p => sleeveUrl(p === 0 ? mySleeve() : SEATSLV && SEATSLV[1]);
 const dressTable = () => { $('#ohand').style.setProperty('--opb', `url("${new URL(backOf(1), document.baseURI).href}")`); if (!table) return; table.setSleeve(backOf(0), 1, sleeveSide(mySleeve())); table.setSleeve(backOf(1), -1, sleeveSide(SEATSLV && SEATSLV[1])); };
 import { enabled as printsEnabled } from './prints/wallet.js';
 if (printsEnabled) import('./prints/init.js');
-import { scanId } from './alternate-art.js?v=969&b=1798068778';
+import { scanId } from './alternate-art.js?v=970';
 const artUrl0 = id => self.tenguFace?.(id) || (id == null ? 'img/back.webp' : typeof id === 'string' && TOKEN_ART[id] ? `img/${TOKEN_ART[id][0]}.webp` : typeof id === 'string' && id.startsWith('tok-') ? (self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4)) ? `img/tok/${id.slice(4)}.webp` : tokenTile(id)) : `img/${id}.webp`);
 /* card pictures that fail to load (players' reports of black cards, R-1094, R-1247 and others, mostly phones): every picture the game
    shows is watched; a failed one is tried again 3 times at a fresh address (past any cached failure), and when one works, every element
@@ -825,7 +825,7 @@ const artPreload = ids => { for (const id of new Set(ids)) if (id != null) artUr
 /* ---------- the duel host ---------- */
 // the duel host: the rules come from YGOPro (the old engine was removed after 1.84)
 const AITIME = /[?&]aitime\b/.test(location.search);   // testing only: ?aitime times every computer decision and shows the slowest in a corner
-const newWorker = () => new Worker('js/worker.js?v=969&b=1798068778' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
+const newWorker = () => new Worker('js/worker.js?v=970' + (AITIME ? '&aitime' : '') + (window.FORMATS && window.FORMATS.pc ? '&pc=1' : '') + (NEW_FORMATS.length ? '&fx=' + NEW_FORMATS.join(',') : '') + ((/[?&]yv=([1234567])\b/.exec(location.search) || [])[1] ? '&yv=' + /[?&]yv=([123456])\b/.exec(location.search)[1] : ''));
 let W = newWorker();
 /* a duel that fails to start inside the rules core (R-1549, R-1572: Safari on an iPhone 12 mini, every deck) gets one more try on a fresh
    duel host before the error shows: hook() remembers the last start sent to a host, restartHost() makes a new host and sends it again */
@@ -9807,7 +9807,7 @@ async function pdShow(keys, o = {}) {
 }
 // where the five pieces sit in the winner's hand on screen; the opponent's hand is a row at the top edge
 async function exodiaWin(w) {
-  try { const { exodia, IDS } = await import('./exodia-win.js?v=969&b=1798068778'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
+  try { const { exodia, IDS } = await import('./exodia-win.js?v=970'), win = w.facts.res === 'win', sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth, W = stage.offsetWidth, H = stage.offsetHeight, X = w.hand || {};
     w.off(); return await exodia({ host: stage, W, H, scale: k, win, still: REDUCED, gone: () => w !== PDW, play: n => S.play(n), word: () => endSting(win), pics: IDS.map(i => (X[i] && X[i].img) || artUrl(i)),
       hand: IDS.map((i, n) => X[i] || (win ? { x: W / 2 + (n - 2) * (MOBILE ? 52 : 130), y: H - (MOBILE ? 90 : 110), w: MOBILE ? 62 : 120, r: (n - 2) * .05 } : { x: W / 2 + (n - 2) * (MOBILE ? 34 : 90), y: MOBILE ? 84 : 60, w: MOBILE ? 38 : 80, r: Math.PI })) });
   } catch (e) { console.error('exodia', e); return null; }
@@ -11381,7 +11381,7 @@ if (UPD_ON) { setTimeout(() => checkUpdate(true), 1500); setInterval(checkUpdate
 // version and release notes in the home screen's corner (Zack, 2026-11-26: "change our version logic to a decimal - so this one being 1.67";
 // "a 'latest release notes' page thats clickable in the bottom right next to the version"). ?v= stays a whole number (the cache key
 // and the update check). Players see the newest entry in js/notes.js (Zack, 2026-11-26: small changes can "land in the whats new popup"
-// of the current version, so the cache number can move on while the version stays, e.g. ?v=380&b=1798068778 still shows v1.68).
+// of the current version, so the cache number can move on while the version stays, e.g. ?v=380 still shows v1.68).
 // a What's new line is text, or { t, shot: '<version>/<name>', has: 'web'|'phone' } with an annotated picture in shots/ (Zack, 2026-12-03:
 // "if they want to like expand it or something, they can do that"): a quiet See it key opens it inline, a tap goes full screen
 const ntText = x => typeof x === 'string' ? x : x.t;
@@ -11631,7 +11631,7 @@ ACCTG.myBoard = () => selectedTable();   // the mat your offer lies on (js/trade
 ACCTG.collBoards = () => { const r = SETROWS.find(x => x.k === 'table'); return { ids: tableCatalog(), cur: selectedTable(), preview: prevImg(selectedTable(),true,false), stock: stockTables, unlocked: r.vals, lab: r.lab, open: () => boardPicker() }; }; initCollection(ACCTG);
 // Preview inventory is deliberately isolated from production and from the older design lab.
 if (['localhost','127.0.0.1','preview-play.learnretro.com','play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('prints')) {   // live with 1.97 (Zack, 2026-12-20)
-  import('./cards.js?v=969&b=1798068778').then(({install})=>{
+  import('./cards.js?v=970').then(({install})=>{
     install({stage,still:()=>REDUCED,touch:()=>TOUCH,boardName:v=>SETROWS.find(x=>x.k==='table').lab(v).replace(/\u00a0/g,' '),boardGlow:v=>boardGlow(v),
       useBoard(v){if(!tableUnlocked(v))return false;SET.table=v;saveSet()},
       // the rewards screen never covers a duel, a match's next game, a replay, trading or another pop-up
@@ -12722,21 +12722,29 @@ function showQuick(){
  if(readResume()||matchNext()){toast('Resume or finish your current match first.');return}
  let f=active.f,d=active.d,level=SEL.level||'intermediate',lp=8000,opponent
  const pick=(key,label,value,items)=>`<div class="qpField"><h4>${label}</h4>${prefsKey(key,label,value,items)}</div>`
+ const choice=(id,hint)=>`<div class="qpMenu"><button class="qpChoice" aria-expanded="false" aria-controls="${id}"><span></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <div id="${id}" inert><input type="search" aria-label="${esc(hint)}" placeholder="${esc(hint)}" autocomplete="off"><div class="qpList"></div></div></div>`
  const setup=()=>`<div class="qpSetup">
  ${pick('qp-fmt','Format',f,FMTS.filter(x=>x===f||homeDeck(x)).map(x=>[x,fmtName(x)]))}
- <div class="qpDeck"><img alt="" src="assets/art/${imageFor(f,d)}.webp"><div><small>YOUR DECK</small><strong>${esc(d.name)}</strong></div></div>
+ <div class="qpMine">
+ <h4>Your deck</h4>
+ <div class="qpDeck"><span class="deckPic" style="${deckPic(f,d)}"></span>${choice('myMenu','Search your decks and lists')}</div>
+ </div>
  <div class="qpOpponent">
  <h4>Opponent’s deck</h4>
- <button class="qpChoice" aria-expanded="false" aria-controls="oppMenu"><span></span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
- <div id="oppMenu" inert><input type="search" aria-label="Search opponent decks" placeholder="Search ${esc(title(f))} decks" autocomplete="off"><div class="qpList"></div></div>
+ ${choice('oppMenu',`Search ${title(f)} decks`)}
  </div>
  <div class="qpPair">${pick('qp-lvl','Computer level',level,LEVELS.map(([k,n])=>[k,n]))}${pick('qp-lp','Duel type',lp,[[8000,'Standard · 8000 LP'],[4000,'Rapid · 4000 LP']])}</div>
  <button class="qpStart">Start duel ${uiIcon('play')}</button></div>`
  const panel=sheet('Quick Play',setup())
  panel.classList.add('qpPanel')
  panel.querySelector('.cfDone').textContent='Cancel'
- opponent=opponentMenu(panel,f)
- const draw=()=>{panel.querySelector('.qpSetup').outerHTML=setup();opponent=opponentMenu(panel,f)}
+ const menus=()=>{
+  opponent=opponentMenu(panel,f)
+  myDeckMenu(panel,f,d,next=>{d=next;panel.querySelector('.deckPic').style.cssText=deckPic(f,d)})
+ }
+ menus()
+ const draw=()=>{panel.querySelector('.qpSetup').outerHTML=setup();menus()}
  // a new format brings its own deck and opponents; level and duel type stay as picked
  bindPrefs(panel,(key,v)=>{
   if(key==='qp-fmt'){const next=homeDeck(v);if(!next)return;f=next.f;d=next.d;draw();return}
@@ -12763,15 +12771,27 @@ function shortcuts(hp){
  }
 }
 function opponentMenu(panel,f){
- const box=panel.querySelector('.qpOpponent'),toggle=box.querySelector('.qpChoice')
- const menu=box.querySelector('#oppMenu'),input=menu.querySelector('input'),list=menu.querySelector('.qpList')
  const last=previousCpu()
  let key=last?.f===f&&!last.mystery?last.cpu:null
  try{const saved=JSON.parse(localStorage.getItem('lrplay:opponent:'+f));if(saved)key=saved.key}catch{}
  const decks=duelCatalog(f).filter(d=>deckInfo(f,d).ready&& !isNB(d.pool||d.draft))
  const choices=[{name:'Mystery deck',key:null},...decks.sort(deckOrder(f))]
- let chosen=choices.find(d=>d.key===key)||choices[0]
- const label=()=>{toggle.firstElementChild.textContent=chosen.name;toggle.title=chosen.name;toggle.setAttribute('aria-label','Opponent’s deck, '+chosen.name)}
+ const chosen=choices.find(d=>d.key===key)||choices[0]
+ return deckMenu(panel,'.qpOpponent','Opponent’s deck',choices,chosen,d=>{
+  try{localStorage.setItem('lrplay:opponent:'+f,JSON.stringify({key:d.key}))}catch{}
+ })
+}
+// your own deck: favorites, then saved decks, then the ones you play most
+function myDeckMenu(panel,f,mine,picked){
+ const fav=FAVS()[f]||[],used=SEL.used?.[f]||{},order=deckOrder(f)
+ const decks=duelCatalog(f).filter(d=>deckInfo(f,d).ready)
+ decks.sort((a,b)=>fav.includes(b.key)-fav.includes(a.key)||!!b.custom-!!a.custom||(used[b.key]||0)-(used[a.key]||0)||order(a,b))
+ return deckMenu(panel,'.qpMine','Your deck',decks,decks.find(d=>d.key===mine.key)||mine,picked)
+}
+function deckMenu(panel,where,name,choices,chosen,picked){
+ const box=panel.querySelector(where),toggle=box.querySelector('.qpChoice')
+ const menu=box.querySelector('.qpMenu>div'),input=menu.querySelector('input'),list=menu.querySelector('.qpList')
+ const label=()=>{toggle.firstElementChild.textContent=chosen.name;toggle.title=chosen.name;toggle.setAttribute('aria-label',name+', '+chosen.name)}
  label()
  let results=[],shown=0
  function more(){
@@ -12795,7 +12815,7 @@ function opponentMenu(panel,f){
  function filter(){
   const q=input.value.trim().toLowerCase()
   results=choices.filter(d=>deckNameHit(d.name,q))
-  if(!q&&chosen.key){results.splice(results.indexOf(chosen),1);results.splice(1,0,chosen)}
+  if(!q&&chosen.key){results.splice(results.indexOf(chosen),1);results.splice(choices[0].key?0:1,0,chosen)}
   shown=0;list.replaceChildren();more();list.scrollTop=0
   if(!results.length)list.innerHTML='<p role="status">No decks found</p>'
  }
@@ -12815,7 +12835,7 @@ function opponentMenu(panel,f){
   const b=e.target.closest('button');if(!b)return
   if(b.classList.contains('moreOpp')){const first=shown;more();list.children[first]?.focus();return}
   chosen=results[+b.dataset.index]
-  try{localStorage.setItem('lrplay:opponent:'+f,JSON.stringify({key:chosen.key}))}catch{}
+  picked(chosen)
   label();setOpen(false)
  }
  panel.addEventListener('keydown',e=>{
@@ -12839,17 +12859,12 @@ function opponentMenu(panel,f){
 
 let closePicker=null
 const currentFormat=()=>FMTS.includes(SEL.fmt)?SEL.fmt:'goat'
-/* The new formats' sticker on the Duel tile: a die-cut starburst with sun rays and a ribbon, no dark outline (Zack, 2026-12-23) */
+/* The new formats' sticker on the Duel tile: the plain yellow starburst every launch has used (Zack, 2026-12-23: "just basic yellow") */
+const SEAL='50,0 57.6,11.7 69.1,3.8 71.7,17.6 85.4,14.6 82.4,28.3 96.2,30.9 88.3,42.4 100,50 88.3,57.6 96.2,69.1 82.4,71.7 85.4,85.4 71.7,82.4 69.1,96.2 57.6,88.3 50,100 42.4,88.3 30.9,96.2 28.3,82.4 14.6,85.4 17.6,71.7 3.8,69.1 11.7,57.6 0,50 11.7,42.4 3.8,30.9 17.6,28.3 14.6,14.6 28.3,17.6 30.9,3.8 42.4,11.7'
 function liveSticker(){
- const pt=(r,a)=>(50+r*Math.sin(a)).toFixed(1)+','+(50-r*Math.cos(a)).toFixed(1),T=Math.PI*2
- const burst=(a,b)=>Array.from({length:36},(_,i)=>pt(i%2?b:a,T*i/36)).join(' ')
- const rays=Array.from({length:12},(_,i)=>`M50,50L${pt(48,T*i/12)}L${pt(48,T*(i+.5)/12)}Z`).join('')
  const [a,...rest]=NEW_FORMATS.map(f=>fmtName(f).toUpperCase())
- return `<span class="tenguLive" role="img" aria-label="${esc(NEW_FORMATS.map(fmtName).join(', '))} live now"><svg viewBox="-4 0 108 100" aria-hidden="true"><defs><radialGradient id="lsSun" cy=".58"><stop stop-color="#ff9a35"/><stop offset=".55" stop-color="#f4581f"/><stop offset="1" stop-color="#cf2f1c"/></radialGradient><clipPath id="lsCut"><circle cx="50" cy="50" r="40"/></clipPath></defs>`+
- `<polygon points="${burst(47,42)}" fill="#fff1d6" stroke="#fff1d6" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="40" fill="url(#lsSun)"/><path d="${rays}" fill="#ffc64a" opacity=".3" clip-path="url(#lsCut)"/>`+
- `<g class="lsNames"><text x="50" y="${rest.length?32:42}">${esc(a)}</text>${rest.length?`<text x="50" y="47">${esc(rest.join(' · '))}</text>`:''}</g>`+
- `<path d="M-3,59l8,3v20l-8,-3l4,-9zM103,59l-8,3v20l8,-3l-4,-9z" fill="#d98a14"/><path d="M1,55Q50,48 99,55V77Q50,70 1,77Z" fill="#ffd34a"/><path d="M1,57.4Q50,50.4 99,57.4M1,74.6Q50,67.6 99,74.6" fill="none" stroke="#fff1d6" stroke-width="1.3"/>`+
- `<text class="lsNow" x="50" y="68.6">LIVE NOW!</text></svg></span>`
+ const lines=[rest.length?a+',':a,...(rest.length?[rest.join(', ')]:[]),'LIVE NOW!'],top=50-(lines.length-1)*7.75
+ return `<span class="tenguLive" role="img" aria-label="${esc(NEW_FORMATS.map(fmtName).join(', '))} live now"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${SEAL}"/>${lines.map((t,i)=>`<text x="49.5" y="${top+i*15.5+5}">${esc(t)}</text>`).join('')}</svg></span>`
 }
 function homeDeck(f=currentFormat()){
  const decks=duelCatalog(f)
@@ -12861,6 +12876,8 @@ function homeDeck(f=currentFormat()){
 }
 const title=f=>f==='goat'?'GOAT':fmtName(f)
 const imageFor=(f,d)=>d.name==='Goat Control'&&!d.poster&&d.main.some(id=>+id===72989439)?72989439:[posterId(f,d),...keyCards(f,d),...d.main].find(id=>hasCrop(id))||72989439
+// a deck's picture: its cropped art, else the art on the card itself
+const deckPic=(f,d)=>artCrop(d.name==='Goat Control'&&!d.poster?72989439:posterId(f,d))
 function updateHand(){
  const hp=$('#hp'),active=READY&&homeDeck()
  if(!hp||!active)return
@@ -12897,7 +12914,7 @@ function picker(){
  const {d,f,favorite}=filtered[n], row=document.createElement('button')
  if(!favorite&&(!n||filtered[n-1].favorite))heading(n?'Other decks':'Playable decks')
  row.className='deckOption';row.dataset.deck=n;row.setAttribute('aria-pressed',isActive(filtered[n]))
- row.innerHTML=`<img alt="" loading="lazy" src="assets/art/${imageFor(f,d)}.webp"><div>${esc(d.name)}<small>${favorite?`<span class="favMark" aria-label="Favorite">${uiIcon('star')}</span>`:''}${esc(title(f))} · ${d.custom?'Saved':'List'} · ${d.main.length} main</small></div>${isActive(filtered[n])?'<svg class="pickMark" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4 4 8-9"/></svg>':''}`
+ row.innerHTML=`<span class="deckPic" style="${deckPic(f,d)}"></span><div>${esc(d.name)}<small>${favorite?`<span class="favMark" aria-label="Favorite">${uiIcon('star')}</span>`:''}${esc(title(f))} · ${d.custom?'Saved':'List'} · ${d.main.length} main</small></div>${isActive(filtered[n])?'<svg class="pickMark" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4 4 8-9"/></svg>':''}`
  list.append(row)
  }
  }
