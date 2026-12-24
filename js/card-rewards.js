@@ -1,10 +1,10 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=980&b=1798076331'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=981'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=980&b=1798076331';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=981';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {fmtOn} from './formats.js?v=980&b=1798076331';
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=980&b=1798076331';
+import {fmtOn} from './formats.js?v=981';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=981';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.

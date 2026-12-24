@@ -155,7 +155,7 @@ export const NOTES = [
     ['Tengu, REDU and HAT.', 'September 2011, October 2012 and July 2014, each with its own cards, banlist and decks to duel with right away.'],
     ['Xyz Monsters.', 'Xyz Summon in all three. They sit in your Extra Deck, with the materials under them.'],
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
-    ['4 new packs and 18 new Mythics.', 'Tengu Icons, REDU Icons, HAT Icons and Xyz Rising, in Collection, then Packs.'],
+    ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
     { t: 'Three new formats: Tengu (September 2011), REDU (October 2012) and HAT (July 2014). Each has its own cards, banlist, deck lists and leaderboards.', shot: '199/formats' },
     { t: 'Xyz Summoning, in Tengu, REDU and HAT. Open an Xyz Monster to see its materials.', shot: '199/xyz' },
@@ -165,7 +165,7 @@ export const NOTES = [
     { t: 'Quick Play on Home and Quick match on the Online page have a new look: pick your deck, then duel the computer or a random player online. Quick Play remembers your last choices.', shot: '199/quick' },
     { t: 'Buy several packs of a set at once in the pack shop.', shot: '199/buy-packs' },
     { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal' },
-    { t: '48 more cards from the Duelist Kingdom and Battle City era, for No banlist and the Duelist Kingdom and Battle City card pools.', noshot: 'More cards on screens players know.' },
+    { t: '48 more cards from the Duelist Kingdom and Battle City era, for Goat with No banlist and the Duelist Kingdom and Battle City card pools.', noshot: 'More cards on screens players know.' },
   ] },
   { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [
     { t: 'Online duels now have full replays, for both players. Tap Watch replay when the duel ends. See your opponent\'s hand and Set cards, read every move, and save the whole duel as a file or a text log. In a best of three, replays open when the match is over.', shot: '1981/online-replay' },
