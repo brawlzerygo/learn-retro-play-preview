@@ -266,7 +266,7 @@ html.hybrid #stage:not(.m) #s-deck#s-deck.skd3.ready #dkReady{top:809px!importan
 html.hybrid #stage:not(.m) :is(#s-pick,#s-mode,#s-match,#s-format,#s-random,#s-deck,#s-settings) :is(.crumbs,.skh>div>.mono:has(.skhome),.skh>div[style*="left:190px"]>.mono){display:none!important}
 html.hybrid #stage #s-settings :is(#setList,#setDesc,.ticker,.water,.crumbs,.htitle,.menubg,.rays){display:none!important}
 html.hybrid #stage #s-settings,html.hybrid #stage #s-settings>.mz{background:#110c09!important}
-#homePrefs{position:absolute;z-index:3;inset:126px 40px 118px;display:grid;grid-template-columns:510px 1fr;gap:42px;color:#fff1dc;font:600 25px/1.2 "Space Grotesk";text-align:left}
+#homePrefs{position:absolute;z-index:3;inset:126px 40px 140px;display:grid;grid-template-columns:510px 1fr;gap:42px;color:#fff1dc;font:600 25px/1.2 "Space Grotesk";text-align:left}
 #homePrefs *{box-sizing:border-box}
 #homePrefs :is(button,input){appearance:none;color:inherit;border:0;text-align:left;background:none;font:inherit;padding:0;margin:0;cursor:pointer;box-shadow:none;text-shadow:none}
 #homePrefs button:focus-visible,#homePrefs input:focus-visible{outline:2px solid #ff923d;outline-offset:-2px}

@@ -94,11 +94,8 @@ if (!window.skAkT) { window.skAkT = 1; addEventListener('pointerdown', e => { if
         <div class="legal" style="position:static;font-size:10px">${legal}</div></div>`;
     else d.innerHTML = `${self.lrBarHome()}
       <div class="fcon"></div>
-      <span class="flbl" style="left:42px;top:996px">JOIN THE COMMUNITY</span>
-      <div class="foot feq" style="left:262px;top:996px">${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}</div>
-      <div class="foot fsup" style="left:1235px;top:996px;transform:translateX(-50%)"><div class="k" data-c="#supOpen">${ic('heart')}Support LR</div></div>   <!-- its own button, midway between the links and Report a problem (Zack, 2026-12-23) -->
-      <div class="foot fact" style="right:40px;top:996px"><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>
-      <div class="foot fbot" style="left:42px;right:42px;top:1050px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
+      <div class="foot feq" style="left:42px;right:42px;top:975px"><span class="flbl">JOIN THE COMMUNITY</span>${links.slice(N() ? 0 : 1).map(([i, t], n) => `<div class="k d" data-c="#s-title .cf-links a:nth-child(${n + (N() ? 1 : 2)})">${ic(i)}${t}</div>`).join('')}<div class="k sup" data-c="#supOpen">${ic('heart')}Support LR</div><div class="k o" data-c="#cfReport">${ic('bug')}Report a problem</div><div class="k y" data-c="#cfIdea">${ic('bulb')}Suggest a feature</div><div class="k" data-c="#cfInvite">${ic('share2')}Invite a friend</div></div>   <!-- one row, the same gap between everything (Zack picked C, 2026-12-23) -->
+      <div class="foot fbot" style="left:42px;right:42px;top:1049px"><div class="legal">${legal.split('<br>')[0]}</div><div class="ver">${ver}<b data-c="#verNotes">WHAT'S NEW</b><b data-c="#verRoad">ROADMAP</b></div>`;
     d.id = 'four';
     self.drawHybrid(d);
     if (self.supRe) self.supRe(d);

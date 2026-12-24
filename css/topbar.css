@@ -35,6 +35,13 @@
 #stage .tbar .tbMail{position:absolute;left:36px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff5b1f;color:#fff;font:700 12px 'Space Grotesk',sans-serif;display:grid;place-items:center;box-shadow:0 0 0 2px #1a110b}
 #stage .tbar .tbMid{display:flex;align-items:center;justify-content:center;gap:22px;min-width:0}
 #stage .tbar .tbTtl{font:700 34px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.02em;color:#fff1dc;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stage .tbar .tbTtl:has(.tbW){display:flex;align-items:center;gap:.33em;font-size:33px;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
+#stage .tbar .tbTtl img{width:1.33em;height:1.33em;flex:none}
+#stage .tbar .tbW,#stage .tbar .tbW *{text-transform:uppercase!important}
+#stage .tbar .tbW{flex:none}
+#stage .tbar .tbW s{text-decoration:none}
+#stage .tbar .tbW.two s{font-size:0}
+#stage .tbar .tbW em{font-style:normal;color:#ff6a2b}
 #stage .tbar button.tbLogo{display:flex;align-items:center;gap:11px;font:700 33px 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#fff1dc}
 #stage .tbar .tbLogo img{width:44px;height:44px}
 #stage .tbar .tbLogo em{font-style:normal;color:#ff6a2b}
@@ -59,6 +66,7 @@
 #stage .tbar.tbph button.tbk.ic{width:44px;padding:0}
 #stage .tbar.tbph .tbMid{flex-direction:column;gap:3px}
 #stage .tbar.tbph .tbTtl{font-size:22px;max-width:100%;white-space:nowrap}
+#stage .tbar.tbph .tbTtl:has(.tbW){font-size:20px;gap:.28em}
 #stage .tbar.tbph .tbMid small{font:700 10.5px/1 'Space Mono',monospace;color:#ffb21f;max-width:100%;white-space:normal;text-align:center;text-wrap:balance}
 #stage .tbar.tbph .tbMid:has(small) .tbTtl{font-size:19px;line-height:1.05}
 #stage .tbar.tbph .tbn{min-width:20px;height:20px;font-size:12.5px;padding:0 5px}

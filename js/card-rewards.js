@@ -1,10 +1,10 @@
-import {dropSleeve,dropBoard} from './sleeve-set.js?v=986&b=1798080652'
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=987&b=1798080681'
 import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt} from './card-art.js';
-import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=986&b=1798080652';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=987&b=1798080681';
 // Preview economy. Pure operations also used by the seeded QA harness.
 // A card identity and finish stay separate from every engine and deck id.
-import {fmtOn} from './formats.js?v=986&b=1798080652';
-import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=986&b=1798080652';
+import {fmtOn} from './formats.js?v=987&b=1798080681';
+import {canonical,maxRank,marketRank,offerRank,price} from './prints/pool.js?v=987&b=1798080681';
 export const launchGift=Object.freeze({tickets:500,packs:3});
 export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
 // Local Cards pilot. Keep the older design lab's price list separate.
@@ -31,14 +31,26 @@ export function bestRanks(s,id,total){
 const inDeck=(d,id)=>[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
 const wornRanks=(s,d,id,n)=>copyRanks(s,id,s.byDeck?.[d.id]?.[id]??s.wear[id],n);
 /* Deck look: the best rarities a deck could wear. up: how many copies would rise. Cards already at their best keep the player's own order. */
-export function deckBest(s,d){
+export function deckBest(s,d,noAlt=false){
   const next={};let up=0;
   for(const id of new Set([...d.main||[],...d.extra||[],...d.side||[]].map(x=>canonical(x)))){
-    const n=Math.min(3,inDeck(d,id)),now=wornRanks(s,d,id,n).sort((a,b)=>b-a),best=bestRanks(s,id,n);
+    const n=Math.min(3,inDeck(d,id));
+    if(noAlt){const got=originalBest(s,d,id,n);if(got.up){up+=got.up;next[id]=got.ranks}continue}
+    const now=wornRanks(s,d,id,n).sort((a,b)=>b-a),best=bestRanks(s,id,n);
     const more=best.filter((r,i)=>r>now[i]).length;
     if(more){up+=more;next[id]=best}
   }
   return {next,up};
+}
+/* Skip alternate art (a player's Discord ask, 2026-12-23): only copies of the original artwork count, and a copy showing alternate art keeps its place,
+   its artwork and its rarity. */
+function originalBest(s,d,id,n){
+  const now=wornRanks(s,d,id,n),free=now.map((_,i)=>i).filter(i=>{const v=artScan(s,id,d,i,now[i],now);return artBase(v)===canonical(v)});
+  const best=[];for(let r=4;r>0;r--)for(let k=s.owned[id+'.'+r]||0;k>0&&best.length<free.length;k--)best.push(r);
+  while(best.length<free.length)best.push(0);
+  const was=free.map(i=>now[i]).sort((a,b)=>b-a),up=best.filter((r,i)=>r>was[i]).length,ranks=now.slice();
+  free.forEach((i,k)=>{ranks[i]=best[k]});
+  return {up,ranks};
 }
 // A card pulled from a pack goes on the lowest copy that wears less. Never lowers one.
 export function wearPull(s,d,k){
