@@ -67,6 +67,7 @@ export function bindRanks(host,commit){
   opened={anchor,popup,shield,events,move};point(rows.findIndex(r=>r.getAttribute('aria-selected')==='true'));
   listen(popup,'click',e=>choose(e.target.closest('[data-choice]')));
   listen(popup,'mousedown',e=>e.preventDefault());   // in a dialog the press would move focus and close the list before the click
+  listen(anchor,'mousedown',e=>e.preventDefault());   // Safari moves focus off a pressed button: the list closed, then the same tap opened it again (2026-12-23)
   listen(shield,'click',dismissRanks);
   listen(window,'resize',dismissRanks);listen(window,'blur',dismissRanks);listen(window,'lr:show',dismissRanks);
   listen(document,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dismissRanks()}else if(e.key==='Tab')dismissRanks()},true);
