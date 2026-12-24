@@ -1,8 +1,8 @@
 /* Trade in cards on the pack results (approved pictures 2026-12-23, mockups/pack-trade; a player's idea). js/cards.js draws the results with
    data-pi on each pull, its place in the pack. This file puts the ticket values, checks and keys over them, and says which pulls to trade. */
-import {tradeValue,tradeLimit,tradeBlock,packPulls} from './card-rewards.js?v=1017&b=1798102276';
-import {ranks} from './prints/pool.js?v=1017&b=1798102276';
-import {next} from './card-opening.js?v=1017&b=1798102276';
+import {tradeValue,tradeLimit,tradeBlock,packPulls} from './card-rewards.js?v=1018&b=1798102534';
+import {ranks} from './prints/pool.js?v=1018&b=1798102534';
+import {next} from './card-opening.js?v=1018&b=1798102534';
 const svg=(p,c='')=>'<svg class="'+c+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 export const lock=(c='')=>svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',c);
 const check=svg('<path d="M20 6 9 17l-5-5"/>'),tick=svg('<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/>','ptT');

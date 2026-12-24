@@ -1,6 +1,6 @@
 /* The rules of a computer tournament, without any screen (js/tournament.js draws it): who plays whom, the other matches' results, and the
    save. You are always entrant 0. Opponents get a made-up name, a random sleeve that says nothing about the deck, and a deck of their own. */
-import { profileKey } from './gauntlet-run.js?v=1017&b=1798102276';
+import { profileKey } from './gauntlet-run.js?v=1018&b=1798102534';
 /* The switch: on localhost and the preview, off on the live game until Zack says go (like Ranked). ?live shows the live game anywhere */
 export const TOURNEY_ON = typeof location !== 'undefined' && ['localhost', '127.0.0.1', 'preview-play.learnretro.com'].includes(location.hostname) && !new URLSearchParams(location.search).has('live');
 export const NAMES = ['Rosa', 'Milo', 'Dex', 'Nadia', 'Theo', 'June', 'Omar', 'Kit', 'Lena', 'Cole', 'Priya', 'Vince', 'Tess', 'Hugo', 'Ana', 'Felix', 'Mina', 'Reed', 'Iris', 'Jonah', 'Sana', 'Beck', 'Lola', 'Ravi', 'Nell', 'Otis', 'Yuki', 'Gabe', 'Faye', 'Marco'];
