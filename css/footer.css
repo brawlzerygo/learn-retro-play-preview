@@ -41,29 +41,27 @@ html.hybrid #stage#stage:not(.m) :is(#s-pick,#s-mode,#s-match) .hdMenu .body{bot
 html.sk #stage:not(.m) #supHost{position:absolute!important;inset:0!important;height:auto!important;z-index:60;background:none!important;pointer-events:none}
 html.sk #stage #supHost:not(:has(.supx)),html.sk #stage.m #supHost{display:none!important}
 html.sk #stage:not(.m) #supHost .supx{pointer-events:auto}
-/* Deck Builder (Zack, 2026-12-23: the panels "should still be larger", "move them up slightly"): the name and the tabs share the top row, the panels start at 84
-   and the controls sit a little closer together, so the card pool and the deck keep the height they had before the footer */
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .tbar .tbMid{position:absolute;left:582px;top:20px;height:52px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .tbar .tbR{grid-column:3}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-48px;left:872px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,#bRead){margin-top:-48px;height:calc(866px + var(--tall,0px))}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView).listview #bListsPanel{margin-top:-48px;bottom:130px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .bptl{margin-top:-56px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bBar{margin-top:-68px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLgnd{margin-top:-74px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-78px;bottom:186px!important}
+/* Deck Builder (Zack, 2026-12-23: "deckbuilder needs to be in the center", "this can be smaller"): the name sits in the middle of the top bar like every page,
+   the tabs sit under it, the panels start at 120 and their controls stay close together, so the cards give up as little as possible */
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bView{margin-top:-12px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) :is(.bpw,#bRead){margin-top:-12px;height:calc(830px + var(--tall,0px))}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView).listview #bListsPanel{margin-top:-12px;bottom:130px!important}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) .bptl{margin-top:-14px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bBar{margin-top:-16px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLgnd{margin-top:-20px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bPool{margin-top:-24px;bottom:186px!important}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(#bLegend .nbtog) #bPool{bottom:220px!important}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bLegend{bottom:146px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead{margin-top:-62px;height:54px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead{margin-top:-16px;height:54px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bpic{width:52px;height:52px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .kick{line-height:12px;margin:0;font-size:12px}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bnm{height:27px;margin:0}
 html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDhead .bdn .bst{line-height:13px;margin:0}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #dkBar{margin-top:-78px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDeck{margin-top:-78px;bottom:138px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #dkBar{margin-top:-20px}
+html.hybrid #stage#stage:not(.m) #s-build:has(#bView) #bDeck{margin-top:-16px;bottom:138px}
 /* guests: one line under the card pool about saving, so that panel ends a little sooner */
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bp1{height:calc(848px + var(--tall,0px))!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bsaved{bottom:123px}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:204px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend .nbtog) #bPool{bottom:238px!important}
-html.hybrid #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bLegend{bottom:164px}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bp1{height:calc(812px + var(--tall,0px))!important}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) .bsaved{bottom:123px}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bPool{bottom:204px!important}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved):has(#bLegend .nbtog) #bPool{bottom:238px!important}
+html.hybrid:not(.lrin) #stage#stage:not(.m) #s-build:has(#bView):has(.bsaved) #bLegend{bottom:164px}
