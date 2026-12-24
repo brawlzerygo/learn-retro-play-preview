@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Support LR"],"group":"Phones","bug":"On phones, scrolling the Support LR sheet could close it.","fix":"The sheet scrolls on its own. Swipe down from its title to close it.","dc":"Phones: scrolling the Support LR sheet no longer closes it"},
       {"cards":["Gauntlet titles"],"group":"Gauntlet","bug":"Playing on more than one device could make your Gauntlet titles disappear from Ranks and your player card.","fix":"They stay. Missing titles come back the next time you open the game signed in.","dc":"Gauntlet titles no longer disappear when you play on more than one device"},
       {"cards":["Gauntlet","Retro City Legend"],"group":"Gauntlet","bug":"The Retro City Legend title was not given when you cleared Goat, Perfect Circle and Edison on different devices.","fix":"Clears count on every device. If you missed the title, you get it the next time you open the game signed in.","dc":"Retro City Legend: Gauntlet clears on different devices now count together"},
       {"cards":["Sound"],"group":"Phones","bug":"On iPhones, the game could stop your own music, even with its sound off.","fix":"With sound off, the game leaves your phone's audio alone. With sound on, it plays alongside other apps.","dc":"On iPhones, your own music keeps playing with the game's sound off"},
