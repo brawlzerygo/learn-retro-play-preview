@@ -23,7 +23,7 @@
 #stage .tbar .tbPack::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fff5,transparent 28% 58%,#fff3 61%,transparent 76%);border-block:1.3px solid #d8cdb9}
 #stage .tbar .tbAv{display:block;width:52px;height:52px;border-radius:50%;background:#2a1c12 url(../assets/art/38033121.webp) center 18%/125%;box-shadow:0 0 0 2px #1a110b,0 0 0 4px #fc8b43;flex:none}
 #stage .tbar button.tbMe{display:flex;align-items:center;gap:14px;position:relative;margin-right:4px}
-#stage .tbar .tbInfo{display:block;width:180px;min-width:0}
+#stage .tbar .tbInfo{display:block;width:max-content;min-width:180px;max-width:420px}   /* grows with the username, up to all 20 letters */
 #stage .tbar .tbName{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;line-height:1.15}
 #stage .tbar .tbName>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 #stage .tbar .tbName b{font:700 14px 'Space Mono',monospace;color:#ff9750;flex:none}
@@ -66,7 +66,16 @@
 #stage .tbar.tbph.tbhm{display:flex;gap:9px}
 #stage .tbar.tbph button.tbMe{flex:1;min-width:0;gap:11px;margin:0;height:44px}
 #stage .tbar.tbph .tbAv{width:42px;height:42px}
-#stage .tbar.tbph .tbInfo{flex:1;width:auto}
+#stage .tbar.tbph .tbInfo{flex:1;width:auto;min-width:0;max-width:none}
+#stage .tbar .tbLb{display:none}
+#stage .tbar.long .tbLb{display:grid;place-items:center;position:absolute;left:21px;bottom:-4px;min-width:21px;height:17px;padding:0 3px;border-radius:9px;background:#2a1b11;box-shadow:0 0 0 1.5px #fc8b43;color:#ffb060;font:700 11px 'Space Grotesk',sans-serif}
+#stage .tbar.long .tbName b{display:none}
+#stage .tbar.long .tbName>span,#stage .tbar.long .tbName>span *{overflow:visible;text-overflow:clip}
+#stage .tbar.sizing .tbName>span,#stage .tbar.sizing .tbName>span *{overflow:visible;flex:none;max-width:none;width:max-content}
+#stage .tbar.tbph.tbhm.long{gap:8px}
+#stage .tbar.tbph.long button.tbMe{gap:9px}
+#stage .tbar.tbph.long .tbg button.tbk:not(.ic){padding:0 7px;gap:4px}
+#stage .tbar.tbph.long .tbg button.tbk.ic{width:40px}
 #stage .tbar.tbph .tbName{font-size:15px;gap:6px}
 #stage .tbar.tbph .tbName b{font-size:11px}
 #stage .tbar.tbph .tbXp{height:4px;margin:4px 0}

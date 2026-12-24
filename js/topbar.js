@@ -49,7 +49,15 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
     return `<div class="tbar tbhm"><span class="tbL"><button type="button" class="tbMe" data-tb="me" aria-label="${esc(d.name)}, level ${d.level}">${face(d)}${info(d)}${u('chev')}${mail(d)}</button><button type="button" class="tbk or" data-tb="me" data-n="sign"${hid(!d.s)}>Sign in</button><span class="tbg">${packs(d, 1)}${tix(d)}</span></span>
       <span class="tbMid"><button type="button" class="tbLogo" data-tb="logo" title="Back to learnretro.com" aria-label="Learn Retro"><img src="assets/logo-t4.png" alt=""><span>LEARN<em>RETRO</em></span></button></span><span class="tbR">${friends(d, 1)}${tools(d)}</span></div>`; };
   // phones: Home's row, which Profile shows too (js/skin.js tnBar)
-  self.lrBarRow = open => { const d = now(); return `<div class="tbar tbph tbhm"><button type="button" class="tbMe" data-lvm aria-label="Open profile menu" aria-expanded="${!!open}">${face(d)}${info(d)}${mail(d)}</button><span class="tbg">${packs(d)}${tix(d)}${friends(d)}</span></div>`; };
+  self.lrBarRow = open => { const d = now(); self.lrBarSync(); return `<div class="tbar tbph tbhm"><button type="button" class="tbMe" data-lvm aria-label="Open profile menu" aria-expanded="${!!open}">${face(d)}<b class="tbLb" data-n="lvb" aria-hidden="true">${d.level}</b>${info(d)}${mail(d)}</button><span class="tbg">${packs(d)}${tix(d)}${friends(d)}</span></div>`; };
+  // phones: a username that has no room beside the packs and tickets (Zack, 2026-12-23: never cut off). The level moves onto the picture, the packs and
+  // tickets close up (12,345 reads 12.3K), then the name is drawn just small enough to show in full
+  const short = t => { const n = +String(t).replace(/,/g, ''); return n >= 10000 ? Math.floor(n / 100) / 10 + 'K' : t; };   // rounded down: never more than you have
+  function fit(b, d) { const me = b.matches('.tbph') && b.querySelector('.tbMe'), e = me && me.querySelector('[data-n="name"]'); if (!e) return;
+    const k = [e.innerHTML.length, e.textContent, d.level, d.tickets, d.packs, b.offsetWidth, document.fonts?.status].join(); if (b.dataset.fit === k) return; b.dataset.fit = k;
+    const row = e.parentElement, tk = b.querySelector('[data-n="tickets"]'); b.classList.remove('long'); e.style.fontSize = ''; text(tk, d.tickets);
+    b.classList.add('sizing'); const w = e.offsetWidth + 1, lv = row.querySelector('b').offsetWidth + 6; b.classList.remove('sizing'); if (w + lv <= row.clientWidth) return;
+    b.classList.add('long'); text(tk, short(d.tickets)); const room = row.clientWidth; if (w > room) e.style.fontSize = Math.floor(150 * room / w) / 10 + 'px'; }
   // numbers and names change without a redraw
   const text = (e, t) => { if (e && e.textContent !== t) e.textContent = t; }, hide = (e, h) => { if (e && e.hidden !== h) e.hidden = h; }, attr = (e, a, v) => { if (e && e.getAttribute(a) !== v) e.setAttribute(a, v); };
   let queued = 0;
@@ -57,12 +65,13 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
     queued = 0; const bars = [...document.querySelectorAll('.tbar')].filter(e => e.offsetWidth); if (!bars.length) return; const d = now();
     for (const b of bars) { rowIn(b); const q = x => b.querySelector(x), n = x => q(`[data-n="${x}"]`);
       text(n('packs'), d.packs > 99 ? '99+' : String(d.packs)); hide(n('packs'), !d.packs); attr(q('[data-tb="packs"]'), 'aria-label', packLab(d));
-      text(n('tickets'), d.tickets); attr(q('[data-wallet]'), 'aria-label', d.tickets + ' Cards tickets. How to earn tickets');
+      if (!b.matches('.long')) text(n('tickets'), d.tickets); attr(q('[data-wallet]'), 'aria-label', d.tickets + ' Cards tickets. How to earn tickets');
       text(n('on'), String(d.on)); hide(n('on'), !d.on); text(n('req'), String(d.req)); hide(n('req'), !d.req); attr(q('[data-frk]'), 'aria-label', frLab(d));
-      { const e = n('name'); if (e && (e.textContent !== d.name || !!e.querySelector('[data-fdn]') !== !!d.fdr)) e.innerHTML = nameH(d); } text(n('level'), 'LV ' + d.level); text(n('lv'), String(d.level)); text(n('xp'), xp(d));
+      { const e = n('name'); if (e && (e.textContent !== d.name || !!e.querySelector('[data-fdn]') !== !!d.fdr)) e.innerHTML = nameH(d); } text(n('level'), 'LV ' + d.level); text(n('lv'), String(d.level)); text(n('lvb'), String(d.level)); text(n('xp'), xp(d)); 
       const x = q('.tbXp>i'), w = Math.min(100, 100 * d.into / d.need) + '%'; if (x && x.style.width !== w) x.style.width = w;
       let a = q('.tbAv'); if (a && a.hasAttribute('data-fda') !== !!d.fdr) { a.outerHTML = face(d); a = null; } if (a && d.fdr) a = a.firstElementChild; if (a && (a.dataset.p ?? a.getAttribute('style') ?? '') !== d.pic) { a.style.cssText = d.pic; a.dataset.p = d.pic; }
       const l = q('.tbLv'); if (l) { attr(l, 'title', d.name); attr(l, 'aria-label', d.name + ', level ' + d.level); }
+      fit(b, d);
       hide(n('sign'), d.s); text(n('mail'), String(d.mail)); hide(n('mail'), !d.mail);
       hide(q('[data-tb="inst"]'), !d.inst); hide(q('[data-tb="fs"]'), !d.fs); hide(q('.tbTu'), !d.tu);
       const m = q('[data-tb="dark"]'); if (m) { const t = d.dark ? 'Light mode' : 'Dark mode'; attr(m, 'title', t); attr(m, 'aria-label', t); attr(m.querySelector('use'), 'href', d.dark ? '#i-sun' : '#i-moon'); } } }
@@ -73,6 +82,8 @@ self.LR_198 = ['localhost', '127.0.0.1', 'preview-play.learnretro.com', 'play.le
     for (const r of rows) for (const [k, v] of [['left', x + 'px'], ['right', 'auto'], ['top', '23px']]) if (r.style.getPropertyValue(k) !== v) r.style.setProperty(k, v, 'important'); }
   self.lrBarSync = () => { if (!queued) queued = requestAnimationFrame(sync); };
   addEventListener('lr:show', () => { self.lrBarSync(); setTimeout(self.lrBarSync, 400); });
+  document.fonts?.ready.then(() => self.lrBarSync());
+  addEventListener('resize', () => self.lrBarSync());
   addEventListener('load', () => { for (const e of [$('#fsCorner'), $('#instTop')]) if (e) new MutationObserver(self.lrBarSync).observe(e, { attributes: true, attributeFilter: ['hidden'] });
     new MutationObserver(self.lrBarSync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); self.lrBarSync(); });
   document.addEventListener('fullscreenchange', () => self.lrBarSync());

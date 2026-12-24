@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Usernames"],"group":"Home","bug":"Long usernames were cut off at the top of Home.","fix":"The full name always shows, on computers and phones.","dc":"Long usernames are no longer cut off at the top of Home"},
       {"cards":["Dropdowns"],"group":"Phones","bug":"On iPhone, tapping an open dropdown again didn't close it.","fix":"A second tap now closes it.","dc":"iPhone: tapping an open dropdown again closes it"},
       {"cards":["Friends online"],"group":"Online","bug":"The Online page could count a friend as online but show an empty list until you opened the Friends page.","fix":"The list now loads with the page.","dc":"Friends online always lists the friends it counts"},
       {"cards":["Chimeratech Overdragon","Chimeratech Fortress Dragon"],"group":"The CPU","bug":"The CPU Summoned monsters that set their own ATK in Defense Position, like a 14400 ATK Chimeratech Overdragon.","fix":"It now works out the ATK they will have, then picks the position.","dc":"The CPU no longer puts a 14400 ATK Chimeratech Overdragon in Defense"},
