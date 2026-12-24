@@ -917,7 +917,9 @@ function defaultAnswer(g, pr) {
     let order;
     // a cost (Tribute, discard, material) is paid with fodder, floaters and Graveyard-effect cards first (roles)
     const costRank = c => { if (!c) return 0; const R = rolesOf(E().data(c).n); return val(c) - (R.has('fodder') || R.has('floater') || R.has('gy_effect') ? 400 * KNOW : 0) + (isLive(c) ? 1e5 : 0); }; // a card I could play now goes last (LIVE)
-    if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
+    const detach = pr.opts.length > 0 && pr.opts.every(o => materialOf(g, o.u)); // materials are paid like a cost: the least useful first, no more than asked
+    if (detach) order = cards.slice().sort((a, b) => costRank(a) - costRank(b));
+    else if (pr.hint === 'cost') order = cards.slice().sort((a, b) => (mine(b) - mine(a)) || costRank(a) - costRank(b));
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
@@ -937,7 +939,7 @@ function defaultAnswer(g, pr) {
     else if (/target|to equip/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
       order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || val(b) - val(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
-    const n = pr.hint === 'cost' ? pr.min : pr.max;
+    const n = detach ? Math.max(1, pr.min) : pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
   }
   return [pr.opts[0].key];
@@ -995,7 +997,11 @@ function handKeep(g, pr, popts) {
   const keep = cs.filter(([, c]) => !dead(c));
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
-function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return null; }
+/* a card under an Xyz Monster. "Choose Xyz material" offers these; findCard didn't know them, so every line that detached one crashed in
+ defaultAnswer and scored as the worst play there is: the computer let Gachi Gachi Gantetsu be destroyed with 2 materials under it (a player's
+ report, 2026-12-24, Tengu). Guard AI135. */
+function materialOf(g, u) { for (const P of g.p) for (const x of P.m) for (const c of (x && x.materials) || []) if (c && c.u === u) return c; return null; }
+function findCard(g, u) { for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) if (c && c.u === u) return c; return materialOf(g, u); }
 function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
@@ -2015,6 +2021,31 @@ function loopedOut(g, me, name) {
   for (let i = log.length - 1; i >= 0 && !/^— Turn /.test(log[i]); i--) if (log[i] === `${who} activated ${name}'s effect.`) n++;
   return n >= LOOP_MAX;
 }
+/* A free search is always taken (a player's report, 2026-12-24, Tengu: a T.G. monster destroyed that turn offered its End Phase search and the
+ computer said no. Its scores said yes every time; the lower levels' random slip or missed response said no, and with two T.G. monsters one pass lost
+ both). Every player takes a card that costs nothing. It's played out on a copy first: a search counts only when my hand grows from my Deck and I
+ keep my LP, field, Graveyard and the rest of my hand. A cost, a discard, a restriction, a search in place of the draw or a Deck about to run out is left
+ to the scores. Guard AI134. */
+const FREE_DECK = 5;
+function freeSearch(g, me, cands) {
+  const pr = g.prompt, P = g.p[me]; if ((pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep)) || P.deck.length <= FREE_DECK) return null;
+  const all = Q => [...Q.m, ...Q.st].filter(Boolean).map(c => c.u), mine = g.p.map(all), hand = P.hand.map(c => c.u), gy = P.gy.map(c => c.u), lp = P.lp, n = g.chain.length;
+  const text = pr.type === 'yesno' ? (/^(?:Activate (.+)'s effect\?|(.+?): .*)$/.exec(pr.text || '') || []).slice(1).find(Boolean) : null;
+  if (pr.type === 'yesno' && !text) return null;
+  for (const k of cands) { if (!/^(?:y$|a:)/.test(k[0])) continue;
+    const src = k[0] === 'y' ? null : findCard(g, +k[0].split(':')[1]), d = src ? E().data(src) : [...P.gy, ...P.m, ...P.st, ...P.hand, ...(P.ban || [])].filter(c => c && E().name(c) === text).map(c => E().data(c))[0];
+    const tx = d ? cardText(d) : ''; if (!/\badd\b.{1,120}?from your Deck.{0,40}?to your hand/i.test(tx) || /you (?:cannot|can't|can only) (?:Normal|Special|Summon|conduct|activate|enter)|instead of conducting|to your hand,? then |only use 1 "/i.test(tx)) continue;
+    let h; const drew = DREW;
+    try { h = play(g, me, [k]);
+      for (let i = 0; i < 12 && h.winner == null && h.prompt && h.p[me].hand.length <= hand.length; i++) { const q = h.prompt;
+        if (q.type === 'respond' && q.opts.some(o => o.key === 'pass') && h.chain.length > n) E().act(h, ['pass']);
+        else if (q.p === me && q.type === 'pick') E().act(h, defaultAnswer(h, q)); else break; }
+      const H = h.p[me], now = h.p.map(all);
+      if (h.winner == null && H.hand.length > hand.length && H.lp >= lp && hand.every(u => H.hand.some(c => c.u === u))
+        && gy.every(u => H.gy.some(c => c.u === u) || H.hand.some(c => c.u === u)) && mine[me].every(u => now[me].includes(u))) return k;
+    } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
+  return null;
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
   if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
@@ -2049,6 +2080,7 @@ function mustDo(g, me, cands, L) {
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
+    const fs = freeSearch(g, me, cands); if (fs) { MUSTWHY = 'free'; return fs; } // AI134
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target

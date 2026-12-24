@@ -736,7 +736,7 @@ function playCtx(g, c, size, wasSet) {
 function keepPlay(g, L, link) {
   if (L.kept || !g.plays) return; L.kept = true;
   g.plays.push({ id: L.id, at: L.at, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, dmg: !!L.dmg, t: L.tref || (L.t || []).map(x => pref(x)),
-    neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
+    neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, ...(L.c && BACK_BAN.test(TXT(L.c)) ? { banu: g.p[L.p].ban.map(x => x.u) } : {}), snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
   if (g.plays.length > 40) g.plays.splice(0, g.plays.length - 40);
 }
 /* the yes/no for an optional trigger comes with only the system "activate?" string (221), so it read "Activate X's effect?" and never said
@@ -1514,6 +1514,26 @@ function probe(g, lua) {   // run a Lua query on the duel's core memory, then pu
   let out; try { LIB.loadScript(g.h, 'lr-why.lua', lua); } finally { out = LUAOUT; LUAOUT = null; load(mem); ACTIVE = g; g.dirty = false; }
   return out;
 }
+/* monsters a card brings back that can't come back, because they were never properly Summoned (players' reports R-2448 and R-2449, 2026-12-24: Return
+ from the Different Dimension left the Synchro Monsters Blackwing - Vayu had Special Summoned, and the check said nothing was stopping the card). The
+ core is asked twice, with that rule and without it, so no other reason is mistaken for it. Guard in tests/why.mjs. */
+const BACK_BAN = /special summon[^.;]*\b(?:your|their) (?:banished|removed from play) [^.;]*monsters?|target[^.;]*\byour (?:banished|removed from play) [^.;]*monsters?[^.]*special summon/i;
+const BACK_GY = /target[^.;]*monsters? in (?:your|either (?:player's )?) ?(?:GY|Graveyard)[^.]*Special Summon|Special Summon[^.;]*monsters? (?:from|in) (?:your|either (?:player's )?) ?(?:GY|Graveyard)/i;
+const PROPER = { fusion: ['Fusion', 'Fusion Summoned'], ritual: ['Ritual', 'Ritual Summoned'], synchro: ['Synchro', 'Synchro Summoned'], xyz: ['Xyz', 'Xyz Summoned'] };
+function stuckIn(g, p, c, only) {
+  const txt = c ? TXT(c) : '', zone = BACK_BAN.test(txt) ? 'ban' : BACK_GY.test(txt) ? 'gy' : null; if (!zone) return null;
+  const kind = x => ((D(x) || {}).k || '').match(/fusion|ritual|synchro|xyz/), there = g.p[p][zone].filter(x => kind(x) && (!only || only.includes(x.u))); if (!there.length) return null;
+  const loc = CORE_LOC[zone], cards = [];
+  try { for (const line of probe(g, `local tp=${coreOf(g, p)} for x in aux.Next(Duel.GetFieldGroup(tp,${loc},0)) do if x:IsMonster() and (x:IsFaceup() or ${zone === 'gy'}) then local te=Effect.CreateEffect(x)
+    if not x:IsCanBeSpecialSummoned(te,0,tp,false,false) and x:IsCanBeSpecialSummoned(te,0,tp,false,true) then Debug.Message('K|'..x:GetSequence()) end end end`)) { const m = /^K\|(\d+)$/.exec(line);
+    const x = m && findAt(g, { controller: coreOf(g, p), location: loc, sequence: +m[1] }); if (x && there.includes(x)) cards.push(x); } } catch (e) { return null; }
+  if (!cards.length) return null;
+  const names = [...new Set(cards.map(x => E.name(x)))], ks = [...new Set(cards.map(x => kind(x)[0]))], one = ks.length === 1 ? PROPER[ks[0]] : null, vayu = ks.length === 1 && ks[0] === 'synchro' && names.some(n => /^Blackwing/.test(n));
+  const list = names.length > 4 ? names.slice(0, 3).join(', ') + ` and ${names.length - 3} more` : HP_LIST1(names);
+  return { zone, names, us: cards.map(x => x.u), all: g.p[p][zone].every(x => cards.includes(x) || /^(?:spell|trap)$/.test((D(x) || {}).k || '')),
+    s: `${list} can't come back, because ${names.length === 1 ? 'it was' : 'they were'} never properly ${one ? one[1] : 'Summoned'}. Being Special Summoned by another card's effect${vayu ? ', such as Blackwing - Vayu the Emblem of Honor,' : ''} doesn't count.` };
+}
+E.stuck = (g, p, c) => stuckIn(g, p, c);
 const CORE_LOC = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, gy: LOC.GRAVE, extra: LOC.EXTRA, ban: LOC.REMOVED };
 /* what the card's own effects look for and don't find, asked of the core itself instead of read from the text, so it covers every card: each
  effect the player could activate goes through the core's own "can this be activated" once while the two "is there such a card" questions are
@@ -1628,6 +1648,7 @@ E.why = function (g, p, u, opts = {}) {
     res.acts.push({ act: 'act', ok: false, why: [{ code: 'bubbleman_draw' }] });
   }
   if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
+  if (has('act') && k !== 'monster') { const left = stuckIn(g, p, c); if (left) res.left = left; }   // it can be used, but not for every monster
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
   const W = [], T = [], noSp = [], Q = [], Z = []; let st = { summonTurn: 0, formChanged: 0, attacked: 0, opt: 0 };
@@ -1905,6 +1926,7 @@ E.why = function (g, p, u, opts = {}) {
     /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were
        called 'not the right kind of card'; say the opponent's Graveyard has no monster. Guard in tests/why.mjs. */
     if (/target[^.;]*monsters? in your opponent's (?:GY|Graveyard)/i.test(txt) && !g.p[1 - p].gy.some(x => { const d = D(x) || {}; return d.k && d.k !== 'spell' && d.k !== 'trap'; })) { add('opp_gy_needed'); return R; }
+    { const left = BACK_BAN.test(txt) ? stuckIn(g, p, c) : null; if (left && left.all) { add('ban_unsummonable', null, { names: left.names, s: left.s }); return R; } }
     /* a card that Special Summons a monster from your Graveyard when every monster there can't be Special Summoned (a Ritual Monster sent from the
        hand as a Ritual tribute, never Ritual Summoned): name them, not the field monsters as 'not the right kind' (a player's report R-1691,
        2026-12-13: Call of the Haunted with only The Masked Beast in the GY). Guard in tests/why.mjs. */
@@ -2134,6 +2156,7 @@ E.happened = function (g, id, me = 0) {
     else if (f.k === 'draw') { add('draw', `${W.cap(W.nm(f.p))} drew ${f.n === 1 ? '1 card' : f.n + ' cards'}.`); outcomes++; }
     else if (f.k === 'pos' && f.c) { add('position', f.pos === 'set' ? `${f.c.n} was turned face-down.` : f.was === 'set' ? `${f.c.n} was flipped face-up${f.pos === 'def' ? ' in Defense Position' : ''}.` : `${f.c.n} was changed to ${f.pos === 'atk' ? 'Attack' : 'Defense'} Position.`, [f.c.u]); res.hit.push(f.c.u); outcomes++; }
   }
+  { const left = r.banu && card ? stuckIn(g, r.p, card, r.banu) : null; if (left) add('stuck', left.s, left.us); }   // the ones it left banished
   // a face-up Royal Oppression can't be used in the Damage Step, where Tragoedia, Gorz and Mystic Tomato activate (a player's report, R-2298, 2026-12-23)
   const opp = r.dmg && fxs.some(f => f.k === 'summon') && (l => l.find(c => c.p === me) || l[0])(snapAll.filter(c => c.zone === 'st' && c.up && c.n === 'Royal Oppression'));
   if (opp) add('oppression_damage', `${W.cap(W.own(opp.p))} Royal Oppression couldn't be used, because its effect can't be activated in the Damage Step.`, [opp.u]);

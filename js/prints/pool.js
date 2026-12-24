@@ -13,10 +13,12 @@ export const price=[0,75,200,500,1250]
 const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091],[14898067,14898066],[57116034,57116033]])
 export const canonical=id=>alias.get(+id)??+id
 import {legendary,epicOnly} from './rarity-pool.js'
+import {tokens,isToken,tokenTop} from './token-set.js?v=1032'
 // Existing inventory, trades and replays keep the historical range.
 // The top rarity a card can be pulled at.
 export function offerRank(id){
  const base=canonical(id)
+ if(isToken(base))return tokenTop
  return mythic.has(base)?4:legendary.has(base)?3:epicOnly.has(base)?2:1
 }
 // Market and the Deck Builder sell every card up to Legendary (Zack, 2026-12-23: pulls are the known and relevant cards, "but any card can be
@@ -33,6 +35,11 @@ export function catalog(formats,artworks){
    if(!all.has(id)) all.set(id,{id,name:card.n,formats:{},alt:artworks.find(a=>a[1]===id)?.[2]})
    all.get(id).formats[f]=card
   }
+ }
+ // The tokens cards in these formats can make. Never part of a deck or the engine's cards
+ for(const t of tokens.values()){
+  const on=t.formats.filter(f=>formats[f])
+  if(on.length)all.set(t.id,{id:t.id,name:t.name,token:true,by:t.by,formats:Object.fromEntries(on.map(f=>[f,{id:t.id,n:t.name,k:'token'}]))})
  }
  return all
 }

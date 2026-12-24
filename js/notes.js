@@ -164,6 +164,8 @@ export const NOTES = [
     { t: 'Xyz Monsters: open the card to see its materials as cards, and tap one to read it. On the field, the materials show at the right and bottom of the stack.', shot: '199/xyz-887' },
     { t: 'Every pack shows how much of its set you own, with a bar for each rarity.', shot: '199/packs-887', tour: 'packs-887' },
     { t: 'Friends can watch without seeing your hand: Settings > Friends can watch my duels > Hand hidden. Your Set cards stay hidden too.', shot: '199/watch-887' },
+    { t: 'Tokens have rarities. Open the new Token Pack, or buy one in the Market. They go up to Legendary.', shot: '199/tokens-889', tour: 'tokens-889' },
+    { t: 'Your tokens show their rarity in duels, online too. One copy covers every token of that name.', shot: '199/tokduel-889', notour: 'nothing moved on the board' },
     { t: 'Tabs have a cleaner look on every screen.', shot: '199/tabs-889', notour: 'the tabs stay where they were' },
     { t: "In a duel, a card's view shows the rarity and finish of that copy.", shot: '199/rarity-888' },
     { t: 'Phones: press and hold a card to read it in the Graveyard, in card lists and when you choose cards.', noshot: 'a press, no new layout' },
