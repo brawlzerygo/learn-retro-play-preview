@@ -21,7 +21,7 @@
    True randomness (Zack, 2026-12-12): every random result goes through R.rollOnce(run, '<stop>:<stop index>:<what>', fn), which rolls with
    crypto at that moment and saves it, so a reload never rerolls. What the player has done at a stop (bought, opened, bet) is saved in
    run.pend under 'st:' keys the same way. */
-import * as K from './kari.js?v=989&b=1798082508';   // Kari's first-time line for Trade a card
+import * as K from './kari.js?v=990&b=1798082823';   // Kari's first-time line for Trade a card
 const PACK_ART = { goat: 72989439, edison: 73580471, pc: 47297616, tengu: 15341821, redu: 81122844, hat: 85103922 };   // the picture on a format's pack
 let E = null, RUN = null, KIND = '', ROADED = false, DONE = null, V = {}, CSS = false, AT = null;
 export function initStops(env) { E = env; }
@@ -131,7 +131,7 @@ const runPanel = () => `<div class="gstat sb-run">
     ${sideMini(RUN.side)}</div>`;
 const strip = () => KIND === 'arcade' ? `<div class="gstrip r6strip ar-strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div>${bal()}</div>` : `<div class="gstrip r6strip"><div class="gsm"><b>${runSub()}</b><span>${stageName()}</span></div><div class="gsp">${I('wallet')}<b>${RUN.tickets}</b></div><button class="gsd" data-a="deck" aria-label="See your deck">${I('deck')}<b>${RUN.deck.main.length}</b></button></div>`;
 const bg = ids => `<div class="menubg bc"><div class="xbg${PH() ? ' mm' : ''}" data-ids="">${ids.map((id, i) => `<div class="fm fm${i}" style="background-image:url(${ART(id)})"></div>`).join('')}<div class="ov"></div><div class="vg"></div></div></div><div class="lamp"></div>`;
-const head = title => self.lrBar({ title, raw: /'s deck$/.test(title) ? 1 : 0, back: 'data-a="map"', cls: 'sbhd' });   // the game's own top bar (Zack, 2026-12-23)
+const head = () => self.lrBar({ title: 'Gauntlet', back: 'data-a="map"', cls: 'sbhd' });   // the game's own top bar (Zack, 2026-12-23)
 const BGS = { camp: [25262697, 24317029, 57281778], shop: [88240808, 71413901, 9596126], arcade: [74137509, 74137509, 74137509], scout: [25262697, 24317029, 57281778], trader: [33184167, 72989439, 31560081], pack: [72989439, 31560081, 71413901], cut: [78658564, 39168895, 47606319] };
 
 /* ================= screens: each returns { title, crumb, main, side, go } ================= */
@@ -601,7 +601,7 @@ function draw() { const v = view(), stage = document.getElementById('stage'); le
   const face = KIND === 'shop' && OWN() ? (V.step === 'scout' ? 'scout' : 'camp') : KIND === 'shop' && V.step === 'scout' ? 'scout' : KIND === 'shop' && (V.step === 'trade' || V.step === 'tswap') ? 'trader' : KIND;   // the Scout's page inside the Card Shop wears the Scout's picture
   const cls = `sbx sbxB sbk-${face} ${v.cls || ''}`, bgs = bg(BGS[face] || BGS.shop), pic = banner(face);
   sec.innerHTML = PH()
-    ? `${bgs}<div class="skh ${cls} pmx">${self.lrBar({ title: v.title, raw: /'s deck$/.test(v.title) ? 1 : 0, back: 'data-a="hback"', cls: 'sbhd' })}<div class="pm-top"><div class="pm-bar">${strip()}</div></div><div class="pm-scroll sb-ps" id="pmScroll">${pic}${v.main}</div><div class="pm-go">${v.go}</div></div>`
+    ? `${bgs}<div class="skh ${cls} pmx">${self.lrBar({ title: 'Gauntlet', back: 'data-a="hback"', cls: 'sbhd' })}<div class="pm-top"><div class="pm-bar">${strip()}</div></div><div class="pm-scroll sb-ps" id="pmScroll">${pic}${v.main}</div><div class="pm-go">${v.go}</div></div>`
     : `${bgs}${head(v.title, v.crumb)}<div class="skh ${cls}"><div class="sb-main">${v.main}</div><div class="sbx-side">${pic}${v.side}</div></div>`;
   if (keepY) { const sc = sec.querySelector('.pm-scroll,.sb-main'); if (sc) sc.scrollTop = keepY; }
   if (!sec.dataset.sbw) { sec.dataset.sbw = '1'; sec.addEventListener('click', onClick); addEventListener('keydown', stakeKey); }
