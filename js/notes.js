@@ -164,6 +164,7 @@ export const NOTES = [
     { t: 'Xyz Monsters: open the card to see its materials as cards, and tap one to read it. On the field, the materials show at the right and bottom of the stack.', shot: '199/xyz-887' },
     { t: 'Every pack shows how much of its set you own, with a bar for each rarity.', shot: '199/packs-887', tour: 'packs-887' },
     { t: 'Friends can watch without seeing your hand: Settings > Friends can watch my duels > Hand hidden. Your Set cards stay hidden too.', shot: '199/watch-887' },
+    { t: "In a duel, a card's view shows the rarity and finish of that copy.", shot: '199/rarity-888' },
     { t: 'Phones: press and hold a card to read it in the Graveyard, in card lists and when you choose cards.', noshot: 'a press, no new layout' },
     { t: 'Home has a new picture, and a smaller deck list where you can filter by format and star decks.', shot: '199/home-885', tour: 'home-885' },
     { t: 'Binders have their own edit page: put any card\'s art on the cover and pick from 24 colors.', shot: '199/binder-edit', tour: 'binder-885' },
