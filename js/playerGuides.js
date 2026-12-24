@@ -21,7 +21,7 @@ const clips = [
  ['motion','Reduce motion','Open Settings → Board & visuals → Reduce motion to limit flashes, camera shake and battle zoom.']
 ];
 const home = [
- ['#hp .identity','Your profile','Open your avatar to check your level, XP and profile.'],
+ ['#hp .identity, .screen.on .tbar .tbMe','Your profile','Open your avatar to check your level, XP and profile.'],
  ['#hp .loadout','Pick your active deck','Open the deck name to switch decks. Favorites appear first.'],
  ['#hp .cta','Start a duel','Play now opens Computer, Online and Gauntlet. Duel online goes straight to the Online page. If a game is saved, use Resume or choose New duel.'],
  ['#hp .quickCPU','Quick Play','Pick your deck and duel the computer or a random player online. Rematch starts a new duel with your last computer setup.'],
@@ -60,6 +60,14 @@ const newPhone = [
  ['#mbTabs [data-newdeck]','New deck','Tap it from any page. Pick a format and a banlist, then start from scratch, or copy one of your decks or a prebuilt one.'],
  ['#deckActions','A shorter Deck menu','Edit deck, Practice, History and Share each open their own list. Favorites and dark mode are at the bottom.','deck']
 ];
+// Once, for players who knew Home before 1.99 (Zack, 2026-12-23: "a new quick tour of the new home screen and new formats")
+const newHome = [
+ ['#hp .cta','Home has a new layout','Play now is where every duel starts: the computer, online or the Gauntlet. If you have a saved duel, it says Resume.'],
+ ['#hp .goOnline','Duel online','This goes straight to the Online page. Find a match there, or open a room for a friend.'],
+ ['#hp .quickCPU','Quick Play and 3 new formats','Pick both decks, the format, the level and Life Points on one screen. Tengu, REDU and HAT are in the format list now.'],
+ ['#hp .loadout','Your deck','This is the deck you duel with. Open it to switch. After a computer duel, Rematch shows up here too.'],
+ ['#hp .homeTiles','Everything else','Build in Decks, check the leaderboards in Ranks, open packs in Collection and set up a board in Practice.']
+];
 const key=(action,label,cls='')=>`<button type="button" data-guide="${action}" class="${cls}">${label}</button>`;
 function find(selector){
  for(const query of selector.split(',')){
@@ -96,9 +104,10 @@ export function playerGuides(api,start='hub'){
  function hub(){
   stop();mode='hub';
   if(restore){restore();restore=null}
-  render(head('LEARN RETRO  /  1.96','What’s new?')+
+  render(head('LEARN RETRO  /  GUIDES','What’s new?')+
    '<p>Take a tour on your own screen or watch a feature in action.</p>'+
-   key('home','Home tour <small>Active deck, Quick Play and more</small>','choice primary')+
+   key('newHome','New on Home <small>Duel online, Quick Play and 3 new formats</small>','choice primary')+
+   key('home','Home tour <small>Profile, active deck and every tile</small>','choice')+
    key('build','Deck Builder tour <small>Search, deck tools and saved versions</small>','choice')+
    key('library','Feature guides <small>Swipe through '+clips.length+' examples</small>','choice')+
    '<p class="guideHint">Find these again in Settings → Help &amp; language.</p>','hub');
@@ -134,7 +143,7 @@ export function playerGuides(api,start='hub'){
    c.getContext('2d').drawImage(img,0,0);img.replaceWith(c);img.removeAttribute('src');toggle.textContent='Replay';
   };
  }
- let steps=[],place;
+ let steps=[],place,brief=false;
  function resize(){if(mode==='tour'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>place?.())}}
  function step(i,dir=1){
   stop();mode='tour';index=i;place=null;
@@ -151,7 +160,7 @@ export function playerGuides(api,start='hub'){
    if(!target)return step(i+dir,dir);
    if(target.getBoundingClientRect().top<0||target.getBoundingClientRect().bottom>innerHeight)
     target.scrollIntoView({block:'center',behavior:'instant'});
-   render(head(origin+'  /  '+(i+1)+' of '+steps.length,title)+'<p>'+text+'</p>'+(i===steps.length-1?key('hub','Explore more guides','choice'):'')+'<footer>'+key('prev',i?'Back':'Skip tour')+key('next',i===steps.length-1?'Done':'Next','primary')+'</footer>','tour');
+   render(head(origin+'  /  '+(i+1)+' of '+steps.length,title)+'<p>'+text+'</p>'+(i===steps.length-1&&!brief?key('hub','Explore more guides','choice'):'')+'<footer>'+key('prev',i?'Back':'Skip tour')+key('next',i===steps.length-1?'Done':'Next','primary')+'</footer>','tour');
    const rim=document.createElement('div');rim.className='guideRim';d.append(rim);
    const card=d.querySelector('section');
    place=()=>{
@@ -167,28 +176,36 @@ export function playerGuides(api,start='hub'){
     Object.assign(rim.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
     Object.assign(card.style,{left:clamp(x,w-width)+'px',top:clamp(y,h-height)+'px'});
    };
+   {// a short phone: no room above or below the target, so it scrolls up under the top bar and the card goes below it
+    const r=target.getBoundingClientRect(),need=card.offsetHeight+25;
+    if(api.mobile&&r.bottom+need>innerHeight&&r.top<need&&r.height+need+70<innerHeight){
+     let box=target.parentElement;
+     while(box&&!(box.scrollHeight>box.clientHeight+1&&/auto|scroll/.test(getComputedStyle(box).overflowY)))box=box.parentElement;
+     box?.scrollBy({top:r.top-70,behavior:'instant'});
+    }
+   }
    place();
    if(window.ResizeObserver){watch=new ResizeObserver(resize);watch.observe(target);watch.observe(card)}
   };
   if(changed)setTimeout(draw,api.reduced()?20:320);else frame=requestAnimationFrame(draw);
  }
  function tour(which){
-  const fresh=which==='newBuilder';if(fresh)which='build';
+  const want=which,fresh=which==='newBuilder'||which==='newHome';if(fresh)which=which==='newHome'?'title':'build';
   const deck=which==='build';
   if(api.screen()!==which){
-   leave();api.navigate(which);return;
+   leave();api.navigate(which,want==='newHome'?want:'');return;
   }
-  api.seen(which);origin=fresh?'NEW':deck?'DECK BUILDER':'HOME';
+  brief=want==='newHome';api.seen(which);origin=fresh?'NEW':deck?'DECK BUILDER':'HOME';
   const tab=api.tab();
   if(deck&&api.mobile&&['deck','pool','lists'].includes(tab))restore=()=>{if(api.screen()==='build'&&tab!==api.tab())api.switchTab(tab)};
-  steps=(fresh?api.mobile?newPhone:newBuilder:deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
+  steps=(want==='newHome'?newHome:fresh?api.mobile?newPhone:newBuilder:deck?api.mobile?phone:desktop:home).filter(([sel,,,tab])=>tab||find(sel));
   step(0);
  }
  function go(action){
   if(action==='exit')return leave();
   if(action==='hub')return hub();
   if(action==='library')return library();
-  if(action==='newBuilder')return tour(action);
+  if(action==='newBuilder'||action==='newHome')return tour(action);
   if(action==='home'||action==='build')return tour(action==='home'?'title':'build');
   if(action==='retry')return media(index);
   if(/^\d+$/.test(action))return media(Number(action));

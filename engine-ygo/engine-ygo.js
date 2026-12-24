@@ -213,6 +213,22 @@ Card.RegisterEffect=function(c,e,...)
   return r
 end
 `;
+/* revision 15, every format (a player's report, R-2369, 2026-12-23): a monster that goes to Defense Position after it attacks, and then can't change
+   its position until the end of your next turn, is held there by its own effect, so negating it (Skill Drain) lifts the hold (rulings of
+   Goblin Attack Force: Skill Drain activated on your next turn lets you change it back). The stock scripts mark the hold as one that can't
+   be negated. The hold comes back if the negation ends in time. The list is the monsters with that same clause; Lyla and Dark Zebra aren't on it, because
+   their hold is left by an effect that has already resolved. Guard position-hold.mjs, which also finds a new card with the clause. */
+const SHARED_LUA15 = `
+LR_REV15=true   -- card scripts that changed with revision 15 look at this (Phantom of Chaos R-2362, Ryu Senshi)
+local LR_HOLD={78658564,15270885,73698349,85306040,66707058,43191636,84173492,80885324,82324312,18960169,69831560,34251483}
+local lrReg=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  if e:GetCode()==EFFECT_CANNOT_CHANGE_POSITION and e:GetType()==EFFECT_TYPE_SINGLE and e:GetOwner()==c and c:IsCode(table.unpack(LR_HOLD)) then
+    e:SetProperty(e:GetProperty()&~EFFECT_FLAG_CANNOT_DISABLE)
+  end
+  return lrReg(c,e,...)
+end
+`;
 const GOAT_LUA = `
 -- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
 -- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
@@ -347,6 +363,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 9) LIB.loadScript(g.h, 'shared-rules-9.lua', SHARED_LUA9);   // both formats: a negated equip Spell doesn't equip (R-1624)
   if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
   if (!GOATLIKE() && g.yv >= 14) LIB.loadScript(g.h, 'edison-rules-14.lua', EDISON_LUA14);   // a Special Summon lock that loses a battle holds through Substep 5 (R-2343)
+  if (g.yv >= 15) LIB.loadScript(g.h, 'shared-rules-15.lua', SHARED_LUA15);   // every format: negating Goblin Attack Force lifts its hold in Defense Position (R-2369)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1020,7 +1037,14 @@ function surface(g, m) {
       // (never the core's trigger step, marked spe_count 127: two optional triggers at once come as a chain choice, e.g. two
       //  Jinzo - Returner sent by Future Fusion; a player's report 2026-12-02, guard in tests/edison-reports.mjs. Other windows' spe_count
       //  counts timing-bound options and still holds ignitions back: chances.mjs Stratos and Pot of Avarice)
-      if (!GOATLIKE() && g.yv >= 3 && !m.forced && m.spe_count !== 127 && !(g.yv >= 5 && fromHandOrDeck(m)) && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
+      /* revision 15 (a player's report R-2351, 2026-12-23): a hand trigger (Van'Dalgyon the Dark Dragon Lord after a Counter Trap) can come in the
+       same window as the ignition effect of the monster you just summoned. Only the ignition is held back; the trigger is still asked.
+       Guard tests/rev15-cards.mjs */
+      if (!GOATLIKE() && g.yv >= 15 && !m.forced && m.spe_count !== 127 && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) {
+        const hand = x => fromHandOrDeck({ selects: [x] }), keep = m.selects.map((x, i) => hand(x) || isTrigSel(x) ? i : -1).filter(i => i >= 0);
+        if (keep.length < m.selects.length && keep.some(i => hand(m.selects[i]))) { const old = m._map; m = { ...m, selects: keep.map(i => m.selects[i]), _map: keep.map(i => old ? old[i] : i) }; }
+      }
+      if (!GOATLIKE() && g.yv >= 3 && !m.forced && m.spe_count !== 127 && !(g.yv >= 5 && fromHandOrDeck(m)) && !(g.yv >= 15 && m._map) && p === g.tp && !g.chain.length && !g.ipOk && (g.phase === 'main1' || g.phase === 'main2')) return none;
       if (!GOATLIKE() && g.yv >= 3 && (p === g.tp || m.forced)) g.ipOk = false;   // used or passed, or a trigger off the summon: one chance per summon
       if (g.yv >= 2) { // a pure translation (Zack, 2026-12-01: YGOPro is the source of truth, the layer only serves what it offers)
         if (m.forced && m.selects.length === 1) return { type: RT.SELECT_CHAIN, index: 0 };   // the only legal answer

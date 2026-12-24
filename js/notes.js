@@ -165,6 +165,7 @@ export const NOTES = [
     { t: 'Quick Play on Home and Quick match on the Online page have a new look: pick your deck, then duel the computer or a random player online. Quick Play remembers your last choices.', shot: '199/quick-v2' },
     { t: 'Buy several packs of a set at once in the pack shop.', shot: '199/buy-packs-v2' },
     { t: '28 more cards in Edison, from Duel Terminal 1: Worms, X-Sabers, Genex, Flamvells and Ally of Justice.', shot: '199/duel-terminal-v2' },
+    { t: 'A short tour of the new Home shows once when you come back. Take it again from Settings, Player guides.', noshot: 'the tour points at the screen itself' },
     { t: '48 more cards from the Duelist Kingdom and Battle City era, for Goat with No banlist and the Duelist Kingdom and Battle City card pools.', noshot: 'More cards on screens players know.' },
   ] },
   { v: 198.1, date: 'Dec 23, 2026', noPop: true, items: [

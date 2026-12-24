@@ -1447,6 +1447,10 @@ function attackBias(g, me, keys, careful, trapModel) {
   let b = 0;
   if (sets && !trapModel && !trapLock(g, me)) b -= E().atk(g, a) * 0.04 * sets * careful; // not when the guesses at their Set cards already price it in (2026-11-27)
   if (tu !== 'd') { const t = findCard(g, +tu); if (t && t.pos === 'set' && !known(t)) b -= 60 + 90 * careful; }
+  /* a Token I gave them (Ojama Trio) counts on their field at 15%, like a monster on loan, since the core lists me as its owner. So an attack on
+   a Sheep Token looked better than one on an Ojama Token, which also deals 300 damage (a player's report R-2357, 2026-12-23, Goat Tournament).
+   An attack that destroys such a Token gets the rest of its worth. The board's own value stays, so playing Ojama Trio isn't scored any lower. Guard AI125. */
+  if (tu !== 'd') { const t = findCard(g, +tu); if (t && t.pos !== 'set' && t.owner === me && (E().data(t) || {}).k === 'token' && E().atk(g, a) > (t.pos === 'atk' ? E().atk(g, t) : E().def(g, t))) b += cardValue(g, t, true) * 0.85; }
   return b;
 }
 /* Reading their Set cards (2026-12-02, Zack: "it should know that, okay, hey, they've already played Mirror Force, so they can't have it";

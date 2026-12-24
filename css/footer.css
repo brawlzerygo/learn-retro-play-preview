@@ -38,3 +38,7 @@ html.hybrid #stage#stage:not(.m) #s-trade .lrTrade .say{bottom:196px}
 html.hybrid #stage#stage:not(.m) :is(#s-draft,#s-sealed,#s-random) .rfp.pz-themes{bottom:118px}
 /* Pick a mode and Pick your duel: the space the slimmer footer frees goes to the pictures */
 html.hybrid #stage#stage:not(.m) :is(#s-pick,#s-mode,#s-match) .hdMenu .body{bottom:calc(134px + var(--menuAir))!important}
+/* the Support LR pop-up, over any page and the footer */
+html.sk #stage:not(.m) #supHost{position:absolute!important;inset:0!important;height:auto!important;z-index:60;background:none!important;pointer-events:none}
+html.sk #stage #supHost:not(:has(.supx)),html.sk #stage.m #supHost{display:none!important}
+html.sk #stage:not(.m) #supHost .supx{pointer-events:auto}
