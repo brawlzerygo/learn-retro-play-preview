@@ -170,6 +170,7 @@ export const NOTES = [
     { t: 'Picking decks on computers goes step by step: your deck, the opponent, then the duel.', shot: '199/deck-steps', has: 'web' },
     { t: 'The community links are on every main page on computers, in a slimmer footer.', noshot: 'same links, now on every page' },
     { t: 'Page names match the Learn Retro logo.', noshot: 'a new title style, same screens' },
+    { t: 'Theme drafts in the Gauntlet show your 20 starting cards on their own screen before the first pick.', shot: '199/gauntlet-core', has: 'web' },
     { t: 'My decks opens on All decks.', noshot: 'same screen, different starting choice' },
     { t: '48 more cards from the Duelist Kingdom and Battle City era, for Goat with No banlist and the Duelist Kingdom and Battle City card pools.', noshot: 'More cards on screens players know.' },
   ] },

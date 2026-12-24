@@ -1,7 +1,7 @@
 // Pick your decks on computers, one step at a time (Zack, 2026-12-23: "I like C a lot, where you go step by step"): 1 your deck, 2 the opponent, 3 the duel.
 // Drawing: mockups/deck-pick (C, second round). js/game.js renderDecks() works out the decks and calls drawSteps(); every press goes back to it through c.act.
 // Phones keep their own picker.
-import { ddKey, bindRanks } from './rankSelect.js?v=993&b=1798085828';
+import { ddKey, bindRanks } from './rankSelect.js?v=994';
 const COLS = 8, esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ic = id => `<svg class="u" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const li = p => `<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;   // Lucide: chevron-left, chevron-right, check, chevron-down

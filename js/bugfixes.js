@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Gauntlet themes"],"group":"Gauntlet","bug":"Mermails, Inzektors, Bujin, Madolche and Traptrix had a blank theme picture.","fix":"All five show their picture.","dc":"Gauntlet: the five themes with a blank picture show it now"},
+      {"cards":["Battle Phase"],"group":"Duels","bug":"Picking a monster to attack with also showed large buttons for things it couldn't do.","fix":"A monster that can attack now shows only what it can do.","dc":"Battle Phase: a monster that can attack no longer shows buttons for things it can't do"},
       {"cards":["Gauntlet draft"],"group":"Gauntlet","bug":"The first card was already selected at every draft pick.","fix":"Nothing is selected until you choose a card.","dc":"Gauntlet draft: no card is selected until you choose one"},
       {"cards":["Phantom of Chaos","Ryu Senshi"],"group":"Duels","bug":"Phantom of Chaos still banished its target after it had left the field or been turned face-down. Ryu Senshi still negated a Trap the same way.","fix":"Each one must be face-up on your field when its effect resolves, or nothing happens.","dc":"Phantom of Chaos and Ryu Senshi: no effect if they're no longer face-up on the field"},
       {"cards":["Van'Dalgyon the Dark Dragon Lord"],"group":"Duels","bug":"After your Counter Trap, you weren't asked to Special Summon Van'Dalgyon if the monster you had just Summoned had an effect of its own to use.","fix":"You're now asked every time.","dc":"Van'Dalgyon is offered after every Counter Trap that negates your opponent's card"},
