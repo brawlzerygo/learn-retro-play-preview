@@ -151,6 +151,21 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
+  { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations, sounds and music!', icymi: ['3 new formats: Tengu, REDU and HAT', 'Play 48 more Battle City era cards in Goat with No banlist'], pop: [
+    ['Big summons.', '77 boss monsters now fill the screen when you Summon them. Alternate arts come together out of glass.'],
+    ['Big Spells and Traps.', 'Eight of the biggest, like Heavy Storm and Mirror Force, have their own animation.'],
+    ['New sounds.', 'Every sound effect in the game is new.'],
+    ['14 menu songs.', 'They play in a random order. Pick your favorites in Settings, Sound, Menu songs.'],
+    ['A new start screen.', 'A different monster each time, and one tap opens the menu.'],
+  ], items: [
+    { t: '77 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
+    { t: 'Eight of the biggest Spells and Traps have their own animation: Heavy Storm, Dark Hole, Raigeki, Harpie\'s Feather Duster, Solemn Judgment, Mirror Force, Torrential Tribute and Magic Cylinder.', shot: '1991/spell' },
+    { t: 'Destroyed, banished and Tributed cards have new animations, and piles glow when a card enters or leaves.', shot: '1991/destroy' },
+    { t: 'Every sound effect is new: heavier summons and attacks, card sounds with a sweep and a landing, and softer menu taps.', noshot: 'sounds, nothing to picture' },
+    { t: '14 new menu songs play in a random order. Choose which ones in Settings > Sound > Menu songs.', shot: '1991/songs', notour: 'one new labeled row in Settings' },
+    { t: 'New start screen: a different monster each time, and one tap opens the menu.', shot: '1991/start', notour: 'tap anywhere, as before' },
+  ] },
   { v: 199, date: 'Dec 23, 2026', popTitle: '3 new formats are here!', icymi: ['Trade cards and sleeves with friends', 'Friends, Ranks, Profile and the Deck Builder have a new look'], pop: [
     ['Tengu, REDU and HAT.', 'September 2011, October 2012 and July 2014, each with its own cards, banlist and decks to duel with right away.'],
     ['Xyz Monsters.', 'Xyz Summon in all three. They sit in your Extra Deck, with the materials under them.'],
