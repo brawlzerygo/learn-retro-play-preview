@@ -367,6 +367,9 @@ E.newDuel = function (cfg) {
   if (g.yv >= 16) LIB.loadScript(g.h, 'shared-rules-16.lua', 'LR_REV16=true');   // card scripts that changed with revision 16 look at this (Goat's Chaos Emperor Dragon R-2467)
   if (g.yv >= 18) LIB.loadScript(g.h, 'shared-rules-18.lua', 'LR_REV18=true');   // Mist Valley Falcon: the target, then the card returned, then a replay if the opponent's monsters changed
   if (g.yv >= 19) LIB.loadScript(g.h, 'shared-rules-19.lua', 'LR_REV19=true');   // Edison and later: Nightmare Wheel keeps its hold on a monster turned face-down
+  if (g.yv >= 21) LIB.loadScript(g.h, 'shared-rules-21.lua', 'LR_REV21=true');   // every format: Appropriate works in your own Draw Phase, as printed (R-2507)
+  if (g.yv >= 20) LIB.loadScript(g.h, 'shared-rules-20.lua', 'LR_REV20=true');   // Edison and later: Royal Oppression can negate as it is flipped face-up (R-2539)
+  if (g.yv >= 22) LIB.loadScript(g.h, 'shared-rules-22.lua', 'LR_REV22=true');   // every format: about 40 cards play by their period text and rulings (the wording check of 2026-12-25, tests/rev22-period-text.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1160,8 +1163,11 @@ function surface(g, m) {
         const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !evIn && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
         if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
-        if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         const L = g.chain[g.chain.length - 1];
+        /* a Set Royal Oppression answering a card that would Special Summon: flipping it alone doesn't negate that card, and in Goat and Perfect
+           Circle that is all it can do in this chain, so the choice says so (a player's report R-2539, 2026-12-25). Guard tests/rev20-oppression.mjs */
+        if (g.yv >= 20 && L) for (const o of out) { const c = o.label === 'Activate' && g.p[p].st.find(x => x && x.u === o.u); if (c && c.pos === 'set' && (D(c) || {}).n === 'Royal Oppression') o.label = `Flip it face-up. It won't negate ${E.name(L.c)}`; }
+        if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
         /* the core's spe_count is not a trigger count (inside a chain it is every option offered); its trigger step, where optional
          triggers are offered, is marked 0x7f. Only that is "a triggered effect": Book of Moon alone after Des Koala's flip was asked as
          "Use your triggered effect too?" and read as Des Koala not working (a player's report, R-1085, 2026-12-02; also R-1081) */
@@ -1764,6 +1770,11 @@ E.why = function (g, p, u, opts = {}) {
   /* your own card, already activated and waiting on a choice of yours (a discard, a target): say so. The check read the board as if the card were
      still unused and called the reason unclear (a player's report R-2211, 2026-12-21: Judgment of Anubis waiting for its discard) */
   if (pr && pr.p === p && pr.type === 'pick' && pr.text && g.chain.some(L => L.p === p && L.c && L.c.u === u)) return { u, n: E.name(c), zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'already_active', n: { ask: pr.text } }] }] };
+  // Royal Oppression face-up: when its effect can be used, and why not against the card it was flipped against (R-2539, 2026-12-25)
+  if (d.n === 'Royal Oppression' && c.zone === 'st' && c.pos !== 'set' && !c.negated && !(pr && pr.p === p && pr.opts.some(o => o.u === u))) return { u, n: d.n, zone: c.zone,
+    acts: [{ act: 'act', ok: false, why: [{ code: 'oppression', n: { now: g.chain.some(L => L.c && L.c.u === u && L.p === p), flip: !GOATLIKE() } }] }] };
+  // Volcanic Scattershot in the Graveyard: three reports (R-1673, R-2513, R-2539) asked for the 500 damage after Blaze Accelerator
+  if (d.n === 'Volcanic Scattershot' && c.zone === 'gy') return { u, n: d.n, zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'scattershot' }] }] };
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
   if (c.zone === 'hand' && k === 'monster') kinds = kinds.filter(a => a !== 'sp' || /cannot be normal summoned|can only be special summoned|must (?:first )?be special summoned/i.test(txt) || /special summon(?:ed)? (?:this card|it)/i.test(txt) && !/(?:if|while) this card is in (?:the |your )?(?:GY|Graveyard)/i.test(txt) || handSp(txt));   // Goat's 2005 texts say "can only be Special Summoned by ..." (Chaos Emperor Dragon; a player's report R-1376, 2026-12-08); a Special Summon only from the GY (Twin-Headed Behemoth) is not a hand action (a player's report R-1395, 2026-12-08); a hand-only summon with a GY effect too (Dark Necrofear) keeps it (a player's report R-1503, 2026-12-10)
   /* a monster that discards itself from the hand as its cost (King of the Swamp, Thunder Dragon): the rules check answered only about its
