@@ -2051,7 +2051,7 @@ function loopedOut(g, me, name) {
  to the scores. Guard AI134. */
 const FREE_DECK = 5;
 function freeSearch(g, me, cands) {
-  const pr = g.prompt, P = g.p[me]; if ((pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep)) || P.deck.length <= FREE_DECK) return null;
+  const pr = g.prompt, P = g.p[me]; if ((pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep && !pr.evw)) || P.deck.length <= FREE_DECK) return null;
   const all = Q => [...Q.m, ...Q.st].filter(Boolean).map(c => c.u), mine = g.p.map(all), hand = P.hand.map(c => c.u), gy = P.gy.map(c => c.u), lp = P.lp, n = g.chain.length;
   const text = pr.type === 'yesno' ? (/^(?:Activate (.+)'s effect\?|(.+?): .*)$/.exec(pr.text || '') || []).slice(1).find(Boolean) : null;
   if (pr.type === 'yesno' && !text) return null;

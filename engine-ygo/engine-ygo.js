@@ -769,6 +769,28 @@ function trigIds(code) {
 // is this chain option a card's optional trigger effect? (by its description; an undescribed trigger counts when the card has one)
 function isTrigSel(l) { const ids = trigIds(l.code); if (!ids) return false; let d = null; try { d = l.description != null ? BigInt(l.description) : null; } catch (e) {}
   return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
+/* cards that can only be used right after one event (Droll & Lock Bird after a search, Michizure after your monster goes to the GY, D.D. Trap
+ Hole after a Set): the open window after that event is their one chance, but it reads "Activate a card or effect?", so Chain Auto passed
+ it (a player's report R-2472, 2026-12-24; one card at a time before that: R-1717, R-1888). Read from the card's own script: an activation or Quick
+ Effect whose code is an event, not free chain, a phase, an activation, an attack or a summon (those windows are asked by their own
+ settings). A description shared with a free chain effect doesn't count. Guard tests/event-window.mjs */
+const EVENTIDS = new Map(), NOT_EVENT = /EVENT_(?:FREE_CHAIN|PHASE|CHAIN|BECOME_TARGET|ATTACK_ANNOUNCE|BE_BATTLE_TARGET|SUMMON|SPSUMMON|FLIP|PRE_|BATTLE_START|BATTLE_CONFIRM)/;
+function eventIds(code) {
+  if (!code) return null; if (EVENTIDS.has(code)) return EVENTIDS.get(code);
+  const vars = {}, ids = new Set(), other = new Set();
+  for (const ln of (scriptReader('c' + code + '.lua') || '').replace(/--.*$/gm, '').split('\n')) { let k;
+    if ((k = ln.match(/(\w+)\s*=\s*Effect\.CreateEffect\(/))) vars[k[1]] = {};
+    if ((k = ln.match(/(\w+)\s*=\s*(\w+):Clone\(\)/))) vars[k[1]] = { ...(vars[k[2]] || {}) };
+    if ((k = ln.match(/(\w+):SetType\((.+)\)\s*$/)) && vars[k[1]]) vars[k[1]].type = k[2];
+    if ((k = ln.match(/(\w+):SetCode\((.+)\)\s*$/)) && vars[k[1]]) vars[k[1]].code = k[2];
+    if ((k = ln.match(/(\w+):SetDescription\(aux\.Stringid\(id,\s*(\d+)\)\)/)) && vars[k[1]]) vars[k[1]].d = (BigInt(code) << 20n) | BigInt(+k[2]);
+    if ((k = ln.match(/\bc:RegisterEffect\((\w+)/)) && vars[k[1]] && /EFFECT_TYPE_(?:ACTIVATE|QUICK_O)/.test(vars[k[1]].type || '')) { const e = vars[k[1]], id = e.d == null ? 'nodesc' : e.d;
+      if (/EVENT_/.test(e.code || '') && !NOT_EVENT.test(e.code)) ids.add(id); else if (!/EVENT_/.test(e.code || '') || /EVENT_FREE_CHAIN/.test(e.code)) other.add(id); } }
+  for (const x of other) ids.delete(x);
+  const out = ids.size ? ids : null; EVENTIDS.set(code, out); return out;
+}
+function isEventSel(l) { const ids = eventIds(l.code); if (!ids) return false; let d = null; try { d = l.description != null ? BigInt(l.description) : null; } catch (e) {}
+  return d != null && d !== 0n ? ids.has(d) : ids.has('nodesc'); }
 function desc(code, d) {   // an effect's description string (str1..str16 of a card), or a system string
   if (d == null) return ''; const n = typeof d === 'bigint' ? d : BigInt(d); const cc = Number(n >> 20n), i = Number(n & 0xfffffn);
   if (cc) {
@@ -1075,7 +1097,8 @@ function surface(g, m) {
          history like any answer, so replays play the same */
         if (!g.seen) g.seen = [null, null];
         const quiet = !m.forced && (why === 'phase' || why === 'bp' || why === 'turn') && g.seen[p] === (g.evN || 0) && !(p !== g.tp && (g.phase === 'end' || g.phase === 'standby' || g.phase === 'battle' && g.p[g.tp].m.some(c => c && c.pos === 'atk')));
-        const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
+        const evIn = !m.forced && !g.chain.length && !['attack', 'summon'].includes(why) && m.selects.some(isEventSel);   // a card's one chance after its event (R-2472)
+        const minor = (!why ? !(m.spe_count > 0) : quiet && m.spe_count !== 0x7f) && !evIn && !m.selects.some(isTrigSel);   // a quiet phase window passes even with a Quick-Play in hand; a waiting trigger never does
         if (!m.forced) g.seen[p] = g.evN || 0;
         const out = m.selects.map((l, i) => { const c = by(g, l); const u = c ? c.u : null; const k = `a:${u}:${i}`; add(k, { type: RT.SELECT_CHAIN, index: m._map ? m._map[i] : i }); return { key: k, u, kind: 'act', label: m.forced && c ? `${nameFor(c, p)}: ${desc(l.code, l.description) || 'its effect'}` : desc(l.code, l.description) || 'Activate' }; });
         if (!m.forced) { out.push({ key: 'pass', label: 'Pass' }); add('pass', none); }
@@ -1111,12 +1134,12 @@ function surface(g, m) {
         const text = XYZ() && g.phase==='end' && m.forced && out.some(o=>o.label.endsWith('Return control')) ? 'Choose which End Phase effect to resolve first.' : tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${again ? `Attack again with ${tName}?` : L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?' : why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?': why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
          "Attack again" came as "Gravekeeper's Spy was activated. Respond?", he passed it as a response and lost the second attack) */
-        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p), tstep: trigIn });   // tstep: an optional trigger is waiting; 1.92's Chain Auto never passes it (R-1423, 2026-12-09) // must activate: a choice of which first, not a response
+        return ask(g, p, m.forced ? 'choose' : 'respond', text, out, 1, 1, m.forced ? {} : { minor, trig: trigStep && !!(L && L.p !== p), tstep: trigIn || evIn, ...(evIn && !trigIn ? { evw: true } : {}) });   // tstep: an optional trigger is waiting; 1.92's Chain Auto never passes it (R-1423, 2026-12-09) // must activate: a choice of which first, not a response
       }
       if (m.forced) return { type: RT.SELECT_CHAIN, index: 0 };   // an effect that must activate (a mandatory trigger) just does, as in our engine
       // the windows our engine asks in: a summon, an activation, an attack, the start of a phase, the Damage Step; others pass quietly
