@@ -5,16 +5,16 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
  let choosing=false,undoPage=null
  const q=s=>root.querySelector(s)
  function html(compact=false){
-  if(view)return `<div class="album"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div><div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button></div></div>`
+  if(view&&!view.side)return `<div class="album"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div><div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button></div></div>`
   if(field){
    const v=shelf.active(),a=shelf.art(v.art,false),n=shelf.count(v)
    const insert='<button type="button" class="lcKey insertPage" aria-expanded="false" aria-label="Insert a blank page">+ Page</button><span class="insertOptions"></span>'
    const custom=`<button class="lcKey" data-lib="edit" data-i="${shelf.index()}">Customize</button>`
-   const tools=`<div class="tools">${field('Find a card',term)}<label class="lcSort"><select aria-label="Sort binder">${['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option '+(sort===i?'selected':'')+'>'+v+'</option>').join('')}</select></label><button id="arrange" class="lcKey">${phone?'Move':'Move cards'}</button>${phone?'':insert+custom}</div>`
-   const hint='<div class="hint" role="status"></div>'
-   return `<div class="album"><aside class="bookSide" style="--art:url(${a.src})">${phone?'':`<i class="${a.whole?'whole':''}"></i><div class="bookId"><div class="lcLab">${n} card${n===1?'':'s'}</div><h2>${esc(v.name)}</h2></div>`}${tools}${phone?'':hint}</aside>
+   const tools=`<div class="tools">${field('Find a card',term)}<label class="lcSort"><select aria-label="Sort binder">${['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option '+(sort===i?'selected':'')+'>'+v+'</option>').join('')}</select></label>${view?'':`<button id="arrange" class="lcKey">${phone?'Move':'Move cards'}</button>${phone?'':insert+custom}`}</div>`
+   const hint='<div class="hint" role="status">'+(view?phone?'Swipe to turn':'Tap a card to read it':'')+'</div>'
+   return `<div class="album"><aside class="bookSide" style="--art:url(${a.src})">${phone?'':`<i class="${a.whole?'whole':''}"></i><div class="bookId"><div class="lcLab">${view?esc(view.side)+(/s$/i.test(view.side)?'’':'’s')+' binder · ':''}${n} card${n===1?'':'s'}</div><h2>${esc(v.name)}</h2></div>`}${tools}${phone?'':hint}</aside>
    <div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div>
-   <div class="pagebar"><button class="lcKey" aria-label="Previous page" data-turn="-1"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b aria-live="polite"></b><button class="lcKey" aria-label="Next page" data-turn="1"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>${phone?insert:''}</div>${phone?custom+hint:''}</div>`
+   <div class="pagebar"><button class="lcKey" aria-label="Previous page" data-turn="-1"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b aria-live="polite"></b><button class="lcKey" aria-label="Next page" data-turn="1"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>${phone&&!view?insert:''}</div>${phone?(view?'':custom)+hint:''}</div>`
   }
   return `<div class="album">
    ${shelf.head()}
@@ -192,6 +192,10 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   for(const b of root.querySelectorAll('[data-turn]'))b.onclick=()=>turn(+b.dataset.turn)
   let suppress=false
   if(!view)tools()
+  else if(view.side){
+   q('input').oninput=e=>{term=e.target.value.trim();start=0;refresh()}
+   q('select').onchange=e=>{sort=e.target.selectedIndex;start=0;refresh()}
+  }
   function tools(){
   q('.insertPage').onclick=()=>{
    if(busy||drag)return

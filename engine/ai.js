@@ -1437,6 +1437,7 @@ function principleBias(g, me, k) {
  hold Reckless Greed, Necro Gardna and Call of the Haunted for the right window and Set Dandylion; the computer did the opposite. */
 const strongOf = (kind, n) => { const S = learnedOf().strong; return S && S[kind] ? S[kind][n] : null; };
 function learnedBias(g, me, k, L) {
+  if (L && L.noHabit) return 0; // chainOrLose: how often players use a card says nothing once the card is about to be destroyed
   const pr = g.prompt, [a, b] = k[0].split(':'), sw = L && L.strong ? L.strong : 0;
   const tilt = s => LEARN_W * (2 * s - 1); // +W at 100%, 0 at 50%, -W at 0%
   if (pr.type === 'idle' && (a === 'set' || a === 'ns')) {
@@ -2213,7 +2214,9 @@ function chainOrLose(g, me, cands, L) {
   const doomed = mineSet.filter(x => { const c = findCard(h, x.c.u); return !(c && c.zone === 'st' && c.pos === 'set') && (mineUp || !tempBoostOnly(x.c)); });
   if (!doomed.length) return null;
   const back = doomed.find(x => returnWorth(g, me, x.c)); if (back) return back.k; // AI63
-  const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
+  // (noHabit: a player's report R-2466, 2026-12-24, Edison Tournament: Heavy Storm on the Set Threatening Roar. Players activate it at only 19%
+  // of those windows, almost all with nothing about to destroy it, and that habit took 372 points off chaining it)
+  const sc = scoreAll(g, me, { ...L, noHabit: 1, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, [['pass'], ...doomed.map(x => x.k)]); sc.sort((a, b) => b.v - a.v);
   // the card is gone either way, so near ties go to using it: the score is read at the next free action, before a later phase, so a card
   // whose worth comes later (Threatening Roar stops this turn's attacks) looked as good as losing it (a player's report R-1154, 2026-12-04:
   // Tournament passed Roar to Heavy Storm at 4845 to 4840, then took the attacks). Passing still wins when it is clearly better.

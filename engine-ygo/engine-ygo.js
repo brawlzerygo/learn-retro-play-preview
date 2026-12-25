@@ -364,6 +364,7 @@ E.newDuel = function (cfg) {
   if (g.yv === 10) LIB.loadScript(g.h, 'shared-rules-10.lua', SHARED_LUA10);   // every format: a leave-field trigger of a monster you control but don't own is yours (R-1920)
   if (!GOATLIKE() && g.yv >= 14) LIB.loadScript(g.h, 'edison-rules-14.lua', EDISON_LUA14);   // a Special Summon lock that loses a battle holds through Substep 5 (R-2343)
   if (g.yv >= 15) LIB.loadScript(g.h, 'shared-rules-15.lua', SHARED_LUA15);   // every format: negating Goblin Attack Force lifts its hold in Defense Position (R-2369)
+  if (g.yv >= 16) LIB.loadScript(g.h, 'shared-rules-16.lua', 'LR_REV16=true');   // card scripts that changed with revision 16 look at this (Goat's Chaos Emperor Dragon R-2467)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1749,6 +1750,8 @@ E.why = function (g, p, u, opts = {}) {
       if (c.zone === 'm' && c.pos === 'def' && /change this card[^.]*to[^.]*defense position/i.test(txt)) return { code: 'need_atk_pos', n: { q: say(/change this card[^.]*to[^.]*defense position/i) } };
       { const mult = stage === 'cost' && txt.match(/pay(?:ing)? any multiple of (\d+) (?:LP|Life Points)/i); if (mult && P.lp <= +mult[1]) return { code: 'cost_cant_pay', n: { what: 'lp', need: +mult[1], have: P.lp } }; }
       if (stage === 'cost' && g.phase === 'main2' && /(?:cannot|can't) conduct your Battle Phase (?:the|this) turn/i.test(txt)) return { code: 'battle_done', n: { q: say(/(?:cannot|can't) conduct your Battle Phase/i) } };
+      // you already used another card this turn, and this one can't share a turn with it (Linear Accelerator Cannon; found with R-2467, 2026-12-24)
+      if (stage === 'cost' && /ACTIVITY_CHAIN\)\s*==\s*0/.test(scriptOf(d)) && /(?:cannot|can't) activate (?:any )?other/i.test(txt)) return { code: 'others_used', n: { q: say(/(?:cannot|can't) activate (?:any )?other/i) } };
       if (stage === 'cost' && st.attacked && /(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i.test(txt)) return { code: 'attacked_first', n: { q: say(/(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i) } };
       if (stage === 'cond' && c.zone === 'm' && /equip[^.]*(?:\(max\.? 1\)|1 monster at a time)/i.test(txt) && [...P.st, ...g.p[1 - p].st].some(x => x && x.eqAt && x.eqAt.p === p && x.eqAt.i === P.m.indexOf(c))) return { code: 'one_equipped', n: { q: say(/\(max\.? 1\)|1 monster at a time/i) } };
       return null; };
