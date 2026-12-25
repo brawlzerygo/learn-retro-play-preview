@@ -5,6 +5,9 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 199.1, date: 'Dec 25, 2026', items: [
+      {"cards":["Mist Valley Falcon"],"group":"Cards","bug":"Mist Valley Falcon returned a card before you chose what to attack, and you couldn't stop the attack if that removed your target.","fix":"You choose the target first. If it leaves the field, you can attack again without returning another card, or stop.","dc":"Mist Valley Falcon picks its target first, and you can stop the attack if the target leaves"}
+  ] },
   { v: 199, date: 'Dec 23, 2026', items: [
       {"cards":["Dark Grepher","Solemn Judgment"],"group":"Cards","bug":"In Edison and Tengu, if you had Solemn Judgment Set and passed on using it, you lost the chance to use your Summoned monster's effect before your opponent could respond.","fix":"You now get that chance once the Summon goes through.","dc":"A Set Solemn Judgment no longer takes away the chance to use your Summoned monster's effect first"},
       {"cards":["CPU"],"group":"CPU","bug":"The CPU could end its turn with no monsters on the field while it had one it could play.","fix":"It no longer does this by mistake.","dc":"The CPU no longer ends its turn by mistake with an empty field and a monster to play"},

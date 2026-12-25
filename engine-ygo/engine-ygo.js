@@ -365,6 +365,7 @@ E.newDuel = function (cfg) {
   if (!GOATLIKE() && g.yv >= 14) LIB.loadScript(g.h, 'edison-rules-14.lua', EDISON_LUA14);   // a Special Summon lock that loses a battle holds through Substep 5 (R-2343)
   if (g.yv >= 15) LIB.loadScript(g.h, 'shared-rules-15.lua', SHARED_LUA15);   // every format: negating Goblin Attack Force lifts its hold in Defense Position (R-2369)
   if (g.yv >= 16) LIB.loadScript(g.h, 'shared-rules-16.lua', 'LR_REV16=true');   // card scripts that changed with revision 16 look at this (Goat's Chaos Emperor Dragon R-2467)
+  if (g.yv >= 18) LIB.loadScript(g.h, 'shared-rules-18.lua', 'LR_REV18=true');   // Mist Valley Falcon: the target, then the card returned, then a replay if the opponent's monsters changed
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1089,7 +1090,7 @@ function surface(g, m) {
       if (m.to_ep) { out.push({ key: 'end', kind: 'phase', label: 'End turn' }); add('end', { type: RT.SELECT_IDLECMD, action: A.TO_EP, index: null }); }
       return ask(g, p, 'idle', PHNAME[g.phase] || 'Main Phase', out);
     }
-    case 'SELECT_BATTLECMD': { g.winEv = null;
+    case 'SELECT_BATTLECMD': { g.winEv = null; g.atkPre = 0;
       const A = MOD.SelectBattleCMDAction, out = [];
       m.attacks.forEach((l, i) => { const a = by(g, l); if (!a) return;
         for (const tgt of attackTargets(g, i, l)) {   // probed on a copy: who this monster can attack
@@ -1221,6 +1222,7 @@ function surface(g, m) {
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
       // 90: Geartown and the like took the last Tribute away. It read only "Yes or no?", so two players pressed No, were asked for a Tribute and
       // cancelled the Summon (players' reports R-2318 and R-2319, 2026-12-23). Every question the core or a script asks by number needs words here
+      if (Number(m.description) === 30) g.atkPre = 0;
       const q = Number(m.description), sc = q === 90 && g.summoning ? findU(g, g.summoning) : null;
       const sys = { 30: "Your opponent's monsters changed. Attack again? (No ends this monster's attack for the turn.)", 31: 'Attack directly?', 32: 'Take another Battle Phase?',
         90: `${g.summonSet ? 'Set' : 'Summon'} ${sc ? E.name(sc) : 'this monster'} without a Tribute?`, 94: "Use this card's effect now?", 98: "Use a card's effect to replace the cost?" }[q];
@@ -1282,6 +1284,9 @@ function surface(g, m) {
       return { type: t === 'SELECT_PLACE' ? RT.SELECT_PLACE : RT.SELECT_DISFIELD, places: pickPlaces(g, m, t === 'SELECT_PLACE') };
     case 'SELECT_CARD': case 'SELECT_TRIBUTE': case 'SELECT_SUM': {
       const list = m.selects; const cards = list.map(l => by(g, l));
+      /* an attack whose target was chosen before its cost (Mist Valley Falcon, revision 18): YGOPro asks for the target again after the cost, so the
+         one already chosen is given. A replay question in between clears it, and the player chooses anew. Guard tests/rev18-falcon.mjs */
+      if (g.atkPre && t === 'SELECT_CARD' && Number(g.selHint) === 549) { const i = cards.findIndex(c => c && c.u === g.atkPre); g.atkPre = 0; if (i >= 0) return { type: RT.SELECT_CARD, indicies: [i] }; }
       /* a card an earlier chain link already targets says so: two Jinzo - Returners each pick a Jinzo, and the two Jinzos look the same, so
        the second could pick the first one's and fizzle (players' reports R-1117 and R-1129, 2026-12-03: "won't summon multiple Jinzos") */
       const aimed = new Set(); for (const L of g.chain) for (const x of (L.t || [])) if (x) aimed.add(x.u);
@@ -1356,6 +1361,7 @@ function surface(g, m) {
 }
 /* a zone for a card: the one the player tapped (pz), else the free one nearest the center (revision 13, a player's Discord report, Dec 21:
    Normal Summons filled from the center out while a Fusion Summon went to the outer zone); older duels keep the first free one. cfg.cz: the same for online rooms, which keep their own rules revision */
+const TARGET_FIRST = new Set(['Mist Valley Falcon']);   // their script asks for the attack target before the attack's cost
 const ZONE_ORDER = [2, 1, 3, 0, 4];
 function pickPlaces(g, m, place) {
   const out = []; const want = g.pz && g.pz.zi != null ? g.pz.zi : null; const free = [];
@@ -1467,6 +1473,9 @@ E.act = function (g, keys, pz) {
   if (/^Declare /.test(pr.text || '')) { const o = (pr.opts || []).find(o => o.key === keys[0]);
     if (o) log(g, `${PN(g, pr.p)} declared ${/Level/.test(pr.text) ? 'Level ' : ''}${o.label}.`); }
   if (resp.then) g.pending = [() => resp.then];
+  if (g.yv >= 18 && pr.type === 'idle') { const o = pr.opts.find(o => o.key === keys[0]), a = o && o.kind === 'atk' && g.p[pr.p].m.find(c => c && c.u === o.u); g.atkF = !!a && TARGET_FIRST.has(E.name(a)); g.atkPre = g.atkF && o.t || 0; }
+  // another attack cost (Gravekeeper's Servant) can come first: the target is then picked in a window of its own
+  else if (g.atkF && pr.type === 'pick' && Number(g.selHint) === 549 && resp.indicies) g.atkPre = +String(keys[0]).slice(1) || 0;
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
