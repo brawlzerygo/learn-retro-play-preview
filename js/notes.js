@@ -159,7 +159,7 @@ export const NOTES = [
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
     ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
-    { t: 'Merry Christmas! Open your gift on the home screen for 500 tickets, a Snowman Eater sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
+    { t: 'Merry Christmas! Open your gift on the home screen for 1,000 tickets, the Snowman Eater Christmas 2026 sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
     { t: '25 new Chibi sleeves in Collection > Sleeves, 500 tickets each. They can also drop after duels.', shot: '1991/chibis', notour: 'one more set in the same list' },
     { t: 'The Duel picture on the home screen now moves.', shot: '1991/home', notour: 'same layout' },
     { t: 'Siding between games: report a bug from the siding screen, and change your cards after confirming while your opponent is still siding.', shot: '1991/siding', notour: 'two buttons on the same screen' },
