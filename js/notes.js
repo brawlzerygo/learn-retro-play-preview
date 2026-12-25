@@ -159,6 +159,7 @@ export const NOTES = [
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
     ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
+    { t: 'Merry Christmas! Open your gift on the home screen for 500 tickets, a Snowman Eater sleeve and an Epic or Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
     { t: '100 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
     { t: 'Eight of the biggest Spells and Traps have their own animation: Heavy Storm, Dark Hole, Raigeki, Harpie\'s Feather Duster, Solemn Judgment, Mirror Force, Torrential Tribute and Magic Cylinder.', shot: '1991/spell' },
     { t: 'Destroyed, banished and Tributed cards have new animations, and piles glow when a card enters or leaves.', shot: '1991/destroy' },
