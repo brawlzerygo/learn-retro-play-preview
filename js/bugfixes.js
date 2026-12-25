@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Gauntlet draft"],"group":"Gauntlet","bug":"Starting a draft before the cards finished loading could leave it with no cards to pick.","fix":"The draft waits for the cards. A run stuck this way gets its cards when you open it.","dc":"Gauntlet drafts no longer open with no cards to pick, and stuck runs work again"},
+      {"cards":["Level Modulation","Rules check"],"group":"Cards","bug":"When a monster in your Graveyard was never properly Summoned, the rules check only talked about Ritual, Fusion and Synchro Monsters.","fix":"It now covers monsters like Horus the Black Flame Dragon LV8 too.","dc":"The rules check now explains why a monster that was never properly Summoned can't come back"},
       {"cards":["Restart"],"group":"Duel","bug":"Restarting during the computer's turn could mix the old duel into the new one.","fix":"The new duel always starts clean.","dc":"Restarting during the computer's turn no longer mixes the old duel into the new one"},
       {"cards":["Phones"],"group":"Duel","bug":"With 10 or more cards in hand on a phone, only 7 were on screen.","fix":"Up to 12 cards now show at once. Bigger hands still swipe.","dc":"Up to 12 cards in hand show at once on phones"},
       {"cards":["Quickdraw Synchron"],"group":"Cards","bug":"In Tengu, REDU and HAT, Special Summoning Quickdraw Synchron from the hand started a Chain.","fix":"It's now a Special Summon with no Chain, as its text says in those formats.","dc":"Quickdraw Synchron Special Summons itself with no Chain in Tengu, REDU and HAT"},
