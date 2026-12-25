@@ -9,37 +9,43 @@
    The game registers it only on play.learnretro.com and preview-play, never on localhost. */
 const C = 'lrplay-v1', PREVIEW = /^preview-/.test(location.hostname);
 self.addEventListener('install', () => self.skipWaiting());
+/* Saving is a bonus, never a condition (R-2508, 2026-12-25: an app that stayed on its opening screen). A phone with no room left refuses to save, and its
+   storage can fail to open or never answer; each of those used to stop the file, so the game couldn't start. Now every wait on storage gives up after
+   1.5 seconds and every failure is ignored, and the file comes from the network. Guard: tools/test_sw_full.mjs */
+const soon = (p, ms = 1500) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
+const box = () => soon(Promise.resolve().then(() => caches.open(C)));
+const find = async (c, k) => (c && await soon(c.match(k))) || null;
+const keep = (e, work) => e.waitUntil(soon(Promise.resolve().then(work), 30000));   // after the answer has gone out
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== C) await caches.delete(k);
+  await soon((async () => { for (const k of await caches.keys()) if (k !== C) await caches.delete(k); })());
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/__/')) return;
   // the preview reuses its next cache number for several pushes, so there even ?v= files go to the network first
-  if (u.searchParams.has('v') && !PREVIEW) { e.respondWith(versioned(r, u)); return; }
-  if (PREVIEW && u.searchParams.has('v')) { e.respondWith(fresh(r)); return; }
-  if (r.mode === 'navigate') e.respondWith(page(r));
+  if (u.searchParams.has('v')) { e.respondWith(PREVIEW ? fresh(e, r) : versioned(e, r, u)); return; }
+  if (r.mode === 'navigate') e.respondWith(page(e, r));
 });
-async function versioned(r, u) {
-  const c = await caches.open(C), hit = await c.match(r);
+async function versioned(e, r, u) {
+  const c = await box(), hit = await find(c, r);
   if (hit) return hit;
   const res = await fetch(r);
-  if (res.ok && res.type === 'basic') {
+  if (c && res.ok && res.type === 'basic') {
+    const copy = res.clone();
     // a new cache number or push stamp (&b=) replaces the old copy. (2026-12-12 to 12-24 a bracket sat inside a comment here, so this whole
     // file never ran and phones asked for every file again on every start; tools/build_site.mjs now refuses a script that can't be read.)
-    await c.delete(u.origin + u.pathname, { ignoreSearch: true });
-    await c.put(r, res.clone());
+    keep(e, async () => { await c.delete(u.origin + u.pathname, { ignoreSearch: true }); await c.put(r, copy); });
   }
   return res;
 }
-async function fresh(r) {
-  const c = await caches.open(C);
-  try { const res = await fetch(r); if (res.ok && res.type === 'basic') await c.put(r, res.clone()); return res; }
-  catch (e) { return (await c.match(r)) || Response.error(); }
+async function fresh(e, r) {
+  const c = await box();
+  try { const res = await fetch(r); if (c && res.ok && res.type === 'basic') { const copy = res.clone(); keep(e, () => c.put(r, copy)); } return res; }
+  catch (err) { return (await find(c, r)) || Response.error(); }
 }
-async function page(r) {
-  const c = await caches.open(C);
-  try { const res = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (res.ok) await c.put('page', res.clone()); return res; }   // always ask the server, never the browser's 10-minute copy (Restart loop on the preview, 2026-12-10)
-  catch (e) { return (await c.match('page')) || Response.error(); }
+async function page(e, r) {
+  const c = await box();
+  try { const res = await fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }); if (c && res.ok) { const copy = res.clone(); keep(e, () => c.put('page', copy)); } return res; }   // always ask the server, never the browser's 10-minute copy (Restart loop on the preview, 2026-12-10)
+  catch (err) { return (await find(c, 'page')) || Response.error(); }
 }

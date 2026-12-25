@@ -366,6 +366,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 15) LIB.loadScript(g.h, 'shared-rules-15.lua', SHARED_LUA15);   // every format: negating Goblin Attack Force lifts its hold in Defense Position (R-2369)
   if (g.yv >= 16) LIB.loadScript(g.h, 'shared-rules-16.lua', 'LR_REV16=true');   // card scripts that changed with revision 16 look at this (Goat's Chaos Emperor Dragon R-2467)
   if (g.yv >= 18) LIB.loadScript(g.h, 'shared-rules-18.lua', 'LR_REV18=true');   // Mist Valley Falcon: the target, then the card returned, then a replay if the opponent's monsters changed
+  if (g.yv >= 19) LIB.loadScript(g.h, 'shared-rules-19.lua', 'LR_REV19=true');   // Edison and later: Nightmare Wheel keeps its hold on a monster turned face-down
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
