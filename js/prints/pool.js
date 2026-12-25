@@ -13,7 +13,7 @@ export const price=[0,75,200,500,1250]
 const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091],[14898067,14898066],[57116034,57116033]])
 export const canonical=id=>alias.get(+id)??+id
 import {legendary,epicOnly} from './rarity-pool.js'
-import {tokens,isToken,tokenTop} from './token-set.js?v=1078&b=1798240185'
+import {tokens,isToken,tokenTop} from './token-set.js?v=1079'
 // Existing inventory, trades and replays keep the historical range.
 // The top rarity a card can be pulled at.
 export function offerRank(id){
