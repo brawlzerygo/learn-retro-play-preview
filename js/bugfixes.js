@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199.1, date: 'Dec 25, 2026', items: [
+      {"cards":["Leave match"],"group":"Online","bug":"While you waited for your opponent to finish siding, Leave match closed the screen but you stayed in the match.","fix":"It now leaves the match.","dc":"Leave match works while you wait for your opponent to finish siding"},
       {"cards":["Mist Valley Falcon"],"group":"Cards","bug":"Mist Valley Falcon returned a card before you chose what to attack, and you couldn't stop the attack if that removed your target.","fix":"You choose the target first. If it leaves the field, you can attack again without returning another card, or stop.","dc":"Mist Valley Falcon picks its target first, and you can stop the attack if the target leaves"}
   ] },
   { v: 199, date: 'Dec 23, 2026', items: [

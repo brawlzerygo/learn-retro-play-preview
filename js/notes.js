@@ -160,6 +160,9 @@ export const NOTES = [
     ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
     { t: 'Merry Christmas! Open your gift on the home screen for 500 tickets, a Snowman Eater sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
+    { t: '25 new Chibi sleeves in Collection > Sleeves, 500 tickets each. They can also drop after duels.', shot: '1991/chibis', notour: 'one more set in the same list' },
+    { t: 'The Duel picture on the home screen now moves.', shot: '1991/home', notour: 'same layout' },
+    { t: 'Siding between games: report a bug from the siding screen, and change your cards after confirming while your opponent is still siding.', shot: '1991/siding', notour: 'two buttons on the same screen' },
     { t: '100 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
     { t: 'Eight of the biggest Spells and Traps have their own animation: Heavy Storm, Dark Hole, Raigeki, Harpie\'s Feather Duster, Solemn Judgment, Mirror Force, Torrential Tribute and Magic Cylinder.', shot: '1991/spell' },
     { t: 'Destroyed, banished and Tributed cards have new animations, and piles glow when a card enters or leaves.', shot: '1991/destroy' },
