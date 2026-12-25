@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Artifacts"],"group":"Cards","bug":"Setting an Artifact monster as a Spell put it in a zone the game picked.","fix":"You now pick the Spell & Trap Zone, like any other Set card.","dc":"You can pick the zone when you Set an Artifact"},
+      {"cards":["Computer added to its hand"],"group":"Duel","bug":"The window closed by itself after 15 seconds and the board redrew as if the screen was stuck.","fix":"It stays open until you press OK.","dc":"The window that shows what the computer added stays open until you press OK"},
       {"cards":["Graveyard"],"group":"Duel","bug":"On phones, pressing the Graveyard could show the banished cards first.","fix":"It opens on the Graveyard. Banished is the next tab.","dc":"On phones, pressing the Graveyard shows the Graveyard first, not the banished cards"},
       {"cards":["Gauntlet draft"],"group":"Gauntlet","bug":"Starting a draft before the cards finished loading could leave it with no cards to pick.","fix":"The draft waits for the cards. A run stuck this way gets its cards when you open it.","dc":"Gauntlet drafts no longer open with no cards to pick, and stuck runs work again"},
       {"cards":["Level Modulation","Rules check"],"group":"Cards","bug":"When a monster in your Graveyard was never properly Summoned, the rules check only talked about Ritual, Fusion and Synchro Monsters.","fix":"It now covers monsters like Horus the Black Flame Dragon LV8 too.","dc":"The rules check now explains why a monster that was never properly Summoned can't come back"},
