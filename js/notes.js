@@ -153,13 +153,13 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
 export const NOTES = [
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations, sounds and music!', icymi: ['3 new formats: Tengu, REDU and HAT', 'Play 48 more Battle City era cards in Goat with No banlist'], pop: [
-    ['Big summons.', '77 boss monsters now fill the screen when you Summon them. Alternate arts come together out of glass.'],
+    ['Big summons.', '100 boss monsters now fill the screen when you Summon them. Alternate arts come together out of glass.'],
     ['Big Spells and Traps.', 'Eight of the biggest, like Heavy Storm and Mirror Force, have their own animation.'],
     ['New sounds.', 'Every sound effect in the game is new.'],
     ['14 menu songs.', 'They play in a random order. Pick your favorites in Settings, Sound, Menu songs.'],
     ['A new start screen.', 'A different monster each time, and one tap opens the menu.'],
   ], items: [
-    { t: '77 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
+    { t: '100 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
     { t: 'Eight of the biggest Spells and Traps have their own animation: Heavy Storm, Dark Hole, Raigeki, Harpie\'s Feather Duster, Solemn Judgment, Mirror Force, Torrential Tribute and Magic Cylinder.', shot: '1991/spell' },
     { t: 'Destroyed, banished and Tributed cards have new animations, and piles glow when a card enters or leaves.', shot: '1991/destroy' },
     { t: 'Every sound effect is new: heavier summons and attacks, card sounds with a sweep and a landing, and softer menu taps.', noshot: 'sounds, nothing to picture' },
