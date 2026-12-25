@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Watching a friend"],"group":"Friends","bug":"With Start of your turn or Confirm CPU plays turned on, watching a friend's duel stopped and waited for you to press a button.","fix":"The duel keeps going without you.","dc":"Watching a friend's duel no longer stops to wait for you"},
       {"cards":["Artifacts"],"group":"Cards","bug":"Setting an Artifact monster as a Spell put it in a zone the game picked.","fix":"You now pick the Spell & Trap Zone, like any other Set card.","dc":"You can pick the zone when you Set an Artifact"},
       {"cards":["Computer added to its hand"],"group":"Duel","bug":"The window closed by itself after 15 seconds and the board redrew as if the screen was stuck.","fix":"It stays open until you press OK.","dc":"The window that shows what the computer added stays open until you press OK"},
       {"cards":["Mermail Abyssmegalo","Elemental HERO Stratos"],"group":"Cards","bug":"When a card with a search used a different effect, the game could say the search found nothing. Mermail Abyssmegalo did this before asking about its search.","fix":"The message now only shows for the search itself.","dc":"Cards like Mermail Abyssmegalo no longer say their search found nothing before you use it"},
