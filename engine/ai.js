@@ -2571,14 +2571,18 @@ const doomed = sc => sc.length > 1 && sc.every(s => s.v <= -5e6);
 function stayIn(g, me, sc) { if (!doomed(sc)) return sc; const on = sc.filter(s => !lostNow(g, me, s.k)); return on.length ? on : sc; }
 /* AI123 (a player's report R-2330, 2026-12-23, Goat Tournament): with the duel won on board, Raigeki Break's 8 targets all scored as a win and the
  computer took the first one, its own Don Zaloog, and discarded Chaos Sorcerer the same way. When several picks win, the one that leaves it the best
- board goes first: the opponent can still stop the win. */
+ board goes first: the opponent can still stop the win. A yes or no works the same way, with "yes" judged by its best target (AI139, a player's
+ report R-2555, 2026-12-25, Goat Tournament: with the win on board, Mobius the Frost Monarch destroyed the computer's own Set Sakuretsu Armor
+ instead of declining). */
 function wonTie(g, me, sc) {
-  const pr = g.prompt; if (pr.type !== 'pick' || pr.p !== me) return sc;
+  const pr = g.prompt; if ((pr.type !== 'pick' && pr.type !== 'yesno') || pr.p !== me) return sc;
   const won = sc.filter(s => s.v > 5e6); if (won.length < 2) return sc;
   const top = Math.max(...won.map(s => s.v));
-  const at = won.map(s => { let h, b = -Infinity; try { h = play(g, me, [s.k]);
+  const board = (from, k, deep) => { let h, b = -Infinity; try { h = play(from, me, [k]);
     for (let i = 0; i < 12 && h.winner == null && h.prompt && h.chain.length && h.prompt.type === 'respond' && h.prompt.opts.some(o => o.key === 'pass'); i++) E().act(h, ['pass']);
-    b = evaluate(h, me); } catch (e) {} finally { if (h) drop(h); } return { s, b }; }).sort((x, y) => y.b - x.b);
+    const q = h.prompt; if (deep && h.winner == null && q && q.p === me && q.type === 'pick' && (q.min || 0) <= 1) { for (const o of q.opts) b = Math.max(b, board(h, [o.key], false)); }
+    else b = evaluate(h, me); } catch (e) {} finally { if (h) drop(h); } return b; };
+  const at = won.map(s => ({ s, b: board(g, s.k, pr.type === 'yesno') })).sort((x, y) => y.b - x.b);
   let n = -1, last = null; for (const x of at) { if (x.b !== last) { n++; last = x.b; } x.s.v = top - n * 0.01; } return sc;
 }
 AI.decide = function (g, me, level = 'intermediate') {
