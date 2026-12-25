@@ -975,7 +975,10 @@ function apply(g, m) {
     /* the summon went through: its second window (Bottomless Trap Hole, Torrential Tribute) is about the summon too. Passing the first
        window (Solemn Judgment) used the event up, so this one read "Activate a card or effect?" and 1.92's Chain Auto passed it on the
        computer's turn (a player's report R-1402, 2026-12-08; guard in tests/edison-reports.mjs) */
-    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; } break;
+    /* revision 17 (a player's report R-2480, 2026-12-24): the turn player's own window to negate the Summon (their Set Solemn Judgment) comes before
+       it goes through, and passing it used up ignition priority, so Dark Grepher's effect was never offered before Bottomless Trap Hole. The one
+       chance per Summon starts when the Summon is successful. Guard tests/rev17-priority.mjs */
+    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; if (g.yv >= 17 && g.lastBy === g.tp) g.ipOk = true; } break;
     case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set';
       if (m.location === LOC.MZONE) g.ns[p]++;   // a Set monster uses the turn's Normal Summon too: only Summons were counted, so after a Set the Rules check named no reason (R-2267)
       log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }

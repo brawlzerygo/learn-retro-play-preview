@@ -2540,6 +2540,12 @@ function selfHarm(g, me, L, cands, k) {
   try { const sc = scoreAll(g, me, { ...L, depth: 0, beam: 0, trapSamples: 0, samples: 1, work: 4, budget: 300, readSets: 0, dmgStep: 0 }, [k, base]);
     const v = x => (sc.find(s => s.k === x) || {}).v; return v(k) < v(base) - 900; } catch (e) { return false; }
 }
+/* A slip never ends the turn with an empty field and a monster it could Summon or Set (a player's report R-2482, 2026-12-24, Perfect Circle Advanced:
+ D.D. Warrior and Goblin Attack Force stayed in the hand against Vampire Lord). No player makes that mistake; the level thinks it through, and may
+ still hold back on purpose. Every level. Guard AI138. */
+function bareEnd(g, me, cands, k) {
+  return !!k && k[0] === 'end' && g.prompt.type === 'idle' && !g.p[me].m.some(Boolean) && cands.some(x => /^(ns|set):/.test(x[0]));
+}
 // R-1985. Break exact ties between unknown Set cards without changing the
 // chosen action, attacker, zone type, remembered targets or strategic scores.
 function blindTie(g, me, chosen, scored) {
@@ -2590,7 +2596,7 @@ AI.decide = function (g, me, level = 'intermediate') {
     if (!k && pr.type === 'respond' && Math.random() < 0.6) k = ['pass'];
     if (!k && pr.type === 'idle') { const act = cands.filter(k => !['end', 'endbp'].includes(k[0])); if (act.length && Math.random() < 0.7) k = act[Math.floor(Math.random() * act.length)]; }
     if (!k) k = cands[Math.floor(Math.random() * cands.length)];
-    if (!selfHarm(g, me, L, cands, k) && !(cands.length > 1 && lostNow(g, me, k) && cands.some(x => x !== k && !lostNow(g, me, x)))) return (why.k = k);
+    if (!selfHarm(g, me, L, cands, k) && !bareEnd(g, me, cands, k) && !(cands.length > 1 && lostNow(g, me, k) && cands.some(x => x !== k && !lostNow(g, me, x)))) return (why.k = k);
     why = null;   // a slip that only hurts itself isn't a mistake a player makes: think this one through instead
   }
   if (pr.type === 'respond' && L.missResponse && Math.random() < L.missResponse * 0.5) { why = { w: 'miss' }; return (why.k = ['pass']); } // didn't see the response

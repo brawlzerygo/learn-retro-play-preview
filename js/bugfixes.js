@@ -6,6 +6,8 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199, date: 'Dec 23, 2026', items: [
+      {"cards":["Dark Grepher","Solemn Judgment"],"group":"Cards","bug":"In Edison and Tengu, if you had Solemn Judgment Set and passed on using it, you lost the chance to use your Summoned monster's effect before your opponent could respond.","fix":"You now get that chance once the Summon goes through.","dc":"A Set Solemn Judgment no longer takes away the chance to use your Summoned monster's effect first"},
+      {"cards":["CPU"],"group":"CPU","bug":"The CPU could end its turn with no monsters on the field while it had one it could play.","fix":"It no longer does this by mistake.","dc":"The CPU no longer ends its turn by mistake with an empty field and a monster to play"},
       {"cards":["Watching a friend"],"group":"Friends","bug":"With Start of your turn or Confirm CPU plays turned on, watching a friend's duel stopped and waited for you to press a button.","fix":"The duel keeps going without you.","dc":"Watching a friend's duel no longer stops to wait for you"},
       {"cards":["Artifacts"],"group":"Cards","bug":"Setting an Artifact monster as a Spell put it in a zone the game picked.","fix":"You now pick the Spell & Trap Zone, like any other Set card.","dc":"You can pick the zone when you Set an Artifact"},
       {"cards":["Computer added to its hand"],"group":"Duel","bug":"The window closed by itself after 15 seconds and the board redrew as if the screen was stuck.","fix":"It stays open until you press OK.","dc":"The window that shows what the computer added stays open until you press OK"},
