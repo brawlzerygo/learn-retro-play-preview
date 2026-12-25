@@ -167,6 +167,7 @@ export const NOTES = [
     { t: 'When several of your cards can activate, each one gets its own row with its picture and a short line on what it does.', shot: '1991/picks', notour: 'the same box, easier to read' },
     { t: 'Deck Builder: choose the rarity new cards go into your deck with, in Deck look or when you import a list.', shot: '1991/rarity', notour: 'one more choice in Deck look' },
     { t: 'New setting: Save Gauntlet decks. Turn it off in Settings, Duel flow, and your runs no longer fill My decks.', shot: '1991/gxsave', notour: 'one more setting in the same list' },
+    { t: 'Destroyed cards break into the same pieces on every board.', noshot: 'a short animation, seen best in a duel' },
     { t: 'The five old menu songs are back as choices in Settings, Sound, Menu songs. They start off.', shot: '1991/oldsongs', notour: 'more songs in the same list' },
     { t: 'Siding between games: report a bug from the siding screen, and change your cards after confirming while your opponent is still siding.', shot: '1991/siding', notour: 'two buttons on the same screen' },
     { t: '100 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },
