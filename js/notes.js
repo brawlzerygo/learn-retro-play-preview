@@ -165,7 +165,7 @@ export const NOTES = [
     { t: 'Editing your Gauntlet deck now works like the main Deck Builder, with only the cards from your run.', shot: '1991/gxdeck', notour: 'the Deck Builder screen players already know' },
     { t: 'The duel log keeps every revealed card in a row at the top, newest first. Press one to read it.', shot: '1991/reveal', notour: 'one new row in the same log' },
     { t: 'Binders are easier to fill: your cards sit next to the open binder, and you can move or swap cards across pages. The shelf shows bigger covers and the cards you haven\'t put in a binder.', shot: '1991/binders', tour: 'binder-894' },
-    { t: 'Your deck in the Deck Builder now shows how many copies of each card you can have.', shot: '1991/copies' },
+    { t: 'Your deck in the Deck Builder now marks Limited, Semi-Limited and Forbidden cards with the same badges as the card list.', shot: '1991/limits' },
     { t: 'Your Extra Deck and Graveyard glow when you can use a card in them, and the Banished pile has a small gap beside the Graveyard on computers and tablets.', shot: '1991/pileglow' },
     { t: 'Gauntlet: wins now offer an Extra Deck card when your cards can Summon one, and new Advanced runs have stronger opponents.', shot: '1991/gxextra' },
     { t: 'Quick match can find you an opponent while you duel the computer. Accept, and your computer duel is saved to resume from Home. Or keep playing and stay in line.', shot: '1991/match', notour: 'the Match found screen you already know, over a duel' },
