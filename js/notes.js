@@ -162,6 +162,7 @@ export const NOTES = [
     { t: 'Merry Christmas! Open your gift on the home screen for 1,000 tickets, the Snowman Eater Christmas 2026 sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
     { t: '25 new Chibi sleeves in Collection > Sleeves, 500 tickets each. They can also drop after duels.', shot: '1991/chibis', notour: 'one more set in the same list' },
     { t: 'The Duel picture on the home screen now moves.', shot: '1991/home', notour: 'same layout' },
+    { t: 'Binders are easier to fill: your cards sit next to the open binder, and you can move or swap cards across pages. The shelf shows bigger covers and the cards you haven\'t put in a binder.', shot: '1991/binders', tour: 'binder-894' },
     { t: 'Quick match can find you an opponent while you duel the computer. Accept, and your computer duel is saved to resume from Home. Or keep playing and stay in line.', shot: '1991/match', notour: 'the Match found screen you already know, over a duel' },
     { t: 'Siding between games: report a bug from the siding screen, and change your cards after confirming while your opponent is still siding.', shot: '1991/siding', notour: 'two buttons on the same screen' },
     { t: '100 boss monsters now fill the screen when you Special or Tribute Summon them, and alternate arts come together out of glass. Settings > Summon cut-ins has Big only, All and Off.', shot: '1991/summon' },

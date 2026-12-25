@@ -21,7 +21,7 @@ export const paleDye=i=>['Ivory','Silver','Pink'].includes(colors[i])   // these
 const known=[89631139,46986414,38033121,73580471,44508094,70095154,40640057,33396948,72989439,77585513,89943723,64631466,73915051,55144522,83764719,44330098,57774843,37742478,34853266,58820853,7391448,44095762,71625222,78193831,15341821,26202165,41420027,1546123,65192027,53129443]
 const artwork=[89631139,46986414,73580471,44508094,38033121,70095154]
 const volume=i=>'Vol. '+String(i+1).padStart(2,'0')
-export function library({state,info,esc,modal,persist,current,go,open,compact=false,phone,field,art,arts,filter,friend=''}){
+export function library({state,info,esc,modal,persist,current,go,open,compact=false,phone,field,art,arts,filter,friend='',thumb}){
  const books=state.volumes??=[
   {name:'My collection',color:0,art:artwork[0],cards:state.order||[]},
   {name:'Hall of fame',color:1,art:artwork[1],cards:[]},
@@ -51,10 +51,19 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
  function bar(){
   const full=books.length>=100
   if(friend)return `<div class="shelfBar">${field(phone?'Search binders':'Search by binder name','','Search by binder name')}</div><div class="lcCount"><span class="lcLab">${phone?esc(friend)+' · ':''}${books.length} binder${books.length===1?'':'s'}</span></div>`
-  return `<div class="shelfBar">${field(phone?'Search binders':'Search by binder name','','Search by binder name')}<button class="lcCta" data-lib="new" ${full?'disabled':''}>${full?(phone?'Limit reached':'Binder limit reached'):'+ New binder'}</button></div><div class="lcCount"><span class="lcLab">${books.length} binder${books.length===1?'':'s'}</span></div>`
+  return `<div class="shelfBar">${field(phone?'Search binders':'Search binders, or a card inside them','','Search binders, or a card inside them')}<button class="lcCta" data-lib="new" ${full?'disabled':''}>${full?(phone?'Limit reached':'Binder limit reached'):'+ New binder'}</button></div>`
+ }
+ // Your own shelf (Zack, 2026-12-25): covers standing on a ledge, and the cards that aren't in a binder yet
+ const pen='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>'
+ function rack(){
+  const filed=new Set(books.flatMap(v=>v.cards)),loose=Object.keys(state.owned).filter(k=>state.owned[k]>0&&!filed.has(k)),n=loose.length
+  const recent=new Map((state.recent||[]).map((k,i)=>[k,i])),faces=loose.sort((a,b)=>(recent.get(a)??1e9)-(recent.get(b)??1e9)).slice(0,12).map(k=>{const c=info(k);return thumb(c.id,c.r,c.scan)}).join('')
+  const left=n?`<section class="looseCards"><div><b>${n.toLocaleString('en-US')} card${n===1?' isn’t':'s aren’t'} in a binder</b><button type="button" class="${phone?'lcKey':'lcCta'}" data-lib="fill">Put ${n===1?'it':'them'} in a binder</button></div><button type="button" class="looseRow" data-lib="fill" tabindex="-1" aria-hidden="true">${faces}</button></section>`:''
+  return `<div class="rack${books.length>6?' many':''}"><div class="bookList">${books.map((v,i)=>`<div class="bookTile"><button data-lib="open" data-i="${i}" aria-label="Open ${esc(v.name)}, ${total(v)}">${cover(v,i)}<small>${count(v)?total(v):'Empty'}</small></button><button class="penKey" data-lib="edit" data-i="${i}" aria-label="Edit ${esc(v.name)}">${pen}</button></div>`).join('')}</div><p class="bookEmpty" hidden>No matching binders.</p>${books.length?'':'<p class="noBooks">Make a binder to keep your cards in.</p>'}${left}</div>`
  }
  function tiles(){
   reconcile(state)
+  if(!friend)return rack()
   return `<div class="bookList">${books.map((v,i)=>{
    const a=art(v.art,false)
    return `<div class="bookTile" style="--dye:${palette[v.color]};--art:url(${a.src})"><i class="${a.whole?'whole':''}"></i><button data-lib="open" data-i="${i}">${cover(v,i)}<b>${esc(v.name)}</b><small>${total(v)}</small><span class="peek">${v.cards.filter(Boolean).slice(0,3).map(k=>`<img loading="lazy" alt="" src="img/t/${info(k).scan}.webp">`).join('')}</span></button>${friend?`<button class="lcKey" data-lib="open" data-i="${i}" aria-label="Open ${esc(v.name)}">Open</button>`:`<button class="lcKey" data-lib="edit" data-i="${i}" aria-label="Customize ${esc(v.name)}">Customize</button>`}</div>`}).join('')}</div>
@@ -317,6 +326,7 @@ export function library({state,info,esc,modal,persist,current,go,open,compact=fa
    case 'new':edit(books.length);break
    case 'edit':edit(i);break
    case 'open':enter(i,b.dataset.key);break
+   case 'fill':if(!books.length)return edit(0);state.volume=index();if(save())open(null,true);break
    case 'move':move(b.dataset.key||k);break
    case 'art':{
     reconcile(state)

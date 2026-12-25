@@ -1,10 +1,12 @@
 // Page numbers and pocket indices are independent of how many leaves fit onscreen.
+// `desk` (js/binder-desk.js) is your own open binder: it draws the panel beside the book and decides what a press or a drop does.
 // Trading passes `view` ({attr,tag}): the same pages and page turn, with nothing to move or sort.
-export function album({state,shelf,face,info,used,paint,esc,persist,current,view,phone,field}){
+export function album({state,shelf,face,info,used,paint,esc,persist,current,view,phone,field,desk,stash}){
  let focusKey,start=0,sort=0,term='',order,visible,size,root,book,drag,selected,observer,busy=false
  let choosing=false,undoPage=null
  const q=s=>root.querySelector(s)
  function html(compact=false){
+  if(desk)return desk.html(sort,term)
   if(view&&!view.side)return `<div class="album"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div><div class="pagebar"><button aria-label="Previous page" data-turn="-1">‹</button><b aria-live="polite"></b><button aria-label="Next page" data-turn="1">›</button></div></div>`
   if(field){
    const v=shelf.active(),a=shelf.art(v.art,false),n=shelf.count(v)
@@ -42,13 +44,14 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
  function length(){return !term&&!sort&&!view?visible.length+1:visible.length}
  function controls(){
   const pages=Math.max(1,Math.ceil(length()/9)),n=start/9+1
-  q('.pagebar b').textContent=!visible.length?'No cards':(size===18&&n<pages?'Pages '+n+'–'+(n+1):'Page '+n)+' / '+pages
+  q('.pagebar b').textContent=!visible.length?'No cards':desk&&phone?n+' / '+pages:(size===18&&n<pages?'Pages '+n+'–'+(n+1):'Page '+n)+(desk?' of ':' / ')+pages
   q('[data-turn="-1"]').disabled=!start
   q('[data-turn="1"]').disabled=start+size>=length()
   if(view)return
-  q('.hint').textContent=!visible.length?'No matching cards':selected!=null?'Choose a pocket on this page or turn the page.':term||sort?'Clear search and choose My order to rearrange.':root.classList.contains('moving')?'Tap a card, then a pocket. Tap again to cancel.':size===9?'Swipe to turn · Hold to move':'Drag to swap · Move across pages with Move'
-  if(selected!=null)q('.hint').innerHTML='<button class="primary lcCta" data-lib="move" data-key="'+order[selected]+'">Move to another binder</button>'
-  if(!visible.length&&!term)q('.hint').textContent='Choose an empty pocket to add a card.'
+  if(desk)desk.marks()
+  else q('.hint').textContent=!visible.length?'No matching cards':selected!=null?'Choose a pocket on this page or turn the page.':term||sort?'Clear search and choose My order to rearrange.':root.classList.contains('moving')?'Tap a card, then a pocket. Tap again to cancel.':size===9?'Swipe to turn · Hold to move':'Drag to swap · Move across pages with Move'
+  if(!desk&&selected!=null)q('.hint').innerHTML='<button class="primary lcCta" data-lib="move" data-key="'+order[selected]+'">Move to another binder</button>'
+  if(!desk&&!visible.length&&!term)q('.hint').textContent='Choose an empty pocket to add a card.'
   const insert=q('.insertPage'),optionsBox=q('.insertOptions')
   optionsBox.replaceChildren()
   q('.pagebar').classList.toggle('pageAction',!!(choosing||undoPage));root.classList.toggle('paging',!!(choosing||undoPage))
@@ -61,6 +64,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   }else if(undoPage){
    optionsBox.innerHTML='Page '+(undoPage.at/9+1)+' added <button type="button" class="lcKey" data-undo-page>Undo</button><button type="button" class="lcKey" data-done-page>Done</button>'
   }
+  if(desk)return
   q('#arrange').disabled=!!(term||sort)||!visible.length
   book.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('chosen',+el.dataset.slot===selected))
  }
@@ -69,10 +73,11 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   if(view)return k?`<button type="button" class="pocket" data-slot="${index}" ${view.attr(k)}>${face(k)}${view.tag(k)}</button>`:`<span class="pocket" data-slot="${index}"></span>`
   const n=state.owned[k]
   const desc=k?info(k).name+', '+info(k).tag+', '+n+' owned':'Empty pocket'
-  return `<button class="pocket" data-slot="${index}" aria-label="${esc(desc)}" ${k?'data-do="view:'+k+'"':!sort&&!term?'data-do="slot:'+index+'"':''}>${k?face(k)+(n>1||used(k)||state.bound?.owned[k]?'<em>'+(state.bound?.owned[k]?'Account only ×'+state.bound.owned[k]+' ':'')+(used(k)?'In use ':'')+(n>1?'×'+n:'')+'</em>':''):!sort&&!term?'<span class="addPocket">+</span>':''}</button>`
+  return `<button class="pocket" data-slot="${index}" aria-label="${esc(desc)}" ${desk?'':k?'data-do="view:'+k+'"':!sort&&!term?'data-do="slot:'+index+'"':''}>${k?face(k)+(n>1||used(k)||state.bound?.owned[k]?'<em>'+(state.bound?.owned[k]?'Account only ×'+state.bound.owned[k]+' ':'')+(used(k)?'In use ':'')+(n>1?'×'+n:'')+'</em>':''):!sort&&!term?'<span class="addPocket">+</span>':''}</button>`
  }
  function show(dir=0,scrub=false){
   const old=[...book.children]
+  if(desk&&!dir)stash(book)
   book.replaceChildren()
   for(let i=0;i<size;i+=9){
    const leaf=document.createElement('div')
@@ -157,32 +162,40 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   ghost.className='lifted';ghost.style.width=box.width+'px'
   ghost.innerHTML=face(order[+slot.dataset.slot])
   document.body.append(ghost);paint(ghost)
-  book.setPointerCapture(drag.id);drag.ghost=ghost;slot.classList.add('lift')
+  book.setPointerCapture(drag.id);drag.ghost=ghost;slot.classList.add('lift');drag.k=order[+slot.dataset.slot]
+  if(desk)desk.lifted(drag.k)
   position(drag.x,drag.y)
  }
  function position(x,y){
   const g=drag.ghost
   g.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-55%) rotate(-5deg) scale(1.07)'
-  const box=book.getBoundingClientRect()
-  const d=y<box.top||y>box.bottom?0:x<box.left+12?-1:x>box.right-12?1:0
-  if(d!==drag.edge){
-   clearTimeout(drag.timer);drag.edge=d
-   if(d)drag.timer=setTimeout(()=>turn(d),580)
+  aim(x,y)
+  if(desk)desk.hover(x,y)
+ }
+ // A held card near the book's edge turns the page; over a pocket it lights that pocket.
+ let edge=0,edgeTimer
+ function aim(x,y){
+  const box=book.getBoundingClientRect(),far=desk&&!phone?34:1e4   // past the edge of your own book is the panel, not the next page
+  const d=y<box.top||y>box.bottom?0:x<box.left+12&&x>box.left-far?-1:x>box.right-12&&x<box.right+far?1:0
+  if(d!==edge){
+   clearTimeout(edgeTimer);edge=d
+   if(d)edgeTimer=setTimeout(()=>{turn(d);edge=0},580)
   }
   book.querySelector('.target')?.classList.remove('target')
-  document.elementFromPoint(x,y)?.closest('[data-slot]')?.classList.add('target')
+  document.elementFromPoint(x,y)?.closest('.spread [data-slot]')?.classList.add('target')
  }
+ function unaim(){clearTimeout(edgeTimer);edge=0;book.querySelector('.target')?.classList.remove('target')}
  function cancel(){
   if(!drag)return
   if(drag.flip)drag.flip.finish(true)
-  clearTimeout(drag.timer);drag.ghost?.remove();drag.slot?.classList.remove('lift')
-  book.querySelector('.target')?.classList.remove('target');drag=null
+  clearTimeout(drag.timer);unaim();drag.ghost?.remove();drag.slot?.classList.remove('lift');drag=null
  }
- function dispose(){if(root)q('.pagebar').inert=false;choosing=false;undoPage=null;cancel();observer?.disconnect();selected=null}
+ function dispose(){desk?.dispose();if(root)q('.pagebar').inert=false;choosing=false;undoPage=null;cancel();observer?.disconnect();selected=null}
  function mount(el){
   root=el||document.querySelector('#lrCards .album')||document.querySelector('.album')
   root.style.setProperty('--dye',shelf.colors[shelf.active().color])
   book=q('.spread');busy=false
+  if(desk)desk.mount(root)
   const resize=()=>{
    const next=root.clientWidth>=700?18:9
    if(size===next&&book.children.length)return
@@ -238,6 +251,15 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
    show(dir)
    if(!busy)(q('[data-undo-page]')||q('.insertPage')).focus({preventScroll:true})
   }
+  if(desk){
+   const box=q('.dkFind input'),pick=q('.dkS select'),find=on=>{root.classList.toggle('finding',on);if(on)box.focus()}
+   find(!!term)
+   q('.dkF').onclick=()=>find(true)
+   q('[data-nofind]').onclick=()=>{box.value=term='';start=0;find(false);refresh()}
+   box.oninput=()=>{term=box.value.trim();start=0;choosing=false;undoPage=null;refresh()}
+   pick.onchange=()=>{sort=pick.selectedIndex;start=0;choosing=false;undoPage=null;named();refresh()}
+   return
+  }
   const arrange=q('#arrange')
   function moving(on){
    choosing=false;undoPage=null
@@ -249,6 +271,14 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   q('select').onchange=e=>{sort=e.target.selectedIndex;start=0;moving(false);refresh()}
   }
   book.onclick=e=>{
+   if(desk){
+    e.stopPropagation()
+    const slot=e.target.closest('[data-slot]')
+    if(suppress&&e.detail||busy||!slot)return
+    const k=visible[+slot.dataset.slot]
+    if(k||!sort&&!term)desk.tap(k?order.indexOf(k):+slot.dataset.slot,k)
+    return
+   }
    if((suppress&&e.detail)||busy||root.classList.contains('moving')){
     e.stopPropagation()
     const slot=e.target.closest('[data-slot]')
@@ -265,7 +295,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
    if(!e.isPrimary||e.button||busy)return
    suppress=false
    const slot=e.target.closest('[data-slot]')
-   drag={slot,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',can:slot?.dataset.do?.startsWith('view:')&&!sort&&!term}
+   drag={slot,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse',can:(desk?!!visible[+slot?.dataset.slot]:slot?.dataset.do?.startsWith('view:'))&&!sort&&!term}
    e.target.setPointerCapture(e.pointerId);drag.scroll=(root.closest('article')||root.closest('main')).scrollTop
    if(drag.can&&!drag.mouse)drag.timer=setTimeout(lift,290)
   }
@@ -292,7 +322,7 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
   }
   book.onpointerup=e=>{
    if(!drag||drag.id!==e.pointerId)return
-   const {slot,x,y,ghost,swipe,flip,dir,vertical}=drag
+   const {slot,x,y,ghost,swipe,flip,dir,vertical,k}=drag
    drag.flip=null
    cancel()
    suppress=!!(ghost||swipe)
@@ -303,13 +333,22 @@ export function album({state,shelf,face,info,used,paint,esc,persist,current,view
    }else if(ghost){
     selected=null
     const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]')
-    if(to&&!busy)swap(+slot.dataset.slot,+to.dataset.slot)
+    if(desk)desk.dropped(k,e.clientX,e.clientY,busy?null:slotAt(e.clientX,e.clientY))
+    else if(to&&!busy)swap(+slot.dataset.slot,+to.dataset.slot)
    }else if(swipe&&!vertical&&Math.abs(e.clientX-x)>Math.max(36,Math.abs(e.clientY-y)))turn(e.clientX<x?1:-1)
   }
-  book.onpointercancel=cancel
+  book.onpointercancel=()=>{const k=drag?.ghost&&drag.k;cancel();if(k)desk?.dropped(k,-1,-1,null)}
  }
+ function slotAt(x,y){const el=document.elementFromPoint(x,y)?.closest('.spread [data-slot]');return el?+el.dataset.slot:null}
+ function named(){const l=q('.dkS');if(l){l.classList.toggle('on',!!sort);l.querySelector('span').textContent=['Sort','Rarity','A – Z','Copies'][sort];l.querySelector('select').selectedIndex=sort}}
+ // Search and Sort off, so every pocket is where it really is
+ function plain(){if(!sort&&!term)return;const k=visible.slice(start,start+size).find(Boolean);sort=0;term='';named();q('.dkFind input').value='';root.classList.remove('finding');start=Math.max(0,Math.floor(order.indexOf(k)/size)*size);refresh()}
+ // Your own binder: open the page with this pocket and light its card
+ function go(i,k){order=shelf.active().cards;if(sort||term){sort=0;term='';named();q('.dkFind input').value='';root.classList.remove('finding')}if(busy)return setTimeout(()=>root?.isConnected&&go(i,k),120);focusKey=null;start=Math.floor(i/size)*size;refresh();const el=book.querySelector('[data-slot="'+i+'"]');if(k&&el)el.classList.add('arrived')}
+ function turnTo(i){if(busy||drag?.flip)return;order=shelf.active().cards;if(sort||term)plain();const to=Math.floor(i/size)*size;if(to===start)return;visible=order;const d=to>start?1:-1;start=to;choosing=false;undoPage=null;show(d)}
+ const shows=i=>!sort&&!term&&i>=start&&i<start+size,at=()=>sort||term?0:start
  function locate(k){focusKey=k;start=sort=0;term=''}
  // Trading keeps its own search box and picks which binder is open.
  function find(text){term=text.trim();start=0;if(root?.isConnected)refresh()}
- return {html,mount,dispose,locate,find}
+ return {html,mount,dispose,locate,find,go,turnTo,plain,shows,at,aim,unaim,slotAt,paint}
 }
