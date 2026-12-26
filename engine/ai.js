@@ -679,6 +679,7 @@ const drop = h => { const e = E(); if (e.drop) e.drop(h); };
 function play(g, me, seq) { const h = E().clone(g); hide(h, me); for (const k of seq) E().act(h, k); return h; }
 let DREW = false; // set when a line drew or searched from my Deck (only then do more guesses at my Deck order matter)
 let TIME_CAP = Infinity; // phones (R-2152, Dec 21): a decision's hard time limit in ms, set by the duel host (AI.setTimeCap); desktop stays Infinity
+const WIN_SEEN = 5e6; // a line scored this high ends in a won duel (evaluate gives 1e7)
 let DEADLINE = Infinity; // past it, lines are no longer looked at deeper (a time limit per decision; a phone safety net once `work` is set)
 let WORK = 0, WORK_END = Infinity; // lines played so far, and the most a decision may play before it stops looking deeper
 const WSTAT = { n: 0, work: 0, ms: 0, cut: 0, roomNo: 0, log: null }; // measuring only (AI.workStats; set log to an array to keep each decision)
@@ -1163,6 +1164,11 @@ function candidates(g, pr) {
     const stop = opts.filter(o => /^a:/.test(o.key) && noAttackTrap(findCard(g, o.u)));
     if (stop.length && attackersLeft(g, g.tp) > 0) opts = stop;
   }
+  /* Maxx "C" waits for their Special Summons (a player's report R-2571, 2026-12-25, HAT Tournament: the computer sent it on its own turn 1,
+     where the player had nothing to Special Summon). It only draws for their Special Summons this turn, so it's held on my own turn and in
+     their End Phase, unless it answers a card of theirs on the chain that Special Summons. Every level, slips and the Hint too. Guard AI140. */
+  if ((pr.type === 'idle' || pr.type === 'respond') && (g.tp === pr.p || g.phase === 'end') && !theirSummonOnChain(g, pr.p))
+    opts = opts.filter(o => !(/^a:/.test(o.key) && drawsOnTheirSummons(findCard(g, o.u))));
   /* Limiter Removal only when the doubling changes something (a Discord report, 2026-12-07, Edison Advanced: "activated Limiter Removal
      on its own monster even though it was already the strongest monster on field by far"). It doubles my Machines' ATK and destroys
      them in the End Phase, which the lookahead never reaches, so it looked free. It's used only when it wins the duel this turn, lets a
@@ -1198,6 +1204,10 @@ function battleEquip(c) { const d = c && E().data(c); if (!d || d.k !== 'spell' 
   return /gains? \d+ ATK|piercing/i.test(t) && !/take control|Special Summon|destroy (1|one|all|that)|opponent controls/i.test(t); }
 // the opponent has a face-up card that stops my monsters from attacking (Swords of Revealing Light, Gravity Bind-style locks)
 function attackLocked(g, me) { return g.p[1 - me].st.some(c => c && c.pos !== 'set' && /opponent's monsters cannot (declare an )?attack|monsters cannot (declare an )?attack|Neither player can (declare an )?attack/i.test(cardText(E().data(c)))); }
+// a card in my hand that draws each time the opponent Special Summons this turn (Maxx "C")
+function drawsOnTheirSummons(c) { return !!c && c.zone === 'hand' && /each time your opponent Special Summons[^.]*draw/i.test(cardText(E().data(c))); }
+// a card of theirs on the chain, not negated, whose text Special Summons
+function theirSummonOnChain(g, me) { return (g.chain || []).some(L => L.p !== me && L.c && !L.negated && /Special Summon(?!ed|s\b)/i.test(cardText(E().data(L.c)).replace(/(?:cannot|can't|can only) (?:Normal or )?Special Summon/gi, ''))); }
 function noAttackTrap(c) { return !!c && (c.zone === 'st' || c.zone === 'hand') && noAttackText(c); }
 // one of mine is on the chain, or resolved this turn, and wasn't negated
 function noAttackUsed(g, me) { const on = (p, c, neg) => p === me && !neg && c && noAttackText(findCard(g, c.u));
@@ -1924,8 +1934,8 @@ function scoreAll(g, me, L, cands) {
   DEADLINE = t0 + Math.min(budget * 2, TIME_CAP); WORK_END = work ? w0 + work * 3 : Infinity;
   const used = () => work ? WORK - w0 : Date.now() - t0, cap = work || budget;
   const room = cost => { const ok = used() + cost <= cap && (!work || Date.now() - t0 < Math.min(budget, TIME_CAP / 2)); if (!ok) WSTAT.roomNo++; return ok; }; // room left for an extra check of the best few
-  const scored = cands.map(k => {
-    let v = score(k, depth) + attackBias(g, me, k, L.careful, TM);
+  const rate = d => cands.map(k => {
+    let v = score(k, d) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
     if (steal) { const c = findCard(g, +String(k[0]).slice(1)); if (c) v += cardValue(g, c, true) * 0.001; } // a tie goes to the better monster
     v += lookPick(g, me, k); // a look at their hand takes their best card, not the blank stand-in the lookahead discards
@@ -1934,6 +1944,12 @@ function scoreAll(g, me, L, cands) {
     if (k[0] === 'end' || k[0] === 'endbp') v += 2;
     return { k, v };
   });
+  let scored = rate(depth), RD = depth;
+  /* Time ran out partway through a question that looks one free action on (steal, posMine, ssPick, openMine): the first options were looked
+   at that far and the rest weren't, so they can't be compared (a player's report R-2571, 2026-12-25, HAT Tournament on a slow phone: Maxx "C"
+   got 2603 with the next action in it, passing got 2329 without, 3925 with it). Then every option is scored without the extra step, unless one
+   already wins the duel. Guard AI141. */
+  if (depth && pr.type !== 'idle' && scored.length > 1 && (Date.now() >= DEADLINE || WORK >= WORK_END) && !scored.some(s => s.v >= WIN_SEEN)) { scored = rate(0); RD = 0; }
   // the best few, checked one move deeper (Advanced and Tournament)
   const per = used() / Math.max(1, cands.length);
   /* the extra checks get their own allowance (2026-12-02, from goat-engine's Tournament study): with the look-ahead on, a rich position
@@ -1983,7 +1999,7 @@ function scoreAll(g, me, L, cands) {
       for (let extraN = 0; extraN < 3; extraN++) { const top = scored.reduce((a, b) => (b.v > a.v ? b : a)); if (top.trapped) break; check(top); }
     }
   }
-  SINFO = { b: nBeam && pr.type === 'idle' && scored.length > 1 ? Math.min(nBeam, scored.length) : 0, t: TRAPS_CHECKED, tg: TRAPS_CHECKED ? (TG.cards || []).map(c => c[0]) : [], gone: RG ? RG.gone : [], n: WORK - w0, ms: Date.now() - t0, cut: Date.now() >= DEADLINE || WORK >= WORK_END, d: depth };
+  SINFO = { b: nBeam && pr.type === 'idle' && scored.length > 1 ? Math.min(nBeam, scored.length) : 0, t: TRAPS_CHECKED, tg: TRAPS_CHECKED ? (TG.cards || []).map(c => c[0]) : [], gone: RG ? RG.gone : [], n: WORK - w0, ms: Date.now() - t0, cut: Date.now() >= DEADLINE || WORK >= WORK_END, d: RD };
   if (L.budget) { const ms = Date.now() - t0; WSTAT.n++; WSTAT.work += WORK - w0; WSTAT.ms += ms; if (Date.now() >= DEADLINE || WORK >= WORK_END) WSTAT.cut++; if (WSTAT.log) WSTAT.log.push([L.budget, WORK - w0, ms]); }
   DEADLINE = Infinity; WORK_END = Infinity;
   for (const s of scored) s.v += learnedBias(g, me, s.k, L) + principleBias(g, me, s.k);
