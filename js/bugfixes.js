@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 200, date: 'Dec 26, 2026', items: [
+      {"cards":["Yata-Garasu"],"group":"The CPU","bug":"Locked by Yata-Garasu with no cards left, the CPU still played on until its Life Points ran out.","fix":"It surrenders on its second turn in a row with no draw, once nothing it has can save it. You get the full win.","dc":"The CPU surrenders when Yata-Garasu has it locked with nothing left"},
       {"cards":["Gauntlet opponents"],"group":"Gauntlet","bug":"On phones, an opponent's screen did far more work than it should while the quote and Kari's lines typed out.","fix":"The screen is much lighter while the lines type out.","dc":"Gauntlet opponent screens are much lighter on phones"},
       {"cards":["Necro Gardna","Formula Synchron","Effect Veiler","Taunt"],"group":"Duel","bug":"With Chain on Auto, the CPU could end its turn from its Main Phase without asking about cards that can't be used after it.","fix":"You're always asked at that last chance.","dc":"You're asked about Necro Gardna, Formula Synchron and similar cards before the CPU leaves its Main Phase"},
       {"cards":["Banished cards"],"group":"Duel screen","bug":"On computers, clicking the banished cards opened the Graveyard.","fix":"It opens the banished cards. Phones still open the Graveyard first, where the piles share a spot.","dc":"Clicking the banished cards on computers opens them"},

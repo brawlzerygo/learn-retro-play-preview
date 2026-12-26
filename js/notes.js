@@ -165,6 +165,7 @@ export const NOTES = [
     { t: 'The percent collected on each pack now leaves out Commons. Every rarity still shows its own.', noshot: 'the same line on the pack, counted differently' },
     { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
     { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
+    { t: 'The computer now surrenders when Yata-Garasu has it locked with nothing left to play. You get the full win.', noshot: 'the usual Victory screen' },
   ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations and 3 new formats!', icymi: ['Look through your friends\' binders', 'Search for a Quick match in several formats at once'], pop: [   // animations first, then the formats (Zack, 2026-12-24)
