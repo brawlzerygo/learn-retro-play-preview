@@ -151,6 +151,19 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 2.00 (duel-simulator, 2026-12-26): tournaments against the computer */
+  { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
+    ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
+    ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
+    ['The winner\'s drop.', 'Win a 16-player bracket or Star Chips on Advanced or Tournament level for a Legendary or Mythic drop, once a day with a free account.'],
+  ], items: [
+    { t: 'Tournaments: enter an 8 or 16-player bracket against the computer, in all six formats. Every match is best of three with siding, and you can come back to it any time. It\'s in Duel, under Tournament.', shot: '200/tourney', tour: 'tourn-200' },
+    { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
+    { t: 'Win a 16-player tournament or Star Chips for 100 tickets, 500 XP and a random card, sleeve or board. On Advanced and Tournament level the first win each day is Legendary or Mythic. 8 players pays 50 tickets, 250 XP and a card pack.', shot: '200/prize' },
+    { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
+    { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
+    { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
+  ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations and 3 new formats!', icymi: ['Look through your friends\' binders', 'Search for a Quick match in several formats at once'], pop: [   // animations first, then the formats (Zack, 2026-12-24)
     ['New animations.', '100 boss monsters and eight big Spells and Traps now fill the screen when you play them.'],
@@ -159,8 +172,6 @@ export const NOTES = [
     ['Every way to play.', 'The computer, Online, Draft, Sealed, Practice, the Gauntlet and the Deck Builder all have the new formats.'],
     ['48 more Battle City era cards.', 'Play them in Goat with No banlist, alongside the three Egyptian God Cards: Slifer, Obelisk and Ra.'],
   ], items: [
-    { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
-    { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
     { t: 'Merry Christmas! Open your gift on the home screen for 1,000 tickets, the Snowman Eater Christmas 2026 sleeve and a Legendary card. It\'s there through January 1.', shot: '1991/gift', notour: 'a pop-up on the home screen' },
     { t: '25 new Chibi sleeves in Collection > Sleeves, 500 tickets each. They can also drop after duels.', shot: '1991/chibis', notour: 'one more set in the same list' },
     { t: 'The Duel picture on the home screen now moves.', shot: '1991/home', notour: 'same layout' },
