@@ -154,11 +154,11 @@ export const NOTES = [
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
     ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
-    ['The winner\'s drop.', 'Win a 16-player bracket or Star Chips on Advanced or Tournament level for a card pack and a Legendary or Mythic drop, once a day with a free account.'],
+    ['The winner\'s drop.', 'Every win pays a card pack and a random drop. On Advanced and Tournament level it\'s Legendary or Mythic. You need a free account.'],
   ], items: [
     { t: 'Tournaments: enter an 8 or 16-player bracket against the computer, in all six formats. Every match is best of three with siding, and you can come back to it any time. It\'s in Duel, under Tournament.', shot: '200/tourney', tour: 'tourn-200' },
     { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
-    { t: 'Win a 16-player tournament or Star Chips for 100 tickets, 500 XP, a card pack and a random card, sleeve or board. On Advanced and Tournament level the first win each day is Legendary or Mythic. 8 players pays 50 tickets, 250 XP and a card pack.', shot: '200/prize' },
+    { t: 'Every tournament win pays a card pack and a random drop, with no daily limit. On Advanced and Tournament level it\'s a Legendary or Mythic card, a Legendary sleeve or a board. 16 players and Star Chips also pay 100 tickets and 500 XP, 8 players 50 tickets and 250 XP. You need a free account.', shot: '200/prize' },
     { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
   ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
