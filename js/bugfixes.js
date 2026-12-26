@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199.1, date: 'Dec 25, 2026', items: [
+      {"cards":["Graveyard and Banished windows"],"group":"Duel screen","bug":"On computers, hovering a card in the Graveyard window showed a small copy that cut off its stats and text, and the card panel on the left kept the old card.","fix":"Hovering a card now shows it in full in the card panel on the left.","dc":"Hovering a card in the Graveyard shows it in full in the card panel"},
       {"cards":["Mystical Space Typhoon"],"group":"Duel screen","bug":"With Chain on Auto, a Set Mystical Space Typhoon you could already use came up again right after your own Summon.","fix":"It only comes up there if your Summon is what made it usable, like Torrential Tribute.","dc":"Mystical Space Typhoon no longer comes up after your own Summon on Auto"},
       {"cards":["Monster Gate","Any card that Tributes a token"],"group":"Duel screen","bug":"A Tributed token stayed on the field while the next choice was open, so a monster summoned to that zone landed on top of it.","fix":"The token leaves the field right away.","dc":"Tributed tokens leave the field right away"},
       {"cards":["Deck Builder filters"],"group":"Deck Builder","bug":"On computers, the Show cards button at the bottom of the filter panel was hidden behind the page footer.","fix":"The panel is shorter, so the button is always in view.","dc":"Deck Builder filters keep the Show cards button in view"},
