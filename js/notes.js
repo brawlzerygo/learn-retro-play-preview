@@ -161,6 +161,8 @@ export const NOTES = [
     { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
     { t: 'Win a 16-player tournament or Star Chips for 100 tickets, 500 XP, a card pack and a random card, sleeve or board. On Advanced and Tournament level the first win each day is Legendary or Mythic. 8 players pays 50 tickets, 250 XP and a card pack.', shot: '200/prize' },
     { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
+    { t: 'Protect a card right after you open a pack: tap the card, then Protect this card. Protected cards can\'t be traded in or traded away.', shot: '200/protect', notour: 'one key on the card page, the same as in My cards' },
+    { t: 'The percent collected on each pack now leaves out Commons. Every rarity still shows its own.', noshot: 'the same line on the pack, counted differently' },
     { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
     { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
   ] },
