@@ -155,11 +155,11 @@ export const NOTES = [
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
     ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
-    ['The winner\'s drop.', 'Win a 16-player bracket or Star Chips on Advanced or Tournament level for a Legendary or Mythic drop, once a day with a free account.'],
+    ['The winner\'s drop.', 'Win a 16-player bracket or Star Chips on Advanced or Tournament level for a card pack and a Legendary or Mythic drop, once a day with a free account.'],
   ], items: [
     { t: 'Tournaments: enter an 8 or 16-player bracket against the computer, in all six formats. Every match is best of three with siding, and you can come back to it any time. It\'s in Duel, under Tournament.', shot: '200/tourney', tour: 'tourn-200' },
     { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
-    { t: 'Win a 16-player tournament or Star Chips for 100 tickets, 500 XP and a random card, sleeve or board. On Advanced and Tournament level the first win each day is Legendary or Mythic. 8 players pays 50 tickets, 250 XP and a card pack.', shot: '200/prize' },
+    { t: 'Win a 16-player tournament or Star Chips for 100 tickets, 500 XP, a card pack and a random card, sleeve or board. On Advanced and Tournament level the first win each day is Legendary or Mythic. 8 players pays 50 tickets, 250 XP and a card pack.', shot: '200/prize' },
     { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
     { t: '765 more monsters, from every format, now stand on the Victory screen by themselves, instead of as a whole card.', shot: '1991/cutouts' },
     { t: 'With Chain on Auto, the game no longer asks to negate or destroy your own cards with cards like Solemn Judgment and Mystical Space Typhoon. Set Chain to On to be asked.', noshot: 'a question that no longer comes up' },
