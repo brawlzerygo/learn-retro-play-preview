@@ -1,4 +1,4 @@
-import{scanId as A}from"./alternate-art.js?v=1094";import*as f from"../vendor/three.module.min.js";function I(u,t){!Number.isInteger(t)||t<1||t>4||(u.userData.foil=t,u.customProgramCacheKey=()=>"lr-board-foil-1",u.onBeforeCompile=s=>{const e="#include <map_fragment>",i="#include <opaque_fragment>";!s.fragmentShader.includes(e)||!s.fragmentShader.includes(i)||(s.uniforms.lrRank={value:t},s.fragmentShader=
+import{scanId as A}from"./alternate-art.js?v=1094&b=1798262010";import*as f from"../vendor/three.module.min.js";function I(u,t){!Number.isInteger(t)||t<1||t>4||(u.userData.foil=t,u.customProgramCacheKey=()=>"lr-board-foil-1",u.onBeforeCompile=s=>{const e="#include <map_fragment>",i="#include <opaque_fragment>";!s.fragmentShader.includes(e)||!s.fragmentShader.includes(i)||(s.uniforms.lrRank={value:t},s.fragmentShader=
 `uniform float lrRank;
 `+s.fragmentShader.replace(e,`
       #include <map_fragment>
