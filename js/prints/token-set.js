@@ -1,5 +1,5 @@
 // Tokens as collectible cards (Zack, 2026-12-24). One entry per name, never above Legendary, and one copy covers every token of that name.
-import {tokenRows,tokenKeys} from './token-rows.js?v=1090&b=1798255267'
+import {tokenRows,tokenKeys} from './token-rows.js?v=1091'
 export const tokenTop=3
 export const tokens=new Map(tokenRows.map(([name,codes,by,formats])=>[codes[0],{id:codes[0],name,codes,by,formats:formats.split(' ')}]))
 const reps=new Map(tokenRows.flatMap(([,codes])=>codes.map(c=>[c,codes[0]])))
