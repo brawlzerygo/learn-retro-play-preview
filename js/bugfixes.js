@@ -5,6 +5,9 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 201, date: 'Dec 26, 2026', items: [
+      {"cards":["Profile"],"group":"Profile","bug":"On Profile, Stats, online duels that loaded late didn't show until you left the page and came back.","fix":"They show as soon as they load.","dc":"Online duels show in your stats as soon as they load"},
+  ] },
   { v: 200, date: 'Dec 26, 2026', items: [
       {"cards":["Home screen"],"group":"Phone layouts","bug":"On phones, the five buttons on Home were squeezed when you had a duel to resume.","fix":"All five fit on one row.","dc":"Home buttons on phones fit when you have a duel to resume"},
       {"cards":["Deck Builder"],"group":"Deck Builder","bug":"On iPads and other Apple devices, the page buttons in the card pool could float over the middle of the cards.","fix":"They stay at the bottom of the card pool. Other bars that stick to the bottom of a list got the same fix.","dc":"The card pool's page buttons stay at the bottom on iPads"},

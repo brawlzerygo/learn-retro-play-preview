@@ -151,6 +151,18 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 2.01 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
+  { v: 201, date: 'Dec 26, 2026', popTitle: 'Ranked is here!', pop: [
+    ['Ranked duels.', 'Duel players close to your rating, in any of the six formats. Search in several at once. Every match is best of three.'],
+    ['Climb the ranks.', 'Your first 3 matches in a format give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
+    ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
+    ['How to start.', 'It\'s in Duel, under Online. You need a free account and Level 5.'],
+  ], items: [
+    { t: 'Ranked duels: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in several formats at once. It\'s in Duel, under Online. You need a free account and Level 5.', shot: '201/ranked', tour: 'ranked-201' },
+    { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '201/climb', notour: 'part of the Ranked page, named in its tour' },
+    { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '201/leaders', notour: 'a new view in the Leaders dropdown' },
+    { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '201/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
+  ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
     ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
