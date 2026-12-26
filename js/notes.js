@@ -169,6 +169,8 @@ export const NOTES = [
     { t: 'Your Extra Deck and Graveyard glow when you can use a card in them, and the Banished pile has a small gap beside the Graveyard on computers and tablets.', shot: '1991/pileglow' },
     { t: 'The home screen has a Gauntlet button that takes you straight there.', shot: '1991/homegx', notour: 'one new button; the Home tours have a step for it (playerGuides.js)' },
     { t: 'Zones blocked by cards like Ojama King are now marked with a red X on the board.', shot: '1991/zones' },
+    { t: 'Gauntlet: after a Theme or Pure draft, pick up to 3 Extra Deck cards that your 40 cards can Summon.', shot: '1991/xround' },
+    { t: 'On computers, a deck you put in a folder now shows in that folder and in All decks, and no longer in the format\'s own list.', shot: '1991/folders', notour: 'same screen, only which decks the list shows; phones already worked this way' },
     { t: 'Gauntlet: wins now offer an Extra Deck card when your cards can Summon one, and new Advanced runs have stronger opponents.', shot: '1991/gxextra' },
     { t: 'Quick match can find you an opponent while you duel the computer. Accept, and your computer duel is saved to resume from Home. Or keep playing and stay in line.', shot: '1991/match', notour: 'the Match found screen you already know, over a duel' },
     { t: 'When several of your cards can activate, each one gets its own row with its picture and a short line on what it does.', shot: '1991/picks', notour: 'the same box, easier to read' },
