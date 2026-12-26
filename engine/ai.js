@@ -923,7 +923,7 @@ function defaultAnswer(g, pr) {
   if (pr.type === 'choose') return [pr.opts[0].key];
   if (pr.type === 'pick' && pr.declare) { const kn = knownHandNames(g, 1 - pr.p), o = pr.opts.find(x => kn.includes(x.label)); if (o) return [o.key]; }
   if (pr.type === 'pick') {
-    const cards = megaChoices(g,pr).map(o => findCard(g, o.u));
+    const mc = megaChoices(g,pr), cards = (deckNotField(g, pr, mc) || mc).map(o => findCard(g, o.u));
     const val = c => c ? cardValue(g, c, E().onField(c)) : 0;
     const mine = c => c && (E().onField(c) ? c.ctrl : c.owner) === pr.p;
     let order;
@@ -988,6 +988,16 @@ function dumpKeep(g, pr, popts) {
   let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
+/* Sending one of my own cards to the Graveyard, from the Deck or from my field, by an effect (Swap Frog): from the Deck whenever it can, never my
+ own monster on the field. A Treeborn Frog on the field looked like a gain, because the free revive is only counted from the Graveyard, so
+ Advanced and Tournament sent theirs with 6 Frogs left in the Deck (a player's report R-2617, 2026-12-26, Edison). Every level, slips
+ too, and the lookahead's own picks. Guard AI143. null: no change. */
+function deckNotField(g, pr, popts) {
+  if (!/to the (GY|Graveyard)/i.test(pr.text || '')) return null;
+  const cs = popts.map(o => [o, findCard(g, o.u)]); if (!cs.every(([, c]) => c && (c.zone === 'deck' ? c.owner === pr.p : c.zone === 'm' && c.ctrl === pr.p))) return null;
+  const keep = cs.filter(([, c]) => c.zone === 'deck');
+  return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
+}
 /* Banishing from their Graveyard by choice (Book of Life, Kycoo the Ghost Destroyer): take a card that does something
  there (the brain's gyValue, else a Graveyard-effect or recursion role) over one that doesn't. Every choice scored the same in the
  lookahead, so the computer's Book of Life banished Ryko, Lightsworn Hunter over Blackwing - Vayu (a Discord report, 2026-12-06,
@@ -1022,6 +1032,7 @@ function candidates(g, pr) {
   if (pr.type === 'pick') {
     let popts = megaChoices(g,pr);
     if (pr.hint === 'cost' || handDiscard(g, pr)) { const keep = popts.filter(o => !liveKeep(g, pr.p, findCard(g, o.u))); if (keep.length >= pr.min && keep.length < popts.length) popts = keep; }
+    { const deck = deckNotField(g, pr, popts); if (deck) popts = deck; }
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     // never aim at a card already being used and on its way to the Graveyard while another card of theirs can be hit (spentCard, AI132)
     if (pr.hint === 'bad') { const cs = popts.map(o => findCard(g, o.u)), keep = popts.filter((o, i) => !spentCard(g, cs[i])); if (keep.length >= pr.min && keep.length < popts.length && keep.some(o => { const c = findCard(g, o.u); return c && c.ctrl !== pr.p; })) popts = keep; }
