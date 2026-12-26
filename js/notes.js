@@ -167,6 +167,7 @@ export const NOTES = [
     { t: 'Binders are easier to fill: your cards sit next to the open binder, and you can move or swap cards across pages. The shelf shows bigger covers and the cards you haven\'t put in a binder.', shot: '1991/binders', tour: 'binder-894' },
     { t: 'Your deck in the Deck Builder now marks Limited, Semi-Limited and Forbidden cards with the same badges as the card list.', shot: '1991/limits' },
     { t: 'Your Extra Deck and Graveyard glow when you can use a card in them, and the Banished pile has a small gap beside the Graveyard on computers and tablets.', shot: '1991/pileglow' },
+    { t: 'Zones blocked by cards like Ojama King are now marked with a red X on the board.', shot: '1991/zones' },
     { t: 'Gauntlet: wins now offer an Extra Deck card when your cards can Summon one, and new Advanced runs have stronger opponents.', shot: '1991/gxextra' },
     { t: 'Quick match can find you an opponent while you duel the computer. Accept, and your computer duel is saved to resume from Home. Or keep playing and stay in line.', shot: '1991/match', notour: 'the Match found screen you already know, over a duel' },
     { t: 'When several of your cards can activate, each one gets its own row with its picture and a short line on what it does.', shot: '1991/picks', notour: 'the same box, easier to read' },
