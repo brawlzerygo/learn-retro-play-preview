@@ -373,6 +373,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 21) LIB.loadScript(g.h, 'shared-rules-21.lua', 'LR_REV21=true');   // every format: Appropriate works in your own Draw Phase, as printed (R-2507)
   if (g.yv >= 20) LIB.loadScript(g.h, 'shared-rules-20.lua', 'LR_REV20=true');   // Edison and later: Royal Oppression can negate as it is flipped face-up (R-2539)
   if (g.yv >= 22) LIB.loadScript(g.h, 'shared-rules-22.lua', 'LR_REV22=true');   // every format: about 40 cards play by their period text and rulings (the wording check of 2026-12-25, tests/rev22-period-text.mjs)
+  if (g.yv >= 23) LIB.loadScript(g.h, 'shared-rules-23.lua', 'LR_REV23=true');   // Edison and later: five cards do nothing more when the card they send to the Graveyard is removed from play instead (Tri-Blaze Accelerator R-2563, tests/rev23-sent-to-gy.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
