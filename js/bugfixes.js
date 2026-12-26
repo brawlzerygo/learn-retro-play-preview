@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 199.1, date: 'Dec 25, 2026', items: [
+      {"cards":["Deck Builder filters"],"group":"Deck Builder","bug":"On computers, the Show cards button at the bottom of the filter panel was hidden behind the page footer.","fix":"The panel is shorter, so the button is always in view.","dc":"Deck Builder filters keep the Show cards button in view"},
       {"cards":["Gauntlet"],"group":"Gauntlet","bug":"A Gauntlet run open in two tabs or on two devices could go back to an older save, so a duel you had won, even the final boss, had to be played again.","fix":"The save that is further along in the run is always kept.","dc":"A Gauntlet run no longer goes back to an older save"},
       {"cards":["Online duels"],"group":"Online","bug":"If your connection died without a warning during an online duel, it could take most of a minute to come back while your clock ran.","fix":"The game notices within a few seconds of your next choice and reconnects.","dc":"Online duels reconnect faster after a lost connection"},
       {"cards":["Deck Builder search"],"group":"Deck Builder","bug":"The browser's own list of past searches opened on top of the game's list.","fix":"Only the game's list shows.","dc":"Deck Builder search shows one list of past searches"},
