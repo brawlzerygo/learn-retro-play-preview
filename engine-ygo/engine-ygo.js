@@ -2263,8 +2263,9 @@ E.why = function (g, p, u, opts = {}) {
     if (/(?:can't|cannot) Normal Summon(?:\/| or )Set (?:during|the turn)/i.test(txt) && g.ns && g.ns[p] >= 1) { add('ns_blocks_effect'); return R; }
     // a card that Special Summons while the player can't Special Summon (Scapegoat's "You cannot Summon other monsters the turn you activate
     // this card"): name the lock, not the targets (a player's report, R-1307, 2026-12-06: Premature Burial after Scapegoat called the
-    // Sheep Tokens and the opponent's monsters 'not the right kind')
-    if (!idle && /(?:Special|Fusion) Summon/i.test(txt) && !/Special Summon this card/i.test(txt)) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
+    // Sheep Tokens and the opponent's monsters 'not the right kind'). A Trap that Special Summons itself too (R-2677, 2026-12-27: Metal Reflect Slime
+    // under Fossil Dyna Pachycephalo had 'nothing to work on')
+    if (!idle && /(?:Special|Fusion) Summon/i.test(txt) && (!/Special Summon this card/i.test(txt) || k === 'trap' && c.zone === 'st' && /^\W*Special Summon this card/i.test(txt))) { for (const w of lock('no_special_summon')) add('no_special_summon', w.by); if (R.length) return R; }
     // a card that draws when your Deck is too small (Pot of Avarice with an empty Deck): say that, not the targets (a player's report,
     // R-1349, 2026-12-07: 'no card it can target' with 20 monsters in the GY; the Edison ruling: under 2 cards in the Deck, it can't be activated)
     { const dm = txt.match(/(?:^|[;.,] *|then )draw (\d+|a|one|two|three) cards?/i); if (dm && !/your opponent draws|each player draws/i.test(txt)) { const need = NUM(dm[1]) || 1; if ((P.deck || []).length < need) { add('deck_short', null, { need, have: (P.deck || []).length }); return R; } } }
@@ -2340,8 +2341,11 @@ E.why = function (g, p, u, opts = {}) {
     /* a card that Special Summons a monster from your Graveyard when every monster there can't be Special Summoned (a Ritual Monster sent from the
        hand as a Ritual tribute, never Ritual Summoned): name them, not the field monsters as 'not the right kind' (a player's report R-1691,
        2026-12-13: Call of the Haunted with only The Masked Beast in the GY). Guard in tests/why.mjs. */
-    if (/target[^.;]*monsters? in your (?:GY|Graveyard)[^.]*Special Summon|Special Summon[^.;]*monsters? (?:from|in) your (?:GY|Graveyard)/i.test(txt) && gyMon.length && noSp.length >= gyMon.length) {
-      add('gy_unsummonable', null, { names: [...new Set(noSp.map(x => E.name(x)))].slice(0, 3) }); return R; }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
+    // only the Type it asks for counts: Book of Life with Reaper on the Nightmare and monsters that aren't Zombies said "nothing in your Graveyard" (R-2675, 2026-12-27)
+    const ofType = txt.match(/[Tt]arget 1 ([A-Z][a-z]+(?:[- ](?!Type)[A-Z][a-z]+)?)(?:-Type)? monster in your (?:GY|Graveyard)/), typed = ofType && gyMon.some(x => x.r === ofType[1]) ? x => (D(x) || {}).r === ofType[1] || x.r === ofType[1] : () => true;
+    const fitGy = gyMon.filter(typed), stuckGy = noSp.filter(typed);
+    if (/target[^.;]*monsters? in your (?:GY|Graveyard)[^.]*Special Summon|Special Summon[^.;]*monsters? (?:from|in) your (?:GY|Graveyard)/i.test(txt) && fitGy.length && stuckGy.length >= fitGy.length) {
+      add('gy_unsummonable', null, { names: [...new Set(stuckGy.map(x => E.name(x)))].slice(0, 3) }); return R; }   // a player's report, R-1323, 2026-12-07: Pot of Avarice with too few monsters in the GY called the field monsters 'not the right kind'
     if (/target[^.;]*monster[^.;]*in your (?:GY|Graveyard)/i.test(txt) && !/target[^.;]*(?:on the field|you control|opponent controls)/i.test(txt)) {
       if (!gyMon.length) add('empty_monster_gy');
       return R;

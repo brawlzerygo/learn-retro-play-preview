@@ -43,6 +43,7 @@ const BRAINS = {
    are worth a lot in the hand and little once summoned. */
   fieldBonus: { 'Dark Armed Dragon': 1400, 'Stardust Dragon': 700, 'Brionac, Dragon of the Ice Barrier': 700, 'Dark End Dragon': 500, 'Blackwing - Gale the Whirlwind': 300,
   'Card Trooper': 300, 'Spirit Reaper': 500, 'Dupe Frog': 500, 'Substitoad': 500, 'Thought Ruler Archfiend': 300, 'Blackwing Armor Master': 600, 'Goyo Guardian': 300,
+  'Bujin Yamato': 500, // HAT plays on these values: its End Phase search is never in the lookahead (R-2708)
   'Tragoedia': 300, 'Elemental HERO Ocean': 300, 'Swap Frog': 200, 'Blackwing - Sirocco the Dawn': 200, 'Armory Arm': 300, 'Red Dragon Archfiend': 300 },
   // which Set cards to guess at when checking the best plays (none for Edison: an Edison list tested no better, 2026-11-27)
   trapGuess: null,
@@ -126,7 +127,7 @@ const BRAINS = {
      LOCKED 2026-12-02 on Zack's OK ("yes lock the edison advanced") with approved misses: 63.5% vs new Intermediate (rule 65 to 85),
      79% vs old Intermediate (players 89), 61.5% vs old Advanced (players 72), rubric 84 to 87 by the dice (band 85 to 90). Passes:
      46.5% vs old Tournament (players 50), speed within 15% of the old Advanced (slowest 1548 vs 1565 ms), guards. Goes live only with the set. */
-    advanced: { habits: 1, setAfter: 1, slip: 0.01, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.6, missResponse: 0.02, noise: 50,
+    advanced: { combo: 1, habits: 1, setAfter: 1, slip: 0.01, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.6, missResponse: 0.02, noise: 50,
       depth: 1, width: 10, width2: 10, beam: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, setRisk: 1, budget: 600, work: 40, quiesce: 1, expose: 1, sanity: 1 },
     /* Tournament: no slips, a full move of lookahead with 3 hidden-hand guesses, re-checks its best 3 plays a move deeper and against
      guesses at your Set cards, reads your Set cards from the Edison staples and your deck's own Traps (and rules out the ones you've
@@ -142,7 +143,7 @@ const BRAINS = {
      Zombie and Dark Armed Dragon in the Deck. With it on it Normal Summons Armageddon Knight and mills Necro Gardna. Guard AI54.
      Zack's go-ahead: Start building on the R-1339 card (2026-12-07). */
     /* strong 1.5 (Zack, 2026-12-13: "We've been saying for weeks that we need these difficulties to be tuned"): against the same players on the same day, Tournament won about as often as Advanced. Where players rated 1250+ agree, Tournament now follows them at 1.5x weight (Advanced 1x in Goat, off in Edison): 60 duels each vs the old Tournament, Goat 63%, Edison 55%. */
-    tournament: { habits: 1, strong: 1.5, setAfter: 1, slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
+    tournament: { combo: 1, habits: 1, strong: 1.5, setAfter: 1, slip: 0, missResponse: 0, noise: 12, depth: 1, width: 14, width2: 10, careful: 1, samples: 3, beam: 3, know: 1, trapRisk: 1,
       trapSamples: 2, trapTop: 1, budget: 1200, work: 50, quiesce: 1, expose: 1, sanity: 1, setRisk: 1, readSets: 1, dmgStep: 1, cardPlus: 1 },
   },
 }),
@@ -226,7 +227,7 @@ const BRAINS = {
      LOCKED Dec 2 (game-engine: passes every lock rule Zack approved, no extra OK needed). */
     /* Set-card reading on (Zack, 2026-12-02: "yes turn it on for goat advanced"): lean check vs live, rubric 100 checked / 84 all (same),
      82% vs new Intermediate (live 77%), speed the same. It counts their used Traps and reads their deck's own Traps. */
-    advanced: { habits: 1, strong: 1, cardPlus: 0, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
+    advanced: { combo: 1, habits: 1, strong: 1, cardPlus: 0, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1 , readSets: 1 },
     /* new-tournament (goat-engine, Dec 2): the old Tournament's settings (no slips, one move of look-ahead, checks its best plays
      against guesses at Set cards), measured on game-engine's Dec 2 fix to the extra checks' allowance. Version B1: rubric 100 on the
      8 checked positions and 94 on all 19 on 3 runs alone, 96 on a recheck after locking (misses only drafts: G-CA-3, sometimes G-SEQ-2). 100 duels each: 52% vs new
@@ -238,7 +239,7 @@ const BRAINS = {
      a slow phone finishes its Set-card checks instead of cutting them. Thinking stays fixed by work: 120. Zack: "if its longer but
      that means better decision making thats totally fine - players are used to playing humans and waiting much longer than that". */
     /* strong 1.5 (Zack, 2026-12-13: "We've been saying for weeks that we need these difficulties to be tuned"): against the same players on the same day, Tournament won about as often as Advanced. Where players rated 1250+ agree, Tournament now follows them at 1.5x weight (Advanced 1x in Goat, off in Edison): 60 duels each vs the old Tournament, Goat 63%, Edison 55%. */
-    tournament: { habits: 1, strong: 1.5, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    tournament: { combo: 1, habits: 1, strong: 1.5, cardPlus: 0, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // the two Chaos monsters (need a LIGHT and a DARK in the Graveyard)
   chaos: ['Black Luster Soldier - Envoy of the Beginning', 'Chaos Sorcerer'],
@@ -324,8 +325,8 @@ const BRAINS = {
   newLevels: {
     beginner: { slip: 0.4, slipStyle: 'human', missResponse: 0.6, noise: 800, depth: 0, width: 14, careful: 0.4, samples: 1, beam: 0, know: 0.4, trapRisk: 0 },
     intermediate: { slip: 0.18, slipStyle: 'human', slipPass: 0.84, slipAttack: 0.96, slipSummon: 0.68, missResponse: 0.18, noise: 400, depth: 0, width: 12, careful: 0.55, samples: 1, beam: 0, know: 0.72, trapRisk: 0.55 },
-    advanced: { habits: 1, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1, readSets: 1 },
-    tournament: { habits: 1, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
+    advanced: { combo: 1, habits: 1, slip: 0.02, slipStyle: 'human', slipPass: 0.86, slipAttack: 0.97, slipSummon: 0.64, missResponse: 0.04, noise: 90, width: 6, width2: 6, beam: 3, depth: 0, careful: 1, samples: 1, know: 1, trapRisk: 1, budget: 600, work: 55, quiesce: 1, expose: 1, sanity: 1, readSets: 1 },
+    tournament: { combo: 1, habits: 1, slip: 0, missResponse: 0, noise: 12, careful: 1, know: 1, trapRisk: 1, quiesce: 1, expose: 1, sanity: 1, depth: 1, width: 14, width2: 10, samples: 3, beam: 6, trapSamples: 2, trapTop: 4, budget: 10000, work: 120 },
   },
   // both Chaos monsters are Forbidden in September 2007
   chaos: [],
@@ -563,9 +564,16 @@ function gyWorth(g, p, me, B) {
  deal me next turn past my blockers (each of my monsters stops one attack, their strongest get through), with an extra
  cost when it is lethal. Only my own exposure counts: theirs is what my Battle Phase is for. */
 let EXPOSE = 0;
+// attacks twice every Battle Phase, and attacks again after destroying a monster by battle (cards that need a cost or another card are left out)
+const TWICE = new Set(['Cyber Twin Dragon', 'Darkness Destroyer', 'Destiny HERO - Double Dude', 'Hayabusa Knight', 'Master Monk', 'Mataza the Zapper', 'Twinheaded Beast', 'Morphtronic Boomboxen',
+  'Wattwoodpecker', 'Wattsquirrel', 'Wattmole', 'Gem-Knight Topaz', 'Double Shark']);
+const AGAIN = new Set(['Black Luster Soldier - Envoy of the Beginning', 'Ruin, Queen of Oblivion', "Koa'ki Meiru Bergzak", 'Worm Warlord', 'Stygian Sergeants', 'Lord British Space Fighter']);
 function exposure(g, me) {
   if (!EXPOSE || g.winner != null) return 0;
-  const their = g.p[1 - me].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c)).filter(a => a > 0).sort((a, b) => b - a);
+  /* a monster that attacks more than once counts once per attack (a player's report R-2679, 2026-12-27, Goat Tournament: at 1500 LP Chaos Sorcerer
+   banished Ninja Grandmaster Sasuke and left Black Luster Soldier, which destroys it and attacks again for the win). Guard AI148. */
+  const their = g.p[1 - me].m.filter(c => c && c.pos === 'atk').flatMap(c => { const A = E().atk(g, c) || 0, n = E().name(c);
+    return !c.negated && (TWICE.has(n) || AGAIN.has(n) && g.p[me].m.some(x => x && A > ((x.pos === 'atk' ? E().atk(g, x) : E().def(g, x)) || 0))) ? [A, A] : [A]; }).filter(a => a > 0).sort((a, b) => b - a);
   const free = their.length - g.p[me].m.filter(Boolean).length;
   const lp = g.p[me].lp; let dmg = 0; for (let i = 0; i < free; i++) dmg += their[i];
   /* and the battle damage through my weaker Attack Position monsters (a player's report R-1433, 2026-12-09, Edison Advanced: Sangan stayed
@@ -979,8 +987,13 @@ const HARM = /face-down|\bSet (it|that|them)\b|destroy|banish|remove .{0,30}from
 function targetIntent(g, pr) {
   const L = g.chain && g.chain[g.chain.length - 1], c = L && L.c; if (!c || L.p !== pr.p) return null;
   if (battleEquip(c)) return 'good'; // Big Bang Shot's "banish the equipped monster" is its drawback, not its aim (R-1569, guard AI95)
-  const t = cardText(E().data(c)); return HARM.test(t) ? 'bad' : HELP.test(t) ? 'good' : null;
+  const t = cardText(E().data(c)), under = g.chain[g.chain.length - 2];
+  // Forbidden Lance chained to their Spell or Trap is there to save my monster; read as "loses 800 ATK", the lookahead pictured it on theirs and let
+  // Bottomless Trap Hole banish the computer's monster (a player's report R-2708, 2026-12-27, HAT Tournament). Guard AI155
+  if (SHIELD.test(t) && under && under.p !== pr.p && under.c && /^(spell|trap)$/.test((E().data(under.c) || {}).k)) return 'good';
+  return HARM.test(t) ? 'bad' : HELP.test(t) ? 'good' : null;
 }
+const SHIELD = /unaffected by the effects of other Spells?\/Traps?/i;
 // a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
 const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
 // a card's text: its Edison wording when the site has one, else the card's own text (many cards hold the placeholder "No Edison-Accurate
@@ -1068,6 +1081,9 @@ function candidates(g, pr) {
   // banished Traps that did nothing there)
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessGyBanish(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessSwitch(g, pr.p, findCard(g, o.u))));
+  if (pr.type === 'respond' || pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && (pointlessNegate(g, pr.p, findCard(g, o.u)) || earlySanctum(g, pr.p, findCard(g, o.u)))));
+  if (pr.type === 'idle' && opts.some(o => o.kind === 'ns' || o.kind === 'set')) { const body = g.p[pr.p].m.some(Boolean) || opts.some(o => o.kind === 'ns' && !HANDCARD.has(E().name(findCard(g, o.u))));
+    if (body) opts = opts.filter(o => !((o.kind === 'ns' || o.kind === 'set') && HANDCARD.has(E().name(findCard(g, o.u))))); }
   /* the same in a chain-building pick (a player's report R-1565, 2026-12-11, Goat Tournament: in the player's Standby Phase Snatch Steal's
      trigger asked which effect goes on the chain first, and Book of Moon, offered beside it, turned Blowback Dragon face-down; the player
      just Flip Summoned it back). Only when another activation is left to pick. Guard AI96. */
@@ -1828,6 +1844,36 @@ function goLethal(g, me, cands) {
   let h; try { h = play(g, me, []); const ok = lethalBattle(h, me); drop(h); return ok ? ['bp'] : null; } catch (e) { if (h) drop(h); return null; }
 }
 AI.goLethal = goLethal;
+/* A win that needs a card first (a player's report R-2670, 2026-12-26, Edison Tournament: Treeborn Frog as the Tribute, Enemy Controller takes their only
+ monster, Elemental HERO Neos Alius, and 9200 damage was there; it Set a card instead). In Main Phase 1, with none of their cards Set and enough ATK
+ around to win, up to three plays (activate, Special Summon, Normal Summon, Flip) with their choices are tried on a copy, fewest first, and the Battle
+ Phase is played out to be sure. The whole plan is kept, so the Tribute and the target are the ones that win. Never a line that draws or searches.
+ Advanced and Tournament (`combo`): finding these is a high-level play. Guard AI147. */
+const PLANS = new WeakMap(), COMBO_NODES = 140;
+const planFits = (pr, st) => pr.type === st.t && st.k.every(x => pr.opts.some(o => o.key === x));
+function comboWin(g, me, L) {
+  const pr = g.prompt; if (!L.combo || !pr || pr.p !== me || g.tp !== me) return null;
+  const old = PLANS.get(g); if (old && old.turn === g.turnNo) { if (old.steps.length && planFits(pr, old.steps[0])) return old.steps.shift().k; if (pr.type !== 'respond') PLANS.delete(g); }
+  if (pr.type !== 'idle' || g.phase !== 'main1' || !canBattle(g)) return null; const op = 1 - me;
+  if (g.p[op].st.some(c => c && c.pos === 'set' && !known(c))) return null;
+  const atk = c => c ? E().atk(g, c) || 0 : 0, top = a => Math.max(0, ...a), hand = g.p[me].hand.map(c => +(E().data(c) || {}).atk || 0).sort((a, b) => b - a);
+  const mine = g.p[me].m.reduce((x, c) => x + atk(c), 0), reach = mine + (hand[0] || 0) + (hand[1] || 0) + top(g.p[op].m.map(atk)) + top(g.p[me].gy.map(c => +(E().data(c) || {}).atk || 0)) + 1000;
+  if (reach < g.p[op].lp) return null;
+  if (goLethal(g, me, [['bp']])) return null;   // already won on board
+  let left = COMBO_NODES; const drew0 = DREW;
+  const settle = h => { for (let n = 0; n < 40 && h.prompt && h.winner == null; n++) { const q = h.prompt; if (q.type === 'idle' && q.p === me) return; if (q.p === me && q.type !== 'respond') return;
+    E().act(h, q.type === 'respond' ? ['pass'] : q.type === 'yesno' ? theirYesNo(h, me) : defaultAnswer(h, q)); } };
+  const wins = h => { if (h.winner === me) return true; if (h.winner != null || !h.prompt || h.tp !== me || h.phase !== 'main1' || !canBattle(h) || !paperLethal(h, me, [])) return false; const c = E().clone(h); try { return lethalBattle(c, me); } finally { drop(c); } };
+  const seek = (h, d, steps) => { if (left <= 0 || Date.now() >= DEADLINE || !h.prompt || h.prompt.p !== me) return null; const q = h.prompt, free = q.type === 'idle'; if (free && !d) return null;
+    const ks = free ? q.opts.filter(o => /^(a|sp|ns|flip):/.test(o.key)).map(o => [o.key]).sort((x, y) => (x[0][0] === 'n') - (y[0][0] === 'n')) : candidates(h, q).slice(0, 6), next = [];
+    for (const k of ks) { if (left-- <= 0) break; let c; try { c = E().clone(h); DREW = false; E().act(c, k); settle(c); if (DREW || c.winner === op) { drop(c); continue; } const st = [...steps, { t: q.type, k }];
+        if ((!c.prompt || c.prompt.type === 'idle') && wins(c)) { drop(c); return st; } next.push([c, st]); } catch (e) { if (c) drop(c); } }
+    let hit = null; for (const [c, st] of next) { if (!hit) hit = seek(c, free ? d - 1 : d, st); drop(c); } return hit; };
+  let plan = null, h0 = null;
+  try { for (let d = 1; d <= 3 && !plan && left > 0; d++) { h0 = play(g, me, []); plan = seek(h0, d, []); drop(h0); h0 = null; } } catch (e) { if (h0) drop(h0); } finally { DREW = drew0; }
+  if (!plan) return null; const first = plan.shift().k; PLANS.set(g, { turn: g.turnNo, steps: plan }); return first;
+}
+AI.comboWin = (g, me) => comboWin(g, me, { combo: 1 });
 
 AI.paperLethal = paperLethal; AI.switchLethal = switchLethal; AI.freeAttack = freeAttack; AI.freeOnBoard = freeOnBoard;
 /* Round 2 of Zack's basic-plays interview (2026-12-07, notes/sessions/game-engine/basic-plays.md). Every level.
@@ -1903,12 +1949,52 @@ function unlockWin(g, me, cands) {
     if (Date.now() > end) break; }
   return null;
 }
+/* A card that negates a monster's effects (Fiendish Chain, Breakthrough Skill), every level and the Hint:
+   - never when none of their face-up Effect Monsters can be negated: it could only hit my own (a player's report R-2710, 2026-12-27, HAT: Fiendish Chain on
+     the computer's own Ghostrick Alucard). Guard AI152.
+   - one that lasts only this turn, in my own turn with nothing of theirs to answer: only on a monster that one of my attackers then destroys, or one that
+     could answer my plays (a player's report R-2706, 2026-12-27, HAT: Breakthrough Skill on Mecha Phantom Beast Dracossack, then no attack on it). Guard AI153. */
+const NEGATES = /target(?:ing)? 1 (?:face-up )?Effect Monster (?:on the field|your opponent controls)[^]*negate/i, THISTURN = /until the end of this turn/i, ANSWERS = /Quick Effect|either player's turn|opponent's turn|negate/i;
+function pointlessNegate(g, me, c) {
+  const d = c && E().data(c); if (!d || !/^(spell|trap)$/.test(d.k)) return false; const t = cardText(d); if (!NEGATES.test(t)) return false;
+  const theirs = g.p[1 - me].m.filter(x => { const y = x && E().data(x); return y && x.pos !== 'set' && !x.negated && y.k !== 'token' && /Effect/.test(y.ab || ''); });
+  if (!theirs.length) return true;
+  if (!THISTURN.test(t) || g.tp !== me || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  if (theirs.some(x => ANSWERS.test(cardText(E().data(x))))) return false;
+  if (g.phase !== 'main1' && g.phase !== 'battle') return true;
+  const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], mine = g.p[me].m.filter(x => x && x.pos === 'atk' && !done.includes(x.u)).map(x => E().atk(g, x) || 0);
+  return !theirs.some(x => mine.some(a => a > ((x.pos === 'atk' ? E().atk(g, x) : E().def(g, x)) || 0)));
+}
+/* Artifact Sanctum waits (a player's report R-2704, 2026-12-27, HAT Tournament: used in the Draw Phase against an empty field, so Artifact Moralltach had nothing to
+ destroy). It stops my own Battle Phase, so it's for their turn: once they have a face-up card, in their Battle or End Phase, or in answer to a card of theirs. Guard AI154. */
+function earlySanctum(g, me, c) {
+  if (!c || E().data(c).n !== 'Artifact Sanctum' || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  return g.tp === me || !(g.phase === 'battle' || g.phase === 'end' || [...g.p[1 - me].m, ...g.p[1 - me].st].some(x => x && x.pos !== 'set'));
+}
+// played from the hand in battle, not Summoned, while there's another monster to Summon or one on the field (R-2708: Honest and Bujingi Crane over Bujin Yamato). Guard AI155
+const HANDCARD = new Set(['Honest', 'Bujingi Crane']);
+/* Plays whose worth comes after the lookahead stops, as strong online players make them (saved duels, 2026-12-27):
+   - Reinforcement of the Army or E - Emergency Call with Elemental HERO Stratos in the Deck: players rated 1500+ take it 79% of the time and Neos Alius 4%
+     (R-2703). Bujin Yamato the same way in its deck (R-2708). Only while I have none in hand or on the field, and not one used already. Guard AI156.
+   - Swap Frog's return: they use it in 52% of the turns they can, since it's Special Summoned again for another card from the Deck (R-2669). Guard AI157. */
+const STARTER = new Set(['Elemental HERO Stratos', 'Bujin Yamato']), STARTER_W = 700, SWAPBACK_W = 350;
+function followUp(g, me, k) {
+  const pr = g.prompt, key = String(k[0]);
+  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c);
+    return n && STARTER.has(n) && c.owner === me && c.zone === 'deck' && ![...g.p[me].hand, ...g.p[me].m, ...g.p[me].gy].some(x => x && E().name(x) === n) ? STARTER_W : 0; }
+  if (pr.type === 'idle' && g.tp === me && /^a:/.test(key) && !(g.phase === 'main1' && pr.opts.some(o => o.key === 'bp') && !g.p[1 - me].m.some(Boolean))) { const c = findCard(g, +key.split(':')[1]);
+    if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W; }
+  return 0;
+}
 function pointlessSwitch(g, me, c) {
   if (!c || (c.zone !== 'hand' && c.zone !== 'st')) return false; const d = E().data(c); if (!d || (d.k !== 'spell' && d.k !== 'trap')) return false;
   const t = cardText(d), flip = FLIPDOWN.test(t), ec = SWITCHPOS.test(t); if (!flip && !ec) return false;
   if (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me) return false;
   const pr = g.prompt, w = pr.type === 'respond' ? windowKind(pr.text) : 'idle';
-  if (g.tp !== me) return !(w === 'attack' || w === 'after-summon' || w === 'activation' || w === 'negate-summon' || g.phase === 'battle');
+  /* on their turn a position change (Enemy Controller) waits for the Battle Phase: in the Main Phase, after a summon, they still have every other attacker and can
+   switch an older monster back (a player's report R-2705, 2026-12-27, Edison Tournament: used in Main Phase 1, then a win by attacks it could have stopped).
+   Turning a monster face-down (Book of Moon) keeps that window: it stops effects and Synchro Summons. Guard AI150. */
+  if (g.tp !== me) return !(w === 'attack' || (w === 'after-summon' && !(ec && !flip)) || w === 'activation' || w === 'negate-summon' || g.phase === 'battle');
   if (g.phase !== 'main1' && g.phase !== 'battle') return true;
   const theirs = g.p[1 - me].m.filter(x => x && x.pos !== 'set');
   // R-1345: flipping my own lock (Thousand-Eyes Restrict) face-down can open lethal; unlockWin decides that
@@ -1919,7 +2005,7 @@ function pointlessSwitch(g, me, c) {
   if (ec) return !(mine.length || (g.phase === 'main1' && g.p[me].m.some(Boolean)));
   return !theirs.some(x => mine.some(m => (E().atk(g, m) || 0) > (E().def(g, x) || 0)));
 }
-AI.pointlessSwitch = pointlessSwitch; AI.lethalOnBoard = lethalOnBoard; AI.unlockWin = unlockWin;
+AI.pointlessSwitch = pointlessSwitch; AI.pointlessNegate = pointlessNegate; AI.earlySanctum = earlySanctum; AI.lethalOnBoard = lethalOnBoard; AI.unlockWin = unlockWin;
 // 'all' for Heavy Storm-style cards that hit both sides, 'theirs' for Harpie's Feather Duster-style ones; a card in hand or my Set one
 const MASSST_ALL = /destroy all (?:spells?\/traps?|spell and trap cards) on the field/i, MASSST_THEIRS = /destroy all (?:spells?\/traps?|spell and trap cards) your opponent controls/i;
 function massST(c) {
@@ -1982,6 +2068,7 @@ function scoreAll(g, me, L, cands) {
     let v = score(k, d) + attackBias(g, me, k, L.careful, TM);
     if (k[0] === 'pass') v += 5; // break ties toward keeping cards
     if (steal) { const c = findCard(g, +String(k[0]).slice(1)); if (c) v += cardValue(g, c, true) * 0.001; } // a tie goes to the better monster
+    v += followUp(g, me, k);
     v += lookPick(g, me, k); // a look at their hand takes their best card, not the blank stand-in the lookahead discards
     if (L.habits && /^pos:/.test(k[0])) v -= POS_MARGIN; // habit 2: a position change needs a real gain
     if (pointlessAttackPos(g, me, k)) v -= 10; // a switch to Attack Position that does nothing (R-1044): just under the same line otherwise
@@ -2385,6 +2472,7 @@ function prepare(g, me, L) {
     }
   }
   if (cands.length === 1) return { cands, fixed: cands[0] };
+  if (L.combo) { const win = comboWin(g, me, L); if (win) { MUSTWHY = 'win'; return { cands, fixed: win, must: true }; } }
   const must = mustDo(g, me, cands, L); if (must) return { cands, fixed: must, must: true }; // every level, before any slip (Must-do plays)
   if (pr.type === 'pick' && pr.opts.some(o => { const c = findCard(g, o.u); return c && c.zone === 'deck' && c.owner !== me; })) return { cands, fixed: defaultAnswer(g, pr) };
   return { cands, fixed: null };
@@ -2422,7 +2510,17 @@ function weakToDefense(g, me, pick) {
 function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best);
   if (best && best[0] === 'end' && g.phase === 'main1' && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp') && valleyAttack(g, me)) best = ['bp']; // AI102: never end the turn past it
   best = openingSet(g, me, weakToDefense(g, me, best));
-  best = weakFirst(g, me, sweepFirst(g, me, best)); return best || defaultAnswer(g, g.prompt); }
+  best = weakFirst(g, me, sweepFirst(g, me, millFirst(g, me, best))); return best || defaultAnswer(g, g.prompt); }
+/* A free effect that sends cards from my Deck to the Graveyard (Raiden, Hand of the Lightsworn) is used before a Synchro or Xyz Summon, which may take
+ that monster as material (a Discord report, 2026-12-27, HAT: with Garoth and Raiden out it Synchro Summoned right away). A card in the Graveyard is
+ worth little to the lookahead, so using it first looked no better. Only with cards to spare in the Deck. Every level and the Hint. Guard AI151. */
+const FREEMILL = /(?:^|[.] )(?:During your Main Phase|Once per turn): You can send the top (?:\d+ )?cards? of your Deck to the G/i, MILL_KEEP = 12;
+function millFirst(g, me, pick) {
+  const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || !/^(?:syn|xyz|sp):/.test(pick[0]) || g.p[me].deck.length < MILL_KEEP) return pick;
+  const s = findCard(g, +pick[0].split(':')[1]); if (!s || !g.p[me].extra.includes(s)) return pick;
+  const o = pr.opts.find(o => { if (!/^a:/.test(o.key)) return false; const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl === me && !c.negated && FREEMILL.test(cardText(E().data(c))); });
+  return o ? [o.key] : pick;
+}
 /* Direct attacks go weakest first while the opponent holds cards (a Discord report, 2026-12-10: the computer swung its strongest monster
  first, which brought out Gorz the Emissary of Darkness with a token as strong as that hit, and the rest couldn't get through; weaker first,
  it would have won). A hand trap (Gorz, Battle Fader, Swift Scarecrow) then meets the smallest hit and the strong attackers are still to

@@ -172,10 +172,12 @@ export const NOTES = [
     { t: 'Star Chips: start with 2 star chips, pick your opponents and bet chips on each duel. Reach 10 for the semifinal and final. At 0 you\'re out.', shot: '200/chips', notour: 'part of the new Tournament screen, named in its tour' },
     { t: 'Every tournament win pays a card pack and a random drop, with no daily limit. On Advanced and Tournament level it\'s a Legendary or Mythic card, a Legendary sleeve or a board. 16 players and Star Chips also pay 100 tickets and 500 XP, 8 players 50 tickets and 250 XP. You need a free account.', shot: '200/prize' },
     { t: 'Six new titles: Tournament Winner, one for your first win in each format.', noshot: 'shown in the prize picture' },
+    { t: 'Rematch after a Quick match: ask the player you just faced to play again. When you both press Rematch, a new duel starts with the same decks. New opponent finds someone else.', shot: '200/match-rematch', notour: 'the Rematch button players know from friend rooms and computer duels' },
     { t: 'Sealed with a friend: you each pick your own 10 packs now. Once you are both Ready, choose your packs and open them. Your friend only sees how many you have picked.', shot: '200/own-packs', notour: 'the pack page players know from Sealed, opened by itself' },
     { t: 'Sealed with a friend: want the same packs? The host can set Packs to Same mix for both and pick the 10 packs. You both open that mix, with different cards inside.', shot: '200/same-mix', notour: 'one choice in the room\'s Packs list' },
     { t: 'Profile pictures: use any Spell or Trap\'s art, not only monsters. It works for your player card too.', shot: '200/spell-pictures', notour: 'two new lists in the picture picker' },
     { t: 'When the computer plays one of your own decks, its cards show the rarities and artwork you set on that deck.', shot: '200/mirror-rarity', notour: 'nothing to press, the cards just look different' },
+    { t: 'Win a card in a tournament and it now shows in its rarity on the prize screen, the same way it looks in Collection.', shot: '200/prize-rarity', notour: 'nothing to press, the prize just looks different' },
   ] },
   /* 1.99.1 (duel-simulator, 2026-12-24): animations, sounds, menu songs and the new start screen */
   { v: 199.1, date: 'Dec 24, 2026', popTitle: 'New animations and 3 new formats!', icymi: ['Look through your friends\' binders', 'Search for a Quick match in several formats at once'], pop: [   // animations first, then the formats (Zack, 2026-12-24)
