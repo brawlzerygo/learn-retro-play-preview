@@ -375,6 +375,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 22) LIB.loadScript(g.h, 'shared-rules-22.lua', 'LR_REV22=true');   // every format: about 40 cards play by their period text and rulings (the wording check of 2026-12-25, tests/rev22-period-text.mjs)
   if (g.yv >= 23) LIB.loadScript(g.h, 'shared-rules-23.lua', 'LR_REV23=true');   // Edison and later: five cards do nothing more when the card they send to the Graveyard is removed from play instead (Tri-Blaze Accelerator R-2563, tests/rev23-sent-to-gy.mjs)
   if (g.yv >= 24) LIB.loadScript(g.h, 'shared-rules-24.lua', 'LR_REV24=true');   // Inspection any number of times (R-2602), Darius lets go of an effect on the chain (R-2613), A Wingbeat of Giant Dragon targets (tests/rev24-dec26.mjs)
+  if (g.yv >= 25) LIB.loadScript(g.h, 'shared-rules-25.lua', 'LR_REV25=true');   // Tengu, REDU, HAT: a monster can Special Summon itself from the Graveyard by its own text under Necrovalley (Grapha, a player's report 2026-12-26, tests/rev25-necrovalley.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -397,6 +398,9 @@ E.newDuel = function (cfg) {
     const salt = Array.isArray(cfg.shuf) && cfg.shuf[p] > 0 ? Math.imul(cfg.shuf[p] | 0, 0x85EBCA6B) : 0;
     if (!cfg.noShuffle) { let a = ((g.yv >= 6 ? (Math.imul(s >>> 0, 2654435761) + Math.imul(p + 1, 0x9E3779B1) + p * 97 + 1) >>> 0 : (s * 2654435761 + p * 97 + 1) >>> 0) ^ salt) >>> 0; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
       for (let i = main.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [main[i], main[j]] = [main[j], main[i]]; } }
+    /* cfg.open = [passcode, passcode]: Gauntlet Adventure's Signature card (game-design 2026-12-25, for game-engine to review). One copy moves to the
+     top of that seat's shuffled Deck, so it is dealt in the opening hand (a Mulligan too). 0, absent or not in the Deck deals exactly as before. */
+    if (Array.isArray(cfg.open) && cfg.open[p] && !board) { const i = main.indexOf(codeFor(cfg.open[p])); if (i >= 0) main.push(main.splice(i, 1)[0]); }
     for (const code of main) put(p, code, LOC.DECK, 0, POS.FDD);
     for (const x of (b.deckTop || []).slice().reverse()) put(p, codeFor(byName(typeof x === 'string' ? x : x.n)), LOC.DECK, 0, POS.FDD);
     for (const code of extraCodes) put(p, code, LOC.EXTRA, 0, POS.FDD);
@@ -430,6 +434,161 @@ e:SetOperation(function(e,tp)
   e:Reset()
 end)
 Duel.RegisterEffect(e,1-${P})`); }
+  /* cfg.rise: the Shadow Realm's Pandemonium rule (Zack, 2026-12-26; game-design, for game-engine to review). Once per turn for each player, when a
+     monster they control is destroyed by a card effect, they add a monster with a lower Level from their Deck to their hand. Several destroyed at once
+     count as one time and the highest Level decides. The card is picked once nothing is resolving, so it never cuts into a chain. No such monster in the
+     Deck: nothing happens and that turn's use is kept. A monster with no Level (Xyz) brings nothing. Duels without cfg.rise are unchanged. */
+  if (cfg.rise) LIB.loadScript(g.h, 'rise.lua', `for p=0,1 do
+  local due,used=0,-1
+  local a=Effect.GlobalEffect()
+  a:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+  a:SetCode(EVENT_DESTROYED)
+  a:SetOperation(function(e,tp,eg)
+    if used==Duel.GetTurnCount() then return end
+    for c in aux.Next(eg) do
+      if c:IsPreviousControler(p) and c:IsPreviousLocation(LOCATION_MZONE) and c:IsReason(REASON_EFFECT) and not c:IsReason(REASON_BATTLE) then due=math.max(due,c:GetPreviousLevelOnField()) end
+    end
+  end)
+  Duel.RegisterEffect(a,p)
+  local b=Effect.GlobalEffect()
+  b:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+  b:SetCode(EVENT_ADJUST)
+  b:SetCondition(function() return due>0 and Duel.GetCurrentChain()==0 end)
+  b:SetOperation(function()
+    local lv=due due=0
+    if used==Duel.GetTurnCount() then return end
+    local f=function(c) return c:IsMonster() and c:HasLevel() and c:GetLevel()<lv and c:IsAbleToHand() end
+    if not Duel.IsExistingMatchingCard(f,p,LOCATION_DECK,0,1,nil) then return end
+    used=Duel.GetTurnCount()
+    Duel.Hint(HINT_SELECTMSG,p,HINTMSG_ATOHAND)
+    local t=Duel.SelectMatchingCard(p,f,p,LOCATION_DECK,0,1,1,nil)
+    if #t>0 then Duel.SendtoHand(t,p,REASON_RULE) Duel.ConfirmCards(1-p,t) Duel.ShuffleDeck(p) end
+  end)
+  Duel.RegisterEffect(b,p)
+end`);
+  /* cfg.light: the Shadow Realm's Legendary Ocean rule (Zack, 2026-12-26; game-design, for game-engine to review). Every monster in either hand is 1 Level
+     lower (a Level 1 stays Level 1), so a Level 5 needs no Tribute and a Level 7 needs one. On the field a monster has its own Level again. */
+  if (cfg.light) LIB.loadScript(g.h, 'light.lua', `local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_UPDATE_LEVEL)
+e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+e:SetTargetRange(LOCATION_HAND,LOCATION_HAND)
+e:SetTarget(function(e,c) return c:IsMonster() and c:GetOriginalLevel()>1 end)
+e:SetValue(-1)
+Duel.RegisterEffect(e,0)`);
+  /* cfg.ward: the Shadow Realm's Sanctuary in the Sky rule (Zack, 2026-12-26; game-design, for game-engine to review). The first battle damage each player
+     would take in the duel becomes 0. */
+  if (cfg.ward) LIB.loadScript(g.h, 'ward.lua', `LR_WARD={}
+local used=LR_WARD
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+e:SetCode(EVENT_PRE_BATTLE_DAMAGE)
+e:SetOperation(function(e,tp,eg,ep,ev)
+  for p=0,1 do if not used[p] and Duel.GetBattleDamage(p)>0 then used[p]=true Duel.ChangeBattleDamage(p,0) end end
+end)
+Duel.RegisterEffect(e,0)`);
+  /* cfg.tomb: the Shadow Realm's Necrovalley rule (Zack, 2026-12-26; game-design, for game-engine to review). The first monster of each player's that would go
+     to the Graveyard after being destroyed by battle returns to the hand instead (an Extra Deck monster to the Extra Deck). It never reaches the Graveyard, so
+     an effect that needs it there does not start. A Token has no hand to return to and does not use it up. */
+  if (cfg.tomb) LIB.loadScript(g.h, 'tomb.lua', `local used={}
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_TO_GRAVE_REDIRECT)
+e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_IMMUNE)
+e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
+e:SetTarget(function(e,c) return not used[c:GetControler()] and c:IsReason(REASON_BATTLE) and c:IsReason(REASON_DESTROY) end)
+e:SetValue(LOCATION_HAND)
+Duel.RegisterEffect(e,0)
+local d=Effect.GlobalEffect()
+d:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+d:SetCode(EVENT_BATTLE_DESTROYED)
+d:SetOperation(function(e,tp,eg)
+  for c in aux.Next(eg) do if c:IsLocation(LOCATION_HAND+LOCATION_EXTRA) and c:IsReason(REASON_BATTLE) then used[c:GetPreviousControler()]=true end end
+end)
+Duel.RegisterEffect(d,0)`);
+  /* cfg.cast: the Shadow Realm's Magical Citadel rule (Zack, 2026-12-26; game-design, for game-engine to review). Every third Spell Card a player activates
+     draws them 1 card, at most once per turn. A Spell counts once its own activation has resolved, so one whose activation was negated does not count, and an
+     effect of a Spell already on the field does not either. The card is drawn once nothing is resolving. A third Spell in a turn that already gave its card
+     waits: the draw comes with that player's next Spell in a later turn. With no cards left in the Deck nothing is drawn, so the rule never loses a duel. */
+  if (cfg.cast) LIB.loadScript(g.h, 'cast.lua', `LR_CAST={[0]=0,[1]=0}
+local n,used,due=LR_CAST,{[0]=-1,[1]=-1},{}
+local a=Effect.GlobalEffect()
+a:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+a:SetCode(EVENT_CHAIN_SOLVED)
+a:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+  if not re or not re:IsHasType(EFFECT_TYPE_ACTIVATE) or not re:IsActiveType(TYPE_SPELL) then return end
+  n[rp]=math.min(3,n[rp]+1)
+  if n[rp]>=3 and used[rp]~=Duel.GetTurnCount() then due[rp]=true end
+end)
+Duel.RegisterEffect(a,0)
+local b=Effect.GlobalEffect()
+b:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+b:SetCode(EVENT_ADJUST)
+b:SetCondition(function() return (due[0] or due[1]) and Duel.GetCurrentChain()==0 end)
+b:SetOperation(function()
+  for i=0,1 do local p=i==0 and Duel.GetTurnPlayer() or 1-Duel.GetTurnPlayer()
+    if due[p] then due[p]=nil n[p]=0 used[p]=Duel.GetTurnCount() if Duel.GetFieldGroupCount(p,LOCATION_DECK,0)>0 then Duel.Draw(p,1,REASON_RULE) end end
+  end
+end)
+Duel.RegisterEffect(b,0)`);
+  /* cfg.toon: the Shadow Realm's Toon World rule (Zack, 2026-12-26; game-design, for game-engine to review). "Toon World" is always on the field for both
+     players. There is no card for it: it takes no Spell & Trap Zone and nothing can target or destroy it. Every Toon asks one question, "is there a face-up
+     Toon World here?", through Duel.IsExistingMatchingCard, so that question also gets a yes when its filter takes a Toon World kept outside the duel and
+     takes neither another Toon Spell nor another Continuous Spell (a Mystical Space Typhoon looking for any Spell gets the plain answer). The rest of each
+     Toon's text stands: the turn it is Summoned, the LP to attack, no direct attack past an opponent's Toon. A real Toon World can still be played, and
+     Toons still go with it when it is destroyed. */
+  if (cfg.toon) LIB.loadScript(g.h, 'toon.lua', `local real,face=Duel.IsExistingMatchingCard,Card.IsFaceup
+local w,n1,n2
+local b=Effect.GlobalEffect()
+b:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+b:SetCode(EVENT_ADJUST)
+b:SetCondition(function() return not w end)
+b:SetOperation(function() n1,n2,w=Duel.CreateToken(0,89997728),Duel.CreateToken(0,44656491),Duel.CreateToken(0,15259703) end)
+Duel.RegisterEffect(b,0)
+local up=function(c) if c==w or c==n1 or c==n2 then return true end return face(c) end
+Duel.IsExistingMatchingCard=function(f,p,s,o,n,ex,...)
+  if real(f,p,s,o,n,ex,...) then return true end
+  if not w or not f or n~=1 or ((s|o)&LOCATION_ONFIELD)~=LOCATION_ONFIELD then return false end
+  local a=table.pack(...)
+  local ask=function(c) local ok,r=pcall(f,c,table.unpack(a,1,a.n)) return ok and r end
+  Card.IsFaceup=up
+  local yes=ask(w) and not ask(n1) and not ask(n2)
+  Card.IsFaceup=face
+  return yes and true or false
+end`);
+  /* cfg.gust: the Shadow Realm's Harpies' Hunting Ground rule (Zack, 2026-12-26; game-design, for game-engine to review). Every face-up WIND monster on
+     either side gains 300 ATK, one unaffected by card effects too (it's a rule, not a card). It asks for the attribute the monster has now, so one that stops being WIND loses it. */
+  if (cfg.gust) LIB.loadScript(g.h, 'gust.lua', `local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_UPDATE_ATTACK)
+e:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
+e:SetTarget(function(e,c) return c:IsFaceup() and c:IsAttribute(ATTRIBUTE_WIND) end)
+e:SetValue(300)
+Duel.RegisterEffect(e,0)`);
+  /* cfg.hide: the Shadow Realm's Dragon Ravine rule (Zack, 2026-12-26; game-design, for game-engine to review). A face-up Level 7 or higher monster on
+     either side can't be destroyed by the effect of a Spell or Trap Card. Battle and monster effects still destroy it. It asks for the Level the monster has
+     now; an Xyz Monster has none, so it isn't covered. */
+  if (cfg.hide) LIB.loadScript(g.h, 'hide.lua', `local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
+e:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_IMMUNE)
+e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
+e:SetTarget(function(e,c) return c:IsFaceup() and c:IsLevelAbove(7) end)
+e:SetValue(function(e,te) return te and te:IsActiveType(TYPE_SPELL+TYPE_TRAP) or false end)
+Duel.RegisterEffect(e,0)`);
+  /* cfg.grass: the Shadow Realm's Sogen rule (Zack, 2026-12-27; game-design, for game-engine to review). Every face-up Warrior monster on either side gains
+     200 ATK and DEF. It asks for the Type the monster has now, so one that stops being a Warrior loses it. It adds to the Field Spell Sogen, which is a card. */
+  if (cfg.grass) LIB.loadScript(g.h, 'grass.lua', `for _,code in ipairs({EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE}) do
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(code)
+e:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
+e:SetTarget(function(e,c) return c:IsFaceup() and c:IsRace(RACE_WARRIOR) end)
+e:SetValue(200)
+Duel.RegisterEffect(e,0)
+end`);
   STAGE = 'start'; LIB.startDuel(g.h); ACTIVE = g; g.dirty = true;
   STAGE = 'first steps'; sync(g, true);
   run(g, null); STAGE = 'ok';
@@ -511,7 +670,7 @@ function sync(g, first) {
   for (const p of [0, 1]) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
-      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     // The core reports attached materials separately from ordinary monster zones.
@@ -541,6 +700,8 @@ function sync(g, first) {
  so the game never guesses from names; c.negBy names the cause when it's a face-up card that negates by itself (NEG_BY), set after
  the field is read (negCauses). Guard neg-mark.mjs. */
 const STATUS_DISABLED = 0x1;
+// c.proper (banished cards): YGOPro's own mark for a monster that was properly Summoned, which an Extra Deck monster needs to come back
+const BRINGS_BACK = new Set(['Silent Psychic Wizard']);
 function negMark(c, r) { if (c.pos !== 'set' && r.status != null && (r.status & STATUS_DISABLED)) c.negated = true; else { delete c.negated; delete c.negBy; } }
 const NEG_BY = { 'Skill Drain': () => true, 'Light-Imprisoning Mirror': d => d.a === 'LIGHT', 'Shadow-Imprisoning Mirror': d => d.a === 'DARK' };
 function negCauses(g) { const up = []; for (const P of g.p) for (const x of [...P.st, P.fz]) if (x && x.pos === 'up' && NEG_BY[E.name(x)]) up.push(E.name(x));
@@ -608,11 +769,16 @@ const zoneName = l => !l || (XYZ() && l.overlay_sequence != null) ? null : l.loc
  "Fail to find" choice, so they see their Deck with nothing valid in it. The computer's search tells only that it found nothing: no
  Deck contents. Read from the card's period text (its Edison or Goat wording), not from the core, which says nothing when a search is empty. */
 const SEARCH_RE = /(?:add|special summon|send|banish|remove from play|select|take|search|choose)[^.]*?from (?:your|their own|the owner's)? ?(?:hand or |hand, )?(deck|graveyard)|from (?:your|their own) (deck|graveyard)[^.]*?(?:to your hand|special summon|to the graveyard)/i;
+/* a card banishing, sending or Summoning itself isn't a search: Breakthrough Skill's "You can banish this card from your Graveyard, then target 1
+   face-up Effect Monster" read as one, so the game said "found nothing" and paused on Fail to find after it worked (a Discord report,
+   2026-12-27; many cards share the wording). Saved duels: their stored "Fail to find" is skipped (E.act, R-1682). Guard NF16 in tests/nofind.mjs. */
+const SELF_RE = /\b(?:banish|remove from play|send|special summon|add) (?:both )?this (?:face-up )?card(?: and [^.;:]*?)? from (?:your|the) (?:hand or |hand, )?(?:deck|graveyard|gy|hand)(?: or graveyard| or gy)?/gi;
+const noSelf = x => x.replace(SELF_RE, ' ');
 function searchFrom(c) {
   // the trigger condition before a colon isn't the search: Wulf's "If this card is sent from your Deck to the GY:" read as a Deck search
   // and logged "found no valid card in the Deck" after it summoned itself (R-1249, 2026-12-05). Guard NF5 in tests/nofind.mjs.
-  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = tx.match(SEARCH_RE); if (!m) return null;
-  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(x)) || m[0];
+  const d = D(c); if (!d) return null; const tx = String(PTXT(d)).replace(/[①-⑩]/g, '').replace(/[^.:;\n]*:/g, ' '), m = noSelf(tx).match(SEARCH_RE); if (!m) return null;
+  const from = (m[1] || m[2] || '').toLowerCase() === 'deck' ? 'deck' : 'gy', sent = tx.replace(/\.\s+/g, '.\u0000').split('\u0000').find(x => SEARCH_RE.test(noSelf(x))) || m[0];
   return { from, what: sent.replace(/\s+/g, ' ').trim() };
 }
 // the effect categories a search clause can belong to (YGOPro's numbers); every bit when a verb in it says nothing about the category
@@ -818,6 +984,7 @@ function isEventSel(l) { const ids = eventIds(l.code); if (!ids) return false; l
  for a script's own option list, which can share the line (Koa'ki Meiru Crusader). Guard: tests/effect-words.mjs. */
 const FXWORDS = {
   21954587: { 1: 'Add 1 "Abyss-" Spell/Trap from your Deck to your hand' },   // Mermail Abyssmegalo
+  80604091: { 0: 'Pay 500 LP: Normal Summon or Set 1 monster' },   // Ultimate Offering (its own string says Special Summon)
   37781520: { 1: 'Add 1 "Abyss-" Spell/Trap from your Graveyard to your hand' },   // Mermail Abyssleed
   5861892: { 1: 'Add 1 card from your Graveyard to your hand' },   // Arcana Force EX - The Light Ruler
   23846921: { 2: "Add the top card of the opponent's Graveyard to their hand" },   // Arcana Force XXI - The World
@@ -950,6 +1117,10 @@ function apply(g, m) {
         c.pos = 'up';
         if (host) (host.materials ??= [])[to.overlay_sequence] = c;
       } else c.zone = 'gone';
+      /* Silent Psychic Wizard brings back the monster it banished once it goes to the Graveyard (a player's report, 2026-12-26): which one is noted
+       on the Wizard, for the computer's scoring. By its number, so a copy of the duel keeps it. Display and rules don't use it. */
+      if (c.backU != null) delete c.backU;
+      if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
       const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);
@@ -1324,7 +1495,7 @@ function surface(g, m) {
        computer and the hint never pick it */
       const extra = isCost ? { hint: 'cost' } : BAD_HINTS.has(hint) && cards.some(c => c && c.ctrl !== p && E.onField(c)) ? { hint: 'bad' } : {};
       if (m.can_cancel && t !== 'SELECT_SUM') extra.cancel = true;
-      return ask(g, p, 'pick', txt, opts, min, max, extra);
+      return ask(g, p, 'pick', g.cfg && g.cfg.rise && !g.solving && Number(g.selHint) === 506 ? 'Pandemonium: add a lower Level monster to your hand' : txt, opts, min, max, extra);
     }
     case 'SELECT_UNSELECT_CARD': {
       // one card at a time (Synchro materials, some costs): each step is a pick of one card, or none to finish
@@ -1953,7 +2124,9 @@ E.why = function (g, p, u, opts = {}) {
       if (g.turnNo === 1 && (!g.cfg.board || g.cfg.start && g.cfg.start.turn === 1)) { add('first_turn_attack'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
       if (redirect) add('servant_cost', source(redirect));
-      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
+      // another card's lock quotes that card's own line, so the player sees which text stops the attack (a player's report R-2631, 2026-12-26: Mermail Abyssgaios)
+      const stops = w => { const k = w.by && w.by.u !== c.u && g.p.flatMap(P => [...P.m, ...P.st, P.fz]).find(x => x && x.u === w.by.u), q = k && k.pos !== 'set' && quoteOf(D(k) || {}, [/(?:cannot|can't)(?: declare an)? attack/i]); return q ? { byq: q } : {}; };
+      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
       if (!R.length) { const q = say(...(g.p[1 - p].m.some(Boolean) ? [] : [/attack[^.]*\bdirectly|only attack/i]), ...(P.lp <= 1000 ? [/pay[^.]*attack|attack[^.]*\bpay|cost[^.]*attack/i] : []), /(?:cannot|can't|unless|must|cost|pay|only|each time)[^.]*attack|attack[^.]*(?:cannot|can't|unless|must|cost|pay|only)/i); add('attack_rule', null, { q, empty: !g.p[1 - p].m.some(Boolean) }); }
@@ -2407,10 +2580,23 @@ E.happened = function (g, id, me = 0) {
   // a Continuous, Field or Equip card that only stays on the field
   if (!outcomes && sub === 'Equip' && card && card.zone === 'st' && (r.t || []).length) { add('equipped', `${C} is an Equip Spell, so it stays on the field equipped to ${W.cn(r.t[0])}${(() => { const t = findU(g, r.t[0].u); return t && t.zone === 'm' && t.ctrl === r.p && r.t[0].p !== r.p ? `, and ${W.nm(r.p)} now ${r.p === me ? 'control' : 'controls'} it` : ''; })()}.`, [r.c.u, r.t[0].u]); if (!quote) steps.splice(steps.length - 1, 0, { code: 'text', s: `${C} says: "${text.trim()}"`, cards: [r.c.u] }); outcomes++; }
   if (!outcomes && /Continuous|Field/.test(sub) && card && ['st', 'fz'].includes(card.zone) && card.pos !== 'set') { add('stays', `${C} is a ${sub} card, so it stays on the field and its effect applies while it is face-up.`, [r.c.u]); if (!quote) steps.splice(steps.length - 1, 0, { code: 'text', s: `${C} says: "${text.trim()}"`, cards: [r.c.u] }); outcomes++; }
+  /* the Shadow Realm's Dragon Ravine rule kept a monster on the field: say so, or a Spell that did nothing reads as a bug. Its targets, or
+     for a card with no target the monsters on the side it works on. Guard in tests/gauntlet-twists.mjs. */
+  if (g.cfg && g.cfg.hide && card && ['spell', 'trap'].includes(r.c.k) && /\bdestroy/i.test(text) && !/^[^.]*destroy[^.]*(?:Spell|Trap)[^.]*\.?$/i.test(text) && ((r.t || []).some(Boolean) || !outcomes || /\b(?:all|each|every)\b/i.test(text))) {
+    const tg = (r.t || []).filter(Boolean).map(t => t.u), foe = /opponent controls|opponent's (?:side|monsters)/i.test(text);
+    const kept = snapAll.filter(c => { const now = findU(g, c.u); return c.zone === 'm' && c.up && now && !res.hit.includes(c.u) && (tg.length ? tg.includes(c.u) : !foe || c.p !== r.p) && E.hideSafe(g, card, { ...now, zone: 'm', pos: 'atk' }); });
+    if (kept.length) { add('realm_hide', `${HP_LIST(kept.map(c => W.cn(c)))} stayed on the field. In this realm, Level 7 or higher monsters can't be destroyed by Spells or Traps.`, kept.map(c => c.u));
+      for (const c of kept) res.missed.push({ u: c.u, n: W.cn(c), why: 'protected by the realm rule' });
+      if (!outcomes) { outcomes++; res.title = `Why did ${C} not destroy ${kept.length <= 2 ? HP_LIST(kept.map(c => W.cn(c))) : 'those monsters'}?`; } } }
   if (!outcomes) { steps.length = 0; return res; }   // not covered: card text and the log lines only
   res.covered = true; res.after = `This is the rule, not a bug. ${frail ? frail.c.n : C} did what its text says.`;
   return res;
 };
+// under cfg.hide, can this Spell or Trap not destroy this monster? The computer aims at something else (guard AI149) and E.happened names the rule
+E.hideSafe = (g, src, c) => { if (!g.cfg || !g.cfg.hide || !src || !c || c.zone !== 'm' || c.pos === 'set') return false;
+  const d = D(c) || {}; return /spell|trap/.test((D(src) || {}).k || '') && d.k !== 'xyz' && (c.currentLevel != null ? c.currentLevel : d.lv || 0) >= 7; };
+// is this player's first battle damage still to come under cfg.ward? The computer plans its attacks around it (guard AI142)
+E.wardLeft = (g, p) => { if (!g.cfg || !g.cfg.ward) return false; try { return probe(g, `if LR_WARD and not LR_WARD[${coreOf(g, p)}] then Debug.Message('w') end`).some(x => String(x) === 'w'); } catch (e) { return false; } };
 E._probe = (g, lua) => probe(g, lua); E._whyLua = whyLua;   // tests only
 function findU(g, u) { for (const P of g.p) { for (const z of ['hand', 'm', 'st', 'gy', 'extra', 'ban', 'deck']) for (const x of P[z]) if (x && x.u === u) return x; if (P.fz && P.fz.u === u) return P.fz; } return null; }
 /* ---------- repeating loops (game-engine, 2026-12-21, a player's idea I-1975) ----------

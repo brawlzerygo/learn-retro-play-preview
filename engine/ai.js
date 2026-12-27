@@ -482,6 +482,18 @@ function pendingSummon(g, c) { const w = PENDING_SUMMON[E().name(c)]; if (!w) re
 const FLIPBURN = /(?:When this card is (?:Flip Summoned|flipped face-up)|FLIP:)[^.]*?[Ii]nflict (\d+) damage to your opponent/;
 function flipBurn(g, c, myLp) { if (!known(c)) return 0; const m = FLIPBURN.exec(cardText(E().data(c)) || ''); if (!m) return 0;
   const dmg = +m[1]; return Math.min(dmg, myLp) * 0.55 + (dmg >= myLp ? 2500 : 0); }
+/* Silent Psychic Wizard banishes a Psychic from my Graveyard and Special Summons it once the Wizard goes from the field to the Graveyard (a
+ player's report, 2026-12-26, HAT Tournament: the computer always said no). Every Graveyard card counts 15 and the coming monster counted
+ nothing, so yes lost by 15 each time. The Wizard now carries part of that monster's worth; it turns into the whole monster when the Wizard
+ is destroyed or used for a Synchro Summon, so the lookahead also wants that. A loss, clear of the lower levels' wobble, when the Wizard would be banished instead (Macro
+ Cosmos), or for an Extra Deck monster that was never properly Summoned: it can't come back. Guard AI145. */
+const BACK_SHARE = 0.35, BACK_LOST = -300, NO_GY = ['Macro Cosmos', 'Dimensional Fissure', 'Banisher of the Radiance', 'Banisher of the Light'];
+function backWorth(g, c) {
+  if (c.backU == null) return 0; const b = g.p[c.owner].ban.find(x => x && x.u === c.backU); if (!b) return 0;
+  if (/fusion|ritual|synchro|xyz/.test((E().data(b) || {}).k || '') && b.proper === false) return BACK_LOST;
+  if (g.p.some(P => [...P.m, ...P.st].some(x => x && x.pos !== 'set' && !x.negated && NO_GY.includes(E().name(x))))) return BACK_LOST;
+  return cardValue(g, b) * BACK_SHARE;
+}
 function evalCore(g, me) {
   let s = 0; const BRN = brainOf(brainKey());
   // an empty Deck loses at its owner's next draw (a player's report, 2026-11-30: the CPU drew its last card with Jar of Greed)
@@ -491,6 +503,7 @@ function evalCore(g, me) {
     let v = Math.min(P.lp, 8000) * 0.55 + Math.max(0, P.lp - 8000) * 0.15;
     if (P.lp <= 2000) v -= (2000 - P.lp) * fw(0.4, FIT.low, 'low'); // low LP is extra dangerous
     for (const c of P.m) if (c) {
+      if (c.backU != null) v += backWorth(g, c) * (c.owner === p ? 1 : -1);
       if (c.pos === 'set') v += p === me ? cardValue(g, c, true) * 0.9 * fw(1, FIT.mySetM, 'mySetM') + (isFlipMon(E().data(c)) ? FLIP_WORTH : 0) + (CARDPLUS && BRN.setBonus && BRN.setBonus[E().data(c).n] || 0) * KNOW : fw(1000, FIT.theirSetM, 'theirSetM') + flipBurn(g, c, g.p[me].lp);
       else v += cardValue(g, c, true) * fw(1, FIT.mon, 'mon') * (c.ctrl !== c.owner && c.flags.ctrlUntil != null ? 0.15 : 1);
     }
@@ -915,6 +928,10 @@ function megaChoices(g,pr) {
  lookahead pictured the computer's Dust Tornado hitting the very Mystical Space Typhoon that was about to destroy it, so chaining it scored
  below losing it (a player's report R-2437, 2026-12-24, Perfect Circle Tournament). Swords of Revealing Light and the like stay on the
  field, so they still count. Guard AI132. */
+/* Dragon Ravine's rule (cfg.hide: a Spell or Trap can't destroy a Level 7 or higher monster): not a target for one that destroys. The lookahead
+ pictured Tribute to the Doomed on the biggest monster, saw nothing happen and never used it on the Level 4 beside it. Guard AI149. */
+function shielded(g, c) { if (!g.cfg || !g.cfg.hide || !c || Number(g.selHint) !== 502 || !E().hideSafe) return false;
+  const L = (g.solving && g.solving.L) || (g.chain && g.chain[g.chain.length - 1]); return !!(L && L.c) && E().hideSafe(g, L.c, c); }
 function spentCard(g, c) { if (!c || c.zone !== 'st' || !(g.chain || []).some(L => L.c && L.c.u === c.u)) return false; const d = E().data(c) || {};
   return (d.k === 'spell' || d.k === 'trap') && !/Continuous|Equip|Field/i.test(d.sub || '') && !/remains? (?:face-up )?on the field|equip (?:it|this card)/i.test((d.tx || '') + ' ' + cardText(d)); }
 function defaultAnswer(g, pr) {
@@ -935,7 +952,7 @@ function defaultAnswer(g, pr) {
     // removal goes where battle can't reach (2026-12-01, Zack's Goat demo: banish Spirit Reaper, which can't be destroyed by battle,
     // and let Jinzo run over Airknight Parshath; banishing the bigger Parshath left Reaper standing): a monster of theirs that none
     // of my face-up attackers can destroy in battle counts extra as a target
-    else if (pr.hint === 'bad') { const tv = c => (spentCard(g, c) ? -1 : val(c)) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0) + (c && !mine(c) && c.zone === 'm' && c.pos === 'set' ? flipBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
+    else if (pr.hint === 'bad') { const tv = c => shielded(g, c) ? -2 : (spentCard(g, c) ? -1 : val(c)) + (c && !mine(c) && c.zone === 'm' && !battleAnswer(g, c, pr.p) ? 1500 : 0) + (c && !mine(c) && c.zone === 'st' && c.pos !== 'set' ? counterBurn(g, c, g.p[pr.p].lp) + pendingSummon(g, c) : 0) + (c && !mine(c) && c.zone === 'm' && c.pos === 'set' ? flipBurn(g, c, g.p[pr.p].lp) : 0); // a burn clock (Wave-Motion Cannon) or a Future Fusion still counting down too
       order = cards.slice().sort((a, b) => (mine(a) - mine(b)) || tv(b) - tv(a)); }
     // sending my own cards from the Deck to the Graveyard (Dark Grepher, Foolish Burial...): the ones worth most there (brain gyValue)
     // go first and a card the Graveyard fuels (Dark Armed Dragon) last; highest card value first had milled the Dark Armed Dragon itself
@@ -1614,13 +1631,28 @@ AI.pressAttackers = pressAttackers;
  damage from their Attack Position monsters counts, and every attacker left over attacks directly. switchLethal: switching my face-up
  Defense Position monsters to Attack makes lethal that isn't there without them; checked by playing the switches and the battle out.
  Every player makes that switch (must-do, every level; guard AI66). */
+/* The Shadow Realm's Sanctuary rule (cfg.ward, 2026-12-26): the first battle damage each player takes is 0. While the other player's is
+ still to come, the smallest hit goes first, at every level, and a win on paper counts without that hit. The computer opened with its
+ biggest monster and wasted it: 900 and 3000 ATK against 3000 Life Points never won. Duels without the rule are unchanged. Guard AI142. */
+const WARD = new WeakMap();
+function wardLeft(g, p) { if (!g.cfg || !g.cfg.ward || !E().wardLeft) return false;
+  const n = g.history ? g.history.length : -1; let c = WARD.get(g); if (!c || c.n !== n) WARD.set(g, c = { n, v: [] });
+  return c.v[p] != null ? c.v[p] : (c.v[p] = E().wardLeft(g, p)); }
+const wardCut = (g, p, hits) => { const h = hits.filter(x => x > 0); return h.length && wardLeft(g, p) ? Math.min(...h) : 0; };   // what the rule takes off these hits
+function hitOf(g, o) { const a = findCard(g, o.u), t = o.t == null ? null : findCard(g, o.t), v = a ? E().atk(g, a) || 0 : 0; return !t ? v : t.pos === 'atk' ? v - (E().atk(g, t) || 0) : 0; }
+function wardFirst(g, me, pick) {   // the same attack, made by the monster that wastes the least
+  const pr = g.prompt; if (!pick || !g.cfg || !g.cfg.ward || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
+  const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || hitOf(g, o0) <= 0 || !wardLeft(g, 1 - me)) return pick;
+  const low = pr.opts.filter(o => o.kind === 'atk' && o.t === o0.t && hitOf(g, o) > 0).sort((a, b) => hitOf(g, a) - hitOf(g, b))[0];
+  return low && hitOf(g, low) < hitOf(g, o0) ? [low.key] : pick;
+}
 function paperLethal(g, me, extra) {
   const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   const att = g.p[me].m.filter(c => c && !done.includes(c.u) && (c.pos === 'atk' || (extra && extra.includes(c)))).map(c => E().atk(g, c) || 0).sort((a, b) => a - b);
   const tg = g.p[op].m.filter(Boolean).map(t => t.pos === 'set' ? { v: known(t) ? E().def(g, t) || 0 : 1799, d: false } : t.pos === 'atk' ? { v: E().atk(g, t) || 0, d: true } : { v: E().def(g, t) || 0, d: false }).sort((a, b) => b.v - a.v);
-  let dmg = 0;
-  for (const t of tg) { const i = att.findIndex(a => a > t.v); if (i < 0) return false; const a = att.splice(i, 1)[0]; if (t.d) dmg += a - t.v; }
-  return dmg + att.reduce((x, a) => x + a, 0) >= g.p[op].lp;
+  let dmg = 0; const hits = [];
+  for (const t of tg) { const i = att.findIndex(a => a > t.v); if (i < 0) return false; const a = att.splice(i, 1)[0]; if (t.d) { dmg += a - t.v; hits.push(a - t.v); } }
+  const all = dmg + att.reduce((x, a) => x + a, 0); return all >= g.p[op].lp && all - wardCut(g, op, hits.length ? hits : att) >= g.p[op].lp;
 }
 function switchOpts(g, me) { const pr = g.prompt; if (!pr || pr.type !== 'idle' || pr.p !== me) return [];
   return (pr.opts || []).filter(o => /^pos:/.test(o.key) && /Attack/.test(o.label || '')).map(o => [o, findCard(g, o.u)]).filter(([, c]) => c && c.ctrl === me && c.pos === 'def'); }
@@ -1635,7 +1667,7 @@ function lethalBattle(h, me) { // play my Battle Phase the paper way: biggest di
     else { const val = t => t.pos === 'set' ? (known(t) ? E().def(h, t) || 0 : 1799) : t.pos === 'atk' ? E().atk(h, t) || 0 : E().def(h, t) || 0;
       const kills = at.filter(o => o.t != null).map(o => [o, E().atk(h, findCard(h, o.u)) || 0, val(findCard(h, o.t))]).filter(x => x[1] > x[2]).sort((a, b) => b[2] - a[2] || a[1] - b[1]);
       if (kills.length) best = kills[0][0].key; }
-    E().act(h, [best || 'endbp']); rollout(h, me, true);
+    E().act(h, best ? wardFirst(h, me, [best]) : ['endbp']); rollout(h, me, true);
   }
   return h.winner === me || h.p[1 - me].lp <= 0;
 }
@@ -1825,12 +1857,13 @@ function stKill(c) { return !!c && c.zone === 'hand' && STKILL.includes(E().name
  the Battle Phase really offers those direct attacks: in Main Phase 1 it plays the Battle Phase forward on a copy. */
 function rawLethal(g, me) {
   if (g.p[1 - me].m.some(Boolean)) return false; const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
-  return g.p[me].m.reduce((s, c) => s + (c && c.pos === 'atk' && !done.includes(c.u) ? E().atk(g, c) || 0 : 0), 0) >= g.p[1 - me].lp;
+  const hits = g.p[me].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u)).map(c => E().atk(g, c) || 0), all = hits.reduce((s, x) => s + x, 0);
+  return all >= g.p[1 - me].lp && all - wardCut(g, 1 - me, hits) >= g.p[1 - me].lp;
 }
 function directDmg(h, me) { // my Battle Phase idle: the most direct attacks can deal (each attacker once), or null when not there
   const p = h.prompt; if (!p || p.p !== me || p.type !== 'idle' || h.phase !== 'battle') return null;
-  const seen = new Set(); let d = 0; for (const o of p.opts) if (o.kind === 'atk' && o.t == null && !seen.has(o.u)) { seen.add(o.u); d += E().atk(h, findCard(h, o.u)) || 0; }
-  return d;
+  const seen = new Set(), hits = []; for (const o of p.opts) if (o.kind === 'atk' && o.t == null && !seen.has(o.u)) { seen.add(o.u); hits.push(E().atk(h, findCard(h, o.u)) || 0); }
+  return hits.reduce((s, x) => s + x, 0) - wardCut(h, 1 - me, hits);
 }
 const LETHAL_SEEN = new WeakMap();
 function lethalOnBoard(g, me) {
@@ -2409,6 +2442,7 @@ function sweepFirst(g, me, pick) {
   return [sw.slice().sort((x, y) => beats(y) - beats(x))[0].key];
 }
 function weakFirst(g, me, pick) {
+  if (pick && g.cfg && g.cfg.ward && g.phase === 'battle' && /^atk:/.test(pick[0]) && wardLeft(g, 1 - me)) return wardFirst(g, me, pick);   // AI142
   const pr = g.prompt; if (!pick || pr.type !== 'idle' || g.tp !== me || g.phase !== 'battle' || !/^atk:/.test(pick[0])) return pick;
   const o0 = pr.opts.find(o => o.key === pick[0]); if (!o0 || o0.t != null) return pick;
   const opp = g.p[1 - me]; if (!opp.hand.length) return pick;

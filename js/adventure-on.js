@@ -1,0 +1,1 @@
+export const ADVENTURE={live:!1,preview:!0},adventureOn=(e,t)=>/^preview-/.test(e||"")?ADVENTURE.preview:/^(localhost|127\.0\.0\.1|\[::1\])$/.test(e||"")&&/[?&]adventure\b/.test(t||"")||ADVENTURE.live,ADVENTURE_ON=adventureOn(self.location?.hostname,self.location?.search);
