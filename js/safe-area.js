@@ -1,0 +1,1 @@
+export function safeArea(){const s=document.getElementById("stage"),e=document.createElement("i"),t=i=>(e.style.height=`var(${i},0px)`,e.offsetHeight||0);e.style.cssText="position:absolute;left:0;top:0;width:1px;visibility:hidden;pointer-events:none",s.append(e);const n={sat:t("--sat"),sab:t("--sab")};return e.remove(),n}

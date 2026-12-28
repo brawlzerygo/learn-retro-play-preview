@@ -151,17 +151,21 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
-  /* 2.01 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
-  { v: 201, date: 'Dec 26, 2026', popTitle: 'Ranked is here!', pop: [
-    ['Ranked duels.', 'Duel players close to your rating, in any of the six formats. Search in several at once. Every match is best of three.'],
-    ['Climb the ranks.', 'Your first 3 matches in a format give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
-    ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
-    ['How to start.', 'It\'s in Duel, under Online. You need a free account and Level 5.'],
+  /* 2.01 (game-design, 2026-12-28): the Road to Nationals. The date is set at the live push. Ranked's own entry waits in the design notes for its release */
+  { v: 201, date: 'Dec 28, 2026', popTitle: 'Road to Nationals is here!', icymi: ['New duel animations and sounds', 'Points and draft tournaments, with up to 32 players'], pop: [
+    ['The Gauntlet, rebuilt.', 'It has a new name, new art and new music. Duel your way from the Locals to Regionals to Nationals.'],
+    ['Choose who you duel.', 'Most duels give you two people to pick from. The hard one pays more Credits and lets you keep 2 cards.'],
+    ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
+    ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
-    { t: 'Ranked duels: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in several formats at once. It\'s in Duel, under Online. You need a free account and Level 5.', shot: '201/ranked', tour: 'ranked-201' },
-    { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '201/climb', notour: 'part of the Ranked page, named in its tour' },
-    { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '201/leaders', notour: 'a new view in the Leaders dropdown' },
-    { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '201/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
+    { t: 'Road to Nationals: the Gauntlet has a new name, new art and new music. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
+    { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },
+    { t: 'The Card Shop sells 8 cards at a time, two of each rarity, and each stage has its own shopkeeper. You can visit the Card Shop or the Arcade once in each stage.', shot: '201/shop', notour: 'the shop players know, with more cards' },
+    { t: 'Rest before each boss: buy one of 3 more cards, start the boss with 1000 extra Life Points, or get a life back.', shot: '201/rest', notour: 'one screen with three choices' },
+    { t: 'Difficulty sets how good your opponents\' decks are, as well as how well they play. Tournament is the new hardest level.', shot: '201/difficulty', notour: 'one more choice on the setup screen' },
+    { t: 'New opponents every run: regular duels pick from 47 people, and you never face the same one twice.', noshot: 'who you meet, seen in the picture above', notour: 'nothing to press' },
+    { t: 'After a loss with lives left, press Duel Again to go straight back in.', noshot: 'one button', notour: 'one button' },
+    { t: 'A Gauntlet run you already started keeps its old look and rules until it ends.', noshot: 'nothing changes in that run', notour: 'nothing changes in that run' },
   ] },
   /* 2.00.1 (Zack, 2026-12-27: "an update 2.00.1 that includes the new animations and sound effects") */
   { v: 200.1, date: 'Dec 27, 2026', popTitle: 'New animations and sounds!', pop: [
@@ -181,7 +185,9 @@ export const NOTES = [
     { t: 'On phones, you can see a card full screen. In your deck, tap a card, then its picture, and swipe to go through the whole deck. It works on the cards from a Sealed pack too.', shot: '200/card-full', has: 'phone', notour: 'the picture has its own icon' },
     { t: 'Every alternate art can be your profile picture. Open the picture picker on your Profile and choose Alternate art. It works for your player card too.', shot: '200/alt-pfp', notour: 'one more list in the picture picker' },
     { t: 'The computer opens better: it Sets small monsters on its first turn, the way players do, instead of leaving them face-up.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
-    { t: 'The computer Sets small monsters later in the duel too, where players usually do.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
+    { t: 'The computer Sets small monsters later in the duel too, where players usually do.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
+    { t: 'The computer times its cards better: it saves Snatch Steal for a strong monster, Premature Burial for a good one to bring back, and Book of Moon for your attack.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
+    { t: 'The computer gets more out of Heavy Storm, Gold Sarcophagus, Dust Tornado and Ojama Trio, and it keeps extra Spells and Traps in its hand instead of Setting them all.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
   ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
