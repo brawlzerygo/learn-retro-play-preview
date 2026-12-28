@@ -243,19 +243,40 @@ Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
   return addUnion(c,f,true,c:GetOriginalCode()~=23265594)
 end
 `;
-E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); BASE = snap(); };
+E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); TOP = 0; BASE = snap(); TOP = findTop(); };
 E.ready = () => !!LIB;
 const heap = () => M.HEAPU8;
 /* a copy of the core's memory holds only the part in use (2026-12-01): the core has 16 MB but a duel uses about 2.5 MB, and every
  copy was the whole 16 MB (each E.act and each of the computer's tries), which ran phones out of memory and closed the game.
  Everything above the last non-zero byte is zero, so the short copy plus zeros (load) is the same memory, byte for byte. */
 let ZT = -1; // -1: unknown
+/* Where the core's own data ends, read instead of searched for (a player's report R-2761, 2026-12-27: the computer took 2 minutes a turn on a phone).
+ Looking back from the end of the 16 MB for the last byte in use was 63% of the computer's thinking time: every move of every line it tries copies the
+ memory. The core's allocator keeps that end itself (sbrk's break); nothing is ever written above it. findTop finds that number once at the start with
+ two trial allocations, then puts the memory back; if it isn't clearly there, TOP stays 0 and used() searches as before. Guard: tests/core-memory.mjs. */
+let TOP = 0;
+function findTop() {
+  try {
+    const cells = () => new Int32Array(heap().buffer, 0, heap().length >> 2); let c = null;
+    for (const n of [300000, 700000]) {
+      const p = M._malloc(n), V = cells(), lim = c ? c.length : p >> 2, out = [];
+      for (let j = 0; j < lim; j++) { const i = c ? c[j] : j; if (V[i] >= p + n && V[i] < p + n + 65536 && V[i] <= heap().length) out.push(i); }
+      c = out;
+    }
+    ZT = -1; load(BASE); const V = cells(), end = BASE.length;
+    for (const i of c) if (V[i] >= end && V[i] < end + 65536) return i * 4;   // the lowest one is the allocator's own; the others are copies of it
+  } catch (e) { try { ZT = -1; load(BASE); } catch (x) {} }
+  return 0;
+}
+E._top = v => { if (v !== undefined) TOP = v; return TOP; };   // tests only
 function used() {
   const H = heap(), V = new Int32Array(H.buffer, H.byteOffset, H.length >> 2);
+  if (TOP) { const t = V[TOP >> 2]; if (t >= BASE.length && t <= H.length) return ZT = t; }
   let i = V.length - 8; while (i > 0 && (V[i] | V[i + 1] | V[i + 2] | V[i + 3] | V[i + 4] | V[i + 5] | V[i + 6] | V[i + 7]) === 0) i -= 8;
   i += 7; while (i > 0 && V[i] === 0) i--;
   return ZT = (i + 1) * 4;
 }
+E._mem = () => ({ top: TOP ? new Int32Array(heap().buffer)[TOP >> 2] : 0, scan() { const t = TOP, z = ZT; TOP = 0; const n = used(); TOP = t; ZT = z; return n; } });   // tests only
 function snap() { const n = used(); return heap().slice(0, n); }
 function save(g) { if (g.dirty) { g.mem = snap(); g.dirty = false; } }
 // a short-lived copy (put back only if YGOPro refuses an answer, or after looking ahead at attack targets): one reused buffer each,
@@ -272,7 +293,7 @@ function use(g) {
 }
 function load(mem) {
   let H = heap(); if (mem.length > H.length) { M.wasmMemory ? M.wasmMemory.grow(Math.ceil((mem.length - H.length) / 65536)) : null; H = heap(); }
-  H.set(mem); const z = ZT < 0 ? H.length : ZT; if (z > mem.length) H.fill(0, mem.length, z); ZT = mem.length;
+  const z = ZT >= 0 ? ZT : TOP ? used() : H.length; H.set(mem); if (z > mem.length) H.fill(0, mem.length, z); ZT = mem.length;
 }
 const STAND_LUA = 'local s,id=GetID()\nfunction s.initial_effect(c) end\n';
 function scriptReader(name) { if (name === 'c999999901.lua' || name === 'c999999902.lua') return STAND_LUA; const S = (root.YGO_SCRIPTS || {})[FMT] || {}; if (name in S) return S[name]; return null; }
@@ -868,7 +889,7 @@ function effCat(g, n) {
 function spLock(g, p) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
 local c=Duel.GetFieldGroup(tp,LOCATION_DECK,0):Filter(Card.IsMonster,nil):GetFirst() if not c then return end
-for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
+for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
     if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
@@ -880,7 +901,7 @@ for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON
 function spLockFor(g, p, seq, location = LOC.HAND) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
 local c=Duel.GetFieldGroup(tp,${location},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
-for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
+for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
     if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
@@ -921,10 +942,29 @@ function playCtx(g, c, size, wasSet) {
   if ((ev0 === 'attack' || ev0 === 'battle' || ev0 === 'damage') && g.aw && g.aw.a) return { kind: 'attack', a: pref(g.aw.a), t: g.aw.t ? pref(g.aw.t) : null };
   return { kind: 'phase', phase: g.phase, tp: g.tp, held };
 }
+/* a card that has each player Special Summon a monster (Magician's Circle), when one of them couldn't: who, and the card stopping them (a player's
+   report, R-2722, 2026-12-27: the player had used Dark Magic Curtain that turn, and the answer never said why only the computer Summoned) */
+const EACH_SS = /each player (?:can )?Special Summons?\b/i;
+function shutOut(g, L) {
+  if (!L.c || L.negated || !EACH_SS.test(TXT(L.c))) return null;
+  const out = []; for (const p of [0, 1]) { if ((L.fx || []).some(f => f.k === 'summon' && f.c && f.c.p === p)) continue; const by = spLock(g, p); if (by) out.push({ p, by }); }
+  return out.length ? out : null;
+}
+/* the card that negated this attack: the one resolving now (Negate Attack), or one used earlier this turn that waits for an attack (Necro Gardna in
+   the Draw Phase), or null. Its text must say it negates an attack (a player's report R-2721, 2026-12-27). Guard in tests/why.mjs. */
+const NEG_ATK = /\bnegat[^.;]*\battack/i, NEG_NEXT = /\bnegat[^.;]*\b(?:next|1|one) attack/i;
+function negatedBy(g, a) {
+  const L = g.solving && g.solving.L; if (L && L.c && NEG_ATK.test(TXT(L.c))) return E.name(L.c);
+  const r = (g.plays || []).slice().reverse().find(x => { if (x.turn !== g.turnNo || x.neg) return false; const c = findU(g, x.c.u); if (c && x.ctx && x.ctx.kind === 'attack' && x.ctx.a && x.ctx.a.u === a.u && NEG_ATK.test(TXT(c))) return true;   // answered this attack, just resolved (Negate Attack)
+    return x.p !== a.ctrl && c && (NEG_NEXT.test(TXT(c)) || x.phase !== 'battle' && NEG_ATK.test(TXT(c))); });
+  return r ? r.c.n : null;
+}
+// a card that answers a Summon before it goes through (Solemn Judgment, Solemn Warning, Black Horn of Heaven, Thunder King Rai-Oh)
+const SUM_NEG = /\bwould be [^.;]*\bSummoned\b|\bnegate the (?:[\w-]+ )*Summon\b/i;
 function keepPlay(g, L, link) {
   if (L.kept || !g.plays) return; L.kept = true;
   g.plays.push({ id: L.id, at: L.at, c: pref(L.c, L.p), p: L.p, link, turn: L.turn, phase: L.phase, ctx: L.ctx || null, dmg: !!L.dmg, t: L.tref || (L.t || []).map(x => pref(x)),
-    neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, ...(L.c && BACK_BAN.test(TXT(L.c)) ? { banu: g.p[L.p].ban.map(x => x.u) } : {}), snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
+    ...(L.c && L.ctx && L.ctx.kind === 'summon' && !L.ctx.self && SUM_NEG.test(TXT(L.c)) ? { sumNeg: true } : {}), neg: !!L.negated, negKind: L.negKind || null, negBy: L.negBy || null, ...(L.c && BACK_BAN.test(TXT(L.c)) ? { banu: g.p[L.p].ban.map(x => x.u) } : {}), ...(o => o ? { shut: o } : {})(shutOut(g, L)), snap: L.snap || null, fx: L.fx || [], log: g.log.slice(L.log0 != null ? L.log0 : g.log.length, g.log.length) });
   if (g.plays.length > 40) g.plays.splice(0, g.plays.length - 40);
 }
 /* the yes/no for an optional trigger comes with only the system "activate?" string (221), so it read "Activate X's effect?" and never said
@@ -1184,10 +1224,13 @@ function apply(g, m) {
       g.atkd = { t: g.turnNo, u: g.atkd?.t === g.turnNo ? [...g.atkd.u, a.u] : [a.u] }; // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
-    case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; break;
+    /* what this attack did, kept on the attacker for the rules check (R-2745, 2026-12-27: a player asked why Plasma Vice did no piercing damage; it did 1000 and
+       the answer only said it had attacked). Replaced whole, never changed in place: a copy of the duel shares it. Guard in tests/why.mjs. */
+    case 'BATTLE': g.inBattle = true; g.lastEv = 'battle'; if (g.aw && g.aw.a) { const { a, t } = g.aw, A = m.card || {}, T = m.target || {}, def = !!t && t.pos !== 'atk';
+      a.hit = { turn: g.turnNo, atk: A.attack, d0: 0, d1: 0, ...(t ? { on: E.name(t), def, val: def ? T.defense : T.attack, ...(def && /piercing|inflict the difference/i.test(TXT(a)) ? { pierce: true } : {}) } : {}) }; } break;
     // an attack stopped by a card (Necro Gardna banished earlier in the turn, Negate Attack, Sakuretsu's chain...): the core sends ATTACK_DISABLED and
     // the log used to say nothing, so the attack just looked swallowed (a player's report R-1546, 2026-12-11: Garoth's attack "did nothing")
-    case 'ATTACK_DISABLED': if (g.aw && g.aw.a) g.aw.a.atkNegT = g.turnNo; if (g.aw && g.aw.a) log(g, `${E.name(g.aw.a)}'s attack was negated.`); break;
+    case 'ATTACK_DISABLED': if (g.aw && g.aw.a) { g.aw.a.atkNegT = g.turnNo; g.aw.a.atkNegBy = negatedBy(g, g.aw.a); } if (g.aw && g.aw.a) log(g, `${E.name(g.aw.a)}'s attack was negated.`); break;
     // the Damage Step is its own window for both players, the attacker included (Honest on your own attack: a player's report behind
     // guard ATK1; the "your own attack" skip below had swallowed it, 2026-12-01)
     // the cards meet only once the Battle Step's window has closed (a player's idea I-1369, Hotfix v763: Mirror Force resolved after the hit
@@ -1199,6 +1242,7 @@ function apply(g, m) {
     case 'DAMAGE': { const p = seatOf(g, m.player);
       // how many monsters the hit player's Graveyard held when this monster's battle damage landed (the rules check on Kycoo, R-2320)
       if (g.inBattle && g.aw) for (const x of [g.aw.a, g.aw.t]) if (x && x.ctrl !== p) x.dmgGy = { t: g.turnNo, n: g.p[p].gy.filter(c => /monster|normal|effect|ritual|fusion|synchro|xyz/i.test((D(c) || {}).k || '') && !['spell', 'trap'].includes((D(c) || {}).k)).length };
+      if (g.inBattle && g.aw && g.aw.a && g.aw.a.hit && g.aw.a.hit.turn === g.turnNo) { const h = g.aw.a.hit, k = p === g.aw.a.ctrl ? 'd0' : 'd1'; g.aw.a.hit = { ...h, [k]: h[k] + m.amount }; }   // d1: to the player attacked, d0: to the attacker's own side
       fx(g, { k: 'damage', p, n: m.amount }); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
     case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
@@ -1861,22 +1905,27 @@ local function each(k,f,...) for _,e in ipairs({...}) do if e~=nil and type(e)~=
 local te=c:IsType(TYPE_SPELL+TYPE_TRAP) and c:GetActivateEffect() or nil if not te then te=Effect.CreateEffect(c) te:SetType(EFFECT_TYPE_ACTIVATE) end
 local function tgok(e) local f=e:GetTarget() if not f then return true end return f(e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) end
 local function valok(e) local v=e:GetValue() if type(v)~='function' then return true end return v(e,te,tp) end
-each('no_tribute',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_RELEASE))
-each('no_normal_summon',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMON))
-each('no_set_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_MSET))
-each('no_sset_lock',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SSET))
-each('no_special_summon',tgok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
-each('no_banish',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE))
-each('no_draw',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_DRAW))
+-- GetPlayerEffect lists every lock on the player; IsPlayerAffectedByEffect gives one, so Necrovalley's Graveyard lock hid Dark Magic Curtain's (R-2720, 2026-12-27)
+each('no_tribute',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_RELEASE))
+each('no_normal_summon',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SUMMON))
+each('no_set_lock',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_MSET))
+each('no_sset_lock',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SSET))
+each('no_special_summon',tgok,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON))
+each('no_banish',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_REMOVE))
+each('no_draw',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_DRAW))
 for x in aux.Next(Duel.GetFieldGroup(tp,LOCATION_GRAVE,0)) do each('no_banish',nil,x:IsHasEffect(EFFECT_CANNOT_REMOVE)) end
-each('cant_activate',valok,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_ACTIVATE))
+each('cant_activate',valok,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_ACTIVATE))
 each('cant_activate',nil,c:IsHasEffect(EFFECT_CANNOT_TRIGGER))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK))
 each('no_attack',nil,c:IsHasEffect(EFFECT_CANNOT_ATTACK_ANNOUNCE))
-each('no_attack',nil,Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_ATTACK_ANNOUNCE))
+each('no_attack',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_ATTACK_ANNOUNCE))
+if c:IsLocation(LOCATION_MZONE) and #(c:GetAttackableTarget())==0 then for x in aux.Next(Duel.GetFieldGroup(tp,0,LOCATION_MZONE)) do
+  local function hits(o) return function(e) local v=e:GetValue() if type(v)~='function' then return true end return v(e,o) end end
+  each('no_target',hits(c),x:IsHasEffect(EFFECT_CANNOT_BE_BATTLE_TARGET)) each('no_target',hits(c),x:IsHasEffect(EFFECT_IGNORE_BATTLE_TARGET)) each('no_target',hits(x),c:IsHasEffect(EFFECT_CANNOT_SELECT_BATTLE_TARGET)) end end
 each('forced_pos',nil,c:IsHasEffect(EFFECT_SET_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_CHANGE_POSITION))
 each('no_pos_change',nil,c:IsHasEffect(EFFECT_CANNOT_FLIP_SUMMON))
+if c:IsFacedown() then each('no_flip_summon',nil,Duel.GetPlayerEffect(tp,EFFECT_CANNOT_FLIP_SUMMON)) end
 do local up=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,nil) local x=up:GetFirst()
   if x and not up:IsExists(function(y) return not y:IsHasEffect(EFFECT_CANNOT_TURN_SET) end,1,nil) then each('no_face_down',nil,x:IsHasEffect(EFFECT_CANNOT_TURN_SET)) end end
 if c:IsLocation(LOCATION_ONFIELD) and c:IsFaceup() then each('effects_negated',nil,c:IsHasEffect(EFFECT_DISABLE)) end
@@ -2063,6 +2112,7 @@ E.why = function (g, p, u, opts = {}) {
     const q = rule(/(?:cannot|can't|can only|must)[^.]*(?:special |fusion |synchro )summoned[^.]*\b(?:by|with|except|when|while)\b/i, /(?:can only|must)[^.]*(?:fusion|synchro|special) summoned/i); return q && { code: 'summon_condition', n: { rule: 'by_card', q } }; };   // null: it has no such Summon from here
   const forAct = a => { const R = [];
     const add = (code, by, n) => R.push({ code, ...(by ? { by } : {}), ...(n ? { n } : {}) });
+    const negd = c.atkNegT === g.turnNo && c.atkNegBy ? { neg: c.atkNegBy } : c.hit && c.hit.turn === g.turnNo ? { hit: { ...c.hit } } : undefined;   // its attack this turn was negated: by which card (R-2721)
     for (const w of lock('prohibited')) add('prohibited', w.by); if (R.length) return R;
     const turnGate = () => { if (!myTurn) { add('not_your_turn'); return true; } if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return true; } if (chainUp) { add('spell_speed', null, { chain: g.chain.length }); return true; } return false; };
     if (d.n === 'Ocean Dragon Lord - Neo-Daedalus' && c.zone === 'hand' && ['ns','set','sp'].includes(a) && !turnGate()) {
@@ -2111,12 +2161,13 @@ E.why = function (g, p, u, opts = {}) {
       if (!main) { add('wrong_phase', null, { phase: g.phase, need: 'main' }); return R; }
       /* the card's own effect holds its position (Goblin Attack Force after it attacks): quote it, it isn't another card's lock (a player's report
          R-2425, 2026-12-24, Goat). Guard in tests/why.mjs. */
+      if (a === 'flip') { for (const w of lock('no_flip_summon')) add('no_flip_summon', w.by); if (R.length) return R; }   // Dark Magic Curtain: no Flip Summon for the turn
       for (const w of lock('no_pos_change')) { const own = w.by && w.by.u === c.u && sentenceOf(txt, x => /battle position (?:cannot|can't) be changed|(?:cannot|can't) change (?:its|this card's|this) battle position/i.test(x));
         if (own) add('own_pos_lock', null, { q: own }); else add('no_pos_change', w.by); }
       if (R.length) return R;
       if (st.summonTurn || c.turnIn === g.turnNo) add('summoned_this_turn', null, { flip: a === 'flip' });
       else if (st.formChanged) add('pos_changed');
-      else if (st.attacked) add('already_attacked');
+      else if (st.attacked) add('already_attacked', null, negd);
       return R; }
     if (a === 'atk') {
       if (!myTurn) { add('not_your_turn'); return R; }
@@ -2128,7 +2179,12 @@ E.why = function (g, p, u, opts = {}) {
       const stops = w => { const k = w.by && w.by.u !== c.u && g.p.flatMap(P => [...P.m, ...P.st, P.fz]).find(x => x && x.u === w.by.u), q = k && k.pos !== 'set' && quoteOf(D(k) || {}, [/(?:cannot|can't)(?: declare an)? attack/i]); return q ? { byq: q } : {}; };
       for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
-      if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked');
+      if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked', null, negd);
+      /* nothing to attack: every monster they have is protected, and a monster on their field also rules out a direct attack. This blamed the attacker's own
+         text (a player's reports R-2759 and R-2760, 2026-12-27: Machina Fortress against a lone Earthbound Immortal Aslla piscu). Guard in tests/why.mjs */
+      if (!R.length) { const foes = g.p[1 - p].m.filter(Boolean), by = lock('no_target').filter(w => w.by && w.by.u !== c.u).map(w => w.by);
+        if (foes.length && by.length) { const k = g.p.flatMap(X => [...X.m, ...X.st, X.fz]).find(x => x && x.u === by[0].u);
+          add('no_attack_target', by[0], { lone: foes.length === 1 && foes[0].u === by[0].u, also: [...new Set(by.slice(1).map(x => x.n))].filter(x => x !== by[0].n), q: k && k.pos !== 'set' ? quoteOf(D(k) || {}, [/(?:cannot|can't)[^.]*attack|attack[^.]*(?:cannot|can't)/i]) : null }); } }
       if (!R.length) { const q = say(...(g.p[1 - p].m.some(Boolean) ? [] : [/attack[^.]*\bdirectly|only attack/i]), ...(P.lp <= 1000 ? [/pay[^.]*attack|attack[^.]*\bpay|cost[^.]*attack/i] : []), /(?:cannot|can't|unless|must|cost|pay|only|each time)[^.]*attack|attack[^.]*(?:cannot|can't|unless|must|cost|pay|only)/i); add('attack_rule', null, { q, empty: !g.p[1 - p].m.some(Boolean) }); }
       return R; }
     // activations: from the hand, a Set card, a face-up card's effect, a monster's effect
@@ -2286,7 +2342,7 @@ E.why = function (g, p, u, opts = {}) {
     /* a card that Special Summons a monster of one Type from your hand (Magical Dimension: "Special Summon 1 Spellcaster from your hand"): with none
        in hand, say so; when every one in hand is stopped by a lock (Koa'ki Meiru Drago and a DARK Dark Magician), name the lock. The rules check called
        the player's own Skilled Dark Magician 'not the right kind of card' (a player's report R-1900, 2026-12-16). Guard in tests/why.mjs. */
-    { const rm = txt.match(/Special Summon (?:1|a|one) ([A-Z][A-Za-z]+(?:-[A-Z][A-Za-z]+)?)(?:-Type)?(?: monsters?)? from your hand/);
+    { const rm = txt.match(/Special Summon (?:1|a|one) ([A-Z][A-Za-z]+(?:-(?!Type)[A-Z][A-Za-z]+)?)(?:-Type)?(?: monsters?)? from your hand/);   // 'Spellcaster-Type' reads as 'Spellcaster' (R-2720, 2026-12-27, Perfect Circle)
       if (rm && !/^(?:Level|Normal|Monster|Effect)$/.test(rm[1])) { const race = rm[1], fit = P.hand.filter(x => { const r = D(x) || {}; return r.k && r.k !== 'spell' && r.k !== 'trap' && r.r === race; });
         if (!fit.length) { add('hand_needed', null, { type: race }); return R; }
         const locks = fit.map(x => spLockFor(g, p, P.hand.indexOf(x)));
@@ -2437,6 +2493,10 @@ E.why = function (g, p, u, opts = {}) {
       if (q) { R.length = 0; const fus = (P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion');
         if (!fus.length) R.push({ code: 'no_fusion' }); else R.push({ code: 'fusion_none_fit', n: { cards: [...new Set(fus.map(x => x.n))].join(', '), q } }); } }
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
+    /* a HERO whose name an effect changed isn't a HERO for "1 "HERO" monster" (a player's report R-2764, 2026-12-28: Prisma named Neo-Spacian Aqua
+       Dolphin, Miracle Fusion and Absolute Zero). Only said with a Fusion Monster that asks for any HERO. Guard in tests/why.mjs */
+    { const w = R.find(x => /^(?:miracle_materials|fusion_none_fit)$/.test(x.code)), was = w && mine.find(x => x.pos !== 'set' && x.nameAs && /\bHERO\b/.test(E.name(x)) && !/\bHERO\b/.test(x.nameAs));
+      if (was && (P.extra || []).some(x => /\d "(?:Elemental )?HERO" monster/.test(String((D(x) || {}).tx).split('\n')[0]))) w.n = { ...(w.n || {}), renamed: { n: E.name(was), as: was.nameAs } }; }
     /* a face-up card whose only effect to activate starts "When this card is destroyed / is Normal or Special Summoned": it waits for that. Geartown
        and Green Gadget said the reason was unclear (players' reports R-2318 and R-2319, 2026-12-23). Guard in tests/why.mjs */
     if (!R.length && a === 'act' && ['m', 'st', 'fz'].includes(c.zone) && c.pos !== 'set') {
@@ -2482,6 +2542,8 @@ E.plays = function (g, me = 0) {
   const W = hpWords(g, me);
   return (g.plays || []).slice().reverse().map(r => { const h = E.happened(g, r.id, me); return { id: r.id, at: r.at, u: r.c.u, n: r.c.n, p: r.p, who: W.nm(r.p), turn: r.turn, phase: r.phase, link: r.link, title: h ? h.title : `What did ${r.c.n} do?`, covered: !!(h && h.covered) }; });
 };
+// the Solemn card that tried to stop this play's Summon and was negated, or null
+const stoppedNeg = (g, r) => (g.plays || []).slice(0, g.plays.indexOf(r)).reverse().find(q => q.sumNeg && q.neg && q.turn === r.turn && q.ctx.c && q.ctx.c.u === r.ctx.c.u && q.ctx.how === r.ctx.how) || null;
 E.happened = function (g, id, me = 0) {
   const r = (g.plays || []).find(x => x.id === id); if (!r) return null;
   const W = hpWords(g, me), C = r.c.n;
@@ -2493,6 +2555,12 @@ E.happened = function (g, id, me = 0) {
   if (x.kind === 'chain' && x.by) add('in_response', `${W.cap(P)} activated ${C} in response to ${W.cn(x.by)}${x.by.k && x.by.k !== 'spell' && x.by.k !== 'trap' ? "'s effect" : ''} (Chain Link ${r.link}).`, [r.c.u, x.by.u]);
   else if (x.kind === 'attack' && x.a) add('on_attack', `${W.cap(W.own(x.a.p))} ${x.a.n} declared an attack${x.t ? ' on ' + W.cn(x.t) : ''}, so ${P} could activate ${C}.`, [x.a.u, r.c.u]);
   else if (x.kind === 'summon' && x.c && x.self) add('own_summon', `${C} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, so its effect activated.`, [r.c.u]);
+  /* a card that stops a Summon comes before the Summon goes through; once it is negated, the Summon succeeds and that is a new chance to respond (a player's
+     report R-2749, 2026-12-27: Wiretap stopped Solemn Warning, then Bottomless Trap Hole). Guard in tests/happened.mjs. */
+  else if (r.sumNeg && x.c) add('on_summon_try', `${W.cap(P)} could activate ${C} while ${W.own(x.c.p)} ${x.c.n} was being ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, before the Summon went through.`, [x.c.u, r.c.u]);
+  else if (x.kind === 'summon' && x.c && stoppedNeg(g, r)) { const q = stoppedNeg(g, r);
+    add('summon_went_through', `${W.cap(W.own(q.p))} ${q.c.n} tried to stop ${W.own(x.c.p)} ${x.c.n}'s Summon before it went through${q.negBy ? `, but ${W.own(q.negBy.p)} ${q.negBy.n} negated it` : ', but it was negated'}.`, [q.c.u, x.c.u]);
+    add('on_summon', `So ${x.c.n} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned after that chain ended. A successful Summon is a new chance to respond, so ${P} could activate ${C}.`, [x.c.u, r.c.u]); }
   else if (x.kind === 'summon' && x.c) add('on_summon', `${W.cap(W.own(x.c.p))} ${x.c.n} was ${x.how === 'flip' ? 'Flip' : x.how === 'normal' ? 'Normal' : 'Special'} Summoned, so ${P} could activate ${C}.`, [x.c.u, r.c.u]);
   else if (x.kind === 'self') add('own_move', `${C} was ${x.destroyed ? (x.battle ? 'destroyed by battle' : 'destroyed') : HP_MOVE[x.to] || 'moved'}, so its effect activated.`, [r.c.u]);
   else if (x.kind === 'flip') add('own_flip', `${C} was flipped face-up, so its effect activated.`, [r.c.u]);
@@ -2576,6 +2644,7 @@ E.happened = function (g, id, me = 0) {
     else if (f.k === 'pos' && f.c) { add('position', f.pos === 'set' ? `${f.c.n} was turned face-down.` : f.was === 'set' ? `${f.c.n} was flipped face-up${f.pos === 'def' ? ' in Defense Position' : ''}.` : `${f.c.n} was changed to ${f.pos === 'atk' ? 'Attack' : 'Defense'} Position.`, [f.c.u]); res.hit.push(f.c.u); outcomes++; }
   }
   { const left = r.banu && card ? stuckIn(g, r.p, card, r.banu) : null; if (left) add('stuck', left.s, left.us); }   // the ones it left banished
+  for (const o of r.shut || []) { add('shut_out', `${W.cap(W.nm(o.p))} couldn't Special Summon a monster, because ${o.by} stopped ${o.p === me ? 'you' : W.nm(o.p)} from Special Summoning.`); outcomes++; }
   // a face-up Royal Oppression can't be used in the Damage Step, where Tragoedia, Gorz and Mystic Tomato activate (a player's report, R-2298, 2026-12-23)
   const opp = r.dmg && fxs.some(f => f.k === 'summon') && (l => l.find(c => c.p === me) || l[0])(snapAll.filter(c => c.zone === 'st' && c.up && c.n === 'Royal Oppression'));
   if (opp) add('oppression_damage', `${W.cap(W.own(opp.p))} Royal Oppression couldn't be used, because its effect can't be activated in the Damage Step.`, [opp.u]);

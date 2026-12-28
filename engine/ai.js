@@ -391,9 +391,19 @@ function repeaters(g) {
   return us.size ? { turn: g.turnNo, us } : null;
 }
 const repeatWorth = (g, c) => REPEAT && REPEAT.turn === g.turnNo && c.ctrl === g.tp && c.ctrl !== EVAL_ME && REPEAT.us.has(c.u) ? REPEAT_WORTH : 0;
+/* A card I can never Summon (a player's report R-2718, 2026-12-27, Edison: Machina Gearframe added Machina Force, 4600 ATK, instead of Machina
+ Fortress): its text says it must be Special Summoned by one named card, and that card isn't left in my Deck, hand or field. My own cards only.
+ Guard AI158. */
+const ONLYBY = /must be Special Summoned (?:by|with) "([^"]+)"/i, STUCK_WORTH = 200;
+function stuckCard(g, c) {
+  if (EVAL_ME == null || c.owner !== EVAL_ME || (c.zone !== 'hand' && c.zone !== 'deck')) return false;
+  const m = cardText(E().data(c)).match(ONLYBY); if (!m) return false; const P = g.p[c.owner];
+  return ![...P.deck, ...P.hand, ...P.m, ...P.st].some(x => x && x !== c && E().name(x) === m[1]);
+}
 function cardValue(g, c, onField) {
   const d = E().data(c); const n = d.n;
   if (n === 'Unknown card') return 1000;
+  if (!onField && stuckCard(g, c)) return STUCK_WORTH;
   const G = goat(), B = brainOf(brainKey()), VT = B.value, FB = B.fieldBonus; // each format's own card values (pc reads BRAINS.pc)
   const know = v => KNOW >= 1 ? v : v * KNOW + (1 - KNOW) * 750;
   if (d.k === 'spell' || d.k === 'trap') {
@@ -1066,6 +1076,7 @@ function candidates(g, pr) {
     { const keep = dumpKeep(g, pr, popts) || banishKeep(g, pr, popts) || handKeep(g, pr, popts); if (keep) popts = keep; }
     // never aim at a card already being used and on its way to the Graveyard while another card of theirs can be hit (spentCard, AI132)
     if (pr.hint === 'bad') { const cs = popts.map(o => findCard(g, o.u)), keep = popts.filter((o, i) => !spentCard(g, cs[i])); if (keep.length >= pr.min && keep.length < popts.length && keep.some(o => { const c = findCard(g, o.u); return c && c.ctrl !== pr.p; })) popts = keep; }
+    { const keep = negateTheirs(g, pr, popts); if (keep) popts = keep; }
     if (pr.max === 1) return popts.map(o => [o.key]);
     const out = []; const keys = popts.map(o => o.key);
     const rec = (s, cur) => { if (out.length > 40) return; if (cur.length >= pr.min && cur.length <= pr.max && cur.length) out.push(cur.slice()); if (cur.length === pr.max) return; for (let i = s; i < keys.length; i++) { cur.push(keys[i]); rec(i + 1, cur); cur.pop(); } };
@@ -1202,7 +1213,7 @@ function candidates(g, pr) {
      soon as one of their monsters that hasn't attacked yet could still attack (an attack already declared goes on: its rulings). Every
      level. Guard AI53. */
   /* One is enough: it already stops every attack this turn, so a second copy on the same chain or later that turn does nothing (a player's
-     report R-2435, 2026-12-24, Edison Tournament: three Set copies activated as Chain Links 1, 2 and 3). Every level. Guard AI131. */
+     report R-2435, 2026-12-24, Edison Tournament: three Set copies activated as Chain Links 1, 2 and 3). Every level. Guard AI161. */
   if (noAttackUsed(g, pr.p)) opts = opts.filter(o => !(/^a:/.test(o.key) && noAttackTrap(findCard(g, o.u))));
   if (pr.type === 'respond' && g.tp !== pr.p && g.phase === 'battle') {
     const stop = opts.filter(o => /^a:/.test(o.key) && noAttackTrap(findCard(g, o.u)));
@@ -1495,7 +1506,9 @@ function learnedBias(g, me, k, L) {
   const pr = g.prompt, [a, b] = k[0].split(':'), sw = L && L.strong ? L.strong : 0;
   const tilt = s => LEARN_W * (2 * s - 1); // +W at 100%, 0 at 50%, -W at 0%
   if (pr.type === 'idle' && (a === 'set' || a === 'ns')) {
-    const c = findCard(g, +b), st = sw && c ? strongOf('summon', E().data(c).n) : null;
+    const c = findCard(g, +b), here = c ? laterShare(g, me, E().data(c).n) : 0; // what players do in this very situation comes before the card's overall habit
+    if (here && pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; // laterSet does it
+    const st = sw && c ? strongOf('summon', E().data(c).n) : null;
     if (st) { if (!pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; return sw * Math.min(0, a === 'set' ? tilt(st.set) : -tilt(st.set)); }
     const s = c ? learnedSet(E().data(c).n) : -1; if (s < 0) return 0;
     if (!pr.opts.some(o => o.u === +b && o.kind === (a === 'set' ? 'ns' : 'set'))) return 0; // only when both were open
@@ -1911,6 +1924,12 @@ function directDmg(h, me) { // my Battle Phase idle: the most direct attacks can
   const seen = new Set(), hits = []; for (const o of p.opts) if (o.kind === 'atk' && o.t == null && !seen.has(o.u)) { seen.add(o.u); hits.push(E().atk(h, findCard(h, o.u)) || 0); }
   return hits.reduce((s, x) => s + x, 0) - wardCut(h, 1 - me, hits);
 }
+/* Necro Gardna in their Graveyard (R-2718, 2026-12-27): each one can stop an attack, and a player stops the strongest. The win only counts when
+ the rest is still enough; until then my other plays come first (another attacker). In the Battle Phase I attack all the same. Guard AI159. */
+function gardnaCut(g, me) {
+  const n = g.p[1 - me].gy.filter(c => c && E().name(c) === 'Necro Gardna').length; if (!n) return 0;
+  return g.p[me].m.filter(c => c && c.pos === 'atk').map(c => E().atk(g, c) || 0).sort((a, b) => b - a).slice(0, n).reduce((s, a) => s + a, 0);
+}
 const LETHAL_SEEN = new WeakMap();
 function lethalOnBoard(g, me) {
   if (!rawLethal(g, me)) return false;
@@ -1919,7 +1938,7 @@ function lethalOnBoard(g, me) {
   let v = true;
   if (g.phase === 'battle') { const d = directDmg(g, me); if (d != null) v = d >= g.p[1 - me].lp; }
   else if (g.phase === 'main1' && g.prompt && g.prompt.p === me && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp')) {
-    try { const h = play(g, me, [['bp']]); rollout(h, me, true); const d = directDmg(h, me); drop(h); if (d != null) v = d >= g.p[1 - me].lp; } catch (e) {} }
+    try { const h = play(g, me, [['bp']]); rollout(h, me, true); const d = directDmg(h, me); drop(h); if (d != null) v = d - gardnaCut(g, me) >= g.p[1 - me].lp; } catch (e) {} }
   LETHAL_SEEN.set(g, { n, me, v }); return v;
 }
 /* Unlock the win (R-1345): their monster field is empty and my face-up Attack Position monsters are lethal on paper, but something
@@ -1953,13 +1972,22 @@ function unlockWin(g, me, cands) {
    - never when none of their face-up Effect Monsters can be negated: it could only hit my own (a player's report R-2710, 2026-12-27, HAT: Fiendish Chain on
      the computer's own Ghostrick Alucard). Guard AI152.
    - one that lasts only this turn, in my own turn with nothing of theirs to answer: only on a monster that one of my attackers then destroys, or one that
-     could answer my plays (a player's report R-2706, 2026-12-27, HAT: Breakthrough Skill on Mecha Phantom Beast Dracossack, then no attack on it). Guard AI153. */
-const NEGATES = /target(?:ing)? 1 (?:face-up )?Effect Monster (?:on the field|your opponent controls)[^]*negate/i, THISTURN = /until the end of this turn/i, ANSWERS = /Quick Effect|either player's turn|opponent's turn|negate/i;
+     could answer my plays (a player's report R-2706, 2026-12-27, HAT: Breakthrough Skill on Mecha Phantom Beast Dracossack, then no attack on it). Guard AI153.
+   - one that stays on the field (Fiendish Chain), in my own turn with nothing of theirs to answer: it waits for their turn, unless one of their monsters
+     could answer my plays or holds me back (LOCKS). And its target is never my own monster while they have one (a player's report R-2747, 2026-12-27, REDU
+     Tournament: all three targets scored the same, and it took its own Machina Gearframe). Guard AI163. */
+const NEGATES = /target(?:ing)? 1 (?:face-up )?Effect Monster (?:on the field|your opponent controls)[^]*negate/i, THISTURN = /until the end of this turn/i, ANSWERS = /Quick Effect|either player's turn|opponent's turn|negate/i,
+  LOCKS = /Quick Effect|either player's turn|opponent's turn|negate (?:the|that) (?:activation|summon|attack)|(?:opponent|neither player|players?) (?:cannot|can't|can)\b|cannot be (?:destroyed|targeted)|unaffected/i;
+function negateTheirs(g, pr, opts) {
+  const L = g.chain && g.chain[g.chain.length - 1], d = L && L.p === pr.p && L.c && E().data(L.c); if (!d || !/^(spell|trap)$/.test(d.k) || !NEGATES.test(cardText(d))) return null;
+  const keep = opts.filter(o => { const c = o.u != null && findCard(g, o.u); return c && c.ctrl !== pr.p; }); return keep.length >= pr.min && keep.length < opts.length ? keep : null;
+}
 function pointlessNegate(g, me, c) {
   const d = c && E().data(c); if (!d || !/^(spell|trap)$/.test(d.k)) return false; const t = cardText(d); if (!NEGATES.test(t)) return false;
   const theirs = g.p[1 - me].m.filter(x => { const y = x && E().data(x); return y && x.pos !== 'set' && !x.negated && y.k !== 'token' && /Effect/.test(y.ab || ''); });
   if (!theirs.length) return true;
-  if (!THISTURN.test(t) || g.tp !== me || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  if (g.tp !== me || (g.chain && g.chain.length && g.chain[g.chain.length - 1].p !== me)) return false;
+  if (!THISTURN.test(t)) return !theirs.some(x => LOCKS.test(cardText(E().data(x))));
   if (theirs.some(x => ANSWERS.test(cardText(E().data(x))))) return false;
   if (g.phase !== 'main1' && g.phase !== 'battle') return true;
   const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], mine = g.p[me].m.filter(x => x && x.pos === 'atk' && !done.includes(x.u)).map(x => E().atk(g, x) || 0);
@@ -1977,13 +2005,38 @@ const HANDCARD = new Set(['Honest', 'Bujingi Crane']);
    - Reinforcement of the Army or E - Emergency Call with Elemental HERO Stratos in the Deck: players rated 1500+ take it 79% of the time and Neos Alius 4%
      (R-2703). Bujin Yamato the same way in its deck (R-2708). Only while I have none in hand or on the field, and not one used already. Guard AI156.
    - Swap Frog's return: they use it in 52% of the turns they can, since it's Special Summoned again for another card from the Deck (R-2669). Guard AI157. */
-const STARTER = new Set(['Elemental HERO Stratos', 'Bujin Yamato']), STARTER_W = 700, SWAPBACK_W = 350;
+/*  - What it returns, and the extra Frog after it (the same player, 2026-12-27; 6,802 returns by players in saved Edison duels): with a Monarch on the
+     field they return that 83% of the time, to use it again, else Swap Frog itself. With nothing else on the field they then Summon the extra Frog 21% of the
+     time (the computer: 94%), about 40% with another monster out. So it stays in the hand on an empty field, unless their attackers could finish me. The same goes for discarding
+     a card to Special Summon Swap Frog again (players 19%, the computer 36%). Guard AI160. */
+const STARTER = new Set(['Elemental HERO Stratos', 'Bujin Yamato']), STARTER_W = 700, SWAPBACK_W = 350, REUSE_W = 900, BACKSELF_W = 450, EXTRAFROG_W = 1200;
+const REUSE = /(?:when|if) this card is Tribute Summoned/i;
+const swapReturn = (g, me) => (g.plays || []).some(p => p.turn === g.turnNo && p.p === me && !p.neg && p.c && p.c.n === 'Swap Frog' && p.phase && /^main/.test(p.phase) && !(p.ctx && p.ctx.kind === 'summon'));
+function extraFrog(g, me, k) { // an extra Normal Summon from Swap Frog's return that only leaves a lone Frog on the field
+  const m = String(k[0]).match(/^(?:ns|set|sp):(\d+)/); if (!m || g.p[me].m.some(Boolean) || !swapReturn(g, me)) return 0;
+  const c = findCard(g, +m[1]); if (!c || !/\bfrog\b/i.test(E().name(c))) return 0;
+  return g.p[1 - me].m.reduce((s, x) => s + (x && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), 0) >= g.p[me].lp ? 0 : -EXTRAFROG_W;
+}
+function returnPick(g, me, c) { // what Swap Frog returns
+  const pr = g.prompt, L = g.chain && g.chain[g.chain.length - 1]; if (!c || c.zone !== 'm' || c.ctrl !== me || g.tp !== me) return 0;
+  const src = L ? L.c : g.lastAct && findCard(g, g.lastAct.u); if (!src || E().name(src) !== 'Swap Frog' || (L && L.p !== me)) return 0;
+  if (c.owner === me && c.pos !== 'set' && REUSE.test(cardText(E().data(c)))) return REUSE_W;
+  return E().name(c) === 'Swap Frog' && !pr.opts.some(o => o.u !== c.u && REUSE.test(cardText(E().data(findCard(g, o.u)) || {}))) ? BACKSELF_W : 0;
+}
+/* Nobleman of Crossout before the attack (a player's report R-2740, 2026-12-27, Perfect Circle Tournament: it attacked a Set Gravekeeper's Spy with
+ Nobleman in hand, 9053 against 8933). A push, not a must: in Main Phase 1, with an attacker of mine ready to run into their Set monster that I
+ can't see and none of my own monsters face-down for it to hit. Guard AI162. */
+const NOBLEMAN_W = 450;
+const noblemanFirst = (g, me) => g.phase === 'main1' && g.prompt.opts.some(o => o.key === 'bp') && !g.p[me].m.some(c => c && c.pos === 'set')
+  && g.p[1 - me].m.some(c => c && c.pos === 'set' && !known(c)) && g.p[me].m.some(c => c && c.pos === 'atk' && E().atk(g, c) > 0);
 function followUp(g, me, k) {
   const pr = g.prompt, key = String(k[0]);
-  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c);
+  if (pr.type === 'idle' && g.tp === me && /^(?:ns|set|sp):/.test(key)) return extraFrog(g, me, k);
+  if (pr.type === 'pick' && pr.max === 1 && /^u\d/.test(key)) { const c = findCard(g, +key.slice(1)), n = c && E().name(c); if (c && c.zone === 'm') return returnPick(g, me, c);
     return n && STARTER.has(n) && c.owner === me && c.zone === 'deck' && ![...g.p[me].hand, ...g.p[me].m, ...g.p[me].gy].some(x => x && E().name(x) === n) ? STARTER_W : 0; }
   if (pr.type === 'idle' && g.tp === me && /^a:/.test(key) && !(g.phase === 'main1' && pr.opts.some(o => o.key === 'bp') && !g.p[1 - me].m.some(Boolean))) { const c = findCard(g, +key.split(':')[1]);
-    if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W; }
+    if (c && c.zone === 'm' && E().name(c) === 'Swap Frog') return SWAPBACK_W;
+    if (c && E().name(c) === 'Nobleman of Crossout' && noblemanFirst(g, me)) return NOBLEMAN_W; }
   return 0;
 }
 function pointlessSwitch(g, me, c) {
@@ -2137,6 +2190,7 @@ function scoreAll(g, me, L, cands) {
   // summon before battle (Discord 2026-12-08: Breaker the Magical Warrior's Normal Summon scored the same as going to battle, the battle went
   // first and Breaker was summoned in Main Phase 2, so it never attacked): a Normal Summon that scores within 15 of the Battle Phase goes first (AI67)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1') { const bp = scored.find(s => s.k[0] === 'bp'); if (bp) for (const s of scored) if (/^ns:/.test(s.k[0]) && s.v >= bp.v - 15) s.v = Math.max(s.v, bp.v + 10); } // what players do in this kind of spot (LEARNED), and timing principles
+  if (pr.type === 'idle' && g.tp === me) laterSet(g, me, scored, L);
   // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
   // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
   if (pr.type === 'respond' && g.tp !== me && g.phase !== 'end' && windowKind(pr.text) !== 'attack') {
@@ -2216,6 +2270,29 @@ function freeSearch(g, me, cands) {
     } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
   return null;
 }
+/* A free revive is always taken (a player's report, 2026-12-27, REDU: Lightpulsar Dragon left the field and Darkflare Dragon stayed in the Graveyard
+ because the other side had something bigger). The scores said yes on every board but one, an exact tie when the duel already looked lost; the lower
+ levels' random slips said no as well. Only for a monster that leaves the field or goes to the Graveyard and revives with no cost and no restriction, and only when, played
+ out on a copy, I end with a monster more and keep my LP, hand, field and the rest of my Graveyard. Guard AI161. */
+const REVIVES = /\b(?:sent|destroyed|leaves the field)\b[^:.;]*: You can target 1 [^.;]* in your (?:GY|Graveyard)[^.;]*; Special Summon (?:that|it)\b/i;
+function freeRevive(g, me, cands) {
+  const pr = g.prompt, P = g.p[me]; if (pr.type !== 'yesno' && !(pr.type === 'respond' && pr.tstep && !pr.evw)) return null;
+  const all = Q => [...Q.m, ...Q.st].filter(Boolean).map(c => c.u), mine = all(P), hand = P.hand.map(c => c.u), gy = P.gy.map(c => c.u), lp = P.lp, n = g.chain.length;
+  const text = pr.type === 'yesno' ? (/^(?:Activate (.+)'s effect\?|(.+?): .*)$/.exec(pr.text || '') || []).slice(1).find(Boolean) : null;
+  for (const k of cands) { if (!/^(?:y$|a:)/.test(k[0])) continue;
+    const src = k[0] === 'y' ? [...P.gy, ...(P.ban || [])].find(c => c && E().name(c) === text) : findCard(g, +k[0].split(':')[1]), d = src && src.zone !== 'hand' && E().data(src);
+    const tx = d ? cardText(d) : ''; if (!REVIVES.test(tx) || /you cannot (?:Normal|Special) Summon/i.test(tx)) continue;
+    let h; const drew = DREW;
+    try { h = play(g, me, [k]); const up = () => h.p[me].m.filter(c => c && gy.includes(c.u)).length;
+      for (let i = 0; i < 12 && h.winner == null && h.prompt; i++) { const q = h.prompt; if (up() && h.chain.length <= n) break;
+        if (q.type === 'respond' && q.opts.some(o => o.key === 'pass') && h.chain.length > n) E().act(h, ['pass']);
+        else if (q.p === me && (q.type === 'pick' || q.type === 'choose')) E().act(h, defaultAnswer(h, q)); else break; }
+      const H = h.p[me], now = all(H);
+      if (h.winner == null && up() === 1 && H.lp >= lp && hand.every(u => H.hand.some(c => c.u === u)) && mine.every(u => now.includes(u))
+        && gy.filter(u => !H.gy.some(c => c.u === u)).length === 1) return k;
+    } catch (e) {} finally { if (h) drop(h); DREW = drew; } }
+  return null;
+}
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
   if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
@@ -2246,11 +2323,13 @@ function mustDo(g, me, cands, L) {
        closer (a player's report R-1880, 2026-12-16, Edison Tournament: it paid twice to stay alive and the payments put it in range of the
        2300 attack that ended the duel). Guard AI91. */
       const outs = cands.filter(k => k[0] !== no && !oppressVayu(g, me, k) && !losesAfter(g, me, k));
-      MUSTWHY = 'alive'; if (outs.length <= 1) return outs[0] || null;
+      MUSTWHY = 'alive'; if (!outs.length) { const fr = freeRevive(g, me, cands); if (fr) MUSTWHY = 'free'; return fr; } // lost on the board either way: still take the free monster (AI161)
+      if (outs.length === 1) return outs[0];
       const sc = scoreAll(g, me, { ...L, budget: 300, work: L.work ? Math.round(L.work / 4) : 0 }, outs); sc.sort((a, b) => b.v - a.v); return sc[0].k;
     }
     if (pr.type === 'respond') { const c = chainOrLose(g, me, cands, L); if (c) { MUSTWHY = 'chain'; return c; } }
     const fs = freeSearch(g, me, cands); if (fs) { MUSTWHY = 'free'; return fs; } // AI134
+    const fr = freeRevive(g, me, cands); if (fr) { MUSTWHY = 'free'; return fr; } // AI161
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target
@@ -2481,12 +2560,46 @@ function prepare(g, me, L) {
  is no attack to make on turn 1, so a monster under GOOD_ATK is Set instead of Summoned face-up when nothing protects it (no Set card, no Trap or
  Quick-Play Spell to Set) and it has no use this turn: no effect of its Summon, no effect of its own worth using now, no Special Summon it opens. A monster
  players Summon face-up LEARN_FACEUP of the time or more stays face-up. Every level and the Hint. Guard AI130. */
+/* Small monsters players Set on their first turn, with the share of players who do (tools/opening_sets.mjs writes the block). They Set them just as often with
+ a Trap or a Set card beside them (2026-12-28: Mystic Tomato at Tournament went face-up 87 times of 87), so nothing else on the field changes it: at 90% or
+ more it is always Set, under that unless it has a use this turn. Perfect Circle reads Goat's list, the later formats Edison's. Guard AI161. */
+// OPENING:BEGIN
+const OPENING = {"edison":{"Apprentice Magician":0.73,"Banisher of the Light":0.86,"Batteryman Micro-Cell":1,"Big Shield Gardna":1,"Blackwing - Mistral the Silver Shield":0.87,"Blackwing - Vayu the Emblem of Honor":0.85,"Blast Sphere":1,"Command Knight":0.7,"Crystal Seer":0.99,"D.D. Scout Plane":0.92,"Dandylion":0.98,"Dekoichi the Battlechanted Locomotive":0.99,"Des Koala":0.99,"Des Lacooda":0.96,"Dupe Frog":0.98,"Elemental HERO Clayman":0.96,"Elemental HERO Woodsman":0.95,"Fishborg Blaster":0.9,"Flamvell Guard":0.86,"Flip Flop Frog":0.93,"Flying Kamakiri 1":0.85,"Fortress Warrior":0.92,"Giant Germ":0.93,"Giant Rat":0.86,"Gladiator Beast Hoplomus":0.97,"Goblin Zombie":0.81,"Gravekeeper's Guard":1,"Gravekeeper's Spy":1,"Honest":0.86,"Jinzo - Returner":0.86,"Legendary Jujitsu Master":0.98,"Level Eater":1,"Machina Peacekeeper":0.9,"Magical Merchant":1,"Man-Eater Bug":1,"Marshmallon":0.99,"Masked Dragon":0.75,"Mind Protector":0.83,"Morphing Jar":1,"Mother Grizzly":0.7,"Mystic Tomato":0.71,"Necro Gardna":0.98,"Needle Worm":1,"Nimble Momonga":1,"Nova Summoner":0.68,"Ojama Blue":0.98,"Old Vindictive Magician":1,"Plaguespreader Zombie":0.96,"Pyramid Turtle":0.94,"Quillbolt Hedgehog":0.92,"Ryko, Lightsworn Hunter":1,"Sangan":0.92,"Snowman Eater":0.99,"Spirit Reaper":0.99,"Stealth Bird":0.73,"Super-Nimble Mega Hamster":0.99,"The White Stone of Legend":0.8,"Totem Dragon":0.76,"Treeborn Frog":0.95,"UFO Turtle":0.86,"Volcanic Shell":0.84,"Warm Worm":1,"Warrior Lady of the Wasteland":0.88,"Witch of the Black Forest":0.66,"XX-Saber Emmersblade":0.8},"goat":{"4-Starred Ladybug of Doom":1,"A Cat of Ill Omen":0.97,"Alpha The Magnet Warrior":0.74,"Apprentice Magician":0.95,"Aqua Madoor":0.98,"Banisher of the Light":0.96,"Battle Footballer":1,"Beaver Warrior":0.85,"Big Eye":1,"Big Shield Gardna":1,"Blast Sphere":1,"Bubonic Vermin":0.95,"Castle of Dark Illusions":1,"Charcoal Inpachi":1,"Cipher Soldier":0.76,"Cocoon of Evolution":1,"Command Knight":0.75,"Crass Clown":0.88,"Cyber Jar":1,"Dark Mimic LV1":0.98,"Dark Mimic LV3":0.92,"Dark-Eyes Illusionist":1,"Dekoichi the Battlechanted Locomotive":0.96,"Des Koala":1,"Des Lacooda":0.96,"Dragon Piper":1,"Elemental HERO Clayman":0.98,"Feral Imp":0.61,"Gear Golem the Moving Fortress":1,"Giant Germ":0.88,"Giant Rat":0.62,"Giant Soldier of Stone":0.99,"Golem Sentry":0.98,"Gravekeeper's Guard":1,"Gravekeeper's Spy":0.99,"Gyaku-Gire Panda":0.65,"Hane-Hane":1,"Hiro's Shadow Scout":1,"Humanoid Slime":0.99,"Iron Blacksmith Kotetsu":0.98,"Jellyfish":0.97,"Kiseitai":0.98,"Legendary Jujitsu Master":0.98,"Magical Merchant":0.99,"Magician of Faith":0.98,"Man-Eater Bug":1,"Mask of Darkness":1,"Medusa Worm":1,"Milus Radiant":0.91,"Morphing Jar":1,"Morphing Jar #2":1,"Mystic Tomato":0.62,"Mystical Elf":0.99,"Needle Worm":1,"Newdoria":0.77,"Night Assailant":0.99,"Nightmare Penguin":0.99,"Nimble Momonga":0.94,"Old Vindictive Magician":1,"One-Eyed Shield Dragon":0.84,"Penguin Soldier":0.99,"Peten the Dark Clown":0.97,"Pinch Hopper":0.72,"Poison Mummy":1,"Protector of the Throne":1,"Pyramid Turtle":0.7,"Roulette Barrel":0.99,"Royal Magical Library":0.69,"Sangan":0.73,"Sinister Serpent":0.92,"Skelengel":1,"Skull-Mark Ladybug":0.98,"Soul Tiger":1,"Spirit Reaper":0.95,"Stealth Bird":0.98,"Stone Statue of the Aztecs":1,"Swarm of Locusts":1,"Swarm of Scarabs":0.96,"The Dark - Hex-Sealed Fusion":0.88,"The Dragon Dwelling in the Cave":1,"The Forgiving Maiden":1,"The Gross Ghost of Fled Dreams":0.89,"Troop Dragon":0.83,"Tsukuyomi":0.93,"UFO Turtle":0.71,"Wall of Illusion":1,"Witch of the Black Forest":0.88,"Yomi Ship":0.99}};
+const LATER_SET = {"edison":{"e0":{"Batteryman Micro-Cell":1,"Blackwing - Mistral the Silver Shield":0.78,"Crystal Seer":0.97,"D.D. Crow":0.89,"Dandylion":0.85,"Dekoichi the Battlechanted Locomotive":0.85,"Des Lacooda":0.86,"Dupe Frog":0.93,"Flamvell Guard":0.69,"Gravekeeper's Guard":0.82,"Gravekeeper's Spy":0.93,"Marshmallon":1,"Morphing Jar":0.98,"Necro Gardna":0.69,"Ojama Blue":0.77,"Plaguespreader Zombie":0.69,"Ryko, Lightsworn Hunter":1,"Snowman Eater":1,"Super-Nimble Mega Hamster":0.97,"Treeborn Frog":0.9,"Volcanic Shell":0.89},"e1":{"Batteryman Micro-Cell":0.97,"Big Shield Gardna":0.91,"Crystal Seer":0.97,"Dekoichi the Battlechanted Locomotive":0.82,"Des Lacooda":0.65,"Dupe Frog":0.64,"Gravekeeper's Guard":0.72,"Gravekeeper's Spy":0.74,"Man-Eater Bug":0.97,"Marshmallon":1,"Morphing Jar":0.96,"Needle Worm":1,"Night Assailant":1,"Old Vindictive Magician":0.87,"Penguin Soldier":0.97,"Ryko, Lightsworn Hunter":0.96,"Snowman Eater":0.94,"Stealth Bird":0.79,"Super-Nimble Mega Hamster":0.81,"Treeborn Frog":0.63},"o0":{"A Cat of Ill Omen":1,"Apprentice Magician":0.79,"Aqua Madoor":1,"Arcana Force 0 - The Fool":0.97,"Banisher of the Light":0.82,"Barrier Statue of the Inferno":0.66,"Batteryman Micro-Cell":1,"Battle Fader":0.75,"Big Shield Gardna":1,"Blackwing - Mistral the Silver Shield":0.73,"Blackwing - Vayu the Emblem of Honor":0.71,"Blast Sphere":0.97,"Chamberlain of the Six Samurai":0.89,"Cross Porter":0.66,"Crystal Beast Emerald Tortoise":0.97,"Crystal Beast Ruby Carbuncle":0.84,"Crystal Seer":0.97,"Cyber Jar":1,"D.D. Crow":0.94,"D.D. Scout Plane":0.8,"D.D. Warrior":0.72,"Dandylion":0.94,"Dekoichi the Battlechanted Locomotive":0.97,"Des Koala":0.99,"Des Lacooda":0.95,"Destiny HERO - Defender":0.98,"Djinn Releaser of Rituals":0.85,"Dupe Frog":0.96,"Elemental HERO Clayman":0.96,"Elemental HERO Woodsman":0.86,"Evil HERO Infernal Prodigy":0.83,"Exodia the Forbidden One":0.81,"Fishborg Blaster":0.88,"Flamvell Guard":0.73,"Flip Flop Frog":0.94,"Fortress Warrior":0.81,"Fossil Dyna Pachycephalo":0.79,"Gear Golem the Moving Fortress":0.97,"Giant Germ":0.82,"Giant Rat":0.6,"Giant Soldier of Stone":0.97,"Gladiator Beast Hoplomus":0.77,"Golem Sentry":0.98,"Grave Squirmer":1,"Gravekeeper's Guard":0.98,"Gravekeeper's Priestess":0.76,"Gravekeeper's Spy":0.97,"Helios - The Primordial Sun":0.88,"Herald of Orange Light":0.63,"Honest":0.68,"Howling Insect":0.69,"Jade Knight":0.72,"Jenis, Lightsworn Mender":0.89,"Jinzo - Returner":0.63,"King of the Swamp":0.8,"Left Arm of the Forbidden One":0.93,"Left Leg of the Forbidden One":0.96,"Legendary Jujitsu Master":0.89,"Level Eater":0.82,"Machina Peacekeeper":0.86,"Magical Merchant":0.99,"Magician of Faith":1,"Majestic Dragon":0.84,"Man-Eater Bug":0.98,"Marshmallon":1,"Mecha Bunny":0.98,"Mind Protector":0.76,"Morphing Jar":0.99,"Morphing Jar 2":1,"Morphtronic Boarden":0.63,"Mother Grizzly":0.61,"Necro Gardna":0.91,"Necroface":0.7,"Needle Worm":1,"Night Assailant":0.99,"Nimble Momonga":0.9,"Ojama Blue":0.69,"Ojama Green":0.63,"Old Vindictive Magician":0.97,"Penguin Soldier":0.99,"Plaguespreader Zombie":0.87,"Pyramid Turtle":0.7,"Quillbolt Hedgehog":0.84,"Right Arm of the Forbidden One":0.92,"Right Leg of the Forbidden One":0.94,"Ryko, Lightsworn Hunter":0.99,"Sangan":0.78,"Shield Wing":0.97,"Shien's Footsoldier":0.95,"Skelengel":1,"Snowman Eater":0.99,"Spirit Reaper":0.97,"Stealth Bird":0.86,"Stone Statue of the Aztecs":1,"Super-Nimble Mega Hamster":0.98,"Test Tiger":0.62,"The White Stone of Legend":0.73,"Totem Dragon":0.7,"Treeborn Frog":0.92,"Troop Dragon":0.93,"Tuningware":0.85,"UFO Turtle":0.65,"Volcanic Scattershot":1,"Volcanic Shell":0.83,"Wall of Illusion":0.93,"Warm Worm":0.95,"Winged Kuriboh":0.9,"Wroughtweiler":0.83},"o1":{"A Cat of Ill Omen":0.96,"Aqua Madoor":0.97,"Banisher of the Light":0.82,"Batteryman Micro-Cell":0.98,"Big Shield Gardna":0.94,"Blast Sphere":0.96,"Crystal Beast Emerald Tortoise":0.76,"Crystal Beast Ruby Carbuncle":0.7,"Crystal Seer":0.98,"Cyber Jar":1,"D.D. Crow":0.63,"Dandylion":0.68,"Dekoichi the Battlechanted Locomotive":0.92,"Des Koala":0.97,"Des Lacooda":0.91,"Destiny HERO - Defender":0.86,"Djinn Releaser of Rituals":0.7,"Dupe Frog":0.72,"Elemental HERO Clayman":0.87,"Elemental HERO Woodsman":0.64,"Exodia the Forbidden One":0.69,"Flip Flop Frog":0.81,"Gear Golem the Moving Fortress":0.88,"Giant Germ":0.7,"Giant Soldier of Stone":0.76,"Golem Sentry":0.87,"Gravekeeper's Guard":0.86,"Gravekeeper's Spy":0.86,"Hane-Hane":0.95,"Left Arm of the Forbidden One":0.82,"Left Leg of the Forbidden One":0.87,"Magical Merchant":0.95,"Magician of Faith":0.98,"Man-Eater Bug":0.97,"Marshmallon":0.99,"Mind Protector":0.6,"Morphing Jar":0.98,"Morphing Jar 2":0.98,"Necro Gardna":0.68,"Needle Worm":1,"Night Assailant":0.97,"Nimble Momonga":0.73,"Old Vindictive Magician":0.99,"Penguin Soldier":0.99,"Right Arm of the Forbidden One":0.86,"Right Leg of the Forbidden One":0.91,"Ryko, Lightsworn Hunter":0.97,"Shield Wing":0.83,"Skelengel":0.97,"Snowman Eater":0.99,"Sonic Chick":0.65,"Stealth Bird":0.84,"Stone Statue of the Aztecs":1,"Super-Nimble Mega Hamster":0.89,"Swarm of Scarabs":0.9,"Treeborn Frog":0.8,"Troop Dragon":0.71,"Wall of Illusion":0.93,"Warm Worm":0.86,"Wroughtweiler":0.67},"m2":{"Blackwing - Mistral the Silver Shield":0.86,"Blackwing - Vayu the Emblem of Honor":0.92,"Crystal Seer":1,"Dandylion":0.97,"Dekoichi the Battlechanted Locomotive":0.97,"Des Lacooda":0.99,"Dupe Frog":0.86,"Evil HERO Infernal Prodigy":0.92,"Flamvell Guard":0.83,"Flip Flop Frog":0.93,"Fossil Dyna Pachycephalo":0.6,"Giant Rat":0.89,"Gladiator Beast Hoplomus":0.96,"Gladiator Beast Secutor":0.61,"Goblin Zombie":0.88,"Gravekeeper's Guard":1,"Gravekeeper's Spy":1,"Honest":0.95,"Jinzo - Returner":0.92,"Legendary Jujitsu Master":1,"Magical Merchant":1,"Marshmallon":1,"Morphing Jar":1,"Necro Gardna":0.97,"Plaguespreader Zombie":0.69,"Pyramid Turtle":0.96,"Ryko, Lightsworn Hunter":1,"Sangan":0.96,"Shining Angel":0.76,"Snowman Eater":1,"Spirit Reaper":0.95,"Super-Nimble Mega Hamster":1,"The White Stone of Legend":0.8,"Treeborn Frog":0.96,"Volcanic Shell":0.92,"XX-Saber Emmersblade":0.7}},"goat":{"e0":{"4-Starred Ladybug of Doom":0.98,"Apprentice Magician":0.79,"Aqua Madoor":0.74,"Banisher of the Light":0.9,"Big Shield Gardna":0.98,"Cyber Jar":0.96,"Dark Mimic LV1":0.95,"Dark Mimic LV3":0.66,"Dekoichi the Battlechanted Locomotive":0.76,"Des Koala":0.94,"Des Lacooda":0.85,"Elemental HERO Clayman":0.82,"Gear Golem the Moving Fortress":0.93,"Giant Soldier of Stone":0.79,"Golem Sentry":0.71,"Gravekeeper's Guard":0.86,"Gravekeeper's Spy":0.86,"Hane-Hane":0.93,"Iron Blacksmith Kotetsu":0.92,"Magical Merchant":0.92,"Magician of Faith":0.97,"Man-Eater Bug":0.96,"Mask of Darkness":0.96,"Morphing Jar":0.95,"Morphing Jar #2":0.99,"Mystical Elf":0.87,"Needle Worm":0.99,"Night Assailant":0.98,"Nightmare Penguin":0.83,"Old Vindictive Magician":1,"Penguin Soldier":0.96,"Peten the Dark Clown":0.67,"Roulette Barrel":0.73,"Royal Magical Library":0.74,"Sinister Serpent":0.63,"Stealth Bird":0.85,"Stone Statue of the Aztecs":1,"Swarm of Locusts":0.84,"Swarm of Scarabs":0.77,"The Dragon Dwelling in the Cave":0.63,"Tsukuyomi":0.62,"Wall of Illusion":0.81,"Yomi Ship":0.73},"e1":{"4-Starred Ladybug of Doom":0.82,"A Cat of Ill Omen":0.96,"Banisher of the Light":0.75,"Big Shield Gardna":0.95,"Castle of Dark Illusions":0.78,"Cyber Jar":0.85,"Dark Mimic LV1":0.9,"Dekoichi the Battlechanted Locomotive":0.66,"Des Koala":0.88,"Gear Golem the Moving Fortress":0.77,"Golem Sentry":0.64,"Gravekeeper's Guard":0.74,"Gravekeeper's Spy":0.7,"Hane-Hane":0.89,"Humanoid Slime":0.76,"Iron Blacksmith Kotetsu":0.86,"Magical Merchant":0.89,"Magician of Faith":0.95,"Man-Eater Bug":0.95,"Mask of Darkness":0.87,"Morphing Jar":0.93,"Morphing Jar #2":0.94,"Mystical Elf":0.85,"Needle Worm":0.99,"Night Assailant":0.91,"Nightmare Penguin":0.71,"Old Vindictive Magician":0.93,"Penguin Soldier":0.9,"Royal Magical Library":0.77,"Stealth Bird":0.83,"Stone Statue of the Aztecs":0.93,"Wall of Illusion":0.6},"o0":{"4-Starred Ladybug of Doom":0.99,"8-Claws Scorpion":0.6,"A Cat of Ill Omen":0.99,"Alpha The Magnet Warrior":0.63,"Amazoness Blowpiper":0.71,"Apprentice Magician":0.9,"Aqua Madoor":0.94,"Armaill":0.8,"Armed Ninja":0.96,"Balloon Lizard":0.97,"Banisher of the Light":0.91,"Battle Footballer":0.97,"Beaver Warrior":0.68,"Big Eye":0.93,"Big Insect":0.83,"Big Shield Gardna":0.99,"Blast Sphere":0.88,"Brain Jacker":0.96,"Bubonic Vermin":0.97,"Burning Algae":0.91,"Castle of Dark Illusions":0.96,"Ceremonial Bell":0.95,"Charcoal Inpachi":0.99,"Cockroach Knight":0.7,"Cocoon of Evolution":0.94,"Crass Clown":0.74,"Cyber Jar":0.99,"D.D. Trainer":0.93,"Dark Mimic LV1":0.9,"Dark Mimic LV3":0.86,"Dark Scorpion - Meanae the Thorn":0.88,"Dark-Eyes Illusionist":0.9,"Dekoichi the Battlechanted Locomotive":0.88,"Des Koala":0.98,"Des Lacooda":0.94,"Desrook Archfiend":0.7,"Dice Jar":0.97,"Dragon Piper":0.94,"Elemental HERO Clayman":0.97,"Exodia the Forbidden One":0.72,"Fiber Jar":0.99,"Flame Manipulator":0.74,"Gale Lizard":0.88,"Gear Golem the Moving Fortress":0.96,"Giant Germ":0.82,"Giant Soldier of Stone":0.9,"Goddess with the Third Eye":0.61,"Gokibore":0.75,"Golem Sentry":0.92,"Gravekeeper's Guard":0.97,"Gravekeeper's Spy":0.97,"Gravekeeper's Watcher":0.66,"Greenkappa":1,"Griffore":0.74,"Guardian of the Labyrinth":0.65,"Hand of Nephthys":0.66,"Hane-Hane":0.98,"Hiro's Shadow Scout":0.99,"Humanoid Slime":0.96,"Iron Blacksmith Kotetsu":0.94,"Island Turtle":0.93,"Jellyfish":0.76,"Jigen Bakudan":0.94,"Jowls of Dark Demise":0.94,"King of the Swamp":0.88,"Kiseitai":0.98,"Kuriboh":0.78,"Lady of Faith":0.76,"Left Arm of the Forbidden One":0.82,"Left Leg of the Forbidden One":0.82,"Legendary Jujitsu Master":0.94,"Magical Merchant":0.91,"Magician of Faith":0.94,"Maiden of the Aqua":0.95,"Mammoth Graveyard":0.6,"Man-Eater Bug":0.99,"Masaki the Legendary Swordsman":0.62,"Mask of Darkness":0.97,"Medusa Worm":0.93,"Milus Radiant":0.75,"Mine Golem":0.98,"Morphing Jar":0.99,"Morphing Jar #2":0.99,"Mystic Horseman":0.61,"Mystical Elf":0.97,"Mystical Shine Ball":0.76,"Needle Worm":0.99,"Newdoria":0.62,"Night Assailant":0.98,"Nightmare Penguin":0.95,"Nimble Momonga":0.87,"Ojama Green":0.97,"Old Vindictive Magician":0.98,"One-Eyed Shield Dragon":0.89,"Oppressed People":0.98,"Penguin Knight":0.83,"Penguin Soldier":0.98,"Peten the Dark Clown":0.93,"Petit Dragon":0.95,"Pinch Hopper":0.69,"Pitch-Dark Dragon":0.61,"Poison Mummy":0.99,"Prevent Rat":1,"Prickle Fairy":1,"Princess of Tsurugi":0.97,"Protector of the Sanctuary":0.93,"Protector of the Throne":0.94,"Right Arm of the Forbidden One":0.83,"Right Leg of the Forbidden One":0.8,"Roulette Barrel":0.84,"Royal Magical Library":0.7,"Sangan":0.68,"Serpentine Princess":0.82,"Sinister Serpent":0.75,"Skelengel":0.97,"Skull Servant":0.9,"Skull-Mark Ladybug":0.94,"Soul Tiger":0.99,"Soul-Absorbing Bone Tower":0.6,"Spear Cretin":0.99,"Spirit Reaper":0.93,"Spirit of the Harp":0.98,"Stealth Bird":0.95,"Stone Statue of the Aztecs":0.99,"Swarm of Locusts":0.9,"Swarm of Scarabs":0.95,"The Dark - Hex-Sealed Fusion":0.75,"The Dragon Dwelling in the Cave":0.93,"The Forgiving Maiden":0.97,"The Gross Ghost of Fled Dreams":0.83,"The Light - Hex-Sealed Fusion":0.98,"The Portrait's Secret":0.87,"The Thing in the Crater":0.85,"The Unhappy Maiden":0.97,"Thousand-Eyes Idol":0.87,"Three-Headed Geedo":0.73,"Toon Alligator":0.85,"Toon Masked Sorcerer":0.6,"Trap Master":0.96,"Troop Dragon":0.84,"Wall of Illusion":0.97,"Winged Kuriboh":0.85,"Witch of the Black Forest":0.73,"Yomi Ship":0.87},"o1":{"4-Starred Ladybug of Doom":0.97,"A Cat of Ill Omen":0.98,"Apprentice Magician":0.7,"Aqua Madoor":0.87,"Armaill":0.65,"Armed Ninja":0.87,"Balloon Lizard":0.63,"Banisher of the Light":0.88,"Battle Footballer":0.92,"Big Eye":0.93,"Big Shield Gardna":0.98,"Blast Sphere":0.8,"Brain Jacker":0.95,"Bubonic Vermin":0.89,"Burning Algae":0.75,"Castle of Dark Illusions":0.89,"Ceremonial Bell":0.87,"Charcoal Inpachi":0.97,"Cobra Jar":1,"Cocoon of Evolution":0.97,"Crass Clown":0.61,"Crimson Ninja":0.97,"Cyber Jar":0.97,"D.D. Trainer":0.98,"Dark Mimic LV1":0.93,"Dark Mimic LV3":0.77,"Dark Scorpion - Meanae the Thorn":0.61,"Dark-Eyes Illusionist":0.89,"Dekoichi the Battlechanted Locomotive":0.83,"Des Koala":0.98,"Des Lacooda":0.92,"Dice Jar":0.98,"Dragon Piper":0.9,"Earthbound Spirit":0.93,"Electric Snake":0.6,"Elemental HERO Clayman":0.83,"Fiber Jar":0.97,"Gale Lizard":0.8,"Gear Golem the Moving Fortress":0.87,"Giant Germ":0.71,"Giant Soldier of Stone":0.76,"Golem Sentry":0.9,"Gravekeeper's Guard":0.93,"Gravekeeper's Spy":0.86,"Greenkappa":0.97,"Hane-Hane":0.99,"Hiro's Shadow Scout":0.99,"Humanoid Slime":0.93,"Iron Blacksmith Kotetsu":0.94,"Island Turtle":0.83,"Jigen Bakudan":0.92,"Jowls of Dark Demise":0.96,"Keldo":0.65,"King of the Swamp":0.63,"Kiseitai":0.99,"Kuriboh":0.74,"Left Arm of the Forbidden One":0.77,"Left Leg of the Forbidden One":0.81,"Legendary Jujitsu Master":0.7,"M-Warrior #2":0.63,"Magical Merchant":0.93,"Magical Plant Mandragola":0.91,"Magician of Faith":0.97,"Maiden of the Aqua":0.71,"Man-Eater Bug":0.99,"Mask of Darkness":0.96,"Medusa Worm":0.94,"Mine Golem":0.91,"Morphing Jar":0.98,"Morphing Jar #2":0.98,"Mystical Elf":0.93,"Mystical Shine Ball":0.64,"Needle Worm":1,"Night Assailant":0.97,"Nightmare Penguin":0.85,"Nimble Momonga":0.77,"Ojama Green":0.87,"Old Vindictive Magician":0.99,"One-Eyed Shield Dragon":0.71,"Oppressed People":0.98,"Parasite Paracide":0.98,"Penguin Knight":0.71,"Penguin Soldier":0.99,"Peten the Dark Clown":0.79,"Petit Dragon":0.79,"Poison Mummy":0.96,"Prevent Rat":0.83,"Princess of Tsurugi":0.96,"Protector of the Sanctuary":0.72,"Protector of the Throne":0.76,"Right Arm of the Forbidden One":0.82,"Right Leg of the Forbidden One":0.84,"Roulette Barrel":0.61,"Royal Magical Library":0.71,"Serpentine Princess":0.69,"Sinister Serpent":0.7,"Skelengel":0.95,"Skull Servant":0.78,"Skull-Mark Ladybug":0.88,"Soul Tiger":0.97,"Spear Cretin":0.99,"Spirit Reaper":0.71,"Spirit of the Harp":0.94,"Stealth Bird":0.96,"Stone Statue of the Aztecs":0.99,"Summoner of Illusions":1,"Swarm of Locusts":0.88,"Swarm of Scarabs":0.93,"The Dragon Dwelling in the Cave":0.81,"The Forgiving Maiden":0.96,"The Light - Hex-Sealed Fusion":0.77,"The Unhappy Maiden":1,"Thousand-Eyes Idol":0.85,"Toon Alligator":0.67,"Trap Master":0.95,"Troop Dragon":0.62,"Wall of Illusion":0.86,"Winged Kuriboh":0.85,"Yomi Ship":0.67},"m2":{"Apprentice Magician":0.94,"Big Shield Gardna":1,"Cyber Jar":0.99,"Cyber-Stein":0.67,"Dark Mimic LV1":0.98,"Dekoichi the Battlechanted Locomotive":0.97,"Des Koala":0.99,"Des Lacooda":0.95,"Don Zaloog":0.62,"Giant Germ":0.81,"Giant Rat":0.68,"Golem Sentry":0.97,"Gravekeeper's Guard":1,"Gravekeeper's Spy":0.99,"Gyaku-Gire Panda":0.6,"Iron Blacksmith Kotetsu":0.98,"Magical Merchant":0.98,"Magician of Faith":0.99,"Man-Eater Bug":1,"Mask of Darkness":0.99,"Morphing Jar":1,"Mystic Swordsman LV2":0.6,"Mystic Tomato":0.71,"Newdoria":0.82,"Night Assailant":0.99,"Nightmare Penguin":1,"Nimble Momonga":0.94,"Old Vindictive Magician":1,"Penguin Soldier":1,"Peten the Dark Clown":1,"Pyramid Turtle":0.76,"Roulette Barrel":0.94,"Royal Magical Library":0.91,"Sangan":0.79,"Shining Angel":0.65,"Sinister Serpent":0.93,"Spirit Reaper":0.96,"Stealth Bird":1,"Swarm of Locusts":1,"Swarm of Scarabs":1,"Wall of Illusion":1}}};
+// OPENING:END
+/* the same after turn 1, for the situation the player on turn is in: 0 when players don't mostly Set it there (2026-12-28: Sinister Serpent onto two empty
+ fields, players Set it 62%, the computer 0 times of 66). Guard AI162. */
+const shownTurn = g => g.turnNo + (g.turnAdd || 0); // a Practice duel can start on turn 5: the engine still counts from 1
+function laterShare(g, me, n) {
+  if (shownTurn(g) < 2 || g.tp !== me) return 0; const f = E().format ? E().format() : 'edison', L = LATER_SET[f] || LATER_SET[f === 'pc' ? 'goat' : 'edison'] || {};
+  return (L[g.phase === 'main2' ? 'm2' : (g.p[1 - me].m.some(Boolean) ? 'o' : 'e') + (g.p[me].m.some(Boolean) ? 1 : 0)] || {})[n] || 0;
+}
+/* where players mostly Set it, the Set takes the Summon's place in the order; a Summon worth clearly more than the Set (it wins, or opens a play) stays as
+ it is. Lowering the Summon alone let the turn end with an empty field and the monster still in the hand. */
+/* the direct attacks win once this monster joins them: it's never Set then. The lookahead marks that Summon down for a Set card, so its score alone
+ doesn't protect the win */
+function swingWins(g, me, c) {
+  if (g.phase !== 'main1' || !canBattle(g) || g.p[1 - me].m.some(Boolean)) return false;
+  return g.p[me].m.reduce((t, x) => t + (x && x.pos !== 'set' && !x.attacked ? E().atk(g, x) || 0 : 0), parseInt(E().data(c).atk, 10) || 0) >= g.p[1 - me].lp;
+}
+const LATER_PULL = 150; // with it, the real turns replayed on 2026-12-28 came out near the players' share
+function laterSet(g, me, scored, L) {
+  for (const s of scored) { const m = /^ns:(\d+)$/.exec(s.k[0]), t = m && scored.find(x => x.k[0] === 'set:' + m[1]); if (!t || t.v >= s.v) continue;
+    const c = findCard(g, +m[1]), w = c ? laterShare(g, me, E().data(c).n) : 0, pull = (L && L.strong || 1) * (LATER_PULL + LEARN_W * (2 * w - 1));
+    if (c && swingWins(g, me, c)) continue;
+    if (w && s.v - t.v <= pull) { t.v = s.v; s.v -= pull; } }
+}
+const openingShare = n => { const f = E().format ? E().format() : 'edison'; return (OPENING[f] || OPENING[f === 'pc' ? 'goat' : 'edison'] || {})[n] || 0; };
 function openingSet(g, me, pick) {
-  const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || g.turnNo !== 1) return pick;
+  const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || shownTurn(g) !== 1) return pick;
   const u = +m[1], c = findCard(g, u), d = c && E().data(c), P = g.p[me]; if (!d || !pr.opts.some(o => o.key === 'set:' + u) || (parseInt(d.atk, 10) || 0) >= GOOD_ATK) return pick;
+  if (swingWins(g, me, c)) return pick; // a practice board can attack on turn 1
+  const share = P.m.some(Boolean) ? 0 : openingShare(d.n); if (share >= LEARN_HARD) return ['set:' + u];
+  if (!share) {
   const ls = learnedSet(d.n); if (ls >= 0 && ls <= LEARN_FACEUP || P.m.some(Boolean) || P.st.some(x => x && x.pos === 'set')) return pick;
   if (P.hand.some(x => { const y = E().data(x) || {}; return y.k === 'trap' || y.k === 'spell' && y.sub === 'Quick-Play'; })) return pick;
   if (/when (?:this card|you) [^.:]*Summon/i.test(cardText(d)) && !/cannot attack[^.]*Summon/i.test(cardText(d).match(/[^.]*when (?:this card|you) [^.:]*Summon[^.]*/i)[0])) return pick;
+  }
   const had = new Set(pr.opts.map(o => o.key)); let h; const drew = DREW;
   try { h = play(g, me, [pick]);
     for (let i = 0; i < 8 && h.winner == null && h.prompt; i++) { const q = h.prompt;

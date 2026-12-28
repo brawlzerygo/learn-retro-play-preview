@@ -163,6 +163,26 @@ export const NOTES = [
     { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '201/leaders', notour: 'a new view in the Leaders dropdown' },
     { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '201/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
   ] },
+  /* 2.00.1 (Zack, 2026-12-27: "an update 2.00.1 that includes the new animations and sound effects") */
+  { v: 200.1, date: 'Dec 27, 2026', popTitle: 'New animations and sounds!', pop: [
+    ['Every card you play.', 'Monsters smack down, and Spells and Traps rise in their own light.'],
+    ['Every attack.', 'Hits land harder, and the one that wins the duel has its own finish.'],
+    ['New duel sounds.', 'One matched set for drawing, summons, Spells, Traps and battles.'],
+    ['More tournaments.', 'Play for points, draft your deck, or enter a 32-player bracket. You can pause and come back to it.'],
+  ], items: [
+    { t: 'New duel animations: monsters lift and smack onto the field, Spells and Traps rise in their own light, and attacks drive into their target. Direct attacks send light into your opponent\'s Life Points.', noshot: 'motion in a duel, seen on the first card you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'More new duel animations: the card you draw comes up and shows its face, Set cards press into their zone, and Special Summons burst out and slam down. A targeted card is lit by a flash, and a card turned face-down lifts and turns over. Chains show numbered links, lost Life Points get cut away, and the hit that wins the duel has its own finish.', noshot: 'motion in a duel, seen as you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'Four more duel animations: a negated card is struck out and goes dark, a card sent back to the hand is kicked up and whips away, a monster that changes sides is carried over and slammed down, and gained Life Points fly to your total before it counts up.', noshot: 'motion in a duel, seen as you play', notour: 'nothing to press, it plays by itself' },
+    { t: 'New duel sounds: one matched set of short, sharp hits for drawing, playing cards, summons, Spells, Traps, battles, flips, targeting, the Graveyard, and turn and phase changes.', noshot: 'a sound', notour: 'a sound' },
+    { t: 'Two new tournament types. In a points tournament, 16 players duel for four rounds and the top 4 play the finals. In a draft tournament, you and seven opponents each draft a deck from the same cards, then play a bracket. Pick them under Type.', shot: '200/tourney-types', notour: 'one new list on the setup screen, and each type explains itself there' },
+    { t: 'Pause a tournament: leave from the bracket or in the middle of a duel, and pick it back up from Home or Tournaments with no time limit. Star Chips has it too.', shot: '200/pause', notour: 'one new button that says what it does' },
+    { t: 'Tournaments can have 32 players now, in all six formats. That\'s five best-of-three matches in a row, and the winner gets 150 tickets and 750 XP with the card pack and random drop. Pick it under Players.', shot: '200/players-32', notour: 'one more choice in the Players list' },
+    { t: 'Points and Draft tournaments can have 32 players too. Points is five rounds with 32, then the top 4 play the finals. A draft can have 8, 16 or 32. Winning with 32 pays 150 tickets and 750 XP. Pick it under Players.', shot: '200/all-32', notour: 'one more choice in the Players list' },
+    { t: 'On phones, you can see a card full screen. In your deck, tap a card, then its picture, and swipe to go through the whole deck. It works on the cards from a Sealed pack too.', shot: '200/card-full', has: 'phone', notour: 'the picture has its own icon' },
+    { t: 'Every alternate art can be your profile picture. Open the picture picker on your Profile and choose Alternate art. It works for your player card too.', shot: '200/alt-pfp', notour: 'one more list in the picture picker' },
+    { t: 'The computer opens better: it Sets small monsters on its first turn, the way players do, instead of leaving them face-up.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
+    { t: 'The computer Sets small monsters later in the duel too, where players usually do.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
+  ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
     ['Star Chips.', 'Start with 2 star chips and bet them on duels. Collect 10 to reach the finals.'],
