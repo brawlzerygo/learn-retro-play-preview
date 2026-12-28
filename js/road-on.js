@@ -1,1 +1,1 @@
-export const ROAD={live:!1,preview:!0},roadOn=(e,o)=>/^preview-/.test(e||"")?ROAD.preview:/^(localhost|127\.0\.0\.1|\[::1\])$/.test(e||"")&&/[?&]road\b/.test(o||"")||ROAD.live,ROAD_ON=roadOn(globalThis.location?.hostname,globalThis.location?.search);
+export const ROAD={live:!0,preview:!0},roadOn=(e,t)=>/^preview-/.test(e||"")?ROAD.preview:/^(localhost|127\.0\.0\.1|\[::1\])$/.test(e||"")&&/[?&]road\b/.test(t||"")||ROAD.live,ROAD_ON=roadOn(globalThis.location?.hostname,globalThis.location?.search);
