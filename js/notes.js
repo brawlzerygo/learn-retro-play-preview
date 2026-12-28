@@ -187,7 +187,8 @@ export const NOTES = [
     { t: 'The computer opens better: it Sets small monsters on its first turn, the way players do, instead of leaving them face-up.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
     { t: 'The computer Sets small monsters later in the duel too, where players usually do.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
     { t: 'The computer times its cards better: it saves Snatch Steal for a strong monster, Premature Burial for a good one to bring back, and Book of Moon for your attack.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
-    { t: 'The computer gets more out of Heavy Storm, Gold Sarcophagus, Dust Tornado and Ojama Trio, and it keeps extra Spells and Traps in its hand instead of Setting them all.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
+    { t: 'The computer gets more out of Heavy Storm, Gold Sarcophagus, Dust Tornado and Ojama Trio, and it keeps extra Spells and Traps in its hand instead of Setting them all.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' },
+    { t: 'In Edison and Goat, the computer uses 81 more cards at the moments players use them, like Delinquent Duo and Trade-In.', noshot: 'how the computer plays, nothing to picture', notour: 'nothing on screen changes' }
   ] },
   { v: 200, date: 'Dec 26, 2026', popTitle: 'Tournaments are here!', pop: [
     ['Tournaments.', 'Enter an 8 or 16-player bracket against the computer, in any format. Every match is best of three. You won\'t know what your opponents play until you duel them.'],
