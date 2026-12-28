@@ -1190,6 +1190,7 @@ function candidates(g, pr) {
      can still flip up to fight. In candidates(), so slips, the Hint and the review follow it too. Guard AI52. */
   if (pr.type === 'idle' && skillDrainUp(g)) opts = opts.filter(o => { if (!/^flip:/.test(o.key)) return true; const c = findCard(g, o.u), d = c && E().data(c);
     return !(d && isFlipMon(d) && (parseInt(d.atk, 10) || 0) < FLIP_SET_ATK); });
+  if (pr.type === 'idle' && g.tp === pr.p) opts = opts.filter(o => !(/^flip:/.test(o.key) && emptyFlip(g, pr.p, findCard(g, o.u)))); // AI170
   /* Cards that stop battle damage or block attacks (Waboku, Scapegoat) wait for an attack on their turn (2026-12-07, Zack: "Waboku/Scapegoat
      after an attack is declared; Threatening Roar at the start of Battle"): used once an attack is declared, in the End Phase
      (Scapegoat as Tribute fodder) or to chain to a card that would destroy them, never earlier, so they've committed first. Guard AI64. */
@@ -1348,6 +1349,36 @@ function mirrorAttr(c) { if (c.zone !== 'st' && c.zone !== 'hand') return null; 
 function mirrorHasTarget(g, me, at) {
   if ((g.chain || []).some(L => L && L.p !== me && L.c && E().data(L.c).a === at && !/spell|trap/.test(E().data(L.c).k))) return true;
   return g.p[1 - me].m.some(c => c && c.pos !== 'set' && E().data(c).a === at && E().data(c).k !== 'normal'); }
+/* A low-ATK Flip monster whose Flip effect takes a card from my Graveyard isn't Flip Summoned while no such card is there (a player's report R-2779, 2026-12-28,
+ Perfect Circle Tournament: Magician of Faith flipped with no Spell in the Graveyard, left in Attack Position with 300 ATK). It still flips to finish the duel
+ or as a Synchro Material. Every level and the Hint. Guard AI170. */
+const FLIPGY = /FLIP:\s*(?:You can )?(?:target|select|add|special summon) 1 ([^.;]*?)(?:in|from) your (?:GY|Graveyard)/i;
+function emptyFlip(g, me, c) {
+  const d = c && c.ctrl === me && E().data(c), A = d ? parseInt(d.atk, 10) || 0 : 0, m = d && isFlipMon(d) && A < FLIP_SET_ATK && FLIPGY.exec(cardText(d)); if (!m) return false;
+  const w = m[1], nm = (/"([^"]+)"/.exec(w) || [])[1], kinds = ['spell', 'trap'].filter(k => new RegExp('\\b' + k + '\\b', 'i').test(w)), P = g.p[me];
+  if (P.gy.some(x => { const y = x && E().data(x); return y && (!nm || String(y.n).includes(nm)) && (kinds.length ? kinds.includes(y.k) : /\bcard\b/i.test(w) || !/^(?:spell|trap)$/.test(y.k)); })) return false;
+  if (!g.p[1 - me].m.some(Boolean) && g.phase === 'main1' && canBattle(g) && P.m.reduce((s, x) => s + (x && x !== c && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), A) >= g.p[1 - me].lp) return false;
+  const tuner = x => /tuner/i.test((E().data(x) || {}).ty || '') || /tuner/i.test((E().data(x) || {}).ab || ''), lv = +d.lv || 0;
+  return !(P.extra || []).some(s => { const y = E().data(s); return y && /synchro/.test(y.k || '') && [...P.m, ...P.hand].some(x => x && x !== c && (tuner(x) || tuner(c)) && (+(E().data(x) || {}).lv || 0) + lv === +y.lv); });
+}
+AI.emptyFlip = emptyFlip;
+/* The attacks I get back when their Spells and Traps go: my monsters that a face-up card of theirs keeps from attacking (Messenger of Peace, Gravity Bind, Level
+ Limit - Area B, Swords of Revealing Light) and that have something to attack. Heavy Storm counted 4 cards against 4 as even and stayed in hand while Messenger of
+ Peace held four attackers off a player with 1000 Life Points (a player's report R-2787, 2026-12-28, Edison). Each counts as a card, up to FREED_MAX. Not
+ when a lock of mine holds the same monsters: then the lock is my plan. Guard AI171. */
+const FREED_MAX = 3;
+function holdsBack(g, L, x) {
+  if (!L || L.pos === 'set' || L.negated) return false; const t = cardText(E().data(L)), own = L.ctrl === x.ctrl, n = r => { const m = r.exec(t); return m ? +m[1] : null; };
+  if (own && /your opponent controls|opponent's monsters/i.test(t)) return false;
+  const a = n(/(\d+) or more ATK (?:can't|cannot) (?:declare an )?attack/i), l = n(/Level (\d+) or higher monsters[^.]*(?:(?:can't|cannot) (?:declare an )?attack|to Defense Position)/i);
+  return a != null ? (E().atk(g, x) || 0) >= a : l != null ? (E().lv(x) || 0) >= l : /(?:opponent's |^|\. )monsters (?:your opponent controls )?(?:can't|cannot) (?:declare an )?attack\b(?! (?:the|during|if|unless|directly))/i.test(t);
+}
+function freedAttacks(g, me) {
+  if (g.tp !== me || g.phase !== 'main1' || !canBattle(g)) return 0; const S = p => [...g.p[p].st, g.p[p].fz].filter(Boolean), foes = g.p[1 - me].m.filter(Boolean);
+  return Math.min(FREED_MAX, g.p[me].m.filter(x => { if (!x || x.pos === 'set' || (x.pos !== 'atk' && x.turnIn === g.turnNo)) return false; const A = E().atk(g, x) || 0;
+    return A > 0 && S(1 - me).some(L => holdsBack(g, L, x)) && !S(me).some(L => holdsBack(g, L, x)) && (!foes.length || foes.some(f => f.pos === 'set' ? A >= GOOD_ATK : A > ((f.pos === 'atk' ? E().atk(g, f) : E().def(g, f)) || 0))); }).length);
+}
+AI.freedAttacks = freedAttacks;
 function skillDrainUp(g) { return g.p.some(P => P.st.some(c => c && c.pos !== 'set' && E().name(c) === 'Skill Drain')); }
 /* Set, never face-up (2026-11-28, roles): a low-ATK Flip monster (FLIP_SET_ATK) and a wall whose DEF is its point
  (Big Shield Gardna, Marshmallon: under 1200 ATK and more DEF than ATK) are Set when they can be. */
@@ -1527,7 +1558,7 @@ const GOLD = { 'Necroface': 0.78, 'Judgment Dragon': 0.7, 'Future Fusion': 0.6, 
   'Fortune Lady Light': 0.26, 'Rescue Cat': 0.25, 'Archlord Kristya': 0.24, 'Skill Drain': 0.24, 'XX-Saber Faultroll': 0.22, 'Miracle Fusion': 0.21, 'Black Whirlwind': 0.2, 'Dark Armed Dragon': 0.18, "Dragon's Mirror": 0.16 };
 function goldWorth(g, c) { const n = E().name(c); return Math.max(GOLD[n] ? 1500 + 1500 * GOLD[n] : 0, Math.min(cardValue(g, c), 1500)); }
 function goldPick(g, me) { let b = null, v = 0; for (const c of g.p[me].deck) { const w = goldWorth(g, c); if (w > v) { v = w; b = c; } } return b && { c: b, v }; }
-function stormGain(g, me, c) { return massST(c) === 'all' && g.phase === 'main1' ? stCount(g, 1 - me) - stCount(g, me, c) : 0; }
+function stormGain(g, me, c) { return massST(c) === 'all' && g.phase === 'main1' ? stCount(g, 1 - me) - stCount(g, me, c) + freedAttacks(g, me) : 0; }
 const STORM_GO = 500, MOMENT_GO = 700, OJAMA_BURN = ['Just Desserts', 'Secret Barrel'];
 const MOMENT = { 'Dust Tornado': 'end', 'Ojama Trio': 'draw' };
 function freshSets(g, me) { return g.tp === me ? [] : g.p[1 - me].st.filter(c => c && c.pos === 'set' && c.turnIn === g.turnNo); }
@@ -2152,7 +2183,7 @@ function massST(c) {
   const t = cardText(d) + ' ' + (d.tx || ''); return MASSST_ALL.test(t) ? 'all' : MASSST_THEIRS.test(t) ? 'theirs' : null;
 }
 function stCount(g, p, skip) { const P = g.p[p]; return P.st.filter(c => c && c !== skip).length + (P.fz && P.fz !== skip ? 1 : 0); }
-function pointlessMassST(g, me, c) { const k = massST(c); if (!k) return false; const t = stCount(g, 1 - me); return !t || (k === 'all' && stCount(g, me, c) >= t); }
+function pointlessMassST(g, me, c) { const k = massST(c); if (!k) return false; const t = stCount(g, 1 - me); return !t || (k === 'all' && stCount(g, me, c) >= t + freedAttacks(g, me)); }
 AI.pointlessMassST = pointlessMassST;
 const BATTLEFX = /battle|attacks|attacked|piercing/i;
 function weakestFirst(g, me, opts) {

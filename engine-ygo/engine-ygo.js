@@ -1930,6 +1930,8 @@ do local up=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE
   if x and not up:IsExists(function(y) return not y:IsHasEffect(EFFECT_CANNOT_TURN_SET) end,1,nil) then each('no_face_down',nil,x:IsHasEffect(EFFECT_CANNOT_TURN_SET)) end end
 if c:IsLocation(LOCATION_ONFIELD) and c:IsFaceup() then each('effects_negated',nil,c:IsHasEffect(EFFECT_DISABLE)) end
 each('prohibited',nil,c:IsHasEffect(EFFECT_FORBIDDEN))
+do local dk=Duel.GetFieldGroup(tp,LOCATION_DECK,0) local x=dk:GetFirst()
+  if x and not dk:IsExists(function(y) return not y:IsHasEffect(EFFECT_CANNOT_TO_HAND) end,1,nil) then each('no_search',nil,x:IsHasEffect(EFFECT_CANNOT_TO_HAND)) end end
 Debug.Message('N|'..Duel.GetLocationCount(tp,LOCATION_SZONE))
 ${c.zone === 'hand' && E.lv(c)>=5 ? "local ok,group=pcall(Duel.GetTributeGroup,c) if ok and group then Debug.Message('G|'..#group) end" : ''}
 ${E.name(c) === 'Red-Eyes Wyvern' ? "if Duel.GetActivityCount(tp,ACTIVITY_NORMALSUMMON)>0 then Debug.Message('A|normal') end" : ''}
@@ -1980,6 +1982,26 @@ const EVENT_WORDS = { 1001: /\bflip/i, 1014: /sent[^.]*(?:GY|Graveyard)|destroye
 /* a sentence that Special Summons this card with no Graveyard in it: T.G. Striker also has a Graveyard effect, so the rules check left its Special
    Summon out and said nothing was stopping it after Pot of Duality (a player's report R-2488, 2026-12-24). Guard in tests/why.mjs */
 const handSp = E._handSp = txt => String(txt || '').split(/\.\s+/).some(x => /special summon this card/i.test(x) && !/\b(?:GY|Graveyard)\b/i.test(x));
+const SEARCHES = /\badd (?:up to )?(?:\d+|a|an|one|two)\b[^.;]*\bfrom your Deck\b[^.;]*\bto your hand/i, BURNS = /\binflict (?!(?:piercing|battle))(?:(?!battle damage)[^.])*?damage to (?:your opponent|both players|each player)/i;
+/* the face-up cards that make this card do nothing even when it is used, wherever it is now (its own field, hand, Graveyard): one that negates it (Royal
+   Decree on a Trap) and one that makes its effect damage 0 (Des Wombat). The rules check leads with these; it said nothing was stopping the card, or gave
+   a true reason that wasn't the one (players' reports, 2026-12-28). Every such card, asked of the core. Guard in tests/why.mjs. */
+E.stops = function (g, p, c) {
+  if (!c || !CORE_LOC[c.zone]) return []; const d = D(c) || {}, st = d.k === 'spell' || d.k === 'trap', burn = BURNS.test(TXT(c)), cp = coreOf(g, p); if (!st && !burn) return [];
+  const P = g.p[c.ctrl], seq = c.zone === 'm' ? P.m.indexOf(c) : c.zone === 'st' ? P.st.indexOf(c) : c.zone === 'fz' ? 5 : P[c.zone].indexOf(c), out = [];
+  try { for (const line of probe(g, `local tp=${cp} local c=Duel.GetFieldGroup(${coreOf(g, c.ctrl)},${CORE_LOC[c.zone]},0):Filter(function(x) return x:GetSequence()==${seq} end,nil):GetFirst() if not c then return end
+local function say(k,h) if h and h:IsLocation(LOCATION_ONFIELD) and h:IsFaceup() then Debug.Message('B|'..k..'|'..h:GetControler()..'|'..h:GetLocation()..'|'..h:GetSequence()) end end
+${st ? `for x in aux.Next(Duel.GetFieldGroup(tp,LOCATION_ONFIELD,LOCATION_ONFIELD)) do if x~=c and x:IsFaceup() and not x:IsDisabled() then
+  for _,e in ipairs({x:GetCardEffect()}) do pcall(function() if e:GetCode()==EFFECT_DISABLE and e:IsHasType(EFFECT_TYPE_FIELD) and e:GetHandler()==x then
+    local s,o=e:GetTargetRange() local r=x:IsControler(tp) and s or o local cd,tg=e:GetCondition(),e:GetTarget()
+    if r and (r&LOCATION_SZONE)~=0 and (not cd or cd(e)) and tg and tg(e,c) then say('negated_by',x) end end end) end end end` : ''}
+${burn ? `local te=Effect.CreateEffect(c)
+for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in ipairs({Duel.GetPlayerEffect(1-tp,k)}) do pcall(function() local v=k==EFFECT_CHANGE_DAMAGE and e:GetValue() or 0
+  if type(v)=='function' then v=v(e,te,1000,REASON_EFFECT,tp,c) end if v==0 then say('no_effect_damage',e:GetHandler()) end end) end end` : ''}`)) {
+    const m = /^B\|(\w+)\|(\d)\|(\d+)\|(\d+)$/.exec(line), h = m && findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] });
+    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
+  return out;
+};
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
@@ -2299,10 +2321,9 @@ E.why = function (g, p, u, opts = {}) {
     if (c.zone !== 'm' && /when (?:a|your|1 of your) monsters? (?:you control )?(?:is|are) sent from the field to the (?:GY|Graveyard)/i.test(txt)) { add('sent_timing', null, { dest: /destroy 1 monster/i.test(txt) }); return R; }
     if (/when your opponent adds a card[^.;]*from their deck to their hand/i.test(txt)) { add('search_timing', null, { draw: /including drawing/i.test(txt) }); return R; }   // Drastic Drop Off outside a search (a player's report R-1831, Dec 15)
     if (d.n === 'Hero Signal' && g.phase !== 'battle') { add('hero_signal_window'); return R; }
-    if (d.n === 'E - Emergency Call' || d.n === 'Reinforcement of the Army') {
-      const rai = g.p.flatMap(side => side.m).find(x => active(x, 'Thunder King Rai-Oh'));
-      if (rai) { add('search_blocked', source(rai)); return R; }
-    }
+    /* a card that adds from the Deck while a lock stops that: name the lock (players' reports, 2026-12-28: Terraforming "nothing left in your Deck" and Black
+       Whirlwind's Summon timing, both under Thunder King Rai-Oh). Read from the core, so any such lock counts. Guard in tests/why.mjs. */
+    if (SEARCHES.test(txt) && (k !== 'monster' || Z.some(z => z.no === 'tg'))) { for (const w of lock('no_search')) if (w.by) add('search_blocked', w.by); if (R.length) return R; }
     if (/(?:when|only when)[^.;]*monster declares an attack/i.test(txt) && !(g.phase === 'battle' && g.aw && g.aw.a)) {
       add('attack_timing', null, { opp: /opponent'?s? monster declares an attack/i.test(txt) }); return R; }
     // a card that banishes from the Graveyard under Kycoo or Necrovalley: name the lock, not the targets (a player's report, R-1240, 2026-12-05:
