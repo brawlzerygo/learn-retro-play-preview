@@ -1,0 +1,1 @@
+export const RETRY_MS=[900,2500];export async function askAgain(a,r,e,o=RETRY_MS){let t=await a();for(const i of r?o:[]){if(![502,503,504].includes(t.status)||e?.aborted||(await new Promise(n=>setTimeout(n,i*(.8+Math.random()*.4))),e?.aborted))break;t=await a()}return t}

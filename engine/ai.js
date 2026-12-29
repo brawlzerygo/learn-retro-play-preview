@@ -866,6 +866,14 @@ function oppVisible(h, me, pr) {
   try { bv = tryKey('pass'); for (const o of os) { const v = tryKey(o.key); if (v < bv) { bv = v; best = o.key; } } } finally { OPPNEST = false; }
   E().act(h, [best]); return true;
 }
+/* Their battling monster's own effect (a player's report R-2823, 2026-12-28, Goat Tournament): Black Luster Soldier attacked D.D. Warrior Lady
+ for "lethal" with its second attack, and she banished it first. A line passed every window of theirs, so an optional effect printed on the
+ monster in the battle never happened in the plan, and every choice that turn counted as a win. They now take whichever answer is worst for me.
+ Every level: the card is face-up and in the battle. Guard AI172. */
+function theirBattler(h, me, pr) {
+  if (TRAPPLAN || OPPNEST || !h.aw) return false; const us = [h.aw.a, h.aw.t].filter(c => c && c.ctrl !== me && c.pos !== 'set').map(c => c.u);
+  return pr.opts.some(o => /^a:/.test(o.key) && us.includes(o.u)) && oppVisible(h, me, { ...pr, opts: pr.opts.filter(o => us.includes(o.u)) });
+}
 /* Their yes/no choices (a player's report R-1455, 2026-12-09, Edison Tournament). The lookahead answered every one "yes" for them, so it
  pictured them paying 800 LP for Krebons to negate an attack that only cost the computer 700 (Cloudian - Acid Cloud, which can't be
  destroyed in battle, attacking a bigger Krebons) and attacked for nothing. They take whichever answer is worse for me, each played
@@ -884,6 +892,7 @@ function rollout(h, me, autoPass, stopMix) { // play forward until the next free
     if (stopMix && mixPicks(h, pr, me)) return; // sim tries each mix itself
     if (DMGSTEP && pr.type === 'respond' && pr.p === me && h.inDmg && dmgStep(h, me, pr)) continue;
     if (OPPVIS && !OPPNEST && pr.type === 'respond' && pr.p !== me && oppVisible(h, me, pr)) continue;
+    if (pr.type === 'respond' && pr.p !== me && theirBattler(h, me, pr)) continue;
     if (!autoPass && pr.p === me && pr.type === 'respond' && !(TRAPPLAN && TRAPPLAN.sprung)) return;
     if (pr.type === 'yesno' && pr.p !== me && !YN_IN) { E().act(h, theirYesNo(h, me)); continue; }
     E().act(h, TRAPPLAN && pr.type === 'respond' && pr.p !== me ? trapAnswer(h, pr, me) : defaultAnswer(h, pr));
@@ -984,8 +993,8 @@ function defaultAnswer(g, pr) {
      harmful effect of mine goes on their cards first, a helpful one on mine (a player's report R-1416, 2026-12-09, Edison Advanced: the
      lookahead pictured Book of Moon on the computer's own Thunder King Rai-Oh, its highest-valued card, so using Book on the attacking
      Giant Orc scored below passing and Rai-Oh was destroyed in battle) */
-    else if (/target|to equip/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1;
-      order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || val(b) - val(a)); }
+    else if (/target|to equip/i.test(pr.text || '') && targetIntent(g, pr)) { const want = targetIntent(g, pr) === 'bad' ? 0 : 1, aim = want ? aimedAt(g, pr.p) : [];
+      order = cards.slice().sort((a, b) => ((mine(b) === !!want) - (mine(a) === !!want)) || aim.includes(b) - aim.includes(a) || val(b) - val(a)); }
     else order = cards.slice().sort((a, b) => val(b) - val(a));
     const n = detach ? Math.max(1, pr.min) : pr.hint === 'cost' ? pr.min : pr.max;
     return order.slice(0, Math.max(pr.min, n)).map(c => 'u' + c.u);
@@ -1002,8 +1011,14 @@ function targetIntent(g, pr) {
   // Forbidden Lance chained to their Spell or Trap is there to save my monster; read as "loses 800 ATK", the lookahead pictured it on theirs and let
   // Bottomless Trap Hole banish the computer's monster (a player's report R-2708, 2026-12-27, HAT Tournament). Guard AI155
   if (SHIELD.test(t) && under && under.p !== pr.p && under.c && /^(spell|trap)$/.test((E().data(under.c) || {}).k)) return 'good';
+  if (hidesFrom(g, pr).length) return 'good'; // Book of Moon chained to save my monster (R-2840)
   return HARM.test(t) ? 'bad' : HELP.test(t) ? 'good' : null;
 }
+// my face-up monsters their card or effect, right under mine on the chain, targets
+const aimedAt = (g, me) => { const u = (g.chain || [])[(g.chain || []).length - 2]; return !u || u.p === me ? [] : (u.t || []).filter(c => c && c.zone === 'm' && c.ctrl === me && c.pos !== 'set'); };
+// the same when my card turns a monster face-down and their effect needs its target face-up
+const hidesFrom = (g, pr) => { const L = (g.chain || [])[(g.chain || []).length - 1], u = (g.chain || [])[(g.chain || []).length - 2];
+  return L && L.c && L.p === pr.p && u && u.c && /face-down (?:Defense|position)/i.test(cardText(E().data(L.c))) && /face-up/i.test(cardText(E().data(u.c))) ? aimedAt(g, pr.p) : []; };
 const SHIELD = /unaffected by the effects of other Spells?\/Traps?/i;
 // a face-up monster of mine that stops Trap Cards from being activated (Jinzo)
 const TRAPLOCK = /Trap Cards?,? (and their effects on the field,? )?cannot be activated/i;
@@ -1737,6 +1752,8 @@ function readGuess(g, me, TG, top) {
 /* Score every candidate the way level L sees it (no slips, no noise). Guesses at hidden cards: the first guess always;
  more guesses (samples) only for a line that drew or searched, the only lines where my Deck order changes the result. */
 const STEAL = /take control/i;
+// my card on the chain, still choosing its target, takes control of it: Snatch Steal's question says "to equip", not "take control" (R-2845)
+const stealing = (g, pr) => { const L = (g.chain || [])[(g.chain || []).length - 1]; return STEAL.test(pr.text || '') || /to equip/i.test(pr.text || '') && !!L && L.p === pr.p && !!L.c && STEAL.test(cardText(E().data(L.c))); };
 const GYBANISH = /banish 1 card from your opponent's (?:GY|Graveyard)|target 1 card in your opponent's (?:GY|Graveyard); banish|remove from play 1 card in your opponent's Graveyard/i;
 function pointlessGyBanish(g, me, c) {
   if (!c || c.zone !== 'hand') return false; const d = E().data(c); if (!d || !GYBANISH.test(cardText(d))) return false;
@@ -1879,6 +1896,11 @@ function takerAttack(g, me, fs, val) {
   const all = falls(as, ts), takes = fs.filter(([, a, t]) => !a.negated && E().data(t).k !== 'token' && TAKES.test(cardText(E().data(a)))).sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true));
   return takes.find(([, a, t]) => 1 + falls(as.filter(x => x !== a), ts.filter(x => x !== t)) >= all) || null;
 }
+/* A monster that takes its attacker with it (D.D. Warrior Lady, Neo-Spacian Grand Mole, HTS Psyhemuth): attacking it with something worth more
+ is a trade, not a free attack, so the lookahead decides (R-2823, guard AI172). */
+const TAKESBACK = /battles? (?:with )?(?:an?|your) (?:opponent's )?monster[^.]*?you can (?:banish|return|remove)\b/i;
+const badTrade = (g, a, t) => !t.negated && t.pos !== 'set' && TAKESBACK.test(cardText(E().data(t))) && cardValue(g, a, true) > cardValue(g, t, true);
+AI.badTrade = badTrade;
 function freeAttack(g, me, cands) {
   const op = 1 - me, pr = g.prompt; if (g.tp !== me || g.phase !== 'battle' || stCount(g, op) > 0) return null;
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
@@ -1888,7 +1910,7 @@ function freeAttack(g, me, cands) {
     if (clear) return [clear.key];
   }
   const fs = (pr.opts || []).filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u), findCard(g, o.t)])
-    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t)))), take = takerAttack(g, me, fs, val); if (take) return [take[0].key];
+    .filter(([, a, t]) => a && t && t.pos !== 'set' && a.pos === 'atk' && (E().atk(g, a) || 0) > val(t) && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))) && !badTrade(g, a, t)), take = takerAttack(g, me, fs, val); if (take) return [take[0].key];
   const k = fs.sort((x, y) => cardValue(g, y[2], true) - cardValue(g, x[2], true) || (E().atk(g, x[1]) || 0) - (E().atk(g, y[1]) || 0))[0];
   return k ? [k[0].key] : null;
 }
@@ -1950,7 +1972,7 @@ function freeOnBoard(g, me) {
   const val = t => t.pos === 'atk' ? E().atk(g, t) || 0 : E().def(g, t) || 0;
   if (g.yv >= 11 && g.p[me].m.some(a => a && a.pos === 'atk' && g.p[op].m.some(t => clearsDefense(a,t)))) return true;
   const ts = g.p[op].m.filter(t => t && t.pos !== 'set' && !costlyGigantes(g,me,t) && !NOFREE.test(cardText(E().data(t))));
-  return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t)));
+  return g.p[me].m.some(a => a && a.pos === 'atk' && ts.some(t => (E().atk(g, a) || 0) > val(t) && !badTrade(g, a, t)));
 }
 // in the Battle Phase, attacks that are lethal on paper are played in the order that wins (biggest direct attack first, else clear the
 // way with the weakest attacker that beats their strongest monster), checked by playing the battle out; every level (guard AI66)
@@ -2199,7 +2221,7 @@ function weakestFirst(g, me, opts) {
   return drop.size ? opts.filter(o => !drop.has(o.key)) : opts;
 }
 AI.weakestFirst = weakestFirst;
-function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && STEAL.test(pr.text || '') && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
+function stealPick(g, pr, me) { return pr.type === 'pick' && pr.p === me && stealing(g, pr) && pr.opts.length > 1 && pr.opts.every(o => { const c = findCard(g, o.u); return c && c.zone === 'm' && c.ctrl !== me; }); }
 function scoreAll(g, me, L, cands) {
   REPEAT = repeaters(g); EVAL_ME = me; KNOW = L.know != null ? L.know : 1; TRAPRISK = L.trapRisk != null ? L.trapRisk : 1; SETRISK = L.setRisk || 0; SETCAP = L.setCap || 0; HANDKEEP = L.handKeep != null ? +L.handKeep : 0.8; CARDPLUS = L.cardPlus != null ? +L.cardPlus : L.strong ? 1 : 0; FITW = L.fitW || 0; FITP = L.fitParts ? Object.fromEntries(L.fitParts.map(k => [k, 1])) : null; DMGSTEP = !!L.dmgStep; OPPVIS = !!L.oppVis; OPPNEST = false; QUIESCE = !!L.quiesce; EXPOSE = L.expose || 0;
   const pr = g.prompt; const w2 = L.width2 || L.width;
@@ -2357,10 +2379,12 @@ function freeReviveDoomed(g, me, k) {
 }
 /* the same card's effect, over and over in one turn: two Manticore of Darkness bring each other back without end, and with Card of Safe
  Return the computer drew 21 cards, stopped drawing and still kept going, so its turn never finished (a player's report, 2026-12-21, Goat).
- From the 7th time in a turn it says no. Only for effects it may decline that ask again by themselves. Guard AI120. */
+ From the 7th time in a turn it says no. Only for effects it may decline that ask again by themselves. Guard AI120. And already on the third time when the
+ last two were negated: Sinister Serpent negated in the Graveyard, in a duel saved before rules revision 26 (R-2849, tests/rev26-negated-gy.mjs). */
 const LOOP_MAX = 6;
 function loopedOut(g, me, name) {
   const log = g.log || [], who = (g.names && g.names[me]) || (g.cfg && g.cfg.names && g.cfg.names[me]) || ''; let n = 0;
+  const say = `${who} activated ${name}'s effect.`, no = `${name}'s effect was negated.`; if (log.length > 3 && log.slice(-4).join('|') === [say, no, say, no].join('|')) return true;
   for (let i = log.length - 1; i >= 0 && !/^— Turn /.test(log[i]); i--) if (log[i] === `${who} activated ${name}'s effect.`) n++;
   return n >= LOOP_MAX;
 }
@@ -2414,7 +2438,8 @@ function freeRevive(g, me, cands) {
 }
 function mustDo(g, me, cands, L) {
   const pr = g.prompt; if (pr.p !== me) return null;
-  if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || ''); if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
+  if (pr.type === 'yesno') { const m = /^Activate (.+)'s effect\?$/.exec(pr.text || '') || /^(.+): [^:]+\?$/.exec(pr.text || '');   // "Sinister Serpent: Return to hand?" (R-2849)
+    if (m && loopedOut(g, me, m[1])) { MUSTWHY = 'free'; return ['n']; } }
   if (g.tp === me && g.phase === 'standby' && (pr.type === 'yesno' || pr.type === 'respond') && cands.some(k => freeReviveDoomed(g, me, k))) { MUSTWHY = 'free'; return pr.type === 'yesno' ? ['n'] : ['pass']; }
   /* a free revive from the GY in my Standby Phase (Treeborn Frog: no cost, nothing lost) is always taken while a Monster Zone is open
    (Zack's queue, 2026-12-08: "Sim isnt consistently reborning treeborn frog on standby"; Advanced and Tournament passed it 6 of 6 times
@@ -2452,6 +2477,7 @@ function mustDo(g, me, cands, L) {
     if (pr.type === 'respond') { const s = saveForBigger(g, me, cands); if (s) { MUSTWHY = 'save'; return s; } }
   }
   if ((pr.type === 'pick' || pr.type === 'choose' || pr.type === 'yesno') && UNLOCK) { const k = unlockNext(g, me); if (k) { MUSTWHY = 'win'; return k; } } // AI59: the unlocking play's target
+  if (pr.type === 'pick') { const k = saveAimed(g, me); if (k) { MUSTWHY = 'save'; return k; } } // AI173
   if (pr.type === 'choose') { const k = wallPay(g, me); if (k) { MUSTWHY = 'cost'; return k; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && lethalOnBoard(g, me) && cands.some(k => k[0] === 'bp')) { MUSTWHY = 'win'; return ['bp']; } // lethal on board: go to battle (AI48)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1' && cands.some(k => k[0] === 'bp')) { const k = unlockWin(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI59
@@ -2550,6 +2576,15 @@ function wallPay(g, me) {
   const top = g.p[1 - me].m.reduce((m, c) => c && c.pos !== 'set' ? Math.max(m, E().atk(g, c) || 0) : m, 0), lp = g.p[me].lp;
   const fit = amt.find(x => x.n >= top && lp - x.n >= 2000) || amt.filter(x => lp - x.n >= 2000).pop() || amt[0];
   return [fit.o.key];
+}
+/* The monster their effect is about to take, saved by the card I chained (a player's report R-2840, 2026-12-28, Goat Tournament): Chaos Sorcerer
+ targeted Tribe-Infecting Virus, the computer chained Book of Moon and turned Chaos Sorcerer face-down, which stops nothing. When choosing my own
+ targeted monster keeps it on the field and the other choices lose it, it is the target. Tokens aren't worth it. Guard AI173. */
+function saveAimed(g, me) {
+  const pr = g.prompt; if (pr.type !== 'pick' || pr.p !== me || pr.max !== 1 || pr.opts.length < 2 || g.tp === me && g.phase === 'battle') return null;
+  const stays = (k, u) => { let h; try { h = play(g, me, [[k]]); rollout(h, me, true); const x = findCard(h, u); return !!x && x.zone === 'm' && x.ctrl === me; } catch (e) { return null; } finally { if (h) drop(h); } };
+  for (const c of aimedAt(g, me).filter(c => !/ Token$/.test(E().name(c))).sort((a, b) => cardValue(g, b) - cardValue(g, a))) { const o = pr.opts.find(o => o.u === c.u), x = pr.opts.find(o => o.u !== c.u); if (o && stays(o.key, c.u) && stays(x.key, c.u) === false) return [o.key]; }
+  return null;
 }
 function chainOrLose(g, me, cands, L) {
   const mineSet = cands.filter(k => k[0].startsWith('a:')).map(k => ({ k, c: findCard(g, +k[0].split(':')[1]) }))

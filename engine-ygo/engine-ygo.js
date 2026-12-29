@@ -229,6 +229,25 @@ Card.RegisterEffect=function(c,e,...)
   return lrReg(c,e,...)
 end
 `;
+/* revision 26, every format (a player's report, R-2849, 2026-12-28, Goat): Dark Balter the Terrible destroyed Sinister Serpent in battle, which negates its effects
+   in the Graveyard. The core still offered it each Standby Phase, the negated effect left it there, and it was offered again without end. The rulings
+   (Sinister Serpent: "you cannot activate its effect ... during your next SP, or any subsequent SP"; Dark Ruler Ha Des names Treeborn Frog with it):
+   an optional phase effect in the Graveyard with no limit can't be activated while its card's effects are negated there. Guard rev26-negated-gy.mjs. */
+const SHARED_LUA26 = `
+LR_REV26=true
+local lrReg=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  if e:GetOwner()==c and e:GetType()&EFFECT_TYPE_FIELD~=0 and e:GetType()&EFFECT_TYPE_TRIGGER_O~=0 and e:GetCode()&0xf000==EVENT_PHASE and e:GetRange()&LOCATION_GRAVE~=0 and e:GetCountLimit()==0 then
+    local cond=e:GetCondition()
+    e:SetCondition(function(e2,...)
+      local h=e2:GetHandler()
+      if h:IsLocation(LOCATION_GRAVE) and h:IsHasEffect(EFFECT_DISABLE_EFFECT) then return false end
+      return not cond or cond(e2,...)
+    end)
+  end
+  return lrReg(c,e,...)
+end
+`;
 const GOAT_LUA = `
 -- Rule 16, Killing Yourself to Live: a Life Point cost (or maintenance cost) equal to your LP can't be paid; maintenance cards are
 -- destroyed instead (Terrorking Archfiend at 800). Chain Energy's 500 is the one exception (its Goat script checks LP itself)
@@ -397,6 +416,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 23) LIB.loadScript(g.h, 'shared-rules-23.lua', 'LR_REV23=true');   // Edison and later: five cards do nothing more when the card they send to the Graveyard is removed from play instead (Tri-Blaze Accelerator R-2563, tests/rev23-sent-to-gy.mjs)
   if (g.yv >= 24) LIB.loadScript(g.h, 'shared-rules-24.lua', 'LR_REV24=true');   // Inspection any number of times (R-2602), Darius lets go of an effect on the chain (R-2613), A Wingbeat of Giant Dragon targets (tests/rev24-dec26.mjs)
   if (g.yv >= 25) LIB.loadScript(g.h, 'shared-rules-25.lua', 'LR_REV25=true');   // Tengu, REDU, HAT: a monster can Special Summon itself from the Graveyard by its own text under Necrovalley (Grapha, a player's report 2026-12-26, tests/rev25-necrovalley.mjs)
+  if (g.yv >= 26) LIB.loadScript(g.h, 'shared-rules-26.lua', SHARED_LUA26);   // every format: Sinister Serpent and Treeborn Frog can't be activated while negated in the Graveyard (R-2849)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -1678,6 +1698,11 @@ E.act = function (g, keys, pz) {
      controller, and YGOPro's CHAINING message names only the controller (a player's report R-1359, 2026-12-08: "You activated Royal
      Oppression" each time the computer paid 800 LP to use the player's own copy) */
   { const a = /^a:(\d+):/.exec(keys[0] || ''); g.lastAct = a ? { p: pr.p, u: +a[1] } : pr.type === 'yesno' && keys[0] === 'y' && pr.trigU ? { p: pr.p, u: pr.trigU } : null; }   // a trigger answered yes: the player asked activates it (R-1920: a stolen monster's trigger)
+  /* "Attack again" was offered and passed: E.why says so, or the rules check only says the monster already attacked (a player's report R-2808,
+     2026-12-28: Black Luster Soldier's second attack was passed beside Dekoichi's effect). Guard in tests/why.mjs */
+  { const no = keys[0] === 'pass' || keys[0] === 'n' && pr.type === 'yesno', two = /attack (?:once )?again|second attack|attack once more/i;   // the question's own words, or the attacker's text when the question only says "Activate its effect?"
+    const cs = !no || g.phase !== 'battle' ? [] : keys[0] === 'n' ? [[pr.trigU, pr.text]] : pr.opts.filter(o => /^a:/.test(o.key)).map(o => [o.u, o.label]);
+    for (const [u, say] of cs) { const c = u ? findU(g, u) : null; if (c && c.zone === 'm' && c.hit && c.hit.turn === g.turnNo && c.hit.on && (two.test(say || '') || /^Activate .*effect\?$/.test(say || '') && two.test(TXT(c)))) c.hit = { ...c.hit, again: 1 }; } }
   g.history.push(keys); g.pzs.push(pz || null); g.pz = pz || null; g.pzUsed = false; g.summonSet = pr.type === 'idle' ? /^set:/.test(keys[0] || '') : !!(pr.sumAsk && g.summonSet); g.summoning = pr.type === 'idle' ? +((/^(?:ns|set):(\d+)/.exec(keys[0] || '') || [])[1] || 0) : pr.sumAsk ? g.summoning : 0;   // still the same Summon while it asks how (R-2329)
   const sel = g.sel; let resp;
   if (sel && sel.steps && g.steps) {
@@ -1958,6 +1983,8 @@ function castleFor(g, p, c) {
   return need > 0 ? g.p[p].st.find(x => x && x.pos !== 'set' && !x.negated && E.name(x) === 'Ancient Gear Castle' && Object.values(x.ctr || {}).reduce((a, b) => a + b, 0) >= need) || null : null;
 }
 // the first sentence of a card's text that fits (no lookbehind: Safari before 16.4 can't read it)
+// cards that need a copy of your face-up monster in your Deck: which of your monsters fit
+const SAMENAME = { 'Machine Duplication': (d, atk) => d.r === 'Machine' && atk <= 500, 'The League of Uniform Nomenclature': d => d.k === 'normal' && d.lv <= 2, 'Generation Shift': () => true, 'Next to be Lost': () => true };
 const sentenceOf = (t, fit) => { const x = String(t || '').split(/\.\s+|\n/).find(fit); return x ? x.trim().replace(/\.?$/, '.') : null; };
 // where a core question looked, as one place the game has words for (null: several places at once)
 const placeOf = q => { const m = q.mine, t = q.theirs, F = 0x0c;
@@ -2513,6 +2540,11 @@ E.why = function (g, p, u, opts = {}) {
       const q = sentenceOf(txt, x => /Fusion Summon 1 .*Fusion Monster from your (?:Extra|Fusion) Deck|Fusion Material Monsters that are listed on an? .*Fusion Monster Card/i.test(x));
       if (q) { R.length = 0; const fus = (P.extra || []).map(x => D(x) || {}).filter(x => x.k === 'fusion');
         if (!fus.length) R.push({ code: 'no_fusion' }); else R.push({ code: 'fusion_none_fit', n: { cards: [...new Set(fus.map(x => x.n))].join(', '), q } }); } }
+    /* a card that needs another copy of your monster in the Deck (a player's report R-2855, 2026-12-28, Tengu: Machine Duplication with a Karakuri Strategist
+       "Nishipachi" that fits, and no other in the Deck, was told nothing on the field fits). Guard in tests/why.mjs */
+    if (a === 'act' && SAMENAME[d.n] && R.every(w => /^(?:no_targets|none_there|nothing_fits)$/.test(w.code))) {
+      const fit = P.m.filter(x => x && x.pos !== 'set' && SAMENAME[d.n](D(x) || {}, E.atk(g, x) || 0)).map(x => E.name(x)), deck = new Set(P.deck.map(x => E.name(x)));
+      if (fit.length && !fit.some(n => deck.has(n))) { R.length = 0; R.push({ code: 'no_copies', n: { cards: [...new Set(fit)], q: sentenceOf(txt, x => /same name/i.test(x)) } }); } }
     if (!R.length && a === 'act' && d.n === 'Miracle Fusion') R.push({code:'miracle_materials'});
     /* a HERO whose name an effect changed isn't a HERO for "1 "HERO" monster" (a player's report R-2764, 2026-12-28: Prisma named Neo-Spacian Aqua
        Dolphin, Miracle Fusion and Absolute Zero). Only said with a Fusion Monster that asks for any HERO. Guard in tests/why.mjs */

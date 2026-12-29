@@ -151,14 +151,27 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
     { t: 'Faster duels: tap a later phase on the phase bar to jump straight there, Scapegoat\'s tokens land together, one-card picks like Magician of Faith\'s wait for Confirm, and attacks hit only after Mirror Force and other battle Traps had their chance.', shot: '192/faster', has: 'web' },
   ] };
 export const NOTES = [
+  /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
+  { v: 202, date: 'Dec 26, 2026', popTitle: 'Ranked is here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
+    ['Ranked duels.', 'Duel players close to your rating, in any of the six formats. Search in several at once. Every match is best of three.'],
+    ['Climb the ranks.', 'Your first 3 matches in a format give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
+    ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
+    ['How to start.', 'It\'s in Duel, under Online. You need a free account and Level 5.'],
+  ], items: [
+    { t: 'Ranked duels: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in several formats at once. It\'s in Duel, under Online. You need a free account and Level 5.', shot: '202/ranked', tour: 'ranked-202' },
+    { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '202/climb', notour: 'part of the Ranked page, named in its tour' },
+    { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders', notour: 'a new view in the Leaders dropdown' },
+    { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '202/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
+  ] },
   /* 2.01 (game-design, 2026-12-28): the Road to Nationals. The date is set at the live push. Ranked's own entry waits in the design notes for its release */
   { v: 201, date: 'Dec 28, 2026', popTitle: 'Road to Nationals is here!', icymi: ['New duel animations and sounds', 'Points and draft tournaments, with up to 32 players'], pop: [
-    ['The Gauntlet, rebuilt.', 'It has a new name, new art and new music. Duel your way from the Locals to Regionals to Nationals.'],
-    ['Choose who you duel.', 'Most duels give you two people to pick from. The hard one pays more Credits and lets you keep 2 cards.'],
+    ['The Gauntlet, rebuilt.', 'It has a new name and a new look. Duel your way from the Locals to Regionals to Nationals.'],
+    ['Choose who you duel.', 'New choices, new opponents and new perks in every run.'],
     ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
-    { t: 'Road to Nationals: the Gauntlet has a new name, new art and new music. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
+    { t: 'Sound packs: choose the sound effects you hear in a duel. Pick New, Classic (from 1.99.1) or Original (from before it), and play each one first. It\'s in Settings, under Sound.', shot: '201/soundpack', notour: 'one more choice in Settings' },
+    { t: 'Road to Nationals: the Gauntlet has a new name and a new look. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
     { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },
     { t: 'The Card Shop sells 8 cards at a time, two of each rarity, and each stage has its own shopkeeper. You can visit the Card Shop or the Arcade once in each stage.', shot: '201/shop', notour: 'the shop players know, with more cards' },
     { t: 'Rest before each boss: buy one of 3 more cards, start the boss with 1000 extra Life Points, or get a life back.', shot: '201/rest', notour: 'one screen with three choices' },
