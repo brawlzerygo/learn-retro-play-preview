@@ -1045,7 +1045,7 @@ const fieldOnlyMemo = new Map();
 function fieldOnly(d) {
   const t = String((d || {}).tx || ''); if (fieldOnlyMemo.has(t)) return fieldOnlyMemo.get(t);
   let left = false, rest = false;
-  for (const x of t.replace(/\(?,? ?except (if|when) destroyed by battle\)?/gi, '').split(/(?<=[A-Za-z0-9)"]\.)\s+|\n/)) {
+  for (const x of t.replace(/\(?,? ?except (if|when) destroyed by battle\)?/gi, '').replace(/([A-Za-z0-9)"]\.)\s+/g, '$1\n').split('\n') /* no lookbehind: iPhones before iOS 16.4 can't read it and no duel would load (R-3019, 2026-12-30) */) {
     if (/this card[^.]*?(sent from (the field|your side of the field|the Monster Card Zone) to|destroyed[^.]{0,60}?(GY|Graveyard|sent))/i.test(x) && !/another[^.]*destroyed/i.test(x)) left = true;
     else if (/this card[^.]*(GY|Graveyard)|(GY|Graveyard)[^.]*this card/i.test(x)) rest = true; }
   fieldOnlyMemo.set(t, left && !rest); return left && !rest;

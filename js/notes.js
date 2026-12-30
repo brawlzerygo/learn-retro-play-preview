@@ -163,6 +163,7 @@ export const NOTES = [
     { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders', notour: 'a new view in the Leaders dropdown' },
     { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '202/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
     { t: 'Online matchmaking: each player now has 3 minutes on the clock instead of 5, in casual and ranked. You still get time back every turn. Friend rooms choose their own clock.', noshot: 'a shorter clock, the same screen', notour: 'nothing to press' },
+      { t: 'Ranks: On computers, the Decks tab now shows the deck you pick in its own panel on the right, like the Leaderboard and Badges tabs.', noshot: 'same contents in the frame the other two tabs use', notour: 'nothing moved to a new place' },
   ] },
   /* 2.01 (game-design, 2026-12-28): the Road to Nationals. The date is set at the live push. Ranked's own entry waits in the design notes for its release */
   { v: 201, date: 'Dec 28, 2026', popTitle: 'Road to Nationals is here!', icymi: ['New duel animations and sounds', 'Points and draft tournaments, with up to 32 players'], pop: [
