@@ -154,6 +154,15 @@ const SHARED_LUA9 = `
 local eqop=Auxiliary.EquipOperation
 Auxiliary.EquipOperation=function(op) local f=eqop(op) return function(e,tp,eg,ep,ev,re,r,rp) if Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON) then return end return f(e,tp,eg,ep,ev,re,r,rp) end end
 `;
+/* Revision 28, every format (R-2968, a player's report 2026-12-29, HAT): Bujingi Turtle negated Fiendish Chain's effect, but the Trap stayed on the
+ field and still held Bujin Yamato. The core library ties a Continuous Trap to its monster right after its Chain Link resolves and never looked
+ at whether that link was negated. Now a negated one stays with no monster and does nothing: Fiendish Chain, Spellbinding Circle, Shadow Spell,
+ Nightmare Wheel, Safe Zone, Rare Metalmorph and the rest that use the same helper. Guard tests/rev28-negated-hold.mjs. */
+const SHARED_LUA28 = `
+LR_REV28=true
+local ptcon=Auxiliary.PersistentTgCon
+Auxiliary.PersistentTgCon=function(e,tp,eg,ep,ev,re,r,rp) return ptcon(e,tp,eg,ep,ev,re,r,rp) and not Duel.GetChainInfo(ev,CHAININFO_DISABLE_REASON) end
+`;
 /* Replay compatibility ONLY. Revision 11 restores the core's owner prompt and attribution.
    GoatFormat rulings6 (Pyramid Turtle, Creature Swap) and rulings7 (Sangan), R-1979.
    Historical revision 10, every format: a monster you control but don't own that leaves the field (sent to the GY, destroyed, banished) has its
@@ -417,6 +426,8 @@ E.newDuel = function (cfg) {
   if (g.yv >= 24) LIB.loadScript(g.h, 'shared-rules-24.lua', 'LR_REV24=true');   // Inspection any number of times (R-2602), Darius lets go of an effect on the chain (R-2613), A Wingbeat of Giant Dragon targets (tests/rev24-dec26.mjs)
   if (g.yv >= 25) LIB.loadScript(g.h, 'shared-rules-25.lua', 'LR_REV25=true');   // Tengu, REDU, HAT: a monster can Special Summon itself from the Graveyard by its own text under Necrovalley (Grapha, a player's report 2026-12-26, tests/rev25-necrovalley.mjs)
   if (g.yv >= 26) LIB.loadScript(g.h, 'shared-rules-26.lua', SHARED_LUA26);   // every format: Sinister Serpent and Treeborn Frog can't be activated while negated in the Graveyard (R-2849)
+  if (g.yv >= 27) LIB.loadScript(g.h, 'shared-rules-27.lua', 'LR_REV27=true');   // Edison and later: Geartown misses the timing when its controller activates a new Field Spell (R-2867, tests/rev27-geartown.mjs); Goat and Perfect Circle: Mirror Wall halves the ATK with its bonuses once (R-2876, tests/rev27-mirror-wall.mjs)
+  if (g.yv >= 28) LIB.loadScript(g.h, 'shared-rules-28.lua', SHARED_LUA28);   // every format: a Continuous Trap whose effect was negated doesn't hold its monster (R-2968)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });
@@ -449,7 +460,7 @@ E.newDuel = function (cfg) {
       const nm = x => codeFor(byName(typeof x === 'string' ? x : x.n));
       for (const x of b.hand || []) put(p, nm(x), LOC.HAND, 0, POS.FDA);
       for (const x of b.gy || []) put(p, nm(x), LOC.GRAVE, 0, POS.FUA);
-      for (const x of b.ban || []) put(p, nm(x), LOC.REMOVED, 0, POS.FUA);
+      for (const x of b.ban || []) put(p, nm(x), LOC.REMOVED, 0, x.pos === 'set' ? POS.FDD : POS.FUA);
       for (const x of b.extra || []) put(p, nm(x), LOC.EXTRA, 0, POS.FDD);
       (b.m || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'atk'; put(p, nm(x), LOC.MZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : ps === 'def' ? POS.FUD : POS.FUA); });
       (b.st || []).forEach((x, i) => { if (!x) return; const ps = typeof x === 'object' ? x.pos : 'set'; put(p, nm(x), LOC.SZONE, x.zi != null ? x.zi : i, ps === 'set' ? POS.FDD : POS.FUA); });
@@ -711,7 +722,8 @@ function sync(g, first) {
   for (const p of [0, 1]) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
-      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' || z === 'ban' ? 'up' : null; if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+      const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' ? 'up' : z === 'ban' ? posOf(r.position, z) || 'up' : null;   // a card banished face-down stays 'set' there (Different Dimension Capsule, a Discord report, 2026-12-29): only its owner may see it
+        if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     // The core reports attached materials separately from ordinary monster zones.
@@ -881,7 +893,11 @@ function noFind(g, L) {
      lock went unnamed (a player's report R-2423, 2026-12-24, Tengu, after Scapegoat). Only for naming the lock: the pause stays the same, so saved
      duels replay unchanged. Guard NF14 in tests/nofind.mjs. */
   const named = could == null && /special summon/i.test(s.what) && couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what + ' monster');
-  if ((could || named) && /special summon/i.test(s.what)) { const lock = spLock(g, L.p);
+  /* the effect resolving Summons from the Extra Deck and the clause says "Fusion Summon", not "Special Summon": Future Fusion's 2nd Standby Phase, stopped
+     by Djinn Releaser of Rituals, said "found no valid card in the Deck" (a player's report R-2954, 2026-12-29). Only for naming the lock, like
+     NF14: the pause stays the same. Guard NF17 in tests/nofind.mjs. */
+  const fuses = could == null && L.cat != null && (L.cat & 0x40000200) && /\bfusion summon\b/i.test(s.what);
+  if ((could || named) && /special summon/i.test(s.what) || fuses) { const lock = spLock(g, L.p);
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} stops Summons this turn.`);
       if (g.cfg && g.cfg.ftfSeat === L.p) g.ftfWait = e; return; } }
@@ -905,6 +921,23 @@ function effCat(g, n) {
   let out; try { out = probe(g, `local te=Duel.GetChainInfo(${n},CHAININFO_TRIGGERING_EFFECT) if te then Debug.Message('C|'..te:GetCategory()) end`); } catch (x) { return null; }
   const m = (out || []).map(x => String(x).match(/^C\|(\d+)/)).find(Boolean); return m ? +m[1] : null;
 }
+/* the card on the field (or already used) whose effect negates the resolving chain link, when no other link did it: Royal Decree, Jinzo, Skill Drain, Effect
+   Veiler. The core says only "negated", so the Rules check couldn't name it (a player's report R-2940, 2026-12-29: Call of the Haunted under Royal Decree).
+   Asked while the link resolves: first who disables the card itself, then the one face-up card that negates effects as they resolve. Only for real
+   duels, never the computer's copies. Guard in tests/happened.mjs */
+function disabler(g, n, L) {
+  if (g.noLoop) return null;
+  let out; try { out = probe(g, `local te=Duel.GetChainInfo(${n},CHAININFO_TRIGGERING_EFFECT) local c=te and te:GetHandler() if not c then return end
+local function say(k,o) Debug.Message('D|'..k..'|'..o:GetControler()..'|'..o:GetLocation()..'|'..o:GetSequence()..'|'..o:GetOriginalCode()) end
+for _,code in ipairs({EFFECT_DISABLE,EFFECT_DISABLE_EFFECT}) do for _,e in ipairs({c:IsHasEffect(code)}) do
+  if e~=nil and type(e)~='boolean' and type(e)~='number' then local o=e:GetOwner() if o and o~=c then say('own',o) return end end end end
+local f=Duel.GetFieldGroup(0,LOCATION_ONFIELD,LOCATION_ONFIELD) for x in aux.Next(f) do if x~=c and x:IsFaceup() and not x:IsDisabled() then
+  for _,e in ipairs({x:GetCardEffect(EVENT_CHAIN_SOLVING)}) do if e~=nil and type(e)~='boolean' and type(e)~='number' and e:GetOwner()==x and e:IsHasType(EFFECT_TYPE_CONTINUOUS) then say('see',x) break end end end end`); } catch (x) { return null; }
+  const got = (out || []).map(x => String(x).match(/^D\|(own|see)\|(\d+)\|(\d+)\|(\d+)\|(\d+)$/)).filter(Boolean);
+  const card = m => findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] }), own = got.find(m => m[1] === 'own');
+  if (own) { const k = card(own); return k ? pref(k) : null; }
+  const see = got.map(card).filter(k => k && k !== L.c && /\bnegat/i.test(TXT(k))); return see.length === 1 ? pref(see[0]) : null;
+}
 // the card stopping a player's Special Summons right now (its name), or null; a blanket lock only (Scapegoat, not "from the Extra Deck")
 function spLock(g, p) {
   let out; try { out = probe(g, `local tp=${coreOf(g, p)}
@@ -912,10 +945,10 @@ local c=Duel.GetFieldGroup(tp,LOCATION_DECK,0):Filter(Card.IsMonster,nil):GetFir
 for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
   if e~=nil and type(e)~='boolean' and type(e)~='number' then local f=e:GetTarget() local hit=true
     if f then local s,r=pcall(f,e,c,tp,SUMMON_TYPE_SPECIAL,POS_FACEUP,tp,nil) hit=(not s) or r end
-    if hit then local h=e:GetHandler() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
-  const m = (out || []).map(x => String(x).match(/^L\|(\d+)/)).find(Boolean); if (!m) return null;
-  const code = +m[1], d = code && ydata(code);
-  const nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card';
+    if hit then local h=e:GetHandler() local o=e:GetOwner() Debug.Message('L|'..(h and h:GetOriginalCode() or 0)..'|'..(h and o and o~=h and h:IsLocation(LOCATION_MZONE) and h:IsRitualMonster() and o:GetOriginalCode() or 0)) return end end end`); } catch (x) { return null; }
+  const m = (out || []).map(x => String(x).match(/^L\|(\d+)\|(\d+)/)).find(Boolean); if (!m) return null;
+  const name = code => { const d = code && ydata(code), nm = (d && (d.name || d.n)) || (Y().N && Y().N[code]) || ''; return nm ? String(nm).replace(/\s*\((?:GOAT|Edison|PC|Perfect Circle)\)\s*$/i, '') : 'A card'; };
+  return +m[2] ? `${name(+m[2])} (used to Ritual Summon ${name(+m[1])})` : name(+m[1]);   // the lock sits on the Ritual Monster, the text that says so is the Tribute's (R-2954)
 }
 // the card stopping this card (by its zone and sequence) from being Special Summoned right now (its name), or null (Magical Dimension's reason, R-1900)
 function spLockFor(g, p, seq, location = LOC.HAND) {
@@ -1180,10 +1213,15 @@ function apply(g, m) {
       /* Silent Psychic Wizard brings back the monster it banished once it goes to the Graveyard (a player's report, 2026-12-26): which one is noted
        on the Wizard, for the computer's scoring. By its number, so a copy of the duel keeps it. Display and rules don't use it. */
       if (c.backU != null) delete c.backU;
+      /* a Field Spell its controller replaced by activating a new one misses the timing of its "When this card is destroyed ... you can" (Geartown,
+         revision 27, R-2867): noted on the card with the new one's name, for the rules check. Replaced by a Set one or by the opponent's: not noted. */
+      if (c.missedBy) delete c.missedBy;
+      if (g.yv >= 27 && fz === 'fz' && tz === 'gy' && (m.reason & 0x401) === 0x401) g.fzOut = { u: c.u, p: prevCtrl };
+      else if (g.fzOut) { const old = g.fzOut; g.fzOut = null; if (tz === 'fz' && c.ctrl === old.p && c.pos !== 'set') for (const P of g.p) for (const x of P.gy) if (x.u === old.u) x.missedBy = E.name(c); }
       if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
       const reason = m.reason & R.DRAW ? 'draw' : m.reason & R.DISCARD ? 'discard' : m.reason & R.COST ? 'cost' : m.reason & R.BATTLE ? 'battle' : m.reason & R.EFFECT ? 'effect' : m.reason & R.SUMMON ? 'summon' : null;
       if (g.solving && (fz === 'deck' || fz === 'gy' || fz === 'extra') && (m.reason & R.DRAW) === 0) g.solving.out.add(fz + seatOf(g, from.controller));
-      const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g);
+      const hid = fz === 'deck' && tz === 'hand' && hiddenAdd(g), down = tz === 'ban' && c.pos === 'set', wasDown = fz === 'ban' && !!snap && !snap.faceUp;   // down: banished face-down now; wasDown: leaves the banished cards from face-down
       ev(g, { type: 'move', c, from: fz, to: tz, reason, hidden: hid, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), wasField, snap, prevCtrl });
       g.mvN = (g.mvN || 0) + 1; if (g.mv) { const pv = g.mv[c.u]; g.mv[c.u] = { n: g.mvN, turn: g.turnNo, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), battle: !!(m.reason & R.BATTLE), flipN: pv && pv.turn === g.turnNo ? (pv.flip ? pv.n : pv.flipN) : undefined }; }
       if (!(m.reason & R.DRAW)) fx(g, { k: 'move', c: pref(c, prevCtrl, snap ? snap.faceUp : true), toP: tz ? seatOf(g, to.controller) : null, from: fz, to: tz, destroyed: !!(m.reason & R.DESTROY), cost: !!(m.reason & R.COST) });
@@ -1194,14 +1232,15 @@ function apply(g, m) {
       /* a token leaving the field goes nowhere (no tz): it still gets its line, or Jowgen destroying Sheep Tokens looked like it did
        nothing (a player's report, R-1173, 2026-12-04) */
       if (wasField && !tz && fz === 'm') log(g, `${E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : 'left the field'}.`);
-      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${['hand', 'deck', 'extra'].includes(tz) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
+      else if (wasField && tz && !['m', 'st', 'fz'].includes(tz)) log(g, `${(down || ['hand', 'deck', 'extra'].includes(tz)) && !(snap && snap.faceUp) ? (fz === 'm' ? 'A face-down monster' : 'A Set card') : E.name(c)} ${m.reason & R.DESTROY ? 'was destroyed' : tz === 'gy' ? 'was sent to the GY' : tz === 'ban' ? 'was banished' + (down ? ' face-down' : '') : tz === 'hand' ? 'returned to the hand' : 'left the field'}.`);
       else if (fz === 'hand' && tz === 'gy' && m.reason & R.DISCARD) log(g, `${PN(g, prevCtrl)} discarded ${E.name(c)}.`);
-      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, hid ? `${PN(g, c.ctrl)} added a card from the Deck to the hand.` : `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
+      else if ((fz === 'deck' || fz === 'gy' || fz === 'ban') && tz === 'hand') log(g, hid ? `${PN(g, c.ctrl)} added a card from the Deck to the hand.` : wasDown ? `${PN(g, c.ctrl)} added a face-down banished card to the hand.` : `${PN(g, c.ctrl)} added ${E.name(c)} to the hand.`);
       else if (fz === 'hand' && tz === 'deck') log(g, `${PN(g, prevCtrl)} returned ${snap && snap.faceUp || g.revealed && g.revealed.has(c) ? E.name(c) : 'a card'} to the Deck.`);
+      else if (down && (fz === 'hand' || fz === 'deck')) log(g, `${PN(g, prevCtrl)} banished a card from the ${fz === 'hand' ? 'hand' : 'Deck'} face-down.`);   // never its name: the log is one text for both players
       else if (fz === 'hand' && (tz === 'gy' || tz === 'ban')) log(g, `${PN(g, prevCtrl)} ${tz === 'gy' ? 'sent' : 'banished'} ${E.name(c)}${tz === 'gy' ? ' to the GY' : ''} from the hand.`);
       else if (fz === 'deck' && (tz === 'gy' || tz === 'ban')) log(g, `${E.name(c)} was ${tz === 'gy' ? 'sent from the Deck to the GY' : 'banished from the Deck'}.`);
-      else if ((fz === 'gy' || fz === 'ban') && tz === 'deck') log(g, `${E.name(c)} was shuffled into the Deck.`);
-      else if (fz === 'gy' && tz === 'ban') log(g, `${E.name(c)} was banished from the GY.`);
+      else if ((fz === 'gy' || fz === 'ban') && tz === 'deck') log(g, `${wasDown ? 'A face-down banished card' : E.name(c)} was shuffled into the Deck.`);
+      else if (fz === 'gy' && tz === 'ban') log(g, `${E.name(c)} was banished from the GY${down ? ' face-down' : ''}.`);
       break; }
     case 'SUMMONING': case 'SPSUMMONING': case 'FLIPSUMMONING': {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
@@ -1236,7 +1275,7 @@ function apply(g, m) {
       note(g, { type: 'chain', L }); g.lastEv = 'chain'; g.lastBy = p; g.lastChain = L; break; }
     // targets YGOPro picks after the activation (Brain Control, a player's report R-1053, 2026-12-01): the screen is told so it rings them
     case 'BECOME_TARGET': { const L = g.chain[g.chain.length - 1]; const cs = []; if (L) for (const l of m.cards) { const c = findAt(g, l); if (c) { L.t.push(c); cs.push(c); (L.tref = L.tref || []).push(pref(c)); } } if (cs.length) ev(g, { type: 'target', cs, p: L.p, link: g.chain.length }); break; }
-    case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; L.negKind = t === 'CHAIN_NEGATED' ? 'activation' : 'effect'; if (g.solving && g.solving.L !== L) L.negBy = pref(g.solving.L.c); log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
+    case 'CHAIN_NEGATED': case 'CHAIN_DISABLED': { const L = g.chain[m.chain_size - 1]; if (L) { L.negated = true; L.negKind = t === 'CHAIN_NEGATED' ? 'activation' : 'effect'; if (g.solving && g.solving.L !== L) L.negBy = pref(g.solving.L.c); else if (t === 'CHAIN_DISABLED') L.negBy = disabler(g, m.chain_size, L); log(g, `${E.name(L.c)}'s ${t === 'CHAIN_NEGATED' ? 'activation' : 'effect'} was negated.`); } break; }
     case 'CHAIN_SOLVING': { const L = g.chain[m.chain_size - 1]; g.solving = L ? { L, out: new Set() } : null; if (L) { L.snap = boardSnap(g); L.fx = []; L.log1 = g.log.length; if (g.cfg && g.cfg.nofind && L.c && searchFrom(L.c)) L.cat = effCat(g, m.chain_size); } break; }
     case 'CHAIN_SOLVED': { const L = g.chain[m.chain_size - 1]; if (L) { keepPlay(g, L, m.chain_size); note(g, { type: 'resolve', L }); noFind(g, L); later(g, L); } g.solving = null; break; }
     case 'CHAIN_END': for (let i = 0; i < g.chain.length; i++) if (!g.chain[i].kept) keepPlay(g, g.chain[i], i + 1); g.chain = []; g.eotD = false; break;
@@ -1276,7 +1315,10 @@ function apply(g, m) {
     case 'SHUFFLE_HAND':
       if (XYZ() && g.revealed) for (const c of g.p[seatOf(g, m.player)].hand) g.revealed.delete(c);
       break;
-    case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs);
+    /* Set cards shuffled on the field (Magical Hats, Shifting Shadows): the screen has to mix them, or the opponent follows the real one as it
+       slides to its new zone (a player's report, R-2902, 2026-12-29). us is sorted, so it says nothing about who went where */
+    case 'SHUFFLE_SET_CARD': { const cs = (m.cards || []).map(x => findAt(g, x.from)).filter(Boolean); if (cs.length > 1) ev(g, { type: 'shufset', cs: cs.sort((a, b) => a.u - b.u), p: cs[0].ctrl }); break; }
+    case 'CONFIRM_CARDS': { const p = seatOf(g, m.player); const cs = m.cards.map(l => findAt(g, l)).filter(Boolean); g.revealed = new Set(cs); if (cs.length) g.shownNew = (g.shownNew || 0) | 1 << p;
       /* m.player is who gets to see the cards; the one revealing them is the cards' holder (a reported duel logged "Computer revealed"
        for the player's own Deck shown by Toon Table of Contents, 2026-12-01). Looking at your own hidden cards is not a reveal */
       if (cs.length) { const by = cs[0].ctrl != null ? cs[0].ctrl : cs[0].owner; log(g, by === p ? `${PN(g, p)} looked at ${cs.length} of ${PN(g, p) === 'You' ? 'your' : 'their'} own cards.` : `${PN(g, by)} revealed ${cs.map(c => E.name(c)).join(', ')}.`);
@@ -1285,13 +1327,13 @@ function apply(g, m) {
         if (by === p) ev(g, { type: 'look', p, cs }); } break; }
     /* the top cards of a Deck shown to both players (Cyber Jar, Morphing Jar #2...): the core sends CONFIRM_DECKTOP with the Deck's owner as
      player; it used to log nothing, so Cyber Jar's 5 cards each were never shown (game-design, 2026-12-04) */
-    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
+    case 'CONFIRM_DECKTOP': { const cs = (m.cards || []).filter(c => c && c.code); if (cs.length) { g.shownNew = 3; const by = seatOf(g, cs[0].controller != null ? cs[0].controller : m.player);
       const ours = l => { const c = findAt(g, l); if (c && +c.code === +l.code) return E.name(c); const d = g.p[by].deck.find(x => x && +x.code === +l.code); return d ? E.name(d) : (Y().N[l.code] || '?'); };
       log(g, `${PN(g, by)} revealed ${cs.map(ours).join(', ')}.`); } break; }
     case 'ADD_COUNTER': case 'REMOVE_COUNTER': break;   // sync() reads counters
     // coin tosses and die rolls also go to the screen (a player's report R-1111, 2026-12-03: Blowback Dragon 'not flipping coins', the result was only in the log)
-    case 'TOSS_COIN': log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
-    case 'TOSS_DICE': log(g, `The die rolled ${m.results.join(', ')}.`); ev(g, { type: 'dice', res: m.results.slice(), p: seatOf(g, m.player) }); break;
+    case 'TOSS_COIN': g.shownNew = 3; log(g, `${m.results.map(r => r ? 'Heads' : 'Tails').join(', ')}.`); ev(g, { type: 'coin', res: m.results.map(r => r ? 'Heads' : 'Tails'), p: seatOf(g, m.player) }); break;
+    case 'TOSS_DICE': g.shownNew = 3; log(g, `The die rolled ${m.results.join(', ')}.`); ev(g, { type: 'dice', res: m.results.slice(), p: seatOf(g, m.player) }); break;
   }
   return false;
 }
@@ -1425,7 +1467,12 @@ function surface(g, m) {
         /* the opponent's window in its Standby Phase and after it picks its next phase from a Main Phase comes as it leaves that phase,
          so it names that phase and the next one; it read "moving from its Battle Phase to Main Phase 2" after the bar had shown Main 2
          for a while, and the Standby window read "from its Draw Phase", so the bar never showed Standby (a player's Discord report, 2026-12-06; PH4) */
-        const phaseMove = (g, why) => { const lk = keptLk != null ? keptLk : lastKey;
+        /* a player's report R-2863 (2026-12-28, HAT): once a chance in the Main Phase had used the phase event, the opponent's window after "Battle Phase"
+         or "End turn" read only "Activate a card or effect?", so Chain Auto passed it; and the window after a Set still said "moving from its Standby
+         Phase to Main Phase 1". Words only: the windows, `minor` and the answers are the same. Guard tests/quiet-phase.mjs */
+        const lkNow = keptLk != null ? keptLk : lastKey, openMain = !m.forced && p !== g.tp && !g.chain.length && /^main[12]$/.test(g.phase);
+        const whyT = !why && openMain && /^(bp|end)$/.test(lastKey) ? 'phase' : why, setNow = openMain && why === 'phase' && (/^(setst|set):/.exec(lkNow) || [])[1];
+        const phaseMove = (g, why) => { const lk = lkNow;
           if (why === 'phase' && (g.phase === 'standby' || /^main[12]$/.test(g.phase) && /^(bp|end)$/.test(lk))) return `from its ${PHNAME[g.phase]} to ${g.phase === 'standby' ? 'Main Phase 1' : lk === 'bp' ? 'Battle Phase' : 'End Phase'}`;
           const to = why === 'bp' ? 'Battle Phase' : PHNAME[g.phase], from = why === 'bp' ? 'Main Phase 1' : g.prevPh && g.prevPh !== g.phase ? PHNAME[g.prevPh] : null;
           return from ? `from its ${from} to ${to}` : `to its ${to}`; };
@@ -1440,13 +1487,13 @@ function surface(g, m) {
         /* an optional trigger waiting in an open phase window is named (players' reports R-2233 and R-2487, 2026-12-24): alone, Stardust Dragon's return is its own
          question; with any other card usable too, the window read only "Activate a card or effect before your turn starts?", and a player passed
          it. Words only: the windows and answers are the same. Guard tests/waiting-trigger.mjs */
-        const waitC = !m.forced && !trigStep && !g.chain.length && ['bp', 'phase', 'turn'].includes(why) ? m.selects.filter(isTrigSel).map(l => by(g, l)).filter(Boolean) : [];
+        const waitC = !m.forced && !trigStep && !g.chain.length && ['bp', 'phase', 'turn'].includes(whyT) ? m.selects.filter(isTrigSel).map(l => by(g, l)).filter(Boolean) : [];
         const waitN = [...new Set(waitC.map(c => nameFor(c, p)))];
         const waits = !waitN.length ? '' : waitN.length > 2 ? 'Several of your effects can activate now. ' : `${waitN.join(' and ')} can activate ${waitC.every(c => c.zone === 'gy') ? 'from your Graveyard' : 'now'}. `;
         const text = XYZ() && g.phase==='end' && m.forced && out.some(o=>o.label.endsWith('Return control')) ? 'Choose which End Phase effect to resolve first.' : tagOut ? 'Choose which effect to handle first. You can decline an optional tag out when asked.' : m.forced ? 'Choose which effect to handle first. The first chain link resolves last.' : why === 'summon' && p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?'
           // your own trigger offered while a chain builds (a battle trigger after the opponent's, by SEGOC) is a trigger, not a response
           : trigStep ? (why === 'chain' && L && g.yv >= 3 ? `${E.name(L.c)} was activated${tgtWords(g, L)}. ${again ? `Attack again with ${tName}?` : L.p === p ? (tName ? `Use ${tName}'s triggered effect too?` : 'Use your triggered effect too?') : tName ? `${tName}'s effect can activate now too. Use it?` : 'Your effect can activate now too. Use it?'}` : tName ? `Use ${tName}'s triggered effect?` : 'Use a triggered effect?') : why === 'chain' && L ? `${E.name(L.c)} was activated${tgtWords(g, L)}. Respond?` : why === 'attack' && g.lastAtk ? `${E.name(g.lastAtk)} is attacking. Respond?`
-          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?': why === 'bp' || why === 'phase' || why === 'turn' ? (p !== g.tp ? (g.phase === 'end' && why !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). ${waits}Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, why)}. ${waits}Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. ${waits}Activate a card or effect?`) : 'Activate a card or effect?';
+          : why === 'summon' ? (p === g.tp && g.yv >= 3 ? 'You summoned. Use an effect before your opponent can respond?' : 'Respond to the summon?') : why === 'damage' || why === 'battle' ? 'Damage Step. Activate a card or effect?' : why === 'bstep' ? 'The battle is over. Activate a card or effect?'  : evIn && why === 'phase' && /^set:/.test(lastKey) ? 'A monster was Set. Activate a card or effect?' : setNow ? `A ${setNow === 'set' ? 'monster' : 'card'} was Set. ${waits}Activate a card or effect?` : whyT === 'bp' || whyT === 'phase' || whyT === 'turn' ? (p !== g.tp ? (g.phase === 'end' && whyT !== 'bp' ? `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is ending its turn (End Phase). ${waits}Activate a card or effect before your turn starts?` /* the last chance before your turn: "moving from Main Phase 1 to End Phase" read like it was still the Main Phase, so players passed it waiting for the End Phase (a player's report, 2026-12-05) */ : `${PN(g, g.tp) === 'Computer' ? 'The computer' : PN(g, g.tp)} is moving ${phaseMove(g, whyT)}. ${waits}Activate a card or effect first?`) : `${why === 'bp' ? 'Battle Phase' : PHNAME[g.phase]}. ${waits}Activate a card or effect?`) : 'Activate a card or effect?';
         // minor: no new event since the last chance, or right after your own action. The game may auto-pass these for a player who
         // chooses that in Settings; the engine never decides it
         /* trig: your own optional trigger, offered by SEGOC after the opponent's (a player's report R-1126, 2026-12-03: Black Luster Soldier's
@@ -1738,13 +1785,15 @@ E.act = function (g, keys, pz) {
   const r = { ...resp }; delete r.then;
   if (pr.type === 'idle' || pr.type === 'respond') g.costDone = false;
   const kp = snapKeep('act'), keep = { mem: kp.mem, prompt: pr, sel, hist: g.history.length };
-  g.prompt = null; g.sel = null;
+  g.prompt = null; g.sel = null; g.shownNew = 0;
   try { run(g, r);
     /* a pick that comes straight from your own free action (an Equip Spell's target, a cost) can be backed out of even where the core
        won't cancel it: back: true tells the game it may take the action back with its Undo (rebuild without that play), as if it was
        never made (players' reports R-1098, R-1102, 2026-12-03). The core's own cancel stays cancel: true. Each later step of the same
-       pick keeps back: a one-at-a-time Tribute pick lost Cancel once the first monster was picked (a player's report R-1276, 2026-12-06) */
-    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && g.prompt.p === pr.p && (pr.type === 'idle' || (pr.type === 'pick' && pr.back))) g.prompt.back = true; }
+       pick keeps back: a one-at-a-time Tribute pick lost Cancel once the first monster was picked (a player's report R-1276, 2026-12-06).
+       Never once the play has shown this player something new (shownNew, never g.told, which is the Rules check's record: the opponent's hand, the top of a Deck, a coin or a die): Exchange, Confiscation and
+       The Forceful Sentry could look at a hand and take the card back, and online the other player saw nothing meanwhile (R-2925, 2026-12-29) */
+    if (g.prompt && g.prompt.type === 'pick' && !g.prompt.cancel && g.prompt.p === pr.p && (pr.type === 'idle' || (pr.type === 'pick' && pr.back)) && !(g.shownNew & 1 << pr.p)) g.prompt.back = true; }
   catch (e) {
     if (!/refused/.test(e.message)) throw e;
     // YGOPro turned the answer down (a set of cards that doesn't add up, say): put the duel back as it was and say so
@@ -1913,11 +1962,17 @@ if ok2 then for i,e in ipairs(effs) do local own=e:GetOwner()==c
   if own then local s,rg=pcall(function() return e:GetRange() end) Debug.Message('F|'..i..'|'..e:GetType()..'|'..e:GetCode()..'|'..(s and rg or -1)) end
   if own and e:GetCode()==EFFECT_SPSUMMON_PROC then cur=i local f=e:GetCondition() local s,r=true,true if f then s,r=pcall(f,e,c) end cur=nil Debug.Message('P|'..i..'|'..((s and r) and 1 or 0)) end
   if e:IsHasType(EFFECT_TYPE_ACTIVATE+EFFECT_TYPE_IGNITION+EFFECT_TYPE_QUICK_O) and (c:IsLocation(LOCATION_MZONE) or c:IsLocation(LOCATION_HAND) and c:IsMonster() or e:IsHasType(EFFECT_TYPE_ACTIVATE)==(c:IsLocation(LOCATION_HAND) or c:IsFacedown())) then
-  local no='-' local function hear(k,f) return function(...) local r=f(...) if not r and no=='-' then no=k end return r end end
+  local no='-' local function hear(k,f) return function(...) local r=f(...) if not r and no=='-' then no=k end if r then Debug.Message('K|'..i) end return r end end
   local cd,cs,tg=e:GetCondition(),e:GetCost(),e:GetTarget()
   if cd then e:SetCondition(hear('cond',cd)) end if cs then e:SetCost(hear('cost',cs)) end if tg then e:SetTarget(hear('tg',tg)) end
   cur=i local s,r=pcall(e.IsActivatable,e,tp) cur=nil
   Debug.Message('Z|'..i..'|'..e:GetCode()..'|'..((not s) and 'e' or r and 'ok' or no)..'|'..e:GetType()) end end end`;
+// the last card p activated this turn that a "you cannot activate ... except "X"" line (q) counts, by name from the log, or null
+function usedNow(g, p, q) {
+  const but = (q.match(/except "([^"]+)"/) || [])[1], only = /other cards or effects|^[^.]*activate cards or effects/i.test(q) ? null : /Spell\/Trap/i.test(q) ? ['spell', 'trap'] : /\bSpell/i.test(q.split(/except/)[0]) ? ['spell'] : null, me = PN(g, p) + ' activated ';
+  for (let i = g.log.length; i-- && !g.log[i].startsWith('\u2014 Turn ');) { const l = g.log[i]; if (!l.startsWith(me)) continue;
+    const m = l.slice(me.length).match(/^(.+?)('s effect)?(?: \(Chain Link \d+\))?\.$/), y = m && BYNAME.get(m[1]); if (!y || only && (m[2] || !only.includes(y.k)) || but && m[1].includes(but)) continue; return m[1]; }
+  return null; }
 function whyLua(g, p, c) {
   const cp = coreOf(g, p), P = g.p[c.ctrl], loc = CORE_LOC[c.zone];
   const seq = c.zone === 'm' ? P.m.indexOf(c) : c.zone === 'st' ? P.st.indexOf(c) : c.zone === 'fz' ? 5 : P[c.zone].indexOf(c);
@@ -2002,6 +2057,16 @@ function quoteOf(d, res, rules) {
     q = q.replace(/([^.])\.\.$/, '$1.').replace(/\s*[;:,]\.?$/, '.'); return /[.!?)"\u201d]$/.test(q) ? q : q + '.'; }
   return rules != null ? null : quoteOf(d, res, true);
 }
+/* the "You must control no cards" sentence right after the one that says when: Gorz's check quoted only "When you take damage" to a player with
+   Set cards (a player's report, 2026-12-28). Every card written this way; "this effect" is the sentence before, so only the next one counts.
+   Guard in tests/why.mjs */
+const alsoMust = (d, q) => { const flat = x => x.replace(/\s+/g, ' ').trim().toLowerCase(), key = flat(q).replace(/(?:\.\.\.|[.!?])$/, '');
+  for (const t of [PTXT(d), d.tx]) { const parts = String(t || '').replace(/([.!?]["\u201d)]*)\s+/g, '$1\n').split(/\n+/).map(x => x.trim()), i = parts.findIndex(x => flat(x).includes(key)), next = i >= 0 && parts[i + 1];
+    if (next && /^You must (?:also )?(?:control|have)\b.*\bto activate\b/i.test(next) && !/\bcontrol this\b/i.test(next)) return next; }
+  return null; };
+const emptyField = (P, line) => { const m = line.match(/\bcontrol no (cards|monsters|Spell\/Trap Cards|Spells or Traps)\b/i); if (!m) return {};
+  const what = m[1].toLowerCase(), mon = P.m.filter(Boolean).length, st = P.st.filter(Boolean).length + (P.fz ? 1 : 0);
+  return { none: what === 'cards' ? 'card' : what === 'monsters' ? 'monster' : 'Spell/Trap Card', have: what === 'cards' ? mon + st : what === 'monsters' ? mon : st }; };
 const scriptOf = d => { const own = ydata(+d.id), id = own && own.alias && !scriptReader('c' + d.id + '.lua') ? own.alias : d.id; return String(scriptReader('c' + id + '.lua') || ''); };
 const EVENT_CODE = { EVENT_FLIP: 1001, EVENT_REMOVE: 1011, EVENT_TO_HAND: 1012, EVENT_TO_GRAVE: 1014, EVENT_LEAVE_FIELD: 1015, EVENT_DESTROYED: 1029, EVENT_SUMMON_SUCCESS: 1100, EVENT_FLIP_SUMMON_SUCCESS: 1101, EVENT_SPSUMMON_SUCCESS: 1102, EVENT_ATTACK_ANNOUNCE: 1130, EVENT_BE_BATTLE_TARGET: 1131, EVENT_BATTLED: 1138, EVENT_BATTLE_DESTROYING: 1139, EVENT_BATTLE_DESTROYED: 1140, EVENT_BATTLE_DAMAGE: 1143 };
 const EVENT_WORDS = { 1001: /\bflip/i, 1014: /sent[^.]*(?:GY|Graveyard)|destroyed/i, 1015: /leaves|removed from the field/i, 1016: /leaves|removed|field/i, 1012: /(?:added|returned)[^.]*hand/i, 1027: /activat/i, 1029: /destroyed/i, 1100: /summoned/i, 1101: /flip summoned|summoned/i, 1102: /special summoned|summoned/i,
@@ -2029,17 +2094,30 @@ for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in 
     if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
+/* what the other cards on the field ask p to pay to attack, when p can't: Gravekeeper's Servant (a card from the Deck) and Toll (Life Points). The core is asked, and
+   so is which card sends that payment elsewhere. Only Macro Cosmos and Dimensional Fissure were known by name, so Banisher of the Radiance got "its own text stops
+   it" on Blue-Eyes White Dragon (a player's report R-2979, 2026-12-30). Guard in tests/why-attack-cost.mjs */
+function attackCosts(g, p) {
+  const out = [], cp = coreOf(g, p); try { for (const line of probe(g, `local tp=${cp} local seen={}
+local function at(h) return h:GetControler()..','..h:GetLocation()..','..h:GetSequence() end
+for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_ATTACK_COST)}) do pcall(function() local h=e:GetHandler() local co=e:GetCost()
+  if h:IsLocation(LOCATION_ONFIELD) and h:IsFaceup() and not seen[h:GetCode()] and co and not co(e,h,tp) then seen[h:GetCode()]=true local by='-'
+    local d=Duel.GetFieldGroup(tp,LOCATION_DECK,0) for x in aux.Next(d) do local r=x:IsHasEffect(EFFECT_TO_GRAVE_REDIRECT) if r and r:GetHandler():IsLocation(LOCATION_ONFIELD) then by=at(r:GetHandler()) break end end
+    Debug.Message('A|'..at(h)..'|'..by..'|'..#d) end end) end`)) {
+    const m = /^A\|([\d,]+)\|([\d,]+|-)\|(\d+)$/.exec(line), find = t => { const [controller, location, sequence] = t.split(',').map(Number); return findAt(g, { controller, location, sequence }); };
+    const h = m && find(m[1]); if (h) out.push({ h, by: m[2] !== '-' ? find(m[2]) : null, deck: +m[3] }); } } catch (e) { if (root.YGO_DEBUG) console.warn('attack cost probe', e); }
+  return out; }
 E.why = function (g, p, u, opts = {}) {
   let c = null; for (const P of g.p) for (const z of ['hand', 'm', 'st', 'gy', 'extra']) for (const x of P[z]) if (x && x.u === u) c = x;
   for (const P of g.p) if (P.fz && P.fz.u === u) c = P.fz;
   // Rules Check can be opened from either the attacking monster or the opponent's Servant.
   const active = (x, name) => x && x.pos !== 'set' && !x.negated && D(x)?.n === name;
   const servant = g.p[1-p].st.find(x => active(x, "Gravekeeper's Servant"));
-  const redirect = servant && g.p.flatMap(side => side.st).find(x =>
-    active(x, 'Macro Cosmos') || active(x, 'Dimensional Fissure'));
   const source = x => ({ u: x.u, n: nameFor(x, p), p: x.ctrl, zone: x.zone });
-  if (redirect && c === servant) return { u, n: D(c).n, zone: c.zone, attackCost: true,
-    acts: [{ act: 'atk', ok: false, why: [{code:'servant_cost', by:source(redirect)}] }] };
+  const costWhy = ({ h, by, deck }) => D(h).n === "Gravekeeper's Servant" ? by ? { code: 'servant_cost', by: source(by) } : { code: 'servant_deck', by: source(h), n: { deck, need: g.p[1-p].st.filter(x => active(x, "Gravekeeper's Servant")).length } }
+    : { code: 'attack_cost', by: source(h), n: { q: quoteOf(D(h), [/attack/i]) } };
+  if (servant && c === servant) { const x = attackCosts(g, p).find(x => D(x.h).n === D(servant).n);
+    if (x) return { u, n: D(c).n, zone: c.zone, attackCost: true, acts: [{ act: 'atk', ok: false, why: [costWhy(x)] }] }; }
   if (!c || c.ctrl !== p) return null;
   const d = D(c) || {}, k = d.k === 'spell' || d.k === 'trap' ? d.k : 'monster', txt = TXT(c), pr = g.prompt;
   /* your own card, already activated and waiting on a choice of yours (a discard, a target): say so. The check read the board as if the card were
@@ -2048,6 +2126,8 @@ E.why = function (g, p, u, opts = {}) {
   // Royal Oppression face-up: when its effect can be used, and why not against the card it was flipped against (R-2539, 2026-12-25)
   if (d.n === 'Royal Oppression' && c.zone === 'st' && c.pos !== 'set' && !c.negated && !(pr && pr.p === p && pr.opts.some(o => o.u === u))) return { u, n: d.n, zone: c.zone,
     acts: [{ act: 'act', ok: false, why: [{ code: 'oppression', n: { now: g.chain.some(L => L.c && L.c.u === u && L.p === p), flip: !GOATLIKE() } }] }] };
+  // Geartown, Morphtronic Map: replaced by a new Field Spell you activated (R-2867, 2026-12-28)
+  if (c.zone === 'gy' && c.missedBy) { const q = sentenceOf(txt, x => /^\W*when this card is destroyed\b.*\byou can\b/i.test(x)); if (q) return { u, n: d.n, zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'missed_timing', n: { new: c.missedBy, q } }] }] }; }
   // Volcanic Scattershot in the Graveyard: three reports (R-1673, R-2513, R-2539) asked for the 500 damage after Blaze Accelerator
   if (d.n === 'Volcanic Scattershot' && c.zone === 'gy') return { u, n: d.n, zone: c.zone, acts: [{ act: 'act', ok: false, why: [{ code: 'scattershot' }] }] };
   let kinds = c.zone === 'hand' ? WHY_KINDS.hand[k] : (WHY_KINDS[c.zone] || []);
@@ -2085,6 +2165,9 @@ E.why = function (g, p, u, opts = {}) {
     else if (f[0] === 'R') { const x = findAt(g, { controller: coreOf(g, p), location: LOC.GRAVE, sequence: +f[1] }); if (x) noSp.push(x); }
     else if (f[0] === 'Q') Q.push({ e: f[1], mine: +f[2], theirs: +f[3], need: +f[4], have: +f[5], ok: f[6] === '1' }), f[6] === '1' || X.push({ e: f[1], q: Q[Q.length - 1] });
     else if (f[0] === 'X') X.push(f[2] === 'none' ? { e: f[1], q: { mine: +f[3], theirs: +f[4], need: 1, have: 0 } } : { e: f[1], what: f[2], n: +f[3] });
+    /* a part of the card that passed can't be the reason: Spellbook Library of the Crescent asks for no Spellbooks in the Graveyard, had none, and the
+       check said "nothing in your Graveyard" (R-2971, 2026-12-29). Its empty searches are dropped once it passes. */
+    else if (f[0] === 'K') { for (const L of [Q, X]) for (let i = L.length; i--;) if (L[i].e === f[1] && !L[i].ok) L.splice(i, 1); }
     else if (f[0] === 'F') F.push({ e: f[1], type: +f[2], code: +f[3], range: +f[4] });
     else if (f[0] === 'P') proc = proc && proc.ok ? proc : { e: f[1], ok: f[2] === '1' };
     else if (f[0] === 'Z') Z.push({ e: f[1], code: +f[2], no: f[3], type: +f[4] });
@@ -2132,11 +2215,19 @@ E.why = function (g, p, u, opts = {}) {
     { const tk = no.some(y => y.no === 'tg') && txt.match(/Special Summon (\d|two|three|four) "[^"]*Tokens?"[^.;]*?(opponent's (?:side of the )?field)?(?=[.;]|$)/i), need = tk && NUM(tk[1]), open = tk && (tk[2] ? g.p[1 - p].m.filter(x => !x).length : freeM); if (tk && open < need) return { code: 'zones_need', n: { need, have: open, ...(tk[2] ? { opp: true } : {}) } }; }
     // an effect about this turn's attacks, when there is no Battle Phase left to use it in
     if (no.some(y => y.no === 'cond') && c.zone === 'm' && /IsAbleToEnterBP|bpcon/.test(scriptOf(d)) && (g.phase === 'main2' || g.turnNo === 1)) return { code: 'no_battle_left', n: { first: g.phase !== 'main2' } };
-      if (c.zone === 'm' && c.pos === 'def' && /change this card[^.]*to[^.]*defense position/i.test(txt)) return { code: 'need_atk_pos', n: { q: say(/change this card[^.]*to[^.]*defense position/i) } };
+      /* (not a change that only happens by itself when it's Summoned: Summoner Monk works in Defense Position; a player's report R-2916, 2026-12-29) */
+      if (c.zone === 'm' && c.pos === 'def' && /change this card[^.]*to[^.]*defense position/i.test(txt.replace(/\b(?:if|when) this card is [^.:,]*Summoned[^.]*\./gi, ''))) return { code: 'need_atk_pos', n: { q: say(/change this card[^.]*to[^.]*defense position/i) } };
+      // a cost that discards a Spell, a Trap or a monster, with too few in the hand (Summoner Monk, R-2916)
+      { const dk = no.some(y => y.no === 'cost') && txt.match(/\byou can (?:[^.;:]*\band )?discard (\d+|one|two|an?) (Spell\/Trap|Spell|Trap|monster)s?(?: Cards?)?(?=\s*[;:]| from your hand\b| to (?:the|activate)\b)/i), kd = dk && dk[2].toLowerCase(), need = dk && NUM(dk[1]);
+        if (dk) { const have = P.hand.filter(x => { if (x === c) return false; const y = (D(x) || {}).k; return kd === 'spell' ? y === 'spell' : kd === 'trap' ? y === 'trap' : kd === 'monster' ? y !== 'spell' && y !== 'trap' : y === 'spell' || y === 'trap'; }).length;
+          if (have < need) return { code: 'cost_cant_pay', n: { what: 'hand_kind', kind: kd === 'monster' ? kd : dk[2], need, have } }; } }
       { const mult = stage === 'cost' && txt.match(/pay(?:ing)? any multiple of (\d+) (?:LP|Life Points)/i); if (mult && P.lp <= +mult[1]) return { code: 'cost_cant_pay', n: { what: 'lp', need: +mult[1], have: P.lp } }; }
       if (stage === 'cost' && g.phase === 'main2' && /(?:cannot|can't) conduct your Battle Phase (?:the|this) turn/i.test(txt)) return { code: 'battle_done', n: { q: say(/(?:cannot|can't) conduct your Battle Phase/i) } };
       // you already used another card this turn, and this one can't share a turn with it (Linear Accelerator Cannon; found with R-2467, 2026-12-24)
-      if (stage === 'cost' && /ACTIVITY_CHAIN\)\s*==\s*0/.test(scriptOf(d)) && /(?:cannot|can't) activate (?:any )?other/i.test(txt)) return { code: 'others_used', n: { q: say(/(?:cannot|can't) activate (?:any )?other/i) } };
+      /* also "You cannot activate any Spell Cards the turn you activate this card, except ...": Mystical Space Typhoon, then Spellbook Library of the
+         Crescent (R-2971, 2026-12-29). The card you used is named, from this turn's log. Guard in tests/why-same-turn.mjs */
+      { const OTHER = /(?:cannot|can't) activate (?:(?:any )?other|any Spell|cards or effects)/i, s = stage === 'cost' && OTHER.test(txt) && scriptOf(d) || '', counts = /ACTIVITY_CHAIN\)\s*==\s*0/.test(s);
+        if (counts || /GetFlagEffect\(tp,id\+1\)\s*==\s*0/.test(s)) { const q = String(say(OTHER)), used = usedNow(g, p, q); if (counts || used) return { code: 'others_used', n: { q, ...(used ? { used } : {}) } }; } }
       if (stage === 'cost' && st.attacked && /(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i.test(txt)) return { code: 'attacked_first', n: { q: say(/(?:cannot|can't) (?:declare an )?attack[^.]*\bturn/i) } };
       if (stage === 'cond' && c.zone === 'm' && /equip[^.]*(?:\(max\.? 1\)|1 monster at a time)/i.test(txt) && [...P.st, ...g.p[1 - p].st].some(x => x && x.eqAt && x.eqAt.p === p && x.eqAt.i === P.m.indexOf(c))) return { code: 'one_equipped', n: { q: say(/\(max\.? 1\)|1 monster at a time/i) } };
       return null; };
@@ -2223,10 +2314,11 @@ E.why = function (g, p, u, opts = {}) {
       // the first turn comes before the phase: it has no Battle Phase, so "only in the Battle Phase" sent a player looking for one (R-2255, a Practice board on turn 1)
       if (g.turnNo === 1 && (!g.cfg.board || g.cfg.start && g.cfg.start.turn === 1)) { add('first_turn_attack'); return R; }
       if (g.phase !== 'battle') { add('wrong_phase', null, { phase: g.phase, need: 'battle' }); return R; }
-      if (redirect) add('servant_cost', source(redirect));
+      for (const x of attackCosts(g, p)) { const w = costWhy(x); add(w.code, w.by, w.n); }
       // another card's lock quotes that card's own line, so the player sees which text stops the attack (a player's report R-2631, 2026-12-26: Mermail Abyssgaios)
       const stops = w => { const k = w.by && w.by.u !== c.u && g.p.flatMap(P => [...P.m, ...P.st, P.fz]).find(x => x && x.u === w.by.u), q = k && k.pos !== 'set' && quoteOf(D(k) || {}, [/(?:cannot|can't)(?: declare an)? attack/i]); return q ? { byq: q } : {}; };
-      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
+      // Summoned this turn: the line about that turn, not the one on paying 500 Life Points (R-2939, 2026-12-29: Blue-Eyes Toon Dragon). Guard in tests/why.mjs
+      for (const w of lock('no_attack')) add('no_attack', w.by, { atk: E.atk(g, c), lv, ...stops(w), ...(w.by && w.by.u === c.u || !w.by ? w.from && w.from !== d.n ? { from: w.from } : { q: (st.summonTurn || c.turnIn === g.turnNo) && rule(/(?:cannot|can't) attack[^.]*\bturn\b[^.]*\bSummoned/i) || say(/(?:cannot|can't|unless|only)[^.]*attack|attack[^.]*(?:cannot|can't|unless|only)/i) } : {}) });
       if (c.pos !== 'atk') { const f = lock('forced_pos'); if (f.length) for (const w of f) add('no_attack', w.by, { forcedDef: true }); else add('def_pos'); }
       if (st.attacked) add(d.n === 'Chimeratech Overdragon' && !g.p[1-p].m.some(Boolean) ? 'attacks_monsters_only' : 'already_attacked', null, negd);
       /* nothing to attack: every monster they have is protected, and a monster on their field also rules out a direct attack. This blamed the attacker's own
@@ -2437,7 +2529,7 @@ E.why = function (g, p, u, opts = {}) {
       add('oversoul_normal'); return R;
     }
     // "Target 2 of your banished cards" (Primal Seed, R-1744): too few banished cards was read as field cards being the wrong kind
-    { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.length }); return R; } }
+    { const bm = txt.match(/target (\d+) of your (?:banished|removed from play) cards/i); if (bm && P.ban.filter(x => x.pos !== 'set').length < +bm[1]) { add('ban_needed', null, { need: +bm[1], have: P.ban.filter(x => x.pos !== 'set').length }); return R; } }
     /* "Target ... monster in your opponent's GY" (Book of Life, a player's report R-1877, 2026-12-16) with none there: field monsters were
        called 'not the right kind of card'; say the opponent's Graveyard has no monster. Guard in tests/why.mjs. */
     if (/target[^.;]*monsters? in your opponent's (?:GY|Graveyard)/i.test(txt) && !g.p[1 - p].gy.some(x => { const d = D(x) || {}; return d.k && d.k !== 'spell' && d.k !== 'trap'; })) { add('opp_gy_needed'); return R; }
@@ -2557,6 +2649,7 @@ E.why = function (g, p, u, opts = {}) {
       if (can.length && can.every(x => on.test(x))) R.push({ code: 'waits_event', n: { q: (say(on) || can[0]).replace(/^\W*(?=\w)/, '').replace(/:.*$/s, '').replace(/\.$/, '').trim() + '.', working: c.zone !== 'm' && String(d.tx || '').search(on) > 0 || c.zone === 'fz' } }); }
     if (!R.length && a === 'act') R.push(...unfound());
     if (!R.length) R.push(a === 'act' ? inWords() : { code: 'own_condition', n: { q: say(/position|flip|summon/i, /./) } });
+    for (const w of R) if (w.code === 'waits_event' && w.n && w.n.q && !w.n.working) { const also = alsoMust(d, w.n.q); if (also) Object.assign(w.n, { also }, emptyField(P, also)); }
     res.acts.push({ act: a, ok: false, why: R }); }
   if (opts.record) { (g.told = g.told || []).push({ turn: g.turnNo, phase: g.phase, u, n: res.n, acts: res.acts.filter(x => !x.ok).map(x => ({ act: x.act, why: x.why.map(w => ({ code: w.code, by: w.by ? w.by.n : undefined, n: w.n })) })) }); if (g.told.length > 50) g.told.shift(); }
   return res;
@@ -2586,7 +2679,7 @@ function whenPart(txt) { const m = String(txt || '').match(/(?:^|\.\s)\W*((?:(?:
 function hpWords(g, me) {
   const nm = p => p === me ? 'you' : PN(g, p) === 'Computer' ? 'the computer' : PN(g, p);
   const own = p => p === me ? 'your' : PN(g, p) === 'Computer' ? "the computer's" : PN(g, p) + "'s";
-  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck')) ? (r.zone === 'm' ? 'a face-down monster' : r.zone === 'hand' || r.zone === 'deck' ? 'a card' : 'a Set card') : r.n; // a hidden card in the hand or Deck isn't Set (Thunder Dragon read "a Set card and a Set card", 2026-12-10)
+  const cn = r => !r ? 'a card' : (!r.up && r.p !== me && (r.zone === 'm' || r.zone === 'st' || r.zone === 'fz' || r.zone === 'hand' || r.zone === 'deck' || r.zone === 'ban' && r.pos === 'set')) ? (r.zone === 'ban' ? 'a card' : r.zone === 'm' ? 'a face-down monster' : r.zone === 'hand' || r.zone === 'deck' ? 'a card' : 'a Set card') : r.n; // a hidden card in the hand or Deck isn't Set (Thunder Dragon read "a Set card and a Set card", 2026-12-10)
   return { nm, own, cn, cap: x => x.charAt(0).toUpperCase() + x.slice(1) };
 }
 const HP_VERB = { destroy: /\bdestroy/i, ban: /\bbanish|remove[^.]*from play/i, hand: /\b(?:return|add)[^.]*hand/i, deck: /\b(?:return|shuffle)[^.]*Deck/i, gy: /\bsend[^.]*(?:GY|Graveyard)/i,

@@ -152,7 +152,7 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
-  { v: 202, date: 'Dec 26, 2026', popTitle: 'Ranked is here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
+  { v: 202, date: 'Dec 30, 2026', popTitle: 'Ranked is here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating, in any of the six formats. Search in several at once. Every match is best of three.'],
     ['Climb the ranks.', 'Your first 3 matches in a format give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
     ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
@@ -170,6 +170,13 @@ export const NOTES = [
     ['New places to stop.', 'Visit the Card Shop or the Arcade once in each stage, and rest before every boss.'],
     ['Set the difficulty.', 'It now changes how good your opponents\' decks are, and there\'s a new Tournament level.'],
   ], items: [
+    { t: 'Goat: the computer now plays closer to strong online players. It leaves Sangan, Spirit Reaper and Sinister Serpent face-down more often, instead of flipping them up into your monsters.', noshot: 'how the computer plays', notour: 'nothing to press' },
+    { t: 'When a card targets one of your Set cards, the duel now tells you which one. If you can respond with it, it has a Target tag in the response box too.', shot: '201/target-named', notour: 'a name and a tag on windows that were already there' },
+    { t: 'Trade in all your Commons at once: in My cards, open Trade in cards, then press Select Commons (Commons on phones). Protected cards and one of each alternate artwork stay.', shot: '201/trade-commons', notour: 'one more key beside Select spares' },
+    { t: 'You can now remove a friend from their profile: press ···, then Remove friend. It\'s in the Friends list\'s ··· menu too.', shot: '201/remove-friend', notour: 'one more row in a menu' },
+    { t: 'After a Quick match, Find another match is now the main button, with Rematch beside it. When your opponent wants a rematch, a large notice and a sound tell you.', shot: '201/rematch-notice', notour: 'the same buttons in a new order' },
+    { t: 'Protect several cards at once: in My cards, press Protect beside Trade in, pick the ones you want or Pick all, then press Protect again. Protected cards can\'t be traded in or traded away.', shot: '201/protect-many', notour: 'one more key beside Trade in cards' },
+    { t: 'On phones, when you drag a Spell or Trap from your hand onto a zone, you now choose Activate or Set there. Tap anywhere else to take it back.', shot: '201/drop-choice', has: 'phone', notour: 'the card menu players already know' },
     { t: 'Sound packs: choose the sound effects you hear in a duel. Pick New, Classic (from 1.99.1) or Original (from before it), and play each one first. It\'s in Settings, under Sound.', shot: '201/soundpack', notour: 'one more choice in Settings' },
     { t: 'Road to Nationals: the Gauntlet has a new name and a new look. Win 10 duels, from the Locals to Regionals to Nationals, with a boss at the end of each. It\'s in Duel, under Gauntlet.', shot: '201/road', notour: 'Kari shows you around on your first run' },
     { t: 'Choose your opponent: most duels give you two people to pick from. One is a hard duel with its own rule. It pays 90 Credits, not 60, and you keep 2 cards if you aren\'t using your own deck.', shot: '201/choose', notour: 'Kari explains it on the map' },

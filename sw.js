@@ -35,10 +35,13 @@ async function versioned(e, r, u) {
     const copy = res.clone();
     // a new cache number or push stamp (&b=) replaces the old copy. (2026-12-12 to 12-24 a bracket sat inside a comment here, so this whole
     // file never ran and phones asked for every file again on every start; tools/build_site.mjs now refuses a script that can't be read.)
-    keep(e, async () => { await c.delete(u.origin + u.pathname, { ignoreSearch: true }); await c.put(r, copy); });
+    keep(e, async () => { if (await old(copy.clone(), u)) return; await c.delete(u.origin + u.pathname, { ignoreSearch: true }); await c.put(r, copy); });
   }
   return res;
 }
+/* right after a push the server can still hand out a file's old copy under its new address. That copy asks for the other files by the old stamp, so it is
+   never saved: the next start asks again (R-2970, 2026-12-29: a saved one kept the Gauntlet stuck). Guard: tools/test_mixed_files.mjs */
+async function old(res, u) { const b = u.searchParams.get('b'); if (!b || !/\.m?js$/.test(u.pathname)) return false; return [...(await res.text()).matchAll(/[?]v=\d+&b=(\d+)/g)].some(m => m[1] !== b); }
 async function fresh(e, r) {
   const c = await box();
   try { const res = await fetch(r); if (c && res.ok && res.type === 'basic') { const copy = res.clone(); keep(e, () => c.put(r, copy)); } return res; }

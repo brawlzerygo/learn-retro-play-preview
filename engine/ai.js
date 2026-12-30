@@ -667,12 +667,17 @@ function setupUnknown() { // re-inits the engine once per card list with two sta
  as if it were an unknown card with 1200 DEF, and lost the battle). A person remembers a card they saw face-up that was
  turned face-down and never left the field, so the computer keeps those cards as they are when it hides the rest. The
  memory is per duel; a card seen anywhere off the field (hand, Deck, Graveyard, banished) is forgotten, so a card Set
- later from the hand stays unknown. */
+ later from the hand stays unknown. My own cards on my field are remembered too (AI176, a player's report R-2909, 2026-12-29, Goat Tournament:
+ the player took the computer's Set Gamma the Magnet Warrior with Creature Swap, and it attacked Gamma with a weaker monster). Each side
+ has its own memory, so one side's Set cards never reach the other. */
 const SEEN = new WeakMap(); let KNOWN = null;
 function remember(g, me) {
-  let m = SEEN.get(g); if (!m) SEEN.set(g, m = new Map());
-  const o = g.p[1 - me];
-  for (const z of ['hand', 'gy', 'ban', 'deck', 'extra']) for (const c of o[z]) m.delete(c.u);
+  let both = SEEN.get(g); if (!both) SEEN.set(g, both = [new Map(), new Map()]);
+  const m = both[me], o = g.p[1 - me];
+  for (const P of g.p) for (const z of ['hand', 'gy', 'ban', 'deck', 'extra']) for (const c of P[z]) m.delete(c.u);
+  for (const c of [...g.p[me].m, ...g.p[me].st]) if (c) m.set(c.u, c.id);
+  // a card I own on their side is one they took from me; its id can change on the way when my Deck holds another copy, so go by its owner
+  for (const c of [...o.m, ...o.st]) if (c && c.owner === me) m.set(c.u, c.id);
   for (const c of [...o.m, ...o.st]) if (c && c.pos !== 'set') m.set(c.u, c.id);
   KNOWN = m;
   /* Cards they added to their hand in the open (a player's report I-1357, 2026-12-07, Edison: the computer saw Vayu searched with
@@ -855,7 +860,7 @@ let OPPVIS = false, OPPNEST = false;
 function visOpt(h, o) {
   const c = o.u && findCard(h, o.u); if (!c) return false;
   if (E().onField(c)) return c.pos !== 'set';
-  return h.p.some(P => P.gy.includes(c) || P.ban.includes(c));
+  return h.p.some(P => P.gy.includes(c) || P.ban.includes(c) && c.pos !== 'set');
 }
 function oppVisible(h, me, pr) {
   if (TRAPPLAN) return false;
@@ -1084,7 +1089,8 @@ function candidates(g, pr) {
   // a declared card name (engine declareName: every name in the pool, the public ones first): only those few are worth scoring (2026-11-28 audit)
   if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
     return [...first, ...pr.opts.filter(o => !first.includes(o))].slice(0, Math.max(1, Math.min((pr.suggested || 1) + first.length, 6))).map(o => [o.key]); }
-  if (pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr)) { const d = pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
+  const low = pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr);
+  if (low) { const d = low === 'down' ? pr.opts.find(o => o.label === 'Face-down Defense Position') : pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = megaChoices(g,pr);
     { const pk = pieceKeep(g, pr, popts); if (pk) { if (pk.need) return pk.pieces.slice(0, 5).map((o, i, a) => [...pk.rest, ...Array.from({ length: pk.need }, (_, j) => a[(i + j) % a.length])].map(x => x.key)); popts = pk.rest; } }
@@ -1160,6 +1166,7 @@ function candidates(g, pr) {
     // no Attack Position summon into a bigger monster (a tester's report, 2026-12-04; R-1196 the same day): a face-up Normal Summon that
     // their face-up monster outclasses, with nothing to gain this turn, becomes a Set. Decided first, so a monster players usually
     // summon face-up (learned) or a floater is Set here too: Set, a floater still floats and no Life Points are lost. Guards AI28, AI29.
+    if (!setSaves(g, pr.p)) opts = opts.filter(o => !((o.kind === 'set' || (o.kind === 'ns' && g.phase !== 'main1')) && drawsOnSummon(E().data(findCard(g, o.u) || {})))); // AI177
     const outU = new Set(opts.filter(o => o.kind === 'ns' && opts.some(x => x.kind === 'set' && x.u === o.u) && outclassed(g, pr.p, o.u)).map(o => o.u));
     opts = opts.filter(o => !(o.kind === 'ns' && outU.has(o.u)));
     const nsU = new Set(opts.filter(o => o.kind === 'ns' && o.label === 'Normal Summon').map(o => o.u));
@@ -1410,6 +1417,10 @@ function weakFlip(g, u) {
 // plain draw Spells only: they just draw (a discard or banish cost at most), so seeing the cards first is always free
 const DRAW_FIRST = new Set(['Pot of Greed', 'Graceful Charity', 'Upstart Goblin', 'Allure of Darkness', 'Destiny Draw', 'Cards of Consonance', 'Trade-In', 'Pot of Avarice']);
 function drawSpell(g, u) { const c = findCard(g, u), d = c && E().data(c); return !!d && d.k === 'spell' && c.zone === 'hand' && DRAW_FIRST.has(d.n); }
+/* Cardcar D: Normal Summoned in Main Phase 1, it's Tributed the same turn to draw 2 cards; Set, it never does that (a player's report R-2919,
+ 2026-12-29: the computer kept Setting it. With a bigger monster across the field, the rule below turned every Normal Summon into a Set).
+ Summoned in Main Phase 1; in Main Phase 2 it waits in the hand; Set only when a blocker can be what keeps me alive. Guard AI177. */
+function drawsOnSummon(d) { return !!d && /Main Phase 1, if this card was Normal Summoned this turn:[^.]*Tribute this card; draw/i.test(d.tx || ''); }
 /* a monster I'd Normal Summon face-up that their face-up monsters outclass (one has more ATK) and that gets nothing from being face-up
  this turn: no attack it wins (Main Phase 2 has none), no summon effect, no Tuner (Synchro material), no face-up-only effect, not a
  floater that wants to be destroyed. Defense or a Set protects it instead (a tester's report, 2026-12-04). */
@@ -1417,6 +1428,7 @@ function outclassed(g, me, u) {
   const c = findCard(g, u), d = c && E().data(c); if (!d) return false;
   const opp = g.p[1 - me].m.filter(Boolean), up = opp.filter(x => x.pos !== 'set'), A = parseInt(d.atk, 10) || 0;
   if (!up.some(x => (E().atk(g, x) || 0) > A)) return false;
+  if (g.phase === 'main1' && drawsOnSummon(d)) return false; // AI177
   const t = d.ps && !/^No /.test(d.ps) ? d.ps : d.tx || '';
   // a face-up summon that does something now: a summon trigger, a Tuner with a Synchro to make this turn, a floodgate or negater
   if (/(?:when|if) this card is (?:Normal |Tribute )?(?:or (?:Special |Flip )?)?Summoned|(?:when|if) this card is Normal or Special Summoned/i.test(t)) return false;
@@ -1443,10 +1455,18 @@ function setSaves(g, me) { return g.p[1 - me].m.reduce((s, c) => s + (c ? E().at
  way Set and Flip monsters already work: the lookahead stops before the opponent's turn, so it never saw the attack that a
  100-ATK monster in Attack Position invites, and both positions scored the same. */
 const LOW_ATK = 1000;
+// my turn, before the Battle Phase, with their field empty: this monster in Attack Position adds what's missing for the win
+function flipWins(g, me, c) {
+  if (g.tp !== me || g.phase !== 'main1' || g.turnNo === 1 || g.p[1 - me].m.some(Boolean)) return false;
+  return g.p[me].m.reduce((s, x) => s + (x && x !== c && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), E().atk(g, c) || 0) >= g.p[1 - me].lp;
+}
 function lowAtkDefense(g, pr) {
   const n = pr.text.replace(/: which position\?$/, '');
   // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
   const P = g.p[pr.p], c = [...P.m, ...P.gy, ...P.hand, ...P.ban, ...P.deck, ...P.extra].find(x => x && E().data(x) && E().data(x).n === n);
+  /* AI178 (a player's report R-2952, 2026-12-29): Cyber Jar offered face-up Attack or face-down Defense and Des Koala (1100 ATK, a Flip monster) took
+   Attack, which wastes its Flip effect. A Flip monster goes face-down here at every level, as it does from the hand, unless its attack this turn can win. */
+  if (c && isFlipMon(E().data(c)) && pr.opts.some(o => o.label === 'Face-down Defense Position') && !flipWins(g, pr.p, c)) return 'down';
   if (!c || (E().atk(g, c) || 0) >= LOW_ATK) return false;
   return !/\bATK\b/.test(E().data(c).tx || '') || atkOnceOut(g, pr, c) < LOW_ATK;
 }
@@ -1496,15 +1516,15 @@ const LEARNED = {"updated":"2026-12-17","edison":{"duels":61099,"players":5944,"
  The LEARNED habits count every chance to respond, so a card players save for one moment looked unused, and activations and Special Summons on my own turn
  had no habit at all. PULL is measured instead: the computer is put in players' own turns, its score for the card is compared with its best other play, and
  the number here is what brings its use of that card at that moment to the players' share. It replaces the habit. Keys: a (activate), sp (Special Summon) or
- flip, the card, and the moment (sitOf). Written by tools/pulls.mjs; never edit the block by hand. Guard AI169. */
+ flip, ns (Normal Summon), set or setst (Set a monster, or a Spell or Trap), the card, and the moment (sitOf). Written by tools/pulls.mjs; never edit the block by hand. Guard AI169. */
 // PULL:BEGIN
-const PULL = {"edison":{"a|Allure of Darkness|Ie":750,"a|Beckoning Light|Tphase:draw":-1500,"a|Brionac, Dragon of the Ice Barrier|Msummon":30,"a|Card Trooper|Io":786,"a|Chaos Sorcerer|Msummon":48,"a|Charge of the Light Brigade|Ie":22,"a|Compulsory Evacuation Device|Tattack":-1500,"a|Deck Devastation Virus|Msummon":-1378,"a|Destiny HERO - Malicious|Ie":-962,"a|Destiny HERO - Malicious|Io":-1013,"a|Emergency Teleport|Mphase:main":-1386,"a|Enemy Controller|Tact":-1131,"a|Future Fusion|Ie":405,"a|Future Fusion|Io":986,"a|Geartown|Ie":-938,"a|Honest|Ie":404,"a|Icarus Attack|Tsummon":-1500,"a|Legacy of Yata-Garasu|Tact":-748,"a|Lyla, Lightsworn Sorceress|Ie":62,"a|Lyla, Lightsworn Sorceress|Msummon":125,"a|Monster Reincarnation|Ie":-1125,"a|Monster Reincarnation|Io":-1125,"a|Mystical Space Typhoon|Tphase:end":51,"a|Necro Gardna|Tact":-1500,"a|Necro Gardna|Tsummon":-1500,"a|Phoenix Wing Wind Blast|Tphase:draw":-1500,"a|Raigeki Break|Tact":-1500,"a|Raigeki Break|Tphase:draw":-1500,"a|Raigeki Break|Tsummon":-1500,"a|Reckless Greed|Tact":-1500,"a|Reckless Greed|Tphase:draw":-1500,"a|Salvage|Ie":-585,"a|Skyscraper|Ie":-750,"a|Spiritual Water Art - Aoi|Tphase:draw":474,"a|Stardust Dragon|Tact":1312,"a|Substitoad|Msummon":30,"a|Threatening Roar|Tact":-1500,"a|Threatening Roar|Tsummon":-966,"a|Trade-In|Ie":1500,"a|Trade-In|Io":1312,"a|Tragoedia|Ie":-240,"a|Tragoedia|Io":-448,"sp|Blackwing - Bora the Spear|Io":1375,"sp|Chaos Sorcerer|Ie":-704,"sp|Gladiator Beast Gyzarus|Ie":1500,"sp|Gladiator Beast Gyzarus|Io":1313,"sp|Gladiator Beast Heraklinos|Ie":1286,"sp|Test Tiger|Ie":-226},"goat":{"a|Abyss Soldier|Msummon":36,"a|Cold Wave|Ie":427,"a|Compulsory Evacuation Device|Tsummon":-1239,"a|Delinquent Duo|Ie":350,"a|Jar of Greed|Tact":-553,"a|Jar of Greed|Tphase:draw":-750,"a|Just Desserts|Io":-698,"a|Metamorphosis|Ie":-825,"a|Mirror Wall|Tphase:draw":-1050,"a|Monster Reincarnation|Ie":-1007,"a|Phoenix Wing Wind Blast|Io":-634,"a|Phoenix Wing Wind Blast|Tact":-1104,"a|Phoenix Wing Wind Blast|Tphase:draw":-1240,"a|Phoenix Wing Wind Blast|Tsummon":-1370,"a|Raigeki Break|Tsummon":-1500,"a|Reload|Mphase:main":-1154,"a|Ring of Destruction|Tsummon":-1500,"a|Royal Decree|Ie":-1004,"a|Royal Decree|Io":-970,"a|Secret Barrel|Io":-588,"a|Stamping Destruction|Io":60,"a|Stealth Bird|Mphase:main":-562,"a|United We Stand|Io":-576,"flip|Cyber Jar|Io":484,"flip|Golem Sentry|Io":306,"flip|Mystic Tomato|Io":-176,"flip|Needle Worm|Io":457,"flip|Nimble Momonga|Io":-334,"flip|Sangan|Ie":-304,"flip|Sinister Serpent|Ie":-439,"flip|Sinister Serpent|Io":-151,"flip|Spirit Reaper|Io":-462,"flip|Stealth Bird|Io":95}};
+const PULL = {"edison":{"a|Allure of Darkness|Ie":750,"a|Beckoning Light|Tphase:draw":-1500,"a|Brionac, Dragon of the Ice Barrier|Msummon":30,"a|Card Trooper|Io":786,"a|Chaos Sorcerer|Msummon":48,"a|Charge of the Light Brigade|Ie":22,"a|Compulsory Evacuation Device|Tattack":-1500,"a|Deck Devastation Virus|Msummon":-1378,"a|Destiny HERO - Malicious|Ie":-962,"a|Destiny HERO - Malicious|Io":-1013,"a|Emergency Teleport|Mphase:main":-1386,"a|Enemy Controller|Tact":-1131,"a|Future Fusion|Ie":405,"a|Future Fusion|Io":986,"a|Geartown|Ie":-938,"a|Honest|Ie":404,"a|Icarus Attack|Tsummon":-1500,"a|Legacy of Yata-Garasu|Tact":-748,"a|Lyla, Lightsworn Sorceress|Ie":62,"a|Lyla, Lightsworn Sorceress|Msummon":125,"a|Monster Reincarnation|Ie":-1125,"a|Monster Reincarnation|Io":-1125,"a|Mystical Space Typhoon|Tphase:end":51,"a|Necro Gardna|Tact":-1500,"a|Necro Gardna|Tsummon":-1500,"a|Phoenix Wing Wind Blast|Tphase:draw":-1500,"a|Raigeki Break|Tact":-1500,"a|Raigeki Break|Tphase:draw":-1500,"a|Raigeki Break|Tsummon":-1500,"a|Reckless Greed|Tact":-1500,"a|Reckless Greed|Tphase:draw":-1500,"a|Salvage|Ie":-585,"a|Skyscraper|Ie":-750,"a|Spiritual Water Art - Aoi|Tphase:draw":474,"a|Stardust Dragon|Tact":1312,"a|Substitoad|Msummon":30,"a|Threatening Roar|Tact":-1500,"a|Threatening Roar|Tsummon":-966,"a|Trade-In|Ie":1500,"a|Trade-In|Io":1312,"a|Tragoedia|Ie":-240,"a|Tragoedia|Io":-448,"sp|Blackwing - Bora the Spear|Io":1375,"sp|Chaos Sorcerer|Ie":-704,"sp|Gladiator Beast Gyzarus|Ie":1500,"sp|Gladiator Beast Gyzarus|Io":1313,"sp|Gladiator Beast Heraklinos|Ie":1286,"sp|Test Tiger|Ie":-226},"goat":{"a|Abyss Soldier|Msummon":36,"a|Cold Wave|Ie":427,"a|Compulsory Evacuation Device|Tsummon":-1239,"a|Delinquent Duo|Ie":350,"a|Jar of Greed|Tact":-553,"a|Jar of Greed|Tphase:draw":-750,"a|Just Desserts|Io":-698,"a|Metamorphosis|Ie":-825,"a|Mirror Wall|Tphase:draw":-1050,"a|Monster Reincarnation|Ie":-1007,"a|Phoenix Wing Wind Blast|Io":-634,"a|Phoenix Wing Wind Blast|Tact":-1104,"a|Phoenix Wing Wind Blast|Tphase:draw":-1240,"a|Phoenix Wing Wind Blast|Tsummon":-1370,"a|Raigeki Break|Tsummon":-1500,"a|Reload|Mphase:main":-1154,"a|Ring of Destruction|Tsummon":-1500,"a|Royal Decree|Ie":-1004,"a|Royal Decree|Io":-970,"a|Secret Barrel|Io":-588,"a|Stamping Destruction|Io":60,"a|Stealth Bird|Mphase:main":-562,"a|United We Stand|Io":-576,"flip|Cyber Jar|Io":484,"flip|Golem Sentry|Io":306,"flip|Mystic Tomato|Io":-176,"flip|Needle Worm|Io":457,"flip|Nimble Momonga|Io":-334,"flip|Sangan|Ie":-304,"flip|Sangan|Io":-423,"flip|Sinister Serpent|Ie":-439,"flip|Sinister Serpent|Io":-192,"flip|Spirit Reaper|Io":-688,"flip|Stealth Bird|Io":95,"ns|Breaker the Magical Warrior|Ie":-104,"ns|Tribe-Infecting Virus|Ie":-537,"setst|Torrential Tribute|Ie":-20}};
 // PULL:END
 const PULL_KIND = { attack: 'attack', 'negate-summon': 'neg', 'after-summon': 'summon', activation: 'act', phase: 'phase' };
 // the moment: Io / Ie, my free action with or without a monster of theirs on the field; M or T (my turn or theirs) and the kind of response window
 function sitOf(g, me, pr) { if (pr.type === 'idle') return 'I' + (g.p[1 - me].m.some(Boolean) ? 'o' : 'e'); if (pr.type !== 'respond') return '';
   const w = PULL_KIND[windowKind(pr.text)]; return (g.tp === me ? 'M' : 'T') + w + (w === 'phase' ? ':' + (/^main|battle/.test(g.phase) ? 'main' : g.phase) : ''); }
-function pullOf(g, me, k) { const m = /^(a|sp|flip):(\d+)/.exec(k[0]), P = m && PULL[E().format ? E().format() : 'edison']; if (!P) return null;
+function pullOf(g, me, k) { const m = /^(a|sp|flip|ns|set|setst):(\d+)/.exec(k[0]), P = m && PULL[E().format ? E().format() : 'edison']; if (!P) return null;
   const c = findCard(g, +m[2]), v = c && P[m[1] + '|' + E().name(c) + '|' + sitOf(g, me, g.prompt)]; return v == null ? null : v; }
 AI.sitOf = sitOf; AI.pulls = () => PULL;
 const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
@@ -1727,7 +1747,7 @@ function attackBias(g, me, keys, careful, trapModel) {
 const LIMIT = { F: 0, L: 1, S: 2 };
 function theirSeen(g, me) {
   const n = new Map(), add = c => { if (!c || c.owner !== 1 - me) return; const d = E().data(c); if (d && d.n) n.set(d.n, (n.get(d.n) || 0) + 1); };
-  for (const P of g.p) { for (const c of P.gy) add(c); for (const c of P.ban) add(c); for (const c of [...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set') add(c); }
+  for (const P of g.p) { for (const c of P.gy) add(c); for (const c of [...P.ban, ...P.m, ...P.st, P.fz]) if (c && c.pos !== 'set') add(c); }
   return n;
 }
 const LIMITS = {};
@@ -1782,6 +1802,7 @@ function pressAttackers(g, me) {
   if (theirs.some(c => c.pos !== 'set') || stCount(g, op) > 0) return [];
   const done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [], lp = g.p[me].lp;
   return g.p[me].m.filter(c => { if (!c || c.pos !== 'atk' || done.includes(c.u)) return false; if (!theirs.length) return true; /* an open field: free damage */ const a = E().atk(g, c) || 0, R = rolesOf(E().data(c).n);
+    if (theirs.every(t => known(t) && (E().def(g, t) || 0) > a)) return false; // nothing here but Set monsters it knows it can't beat (AI176)
     const dies = R.has('floater') || (R.has('searcher') && R.has('gy_effect'));
     return dies ? lp - Math.max(0, PRESS_WALL - a) > PRESS_LP : a >= PRESS_ATK; });
 }
@@ -2494,14 +2515,14 @@ function mustDo(g, me, cands, L) {
     if (ns.length && (E().atk(g, ns[0][1]) || 0) >= 1000) { MUSTWHY = 'press'; return ns[0][0]; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const s = sanity(g, me, ['endbp']); if (s && s[0].startsWith('atk:')) { MUSTWHY = 'win'; return s; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const pa = pressAttackers(g, me).sort((a, b) => (E().atk(g, b) || 0) - (E().atk(g, a) || 0)); // AI61
-    for (const c of pa) { const o = attackChoice(g, pr.opts.filter(o => o.kind === 'atk' && o.u === c.u && cands.some(k => k[0] === o.key))); if (o) { MUSTWHY = 'press'; return [o.key]; } } }
+    for (const c of pa) { const o = attackChoice(g, pr.opts.filter(o => o.kind === 'atk' && o.u === c.u && cands.some(k => k[0] === o.key) && !throwAway(g, me, [o.key]))); if (o) { MUSTWHY = 'press'; return [o.key]; } } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = battleLethal(g, me, cands); if (k) { MUSTWHY = 'win'; return k; } } // AI66: lethal attacks in the winning order
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle') { const k = freeAttack(g, me, cands); if (k) { MUSTWHY = 'press'; return k; } } // AI67: free attacks
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && valleyAttack(g, me)) { // AI102: attack a Cyber Valley that's in the way
     const at = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key) && E().name(findCard(g, o.t)) === 'Cyber Valley').sort((a, b) => (E().atk(g, findCard(g, b.u)) || 0) - (E().atk(g, findCard(g, a.u)) || 0));
     if (at.length) { MUSTWHY = 'press'; return [at[0].key]; } }
   if (pr.type === 'idle' && g.tp === me && g.phase === 'battle' && intoBackrow(g, me) && !behind(g, me)) { // R2b: usually attack
-    const o = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key)).map(o => [o, findCard(g, o.u)])
+    const o = pr.opts.filter(o => o.kind === 'atk' && o.t != null && cands.some(k => k[0] === o.key) && !throwAway(g, me, [o.key])).map(o => [o, findCard(g, o.u)])
       .filter(([, c]) => c && (E().atk(g, c) || 0) >= GOOD_ATK).sort((a, b) => (E().atk(g, b[1]) || 0) - (E().atk(g, a[1]) || 0))[0];
     if (o) { MUSTWHY = 'press'; return [o[0].key]; } }
   if (pr.type === 'idle') { const k = stopClock(g, me, cands, L); if (k) { MUSTWHY = 'clock'; return k; } }
@@ -2616,7 +2637,7 @@ const CHAIN_TIE = 300; // Zack (2026-12-07): chain a card that's about to be des
 function returnCard(c) { const d = c && E().data(c); return !!d && d.k === 'trap' && /Special Summon as many of your banished monsters/i.test(d.tx || ''); }
 function returnWorth(g, me, c) {
   if (!returnCard(c) || g.tp === me || !['draw', 'standby', 'main1', 'battle'].includes(g.phase)) return false;
-  const back = g.p[me].ban.filter(x => { const d = x && E().data(x); return d && d.k !== 'spell' && d.k !== 'trap'; });
+  const back = g.p[me].ban.filter(x => { const d = x && E().data(x); return d && x.pos !== 'set' && d.k !== 'spell' && d.k !== 'trap'; });
   if (!back.length) return false;
   const free = g.p[me].m.filter(x => !x).length, atk = back.map(x => parseInt(E().data(x).atk, 10) || 0).sort((a, b) => b - a).slice(0, free).reduce((s, a) => s + a, 0);
   const incoming = g.p[1 - me].m.reduce((s, x) => s + (x && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), 0);
@@ -2782,7 +2803,24 @@ function weakToDefense(g, me, pick) {
 function finish(g, me, L, best) { if (L.sanity) best = sanity(g, me, best);
   if (best && best[0] === 'end' && g.phase === 'main1' && g.prompt.type === 'idle' && g.prompt.opts.some(o => o.key === 'bp') && valleyAttack(g, me)) best = ['bp']; // AI102: never end the turn past it
   best = openingSet(g, me, weakToDefense(g, me, best));
-  best = weakFirst(g, me, sweepFirst(g, me, millFirst(g, me, best))); return best || defaultAnswer(g, g.prompt); }
+  best = weakFirst(g, me, sweepFirst(g, me, growFirst(g, me, millFirst(g, me, best)))); return best || defaultAnswer(g, g.prompt); }
+/* A Continuous or Field Spell in my hand that gains from a Summon (Six Samurai United, Gateway of the Six, Shien's Dojo: a counter each time;
+ Black Whirlwind: a search) is played before the Summon it counts (a player's report R-2897, 2026-12-29, Tengu Tournament: it Summoned two Six
+ Samurai, then played Six Samurai United with no counters on it). The lookahead scores one play at a time, so it never saw what the later
+ Summons would add. Read from the card's own text, for a monster it names. A Field Spell only while I have none. Every level and the Hint. Guard AI175. */
+const GROWS = /(?:^|[.] )(?:Each time|When) an? (?:"([^"]+)"|([A-Z][\w-]*))? ?monster(?:\(s\))? is ((?:Normal |Special |or )*)Summoned[^.]*?(?:place \d+ [^.]*Counters? on this card|you can add 1 )/i;
+function growsOn(d, m, kind) {
+  if (!d || !m || d.k !== 'spell' || !/^(?:Continuous|Field)$/.test(d.sub || '')) return false;
+  const t = GROWS.exec(cardText(d)) || GROWS.exec(d.tx || ''); if (!t) return false;
+  return (!t[1] || m.n.includes(t[1])) && (!t[2] || m.r === t[2]) && (!t[3] || t[3].includes(kind));
+}
+function growFirst(g, me, pick) {
+  const pr = g.prompt, k = pick && /^(ns|sp|syn|xyz):(\d+)/.exec(pick[0]); if (!k || pr.type !== 'idle' || g.tp !== me) return pick;
+  const s = findCard(g, +k[2]), m = s && E().data(s); if (!m) return pick;
+  const o = pr.opts.find(o => { if (!/^a:/.test(o.key) || o.u == null) return false; const c = findCard(g, o.u), d = c && c.zone === 'hand' && E().data(c);
+    return !!d && growsOn(d, m, k[1] === 'ns' ? 'Normal' : 'Special') && !(d.sub === 'Field' && g.p[me].fz) && !negatedAct(g, me, [o.key]) && !dupFieldCard(g, me, [o.key]); });
+  return o ? [o.key] : pick;
+}
 /* A free effect that sends cards from my Deck to the Graveyard (Raiden, Hand of the Lightsworn) is used before a Synchro or Xyz Summon, which may take
  that monster as material (a Discord report, 2026-12-27, HAT: with Garoth and Raiden out it Synchro Summoned right away). A card in the Graveyard is
  worth little to the lookahead, so using it first looked no better. Only with cards to spare in the Deck. Every level and the Hint. Guard AI151. */
@@ -2939,7 +2977,7 @@ function ownChaosBanish(g, me, k, type = 'idle') {
 }
 function throwAway(g, me, k) {
   if (!k || !/^atk:/.test(k[0])) return false; const o = (g.prompt.opts || []).find(x => x.key === k[0]); if (!o || o.t == null) return false;
-  const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set') return false;
+  const a = findCard(g, o.u), t = findCard(g, o.t); if (!a || !t || t.pos === 'set' && !known(t)) return false; // a Set monster it knows counts like a face-up one (AI176)
   const r = rolesOf(E().data(a).n); if (r.has('floater') || r.has('battle_recruiter')) return false;
   const A = E().atk(g, a) + dsBoost(g, a, t); return t.pos === 'atk' ? E().atk(g, t) > A : E().def(g, t) > A;
 }
@@ -3131,7 +3169,7 @@ AI.scoreMoves = function (g, me, level = 'tournament') {
   for (const s of sc) if (pick && s.k.join() === pick.join() && s.v < top.v) s.v = top.v + 1;
   return cands.map(k => sc.find(s => s.k === k)).map(s => ({ k: s.k, v: s.v }));
 };
-AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = SEEN.get(g) || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };
+AI.lineState = function (g, me, keys) { setupUnknown(); KNOWN = (SEEN.get(g) || [])[me] || null; try { const h = play(g, me, [keys]); rollout(h, me); return h; } catch (e) { return null; } };
 /* Siding between games of a match (2026-12-01, best of three with Side Decks, Zack's OK; asked for by duel-simulator).
  AI.side(main, side, extra, info): info = { fmt, game, oppSeen: [ids of the player's cards it saw], won }. Returns { main, side },
  the Main Deck the same size, using only its own Side Deck. Each card is scored for this matchup: its normal worth plus what
