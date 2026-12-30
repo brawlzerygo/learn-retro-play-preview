@@ -1301,7 +1301,7 @@ function apply(g, m) {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
       const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : XYZ() && c?.materials?.length && E.rank(c) ? 'xyz' : 'special'; if (how === 'normal') g.ns[p]++; g.lastSumHow = how; if (c) fx(g, { k: 'summon', c: pref(c), how });
       log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : how === 'xyz' ? 'Xyz Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
-      if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = p; g.lastSum = c;
+      if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = sumBy(g, p); g.lastSum = c;
       g.ipOk = p === g.tp && (!g.chain.length
         /* revision 8 (2026-12-11, a player's report R-1543): a summon made by the resolving Chain Link 1, the last thing that happens before the chain
            ends, keeps it too. edisonformat.com's priority page: after Player A Ritual Summons Demise, King of Armageddon (nothing triggered),
@@ -1314,7 +1314,7 @@ function apply(g, m) {
     /* revision 17 (a player's report R-2480, 2026-12-24): the turn player's own window to negate the Summon (their Set Solemn Judgment) comes before
        it goes through, and passing it used up ignition priority, so Dark Grepher's effect was never offered before Bottomless Trap Hole. The one
        chance per Summon starts when the Summon is successful. Guard tests/rev17-priority.mjs */
-    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; g.lastBy = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; if (g.yv >= 17 && g.lastBy === g.tp) g.ipOk = true; } break;
+    case 'SUMMONED': case 'SPSUMMONED': case 'FLIPSUMMONED': if (g.lastSum && !g.chain.length) { g.lastEv = 'summon'; const q = g.lastSum.ctrl != null ? g.lastSum.ctrl : g.tp; g.lastBy = sumBy(g, q); if (g.yv >= 17 && q === g.tp) g.ipOk = true; } break;
     case 'SET': { const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) c.pos = 'set';
       if (m.location === LOC.MZONE) g.ns[p]++;   // a Set monster uses the turn's Normal Summon too: only Summons were counted, so after a Set the Rules check named no reason (R-2267)
       log(g, `${PN(g, p)} Set ${m.location === LOC.MZONE ? 'a monster' : 'a card'}.`); if (c) ev(g, { type: 'set', c }); break; }
@@ -1336,6 +1336,7 @@ function apply(g, m) {
     case 'CHAIN_END': for (let i = 0; i < g.chain.length; i++) if (!g.chain[i].kept) keepPlay(g, g.chain[i], i + 1); g.chain = []; g.eotD = false; break;
     case 'ATTACK': { const a = findAt(g, m.card), d = m.target ? findAt(g, m.target) : null; if (!a) break; g.aw = { a, t: d }; // Simulation clones share the old record. Never append into the parent duel.
       g.atkd = { t: g.turnNo, u: g.atkd?.t === g.turnNo ? [...g.atkd.u, a.u] : [a.u] }; // who attacked this turn (the computer saves a one-target attack Trap for a bigger attacker still to come)
+      if (a.nameAs) g.asAtk = { t: g.turnNo, n: E.name(a), as: a.nameAs, p: a.ctrl };   // replaced whole, never changed in place
       log(g, d ? `${E.name(a)} attacks ${d.pos === 'set' ? 'a face-down monster' : E.name(d)}.` : `${E.name(a)} attacks directly.`);
       ev(g, { type: 'attack', a, t: d, p: a.ctrl }); g.lastEv = 'attack'; g.lastBy = a.ctrl; g.lastAtk = a; break; }
     /* what this attack did, kept on the attacker for the rules check (R-2745, 2026-12-27: a player asked why Plasma Vice did no piercing damage; it did 1000 and
@@ -2168,6 +2169,25 @@ for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in 
     if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
+/* a Special Summon that needs one card by its exact name on your side ("Ancient Gear", "Panther Shark"), not a family of names ("Blackwing" monster): that name, and the
+   cards you control that only have it as part of theirs. A player had Ancient Gear Golem and was told only that Ancient Gear can't be Special Summoned (R-3015,
+   2026-12-30, Perfect Circle). Guard in tests/why-exact-name.mjs */
+function byName1(g, p, q) {
+  const all = [...String(q || '').matchAll(/"([^"]+)"(\s+(?:monster|card|spell|trap|synchro|xyz|fusion|effect|tuner|token))?/gi)].filter(m => !m[2] && BYNAME.has(m[1])).map(m => m[1]), n = all[0]; if (all.length !== 1) return {};
+  const like = [...new Set([...g.p[p].m, ...g.p[p].st, g.p[p].fz].filter(c => c && c.pos !== 'set' && E.name(c) !== n && E.name(c).includes(n)).map(c => E.name(c)))], down = [...g.p[p].m, ...g.p[p].st].some(c => c && c.pos === 'set' && E.name(c) === n);
+  return { exact: n, ...(like.length ? { like } : {}), ...(down ? { down: true } : {}) }; }
+/* whose Summon it is, for the windows after it: a monster the turn player Summons to the other side (Lava Golem, Ojama Trio) is theirs, not its new controller's.
+   It counted as the other player's own, so the turn player's first chance used the event up, the other window read "Activate a card or effect?", and Chain Auto
+   passed Torrential Tribute (a player's report R-3017, 2026-12-30, Goat, online). p: who controls it. Words and `minor` only. Guard tests/summon-to-you.mjs */
+const sumBy = (g, p) => g.yv >= 2 && p !== g.tp && (g.solving && g.solving.L ? g.solving.L.p : g.chain.length ? p : g.tp) === g.tp ? g.tp : p;
+/* a face-up card that works on a family of names ("Elemental HERO" monsters) passes over a monster whose name an effect changed: Skyscraper gave no ATK to
+   Elemental HERO Prisma, named Evil HERO Malicious Edge that turn, and the check said nothing was stopping it (a player's report R-3016, 2026-12-30). It says so
+   while the name is changed, and for that monster's attack this turn or in the two turns before. Guard in tests/why-renamed.mjs */
+function renamedFor(g, p, c) {
+  if (!['st', 'fz'].includes(c.zone) || c.pos === 'set') return null;
+  const fam = [...String((D(c) || {}).tx || '').matchAll(/"([^"]+)" monster/g)].map(m => m[1]), out = x => fam.find(f => x.n.includes(f) && !x.as.includes(f)), now = g.p[p].m.filter(x => x && x.pos !== 'set' && x.nameAs).map(x => ({ n: E.name(x), as: x.nameAs })).find(out);
+  const a = g.asAtk, x = now || (a && a.p === p && g.turnNo - a.t <= 2 && out(a) ? a : null); if (!x) return null; const f = out(x);
+  return { n: x.n, as: x.as, fam: f, s: now ? `${x.n}'s name is ${x.as} right now, so ${E.name(c)} doesn't count it as "${f}".` : `When ${x.n} attacked${a.t === g.turnNo ? '' : ` on turn ${a.t}`}, its name was ${x.as}, so ${E.name(c)} didn't count it as "${f}".` }; }
 /* what the other cards on the field ask p to pay to attack, when p can't: Gravekeeper's Servant (a card from the Deck) and Toll (Life Points). The core is asked, and
    so is which card sends that payment elsewhere. Only Macro Cosmos and Dimensional Fissure were known by name, so Banisher of the Radiance got "its own text stops
    it" on Blue-Eyes White Dragon (a player's report R-2979, 2026-12-30). Guard in tests/why-attack-cost.mjs */
@@ -2179,6 +2199,10 @@ function damageStop(g, c, h) {
   if (h.d0 || h.d1 || !h.on || h.atk === h.val || h.def && h.atk > h.val && !h.pierce) return null;
   const loser = h.atk > h.val ? 1 - c.ctrl : c.ctrl, t = findU(g, h.tu), on = t && t.zone === 'm' ? t : null; let id = 0, safe = false;
   const card = x => { const i = g.p[x.ctrl].m.indexOf(x); return i < 0 ? 'nil' : `Duel.GetFieldCard(${coreOf(g, x.ctrl)},LOCATION_MZONE,${i})`; };
+  /* a piercing monster whose effects are negated does no piercing damage, and gets no ATK from its text either: Blackwing Armed Wing Special Summoned by
+     Blackwing - Vayu the Emblem of Honor (a player's report R-3013, 2026-12-30) */
+  if (c.negated && h.def && h.atk > h.val) { let by = 0; try { for (const line of probe(g, `local a=${card(c)} for _,e in ipairs({a:IsHasEffect(EFFECT_DISABLE)}) do Debug.Message('N|'..e:GetOwner():GetOriginalCode()) end`)) by = by || +(/^N\|(\d+)$/.exec(line) || [])[1] || 0; } catch (e) { if (root.YGO_DEBUG) console.warn('negated probe', e); }
+    const d = by ? D({ id: by }) : null; return { neg: true, n: d && d.n !== E.name(c) ? d.n : c.negBy || null }; }
   try { for (const line of probe(g, `local a,t=${card(c)},${on ? card(on) : 'nil'}
 local function say(k,...) for _,e in ipairs({...}) do pcall(function() Debug.Message(k..'|'..e:GetHandler():GetOriginalCode()) end) end end
 for _,k in ipairs({EFFECT_AVOID_BATTLE_DAMAGE,EFFECT_CHANGE_BATTLE_DAMAGE}) do say('D',Duel.GetPlayerEffect(${coreOf(g, loser)},k)) end
@@ -2246,6 +2270,7 @@ E.why = function (g, p, u, opts = {}) {
     res.acts.push({ act: 'act', ok: false, why: [{ code: 'bubbleman_draw' }] });
   }
   if (unionHand) res.acts.push({ act: 'equip', ok: false, why: [{ code: 'union_field' }] });
+  { const was = renamedFor(g, p, c); if (was) res.renamed = was; }
   if (has('act') && k !== 'monster') { const left = stuckIn(g, p, c); if (left) res.left = left; }   // it can be used, but not for every monster
   if (!need.length) return res;
   // what the core says: locks by card (with whose card), the card's own state, and what effects could target
@@ -2339,7 +2364,7 @@ E.why = function (g, p, u, opts = {}) {
     if (away && !here.some(f => f.type & (64 | 256))) return { code: 'other_place', n: { at: away.range & 2 ? 'hand' : 'gy', q: say(away.range & 2 ? /\b(?:from (?:your|the) hand|discard this card)\b/i : /\b(?:from|in) (?:your|the) (?:GY|Graveyard)\b/i, /this card/i) } };
     return { code: 'works_itself', n: { q: quoteOf(d, [/^(?!\W*when this card resolves|.*\bsummon this card\b|you must also offer|cannot be special summoned)./i, /^(?!you must also offer)./i], false), ...(F.some(f => f.type & 1 && f.code === 77) ? { gemini: true } : {}), up: inPlay } }; };
   const spWords = () => { const pf = proc && F.find(f => f.e === proc.e); if (pf && pf.range & LB) { const q = rule(/special summon(?:ed)? (?:this card|it)\b/i, /special summoned/i, /\bmust\b|\bexcept\b|\bonly\b/i), s = sought(proc.e, q);
-      return { code: 'summon_condition', n: { rule: 'how', q, ...(s && s.code === 'none_there' ? { at: s.n.at, need: s.n.need, have: s.n.have } : s && s.code === 'need_tribute' ? { tribute: s.n.need } : s && s.code === 'zones_full' ? { full: s.n.zone } : {}) } }; }
+      return { code: 'summon_condition', n: { rule: 'how', q, ...(s && s.code === 'none_there' ? { at: s.n.at, need: s.n.need, have: s.n.have, ...(s.n.at === 'mine' ? byName1(g, p, q) : {}) } : s && s.code === 'need_tribute' ? { tribute: s.n.need } : s && s.code === 'zones_full' ? { full: s.n.zone } : {}) } }; }
     const wait = here.some(f => f.type & EV && f.range > 0) && say(/^\W*(?:when|if|after|during)\b[^.]*special summon/i, /special summon (?:this card|it)\b/i); if (wait) return { code: 'waits_event', n: { q: wait } };
     const own = Z.some(z => z.no !== 'ok') && say(/special summon (?:this card|it)\b/i); if (own) { const w = inWords(); return { ...w, n: { ...w.n, ...(w.n && 'q' in w.n ? { q: own } : {}) } }; }
     const q = rule(/(?:cannot|can't|can only|must)[^.]*(?:special |fusion |synchro )summoned[^.]*\b(?:by|with|except|when|while)\b/i, /(?:can only|must)[^.]*(?:fusion|synchro|special) summoned/i); return q && { code: 'summon_condition', n: { rule: 'by_card', q } }; };   // null: it has no such Summon from here

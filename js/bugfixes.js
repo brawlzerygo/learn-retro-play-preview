@@ -5,6 +5,12 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 202, date: 'Dec 30, 2026', items: [
+      {"cards":["Lava Golem","Ojama Trio","Torrential Tribute"],"group":"Duels","bug":"When your opponent Summoned a monster to your side of the field, Chain: Auto could skip your chance to respond.","fix":"You're now asked to respond, with cards like Torrential Tribute.","dc":"You're now asked to respond when your opponent Summons a monster to your side of the field, such as Lava Golem"},
+      {"cards":["Blackwing - Armed Wing","Skill Drain"],"group":"Rules check","bug":"When a piercing attack did no damage because the attacker's effects were negated, the Rules check didn't say why.","fix":"It now names the card that negated them.","dc":"It now names the card that stopped a monster's piercing damage, such as Skill Drain"},
+      {"cards":["Ancient Gear"],"group":"Rules check","bug":"When a Special Summon needed one exact card, the Rules check didn't say which.","fix":"It now names the card, and says a longer name like Ancient Gear Golem doesn't count.","dc":"It now names the exact card a Special Summon needs, such as Ancient Gear"},
+      {"cards":["Skyscraper","Elemental HERO Prisma"],"group":"Rules check","bug":"When a monster's name had changed, the Rules check said nothing was stopping a card that no longer counted it.","fix":"It now says the changed name leaves the monster out.","dc":"It now says when a changed name leaves a monster out, such as Skyscraper with Elemental HERO Prisma"},
+  ] },
   { v: 201, date: 'Dec 28, 2026', items: [
       {"cards":["Sangan","Foolish Burial"],"group":"The CPU","bug":"The computer sometimes sent Sangan to the Graveyard with Foolish Burial, where it does nothing.","fix":"It now sends a card that helps it.","dc":"It no longer sends Sangan to the Graveyard with Foolish Burial"},
       {"cards":["Waboku"],"group":"Rules check","bug":"When an attack did no damage, the Rules check didn't say why.","fix":"It now names the card that stopped the damage, such as Waboku.","dc":"It now names the card that stopped your attack's damage, such as Waboku"},
