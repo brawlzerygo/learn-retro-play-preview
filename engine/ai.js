@@ -1037,6 +1037,27 @@ function battleAnswer(g, t, me) {
   const T = t.pos === 'atk' ? E().atk(g, t) : t.pos === 'set' ? 1500 : E().def(g, t);
   return g.p[me].m.some(c => c && c.pos === 'atk' && c !== t && (E().atk(g, c) || 0) + dsBoost(g, c, t) > T);
 }
+/* A card whose Graveyard effect only happens when it leaves the field (Sangan, Witch of the Black Forest) or is destroyed there does nothing
+ when it's sent from the Deck. It carries the same Graveyard-effect role as Mezuki, so Foolish Burial sent Sangan every time at every level (a
+ player's report R-2999, 2026-12-30, Edison). Read from the card text: a "this card is sent from the field / destroyed" line, and no other
+ line about this card in the Graveyard. Guard AI180. */
+const fieldOnlyMemo = new Map();
+function fieldOnly(d) {
+  const t = String((d || {}).tx || ''); if (fieldOnlyMemo.has(t)) return fieldOnlyMemo.get(t);
+  let left = false, rest = false;
+  for (const x of t.replace(/\(?,? ?except (if|when) destroyed by battle\)?/gi, '').split(/(?<=[A-Za-z0-9)"]\.)\s+|\n/)) {
+    if (/this card[^.]*?(sent from (the field|your side of the field|the Monster Card Zone) to|destroyed[^.]{0,60}?(GY|Graveyard|sent))/i.test(x) && !/another[^.]*destroyed/i.test(x)) left = true;
+    else if (/this card[^.]*(GY|Graveyard)|(GY|Graveyard)[^.]*this card/i.test(x)) rest = true; }
+  fieldOnlyMemo.set(t, left && !rest); return left && !rest;
+}
+/* A monster one of my cards (in hand, on the field or in the Graveyard) can Special Summon from the Graveyard by its Type: a Zombie with Book of
+ Life, Mezuki or Zombie Master. With nothing better to send, players send one of those (250 Foolish Burials in saved Edison duels, 2026-12-30:
+ Sangan 0 times; Zombie decks Plaguespreader Zombie, Mezuki, Goblin Zombie). */
+const TYPE_REVIVE = /(?:(?:target|select) 1 (?:Level (\d+) or lower )?([A-Z][A-Za-z -]*?)(?:-Type)? monster (?:in|from) (?:your|either) (?:GY|Graveyard))/i;
+function revivable(g, p, c) {
+  const d = E().data(c) || {}, Q = g.p[p]; if (/cannot be (Normal Summoned|Special Summoned)/i.test(d.tx || '')) return false;
+  return [...Q.hand, ...Q.gy, ...Q.m, ...Q.st].some(x => { const t = x && String((E().data(x) || {}).tx || ''), m = t && /Special Summon/i.test(t) && t.match(TYPE_REVIVE); return !!m && m[2] === d.r && (!m[1] || d.lv <= +m[1]); });
+}
 /* Sending my own cards from the Deck to the Graveyard by choice (Armageddon Knight, Dark Grepher, Foolish Burial): at every level only the
  cards that do something there are candidates (the brain's gyValue, else a Graveyard-effect or recursion role), never a card the
  Graveyard fuels (Dark Armed Dragon) while others are offered. The lookahead scored a card in the Graveyard at a flat 15, so every
@@ -1045,8 +1066,10 @@ function battleAnswer(g, t, me) {
 function dumpKeep(g, pr, popts) {
   const cs = popts.map(o => [o, findCard(g, o.u)]); if (cs.length < 2 || !cs.every(([, c]) => c && c.zone === 'deck' && c.owner === pr.p) || !/to the (GY|Graveyard)/i.test(pr.text || '')) return null;
   const B = brainOf(brainKey()), GV = B.gyValue || {}, U = (B.gyFuel || {}).users || [];
-  const worth = c => { const n = E().data(c).n, R = rolesOf(n); return U.includes(n) ? -1 : GV[n] || (R.has('gy_effect') || R.has('recursion') ? 300 : 0); };
-  let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
+  const worth = c => { const d = E().data(c), n = d.n, R = rolesOf(n); return U.includes(n) ? -1 : GV[n] || ((R.has('gy_effect') || R.has('recursion')) && !fieldOnly(d) ? 300 : 0); };
+  let keep = cs.filter(([, c]) => worth(c) > 0); if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0 && revivable(g, pr.p, c));
+  if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0 && !fieldOnly(E().data(c)));
+  if (keep.length < pr.min) keep = cs.filter(([, c]) => worth(c) >= 0);
   return keep.length >= Math.max(1, pr.min) && keep.length < cs.length ? keep.map(([o]) => o) : null;
 }
 /* Sending one of my own cards to the Graveyard, from the Deck or from my field, by an effect (Swap Frog): from the Deck whenever it can, never my
@@ -1708,6 +1731,7 @@ const ALIAS = { easy: 'beginner', normal: 'intermediate', hard: 'advanced', expe
 AI.LEVELS = Object.keys(LEVELS);
 AI.workStats = () => WSTAT;
 AI.setTimeCap = ms => { TIME_CAP = ms > 0 ? ms : Infinity; };
+AI._fieldOnly = fieldOnly; // tests only
 AI._levels = LEVELS; // the level settings, for the strength tests in build/
 /* Per-format changes to a level. Edison's Advanced keeps its first settings (a full move of lookahead), which already sat
  well between Intermediate and Tournament there; Goat's Advanced looks deeper only on its best few plays. */
