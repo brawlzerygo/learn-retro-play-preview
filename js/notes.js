@@ -158,9 +158,10 @@ export const NOTES = [
     ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
     ['How to start.', 'Press Duel, then Online, and pick Ranked. It is also a tab in Quick Play. You need a free account and Level 5.'],
   ], items: [
+    { t: 'Ranks: View ranked ladder shows all seven ranks, with the sleeve and board each one earns. It is above How ranked works.', shot: '202/ladder', notour: 'one new button above How ranked works' },
     { t: 'Ranked duels in Goat and Edison: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in both at once. More formats come later. Find it beside Casual on the Online page, or as a tab in Quick Play on Home. You need a free account and Level 5.', shot: '202/ranked', tour: 'ranked-202' },
     { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '202/climb', notour: 'part of the Ranked page, named in its tour' },
-    { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders', notour: 'a new view in the Leaders dropdown' },
+    { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders2', notour: 'a new view in the Leaders dropdown' },
     { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '202/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
     { t: 'Online matchmaking: each player now has 3 minutes on the clock instead of 5, in casual and ranked. You still get time back every turn. Friend rooms choose their own clock.', noshot: 'a shorter clock, the same screen', notour: 'nothing to press' },
       { t: 'Ranks: On computers, the Decks tab now shows the deck you pick in its own panel on the right, like the Leaderboard and Badges tabs.', noshot: 'same contents in the frame the other two tabs use', notour: 'nothing moved to a new place' },
