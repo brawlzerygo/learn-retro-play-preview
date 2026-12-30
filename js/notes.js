@@ -153,12 +153,12 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
   { v: 202, date: 'Dec 30, 2026', popTitle: 'Ranked is here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
-    ['Ranked duels.', 'Duel players close to your rating, in any of the six formats. Search in several at once. Every match is best of three.'],
-    ['Climb the ranks.', 'Your first 3 matches in a format give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
+    ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
+    ['Climb the ranks.', 'Your first 3 matches give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
     ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
     ['How to start.', 'It\'s in Duel, under Online. You need a free account and Level 5.'],
   ], items: [
-    { t: 'Ranked duels: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in several formats at once. It\'s in Duel, under Online. You need a free account and Level 5.', shot: '202/ranked', tour: 'ranked-202' },
+    { t: 'Ranked duels in Goat and Edison: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in both at once. More formats come later. It\'s in Duel, under Online. You need a free account and Level 5.', shot: '202/ranked', tour: 'ranked-202' },
     { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '202/climb', notour: 'part of the Ranked page, named in its tour' },
     { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders', notour: 'a new view in the Leaders dropdown' },
     { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '202/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
