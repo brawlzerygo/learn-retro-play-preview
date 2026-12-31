@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.1, date: 'Dec 31, 2026', items: [
+      {"cards": ["Coins and deck boxes"], "group": "Collection", "bug": "Tournament wins did not count toward coins and deck boxes.", "fix": "They count now, along with the ones you already won while signed in.", "dc": "Tournament wins now count toward coins and deck boxes, past ones too when you are signed in"},
       {"cards": ["Statistics"], "group": "Profile", "bug": "Gauntlet and Tournament duels counted on your player card but were missing from Statistics.", "fix": "They now show there with their decks and results, past ones too.", "dc": "Statistics now counts your Gauntlet and Tournament duels, past ones too"},
       {"cards": ["Siding"], "group": "Phones", "bug": "On small phones, the text and buttons on the siding screen left room for only one row of cards. With the phone held sideways, no cards showed.", "fix": "The text is shorter and the screen scrolls, so the cards get the room.", "dc": "The siding screen on phones now leaves room for your cards"},
       {"cards": ["Duel questions"], "group": "Duel screen", "bug": "On computers, a long question at the top of a duel, like choosing Gladiator Beast Gyzarus's Fusion Materials, ran off the top of the screen.", "fix": "The bar is wider and the whole question fits.", "dc": "Long questions at the top of a duel fit on the screen on computers"},
