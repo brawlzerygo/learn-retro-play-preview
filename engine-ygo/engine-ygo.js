@@ -985,7 +985,11 @@ function noFind(g, L) {
   /* a Special Summon by name has no word "monster" (Reborn Tengu: "Special Summon 1 "Reborn Tengu" from your Deck"), so it couldn't be read and the
      lock went unnamed (a player's report R-2423, 2026-12-24, Tengu, after Scapegoat). Only for naming the lock: the pause stays the same, so saved
      duels replay unchanged. Guard NF14 in tests/nofind.mjs. */
-  const named = could == null && /special summon/i.test(s.what) && couldTake(g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], s.what + ' monster');
+  /* the clause does something else first (Ice Hand: "target 1 Spell/Trap they control; destroy that target, then you can Special Summon 1 "Fire Hand""), so
+     its "Spell/Trap" kept the lock from being read (R-3191, 2026-12-31, HAT, after Pot of Duality): only the Special Summon part is read. The pause stays
+     as it was. Guard NF20 in tests/nofind.mjs. */
+  const pile0 = g.p[L.p][s.from === 'deck' ? 'deck' : 'gy'], whole = could == null && /special summon/i.test(s.what) && couldTake(pile0, s.what + ' monster'), sumPart = could == null && !whole && L.cat !== 0 && (s.what.match(/special summon[^.;]*$/i) || s.what.match(/special summon[^.;]*/i) || [])[0];
+  const named = whole || !!sumPart && couldTake(pile0, sumPart + ' monster'), sumWords = whole || !named ? s.what : sumPart;
   /* the effect resolving Summons from the Extra Deck and the clause says "Fusion Summon", not "Special Summon": Future Fusion's 2nd Standby Phase, stopped
      by Djinn Releaser of Rituals, said "found no valid card in the Deck" (a player's report R-2954, 2026-12-29). Only for naming the lock, like
      NF14: the pause stays the same. Guard NF17 in tests/nofind.mjs. */
@@ -994,11 +998,11 @@ function noFind(g, L) {
     /* a lock on some monsters only (Koa'ki Meiru Drago: LIGHT and DARK) was named or missed by the luck of the Deck's first monster, so Mystic Tomato "had no
        effect" (a player's report R-3011, 2026-12-30, Edison). The monsters the card could take are asked about. The pause is new there, so it needs
        revision 30 and saved duels replay unchanged. Guard NF18 in tests/nofind.mjs. */
-    const all = spLock(g, L.p), some = fuses ? null : spLockPile(g, L.p, s.from, s.what + (named ? ' monster' : '')), lock = some ? some.by : all, part = !!(some && some.part);
+    const all = spLock(g, L.p), some = fuses ? null : spLockPile(g, L.p, s.from, sumWords + (named ? ' monster' : '')), lock = some ? some.by : all, part = !!(some && some.part);
     if (lock) { const e = { type: 'nofind', p: L.p, u: L.c.u, name: E.name(L.c), from: s.from, what: s.what, why: lock, ...(part ? { part } : {}) };
       ev(g, e); log(g, `${E.name(L.c)} couldn't Special Summon: ${lock} ${stopWords(part)}.`);
       const r = g.plays && g.plays[g.plays.length - 1]; if (r && r.c.u === L.c.u && r.turn === g.turnNo) r.stopped = { p: L.p, by: lock, part };
-      if (g.cfg && g.cfg.ftfSeat === L.p && (all || g.yv >= 30)) g.ftfWait = e; return; } }
+      if (g.cfg && g.cfg.ftfSeat === L.p && (all || g.yv >= 30 || named && !whole)) g.ftfWait = e; return; } }
   /* Goat's Last Will (its Goat script, the goatformat.com ruling notice) only counts a monster sent to the GY after it resolves, so on resolving it
      is waiting, not spent: "had no effect" read as a bug four times (players' reports R-1163, R-1513, R-1577, R-1672). Say what it waits for.
      Guard NF9 in tests/nofind.mjs. */
@@ -1690,6 +1694,9 @@ function surface(g, m) {
       return ask(g, p, 'respond', text, out);
     }
     case 'SELECT_EFFECTYN': { if (g.yv < 29) g.ipOk = false; if (g.eotD) return { type: RT.SELECT_EFFECTYN, yes: false }; /* an optional trigger after a hand-size discard can't activate */ /* a trigger off the summon ends Edison ignition priority once it activates (CHAINING); declined, it doesn't (revision 29) */ const c = by(g, m); const s = desc(m.code, m.description) || trigDesc(m.code); add('y', { type: RT.SELECT_EFFECTYN, yes: true }); add('n', { type: RT.SELECT_EFFECTYN, yes: false });
+      /* Swap Frog sends from the Deck or the field: with none left in your own Deck, Yes costs a monster you control, so the question says so
+         (a player's Discord report, 2026-12-31). Words only, the answers are the same. Guard tests/effect-words.mjs */
+      if (Number(m.code) === 9126351 && c && !g.p[p].deck.some(x => { const d = D(x); return !d || d.r === 'Aqua' && d.a === 'WATER' && +d.lv <= 2; })) return ask(g, p, 'yesno', `${E.name(c)}: Your Deck has no monsters left to send. Send 1 from your field to the GY?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, { trigU: c.u });
       return ask(g, p, 'yesno', s && !/^Choose/.test(s) ? `${c ? E.name(c) : 'Card'}: ${s}?` : `Activate ${c ? E.name(c) : 'the card'}'s effect?`, [{ key: 'y', label: 'Yes' }, { key: 'n', label: 'No' }], 1, 1, c ? { trigU: c.u } : {}); }
     case 'SELECT_YESNO': { add('y', { type: RT.SELECT_YESNO, yes: true }); add('n', { type: RT.SELECT_YESNO, yes: false }); const s = desc(0, m.description) || desc(Number(BigInt(m.description) >> 20n), m.description);
       // the core's own questions (system strings): a replay asks string 30 (found by a rulings check, 2026-12-01)
