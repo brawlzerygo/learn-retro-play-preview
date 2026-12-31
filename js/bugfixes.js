@@ -5,6 +5,14 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 202, date: 'Dec 30, 2026', items: [
+      { cards: ['Match found'], group: 'Online', bug: 'If you were in another tab when a match was found, there was no sound.', fix: 'It plays a ding, even with the game in the background. Mute and the volume still apply.', dc: 'A ding now plays when a match is found, even while you are in another tab' },
+      { cards: ['Elder of the Six Samurai', 'Cyber Dragon'], group: 'Rules check', bug: 'When you controlled no monsters, it still listed that as a reason you couldn’t Special Summon.', fix: 'It names only the part that isn’t met: your opponent has to control a monster.', dc: 'Elder of the Six Samurai and Cyber Dragon now say when they are waiting for your opponent to control a monster' },
+      { cards: ['Ask to rewind'], group: 'Online', bug: 'With a long list of plays, Send request was pushed off the screen.', fix: 'The list scrolls, the buttons always show, and emotes no longer cover the window.', dc: 'Ask to rewind: a long list of plays scrolls, so Send request always shows' },
+      { cards: ['Friend rooms'], group: 'Online', bug: 'If you left a friend by making or joining another room, the old room kept your seat and your friend was stuck in it.', fix: 'The old room is told you left, so your friend is free to join you.', dc: 'Making or joining a new room now leaves the old one, so your friend is no longer stuck in it' },
+      { cards: ['Ranked'], group: 'Ranked', bug: 'Giving up a game lost you the whole match.', fix: 'It loses only that game, like in casual, and the match goes on to the next one.', dc: 'giving up loses only that game, not the match' },
+      { cards: ['Ranked'], group: 'Ranked', bug: 'Leaving or running out of time in one match closed ranked to you for 15 minutes.', fix: 'The first time no longer closes ranked. It still loses you the match.', dc: 'leaving or running out of time once no longer closes ranked to you' },
+  ] },
   { v: 201, date: 'Dec 28, 2026', items: [
       {"cards":["Sangan"],"group":"Loading","bug":"On iPhones and iPads with an iOS version before 16.4, duels stopped loading after the last update.","fix":"Duels load again on those devices.","dc":"Duels load again on iPhones and iPads with an iOS version before 16.4"},
       {"cards":["Lava Golem","Ojama Trio","Torrential Tribute"],"group":"Duels","bug":"When your opponent Summoned a monster to your side of the field, Chain: Auto could skip your chance to respond.","fix":"You're now asked to respond, with cards like Torrential Tribute.","dc":"You're now asked to respond when your opponent Summons a monster to your side of the field, such as Lava Golem"},

@@ -152,17 +152,19 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
-  { v: 202, date: 'Dec 30, 2026', popTitle: 'Ranked is here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
+  { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
+    ['Duel chat.', 'Talk to your opponent in online duels. You can turn chat off or report a player at any time.'],
     ['Climb the ranks.', 'Your first 3 matches give you a rank. Go from Bronze to Master, and the 100 highest rated Masters become Legends.'],
     ['Season rewards.', 'When a season ends, you keep a title, sleeve and board for every rank you reached.'],
-    ['How to start.', 'Press Duel, then Online, and pick Ranked. It is also a tab in Quick Play. You need a free account and Level 5.'],
+    ['Play Ranked.', 'Press Duel, then Online, and pick Ranked. It is also a tab in Quick Play. You need a free account and Level 5.'],
   ], items: [
     { t: 'Ranked duels in Goat and Edison: get matched with players close to your rating. Every match is best of three on the format\'s banlist, and you can search in both at once. More formats come later. Find it beside Casual on the Online page, or as a tab in Quick Play on Home. You need a free account and Level 5.', shot: '202/ranked', tour: 'ranked-202' },
     { t: 'Seven ranks: your first 3 matches in a format give you a rank, then wins move you up through Bronze, Silver, Gold, Platinum, Diamond and Master. Each format has its own rank.', shot: '202/climb', notour: 'part of the Ranked page, named in its tour' },
     { t: 'Ranked leaderboards: see the best players in each format. The 100 highest rated Masters hold the Legend rank.', shot: '202/leaders2', notour: 'a new view in the Leaders dropdown' },
     { t: 'Season rewards: a season lasts two months. When it ends, you keep a title, sleeve and board for every rank you reached.', shot: '202/rewards', notour: 'a new section in Sleeves, Boards and Titles' },
-    { t: 'Online matchmaking: each player now has 3 minutes on the clock instead of 5, in casual and ranked. You still get time back every turn. Friend rooms choose their own clock.', noshot: 'a shorter clock, the same screen', notour: 'nothing to press' },
+    { t: 'Duel chat: talk to your opponent in online duels. Press the speech bubble to open it. You can turn chat off for one duel or for every duel, and report a player who is out of line. Slurs, threats and links are blocked.', shot: '202/chat', notour: 'one new key with its own label; a tour would cover a duel with its clock running' },
+    { t: 'Online matchmaking has a new clock, in casual and ranked: 5 minutes, plus 30 seconds each turn and 5 seconds for every play you make. If a player does nothing on their turn for a minute, the game asks if they\'re still there. Friend rooms choose their own clock.', noshot: 'the same screen with a short question on it', notour: 'the question explains itself' },
       { t: 'Ranks: On computers, the Decks tab now shows the deck you pick in its own panel on the right, like the Leaderboard and Badges tabs.', noshot: 'same contents in the frame the other two tabs use', notour: 'nothing moved to a new place' },
   ] },
   /* 2.01 (game-design, 2026-12-28): the Road to Nationals. The date is set at the live push. Ranked's own entry waits in the design notes for its release */

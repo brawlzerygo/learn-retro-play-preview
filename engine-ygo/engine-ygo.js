@@ -2406,7 +2406,12 @@ E.why = function (g, p, u, opts = {}) {
       if (/banish|remov(?:e|ing)\b[^.]{0,80}?\bfrom play/i.test(txt) && /graveyard|\bGY\b/i.test(txt)) for (const w of lock('no_banish')) add('no_banish', w.by);
       if (R.length) return R;
       const L = gyMon.filter(x => x.a === 'LIGHT').length, Dk = gyMon.filter(x => x.a === 'DARK').length;
-      if (/only your opponent controls a monster|you control no monsters/i.test(txt)) add('summon_condition', null, { rule: /only your opponent/i.test(txt) ? 'opp_only' : 'no_monsters', mine: mine.length, theirs: g.p[1 - p].m.filter(Boolean).length });
+      /* only the part that isn't met is named: with an empty field on both sides, Elder of the Six Samurai "needs you to control no monsters" was already true, and
+         what it lacked was a monster on the opponent's side (a player's report R-3057, Tengu). With both parts met it is something else (The Dark Creator's
+         5 DARK monsters), so the rules below answer. Guard tests/why-no-monsters.mjs */
+      const emptyT = /only your opponent controls a monster|you control no monsters/i.test(txt), oppT = /opponent controls an? (?:face-up )?(synchro )?monster/i.exec(sentenceOf(txt, x => /only your opponent controls a monster|you control no monsters/i.test(x)) || ''),
+        theirs = g.p[1 - p].m.filter(x => x && (!oppT || !oppT[1] || x.pos !== 'set' && (D(x) || {}).k === 'synchro')).length;
+      if (emptyT && (mine.length || oppT && !theirs)) add('summon_condition', null, { rule: 'no_monsters', mine: mine.length, theirs, ...(oppT ? { opp: oppT[1] ? 'Synchro Monster' : 'monster' } : {}) });
       // Edison's 2010 Dark Armed Dragon text says "by having 3 DARKs in your GY" (no "exactly"), so it fell to the vague 'own' note (a player's report R-1387, 2026-12-08)
       else if (/exactly 3 DARK|having 3 DARKs? in your (?:GY|Graveyard)/i.test(txt)) add('summon_condition', null, { rule: 'exactly_3_dark', dark: Dk });
       else if (/1 LIGHT and 1 DARK/i.test(txt)) add('summon_condition', null, { rule: 'light_dark', light: L, dark: Dk });
