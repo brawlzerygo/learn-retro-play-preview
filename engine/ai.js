@@ -1174,7 +1174,7 @@ function candidates(g, pr) {
   if (pr.type === 'idle' && g.tp === pr.p && g.phase !== 'end' && intoBackrow(g, pr.p)) { // R2b
     const big = new Set(g.p[pr.p].m.filter(c => c && c.pos === 'atk' && (E().atk(g, c) || 0) >= GOOD_ATK).map(c => c.u));
     if (big.size) { opts = opts.filter(o => !(/^pos:/.test(o.key) && big.has(o.u)));
-      if (behind(g, pr.p)) opts = opts.filter(o => !(o.kind === 'atk' && big.has(o.u))); } }
+      if (behind(g, pr.p)) opts = opts.filter(o => o.kind !== 'atk' || beatsSet(g, o) || !big.has(o.u) && !plainWeak(g, o)); } }
   if (pr.type === 'idle' && g.tp === pr.p && g.p[1 - pr.p].st.some(c => c && c.pos === 'set')) { // R2c: no attacker, no Typhoon/Storm from the hand
     const att = g.phase === 'main1' && canBattle(g) && !trapNegator(g, pr.p) && g.p[pr.p].m.some(c => c && c.pos === 'atk' && (E().atk(g, c) || 0) >= GOOD_ATK);
     if (!att) opts = opts.filter(o => { const c = /^a:/.test(o.key) && findCard(g, o.u); return !(c && stKill(c)) || stormGain(g, pr.p, c) >= 2; }); }
@@ -2106,6 +2106,12 @@ function behind(g, me) { return g.p[me].lp <= BEHIND_LP || cardCount(g, me) < ca
 function recruiter(c) { const R = c && rolesOf(E().data(c).n); return !!R && R.has('battle_recruiter'); }
 function intoBackrow(g, me) { const op = 1 - me, theirs = g.p[op].m.filter(Boolean);
   return theirs.length > 0 && theirs.every(c => c.pos === 'set') && g.p[op].st.some(c => c && c.pos === 'set'); }
+/* R2b holds the strong attackers back while behind, but it left the weak ones and held back even a battle it knew it would win (a player's report R-3212,
+ 2026-12-31, Goat Tournament: it turned Jinzo face-down with Book of Moon, then attacked it with Sangan first, with Asura Priest waiting). A Set monster it has
+ seen and beats is attacked, and a weaker monster with no battle effect or recruiting waits with the strong ones. Every level and the Hint. Guard AI194. */
+function beatsSet(g, o) { const t = o.t != null && findCard(g, o.t), a = findCard(g, o.u); if (!t || !a) return false;
+  return clearsDefense(a, t) || known(t) && !NOFREE.test(cardText(E().data(t))) && (E().atk(g, a) || 0) > (E().def(g, t) || 0); }
+function plainWeak(g, o) { const a = findCard(g, o.u), d = a && E().data(a); return !!d && !recruiter(a) && !BATTLEFX.test(cardText(d) + ' ' + (d.tx || '')); }
 function trapNegator(g, me) { return g.p[me].m.some(c => c && c.pos !== 'set' && /Trap Cards?(?:, and their effects on the field,)? cannot be activated|negate (?:the effects of )?all Trap/i.test(cardText(E().data(c)) + ' ' + (E().data(c).tx || ''))); } // Jinzo: their Set Traps can't hurt
 function canBattle(g) { return g.turnNo > 1 || !!(g.cfg && g.cfg.board); } // no attacks on the first turn (a preset board can)
 function stKill(c) { return !!c && c.zone === 'hand' && STKILL.includes(E().name(c)); }
@@ -3045,8 +3051,17 @@ function dupNoEffect(g, me, c) {
   return mine.some(x => E().data(x).n === d.n) && !mine.some(x => COUNTS_SPELLS.test((E().data(x) || {}).tx || ''));
 }
 AI.dupNoEffect = dupNoEffect;
+/* Last Will with no monster of its own that could still go to the Graveyard (a player's report R-3223, 2026-12-31, Goat Tournament: played on an empty field with
+ Injection Fairy Lily in the hand, which it then didn't Summon). In Goat only a monster sent after it resolves counts, so it waits for a monster on the
+ field (a Token doesn't count). The other formats count one sent earlier this turn too, so there it also needs no monster in the Graveyard. Guard AI195. */
+function emptyWill(g, me, c) {
+  if (!c || c.ctrl !== me || E().name(c) !== 'Last Will') return false; const f = E().format ? E().format() : 'edison', mon = x => { const k = (E().data(x) || {}).k; return k !== 'spell' && k !== 'trap'; };
+  if (g.p[me].m.some(x => x && (E().data(x) || {}).k !== 'token')) return false;
+  return f === 'goat' || f === 'pc' || !g.p[me].gy.some(mon);
+}
+AI.emptyWill = emptyWill;
 function dupFieldCard(g, me, k) {
-  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c) || emptyWill(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
   const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
   const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
   return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
