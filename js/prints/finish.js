@@ -194,7 +194,7 @@ function mountGem(el,img,r){
  const full=new Image
  full.onload=async()=>{
   try{
-   const g=await(gems||=import('./gem.js?v=1184'))
+   const g=await(gems||=import('./gem.js?v=1184&b=1798695207'))
    if(!wrap.isConnected)return
    const w=(el.clientWidth||100)*Math.min(2,devicePixelRatio||1)
    wrap.replaceChildren(big?g.moving(full,r,scan,w):g.still(full,r,scan,w))
