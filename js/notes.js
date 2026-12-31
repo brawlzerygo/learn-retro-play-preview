@@ -186,6 +186,7 @@ export const NOTES = [
     { t: 'Coins and deck boxes: unlock 12 new coins and 25 deck boxes by playing. Pick yours in Collection, or give each deck its own box in Deck look.', shot: '2021/coins-boxes', tour: 'coll-938' },
     { t: 'Sleeves are sorted by rarity, and Ranked shows this season\u2019s sleeves and how to earn them.', shot: '2021/sleeves-ranked', notour: 'the same page with a new list on the left' },
     { t: 'Give your Extra Deck its own sleeve. In the Deck Builder open Deck look, press Extra Deck above the sleeves and pick one. Your opponent sees it too.', shot: '2021/extra-sleeve', notour: 'two keys above the same sleeves' },
+    { t: 'Give each deck its own coin. In the Deck Builder open Deck look and pick one under Coins. Decks without one use your main coin.', shot: '2021/deck-coin', notour: 'one more row in the same window' },
   ] },
   { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
