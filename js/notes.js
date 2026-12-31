@@ -160,6 +160,8 @@ export const NOTES = [
     ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
   ], items: [
     { t: 'Player cards come in 10 designs now. Unlock six by playing, get three with tickets, and pick yours in Collection. Other players see it when they look you up.', shot: '2021/player-cards', tour: 'coll-940' },
+    { t: 'Offer your opponent a draw online. Open the duel menu and pick Offer a draw. If they accept, nobody wins that game, and there are no ranked points or XP for it.', shot: '2021/draw-offer', notour: 'one more button in the duel menu' },
+    { t: 'Online responses move faster. In Quick match and Ranked you get 5 free seconds for each response, down from 15, then your own clock runs. Friend rooms keep 15.', noshot: 'the same ring, a smaller number' },
     { t: 'New Battery saver setting: menu backgrounds stay still and the board uses simpler lighting and effects. It uses less battery and can help older phones and laptops. Find it in Settings, Board & animations.', shot: '2021/battery-saver', notour: 'one more row in the same list' },
     { t: 'Home is lighter: its moving picture rests when you stop touching the screen, and it closes completely while you duel.', noshot: 'the same picture, only at rest', notour: 'nothing moved' },
     { t: 'The whole game is now in Spanish, Italian, French, German and Portuguese, not only the card text. Pick yours in Settings, Help & language.', shot: '2021/languages', tour: 'home-938' },

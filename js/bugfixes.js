@@ -6,6 +6,7 @@
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
   { v: 202.1, date: 'Dec 31, 2026', items: [
+      {"cards": ["Duel questions"], "group": "Duel screen", "bug": "On computers, a long question at the top of a duel, like choosing Gladiator Beast Gyzarus's Fusion Materials, ran off the top of the screen.", "fix": "The bar is wider and the whole question fits.", "dc": "Long questions at the top of a duel fit on the screen on computers"},
       {"cards": ["Reset deck"], "group": "Online", "bug": "In game 3 of a match, Reset deck on the siding screen didn't take you back to your original deck.", "fix": "It now goes back to the deck you played in game 1, online and against the computer.", "dc": "Reset deck now goes back to your game 1 deck in every game of a match"},
       {"cards": ["Duel results"], "group": "Duel screen", "bug": "The XP bar after a duel looked like two separate pieces pinched together.", "fix": "It's one continuous bar.", "dc": "The XP bar after a duel is one continuous bar"},
       {"cards": ["Gemini Soldier", "Armed Sea Hunter"], "group": "Rules", "bug": "In Edison and Tengu, their effects shared a chain with Flip Effects like Ryko's, so Ryko could destroy them first.", "fix": "Effects right after damage calculation, including ones that trigger on battle damage, now resolve before Flip Effects start.", "dc": "Effects right after damage calculation now resolve before Flip Effects"},
