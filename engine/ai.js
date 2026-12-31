@@ -1113,7 +1113,7 @@ function candidates(g, pr) {
   if (pr.declare) { const kn = knownHandNames(g, 1 - pr.p), first = pr.opts.filter(o => kn.includes(o.label)); // known cards in their hand first (I-1357)
     return [...first, ...pr.opts.filter(o => !first.includes(o))].slice(0, Math.max(1, Math.min((pr.suggested || 1) + first.length, 6))).map(o => [o.key]); }
   const low = pr.type === 'choose' && pr.opts.length >= 2 && /: which position\?$/.test(pr.text || '') && lowAtkDefense(g, pr);
-  if (low) { const d = low === 'down' ? pr.opts.find(o => o.label === 'Face-down Defense Position') : pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
+  if (low) { const d = low === 'up' ? pr.opts.find(o => o.label === 'Attack Position') : low === 'down' ? pr.opts.find(o => o.label === 'Face-down Defense Position') : pr.opts.find(o => o.label === 'Defense Position') || pr.opts.find(o => /Defense/.test(o.label)); if (d) return [[d.key]]; }
   if (pr.type === 'pick') {
     let popts = megaChoices(g,pr);
     { const pk = pieceKeep(g, pr, popts); if (pk) { if (pk.need) return pk.pieces.slice(0, 5).map((o, i, a) => [...pk.rest, ...Array.from({ length: pk.need }, (_, j) => a[(i + j) % a.length])].map(x => x.key)); popts = pk.rest; } }
@@ -1483,6 +1483,16 @@ function flipWins(g, me, c) {
   if (g.tp !== me || g.phase !== 'main1' || g.turnNo === 1 || g.p[1 - me].m.some(Boolean)) return false;
   return g.p[me].m.reduce((s, x) => s + (x && x !== c && x.pos === 'atk' ? E().atk(g, x) || 0 : 0), E().atk(g, c) || 0) >= g.p[1 - me].lp;
 }
+/* A low-ATK monster that gains by attacking comes out in Attack Position when it can attack an empty field this turn (a player's report R-3084, 2026-12-30, Edison
+ Tournament: Test Tiger brought out Gladiator Beast Secutor in Defense against no monsters, so it never fetched two more from the Deck). In saved duels players
+ choose Attack there for Secutor 84% of the time, Reaper on the Nightmare 81%, Blackwing - Vayu 83% and Unifrog 91%; Treeborn Frog 5%, which stays in Defense. A
+ monster with a high DEF (Gladiator Beast Hoplomus, 0 of 10) stays in Defense too. Every level. Guard AI191. */
+const ATTACK_PAYS = /\b(?:if|when|in which) this card (?:successfully )?(?:attacked|attacks|battles|inflicts battle damage)|\bcan attack your opponent(?:'s (?:LP|Life Points))? directly|\battack your opponent's LP directly/i, ATTACK_OUT = ['Blackwing - Vayu the Emblem of Honor'];
+function attackPays(g, me, c) {
+  if (g.tp !== me || g.phase !== 'main1' || !canBattle(g) || g.p[1 - me].m.some(Boolean)) return false;
+  const d = E().data(c), atk = d ? E().atk(g, c) || parseInt(d.atk, 10) || 0 : 0; if (!d || atk <= 0 || isFlipMon(d) || (parseInt(d.def, 10) || 0) >= 1500 || rolesOf(d.n).has('wall')) return false;
+  return ATTACK_OUT.includes(d.n) || ATTACK_PAYS.test(d.tx || cardText(d));
+}
 function lowAtkDefense(g, pr) {
   const n = pr.text.replace(/: which position\?$/, '');
   // on the field already (our engine asks after the summon) or still where it comes from (YGOPro asks before): its ATK either way
@@ -1491,6 +1501,7 @@ function lowAtkDefense(g, pr) {
    Attack, which wastes its Flip effect. A Flip monster goes face-down here at every level, as it does from the hand, unless its attack this turn can win. */
   if (c && isFlipMon(E().data(c)) && pr.opts.some(o => o.label === 'Face-down Defense Position') && !flipWins(g, pr.p, c)) return 'down';
   if (!c || (E().atk(g, c) || 0) >= LOW_ATK) return false;
+  if (attackPays(g, pr.p, c) && pr.opts.some(o => o.label === 'Attack Position')) return 'up';
   return !/\bATK\b/.test(E().data(c).tx || '') || atkOnceOut(g, pr, c) < LOW_ATK;
 }
 /* AI124 (a player's report, Discord 2026-12-23: Chimeratech Overdragon went to Defense Position with 14400 ATK against 800 LP). The position is
@@ -2956,11 +2967,23 @@ const OWN_TURN = ['Thousand-Eyes Restrict', 'Black Luster Soldier - Envoy of the
 const TURNS_ONE = /flipped face-up[^.]*?: Target 1 face-up monster on the field; change that target to face-down/i;
 function turnTargets(g, me, c) { const ok = x => x && x !== c && x.pos !== 'set' && E().data(x).k !== 'token';
   return { theirs: g.p[1 - me].m.filter(ok), mine: g.p[me].m.filter(x => ok(x) && (isFlipMon(E().data(x)) || OWN_TURN.includes(E().name(x)))), other: g.p[me].m.filter(ok) }; }
+/* Tsukuyomi Summoned onto my empty field only to turn a monster it can't beat face-down: it goes back to the hand and leaves the field empty (a player's report
+ R-3078, 2026-12-30, Goat Tournament: Skilled Dark Magician, with Golem Sentry and Sacred Crane in the hand). With another monster to play, players do this on 12% of
+ those turns (58 of 474). Still played when its DEF is low enough to attack, against Jinzo and Thousand-Eyes Restrict, with Nobleman of Crossout to follow, with a
+ Special Summon open, or as the only monster. Guard AI190. */
+function emptyTurn(g, me, c, tx, theirs) {
+  if (!/returns? (?:this card )?to the (?:owner's )?hand/i.test(tx) && !/\bSpirit\b/.test((E().data(c) || {}).ab || '')) return false;
+  if (g.p[me].m.some(Boolean) || theirs.some(x => ['Jinzo', 'Thousand-Eyes Restrict'].includes(E().name(x)))) return false;
+  const atk = E().atk(g, c) || parseInt((E().data(c) || {}).atk, 10) || 0; if (canBattle(g) && theirs.some(x => E().def(g, x) < atk)) return false;
+  if ([...g.p[me].hand, ...g.p[me].st].some(x => x && E().name(x) === 'Nobleman of Crossout')) return false;
+  const o = g.prompt.opts || []; return !o.some(x => /^sp:/.test(x.key)) && o.some(x => /^(?:ns|set):/.test(x.key) && x.u !== c.u && E().name(findCard(g, x.u) || c) !== E().name(c));
+}
 function selfFlipBack(g, me, k) {
   if (k && /^u\d+$/.test(k[0])) return turnPick(g, me) === k[0];
   const m = k && /^(flip|ns):(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[2]); if (!c) return false;
   const tx = cardText(E().data(c) || {}); if (!TURNS_ONE.test(tx) || (m[1] === 'ns' && !/Normal Summoned/i.test(tx))) return false;
-  const t = turnTargets(g, me, c); if (t.theirs.length || t.mine.length) return false;
+  const t = turnTargets(g, me, c); if (m[1] === 'ns' && t.theirs.length && !t.mine.length && emptyTurn(g, me, c, tx, t.theirs)) return true;
+  if (t.theirs.length || t.mine.length) return false;
   return !(t.other.length && !g.p[1 - me].m.some(Boolean) && canBattle(g) && (E().atk(g, c) || parseInt(E().data(c).atk, 10) || 0) >= g.p[1 - me].lp); // its own attack wins: another monster of mine takes the effect
 }
 function turnPick(g, me) { const pr = g.prompt; if (pr.type !== 'pick' || pr.p !== me || pr.max !== 1 || pr.opts.length < 2 || pr.text !== 'Choose a face-up card') return null;
