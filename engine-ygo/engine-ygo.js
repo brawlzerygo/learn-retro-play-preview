@@ -487,7 +487,7 @@ E.newDuel = function (cfg) {
    8 (2026-12-11): Edison ignition priority also after your own summon made by the resolving Chain Link 1 (a Ritual Summon of Demise, R-1543).
    9 (2026-12-12): with Zone selection on, the player picks the Spell & Trap Zone for a card an effect places there (Relinquished's equip, I-1604), and a negated equip Spell no longer equips (R-1624). */
   const g = { cfg, yv: cfg.yv || E.defaultYv || 1, swap: cfg.first === 1 ? 1 : 0, nextU: 1, p: [emptyP(cfg.names ? cfg.names[0] : 'You', cfg.decks[0].name), emptyP(cfg.names ? cfg.names[1] : 'Computer', cfg.decks[1].name)],
-    turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null, plays: [], playN: 0, mvN: 0, mv: {} };
+    turnNo: 0, tp: 0, phase: 'draw', chain: [], history: [], pzs: [], log: [], winner: null, why: '', prompt: null, hooks: null, mem: null, dirty: true, sel: null, lastEv: null, ns: [0, 0], aw: null, ctrHint: null, plays: [], playN: 0, mvN: 0, mv: {}, sk: [{}, {}], skA: null };
   const board = cfg.board || null;
   /* Practice mode (Zack picked option B, 2026-12-05; spec play/mockups/practice-dec5/SPEC.md): cfg.start = { phase: 'draw' | 'main1' |
    'battle', turn: N, fromDeck: true } with cfg.first for who goes first. phase 'draw' gives the first player its draw; turn 1 keeps the
@@ -1141,7 +1141,33 @@ for _,e in ipairs({Duel.GetPlayerEffect(tp,EFFECT_CANNOT_SPECIAL_SUMMON)}) do
 }
 const PN = (g, p) => g.p[p].name;
 const log = (g, s) => g.log.push(s);
-const ev = (g, e) => { if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
+/* Skills (2026-12-31): what each player did, counted in the duel itself so every mode counts the same way, and Undo, a rebuilt online duel and
+   the computer's lookahead copies can't count a play twice. Display and rules never read it; js/xp.js skillGain turns it into XP.
+   bk monsters destroyed by battle, bd battle damage, st and me Spells/Traps and monsters destroyed by an effect, tr and sp Traps and Spells
+   resolved, ns Normal and Flip Summons, ss Special, tb Tribute, xs Ritual, Fusion, Synchro and Xyz, l2 and l3 Chain Links 2 and 3+, rv cards
+   brought back from the Graveyard, gf effects used there, mf monster effects, hd attacks that cost no LP, hl LP gained */
+const SKC = ['bk', 'bd', 'st', 'me', 'tr', 'sp', 'ns', 'ss', 'tb', 'xs', 'l2', 'l3', 'rv', 'gf', 'mf', 'hd', 'hl'];
+E.skillCount = (g, p) => { const o = {}; for (const k of SKC) if (g.sk && g.sk[p][k]) o[k] = g.sk[p][k]; return o; };
+function skill(g, e) {
+  const S = g.sk; if (!S) return; const add = (p, k, n = 1) => { if (S[p]) S[p][k] = (S[p][k] || 0) + n; };
+  const held = () => { if (g.skA != null) add(1 - g.skA, 'hd'); g.skA = null; };   // the last attack cost the player attacked no LP
+  if (e.type === 'move') {
+    const L = g.solving && g.solving.L;
+    if (e.destroyed && e.battle && e.from === 'm') add(1 - e.prevCtrl, 'bk');
+    else if (e.destroyed && L && L.p !== e.prevCtrl) { if (e.from === 'm') add(L.p, 'me'); else if (e.from === 'st' || e.from === 'fz') add(L.p, 'st'); }
+    if (e.from === 'gy' && L && L.p === e.c.owner && (e.to === 'm' || e.to === 'hand' || e.to === 'deck')) add(L.p, 'rv');
+  } else if (e.type === 'summon') {
+    const c = e.cs[0], d = D(c) || {}, m = g.mv && g.mv[c.u];
+    if (e.how === 'xyz' || e.how === 'special' && ['ritual', 'fusion', 'synchro', 'xyz'].includes(d.k) && !(m && (m.from === 'gy' || m.from === 'ban'))) add(e.p, 'xs');   // brought back later, it's a plain Special Summon
+    else add(e.p, e.how === 'special' ? 'ss' : e.how === 'normal' && (d.lv || 0) >= 5 ? 'tb' : 'ns');
+  } else if (e.type === 'attack') { held(); g.skA = e.p; }
+  else if (e.type === 'damage' && e.battle) { add(1 - e.p, 'bd', e.n); if (g.skA === 1 - e.p) g.skA = null; }
+  else if (e.type === 'phase') held();
+  else if (e.type === 'chain') { const n = g.chain.length; if (n === 2) add(e.L.p, 'l2'); else if (n > 2) add(e.L.p, 'l3'); e.L.z0 = e.L.c.zone; }
+  else if (e.type === 'resolve' && !e.L.negated) { const k = (D(e.L.c) || {}).k; add(e.L.p, k === 'trap' ? 'tr' : k === 'spell' ? 'sp' : 'mf'); if (e.L.z0 === 'gy') add(e.L.p, 'gf'); }
+  else if (e.type === 'heal') add(e.p, 'hl', e.n);
+}
+const ev = (g, e) => { skill(g, e); if (g.hooks && g.hooks.ev) g.hooks.ev(g, { turn: g.turnNo, phase: g.phase, ...e }); };
 // a card on the field the player can't see (face-down, controlled by the other player) is never named to them: pick lists, attack
 // targets after a replay, the log (a player's report, 2026-12-01: Brionac named a Set card, and a monster Set by Ultimate Offering was
 // named in the replay's target list; Zack: "shouldnt tell player what theyre targeting if target is face down")
@@ -1156,7 +1182,7 @@ function chose(g, p, text, said) {
   const L = g.chain[g.chain.length - 1]; text = String(text || '').replace(/^●\s*/, '').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
   if (!L || L.p !== p || g.solving || !text || /^Option \d+$/.test(text)) return;
   L.chose = text; if (!said) log(g, `${PN(g, p)} chose: ${text}.`); ev(g, { type: 'chose', p, link: g.chain.length, text }); }
-const note = (g, n) => { if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
+const note = (g, n) => { skill(g, n); if (g.hooks && g.hooks.note) g.hooks.note(g, n); };
 /* Why did that happen? (v1.93, spec notes/sessions/game-design/specs/online-rooms-and-friends.md section 6): each chain link keeps what
  let it activate (ctx), the board when it started to resolve (snap) and what changed while it resolved (fx); keepPlay files it in
  g.plays when it resolves. Plain data only (card ids and names), so a copy of the duel and the online room carry it. E.happened reads it. */
@@ -1520,7 +1546,7 @@ function apply(g, m) {
       if (g.inBattle && g.aw && g.aw.a && g.aw.a.hit && g.aw.a.hit.turn === g.turnNo) { const h = g.aw.a.hit, k = p === g.aw.a.ctrl ? 'd0' : 'd1'; g.aw.a.hit = { ...h, [k]: h[k] + m.amount }; }   // d1: to the player attacked, d0: to the attacker's own side
       fx(g, { k: 'damage', p, n: m.amount }); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} took ${m.amount} ${g.inBattle ? 'battle ' : ''}damage.`); ev(g, { type: 'damage', p, n: m.amount, battle: !!g.inBattle }); break; }
     case 'PAY_LPCOST': { const p = seatOf(g, m.player); g.p[p].lp = Math.max(0, g.p[p].lp - m.amount); log(g, `${PN(g, p)} paid ${m.amount} LP.`); ev(g, { type: 'damage', p, n: m.amount, battle: false }); break; }
-    case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
+    case 'RECOVER': { const p = seatOf(g, m.player); fx(g, { k: 'recover', p, n: m.amount }); g.p[p].lp += m.amount; skill(g, { type: 'heal', p, n: m.amount }); log(g, `${PN(g, p)} gained ${m.amount} LP.`); break; }
     case 'LPUPDATE': { const p = seatOf(g, m.player); g.p[p].lp = m.lp; break; }
     case 'WIN': { g.winner = m.player === 2 ? -1 : seatOf(g, m.player); g.wr = m.reason; const lp0 = g.p[0].lp <= 0, lp1 = g.p[1].lp <= 0;
       g.why = lp0 && lp1 ? 'Both players hit 0 LP' : lp0 || lp1 ? `${PN(g, lp0 ? 0 : 1)} hit 0 LP` : g.winner >= 0 ? `${PN(g, 1 - g.winner)} lost` : 'Draw';
@@ -2036,7 +2062,7 @@ E.clone = function (g) {
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
   const h = { ...g, p: g.p.map(P => ({ ...P, hand: P.hand.map(cc), deck: P.deck.map(cc), extra: P.extra.map(cc), gy: P.gy.map(cc), ban: P.ban.map(cc), m: P.m.map(cc), st: P.st.map(cc), fz: cc(P.fz) })),
     chain: g.chain.map(L => ({ ...L, c: cc(L.c), t: (L.t || []).map(cc), fx: L.fx ? L.fx.slice() : L.fx })), plays: (g.plays || []).slice(), mv: { ...(g.mv || {}) }, history: g.history.slice(), pzs: g.pzs.slice(), log: g.log.slice(), hooks: null, hushFor: null, dirty: false, mem: g.mem,
-    aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice(), dOut: g.dOut ? g.dOut.slice() : null, told: g.told ? g.told.slice() : undefined };
+    aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice(), sk: g.sk ? g.sk.map(x => ({ ...x })) : g.sk, dOut: g.dOut ? g.dOut.slice() : null, told: g.told ? g.told.slice() : undefined };
   if (g.sel) { h.sel = { ...g.sel, map: new Map(g.sel.map) }; }
   if (g.steps) h.steps = { ...g.steps, picks: g.steps.picks.slice() };
   if (g.ftfHold) h.ftfHold = { prompt: { ...g.ftfHold.prompt, opts: g.ftfHold.prompt.opts.slice() }, sel: g.ftfHold.sel ? { ...g.ftfHold.sel, map: new Map(g.ftfHold.sel.map) } : null, steps: g.ftfHold.steps ? { ...g.ftfHold.steps, picks: g.ftfHold.steps.picks.slice() } : null }; // its own answers: a copy's tries must not reach the real duel
