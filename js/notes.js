@@ -159,6 +159,8 @@ export const NOTES = [
     ['Live duels.', 'Watch other players duel as it happens. Find it on the Online page.'],
     ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
   ], items: [
+    { t: 'The duel buttons are now part of your board. The phase row is cut into the table between the two fields, so you can see which phase you are in and press the next one, and each board draws its buttons in its own style.', shot: '2021/board-buttons', notour: 'the same buttons in the same places' },
+    { t: 'Rift of Chaos has new summon, attack and turn effects.', noshot: 'the change is in motion', notour: 'nothing moved' },
     { t: 'On phones, the Sort key above your hand is now Shuffle, so it takes one tap. Sort is still in the duel menu.', has: 'phone', noshot: 'one small key with a new picture', notour: 'the line says where Sort went' },
     { t: 'Player cards come in 10 designs now. Unlock six by playing, get three with tickets, and pick yours in Collection. Other players see it when they look you up.', shot: '2021/player-cards', tour: 'coll-940' },
     { t: 'New level names, 21 of them, up to Millennium Duelist at level 1,000. Past level 100, every level now takes the same XP. Each one has its own carved tablet in Collection, Rewards.', shot: '2021/level-names', notour: 'the names show by themselves on Home, Ranks and Profile' },
