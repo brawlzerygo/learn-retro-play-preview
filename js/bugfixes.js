@@ -7,6 +7,7 @@
 export const BUGFIXES = [
   { v: 202.1, date: 'Dec 31, 2026', items: [
       {"cards": ["Duel results"], "group": "Duel screen", "bug": "The XP bar after a duel looked like two separate pieces pinched together.", "fix": "It's one continuous bar.", "dc": "The XP bar after a duel is one continuous bar"},
+      {"cards": ["Gemini Soldier", "Armed Sea Hunter"], "group": "Rules", "bug": "In Edison and Tengu, their effects shared a chain with Flip Effects like Ryko's, so Ryko could destroy them first.", "fix": "Effects right after damage calculation, including ones that trigger on battle damage, now resolve before Flip Effects start.", "dc": "Effects right after damage calculation now resolve before Flip Effects"},
       {"cards": ["Siding"], "group": "Phones", "bug": "You can hold a card to read it while siding, but the screen never said so.", "fix": "The siding screen now tells you.", "dc": "The siding screen now says you can hold a card to read it"},
       {"cards": ["Tablets"], "group": "Screens", "bug": "In some tablet browsers the game was drawn bigger than the screen, so the edges and the buttons there were cut off.", "fix": "The game now fits the screen.", "dc": "The game now fits the screen in tablet browsers that cut off its edges"},
       {"cards": ["Ice Hand", "Pot of Duality"], "group": "Duels", "bug": "When Pot of Duality stopped Ice Hand's Special Summon, the game said it found no valid card in your Deck.", "fix": "It now names the card stopping the Summon.", "dc": "When Pot of Duality stops Ice Hand's Special Summon, the game now says so"},

@@ -21,6 +21,7 @@ let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
 // game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
 const GOATLIKE = () => FMT === 'goat' || FMT === 'pc';
 const NOPRIO = () => FMT === 'redu' || FMT === 'hat';
+const SUB5 = () => FMT === 'edison' || FMT === 'tengu';   // the formats whose rulings give Substep 5 its own chain (revision 34)
 const XYZ = () => FMT === 'tengu' || FMT === 'redu' || FMT === 'hat';   // the formats with Xyz Monsters
 const Y = () => root.YGO_DATA;
 const LOC = { DECK: 1, HAND: 2, MZONE: 4, SZONE: 8, GRAVE: 16, REMOVED: 32, EXTRA: 64, OVERLAY: 128 };
@@ -360,6 +361,46 @@ Auxiliary.UnionReplace=function(oldrule)
   end
 end
 `;
+/* Revision 34, Edison and Tengu (a player's report R-3106, 2026-12-31): Substep 5 of the Damage Step, right after damage calculation, is its own
+   moment. Effects that trigger on battle damage (Airknight Parshath, Don Zaloog, Tragoedia) and "after damage calculation" ones ruled to that
+   step (Gemini Soldier, Armed Sea Hunter) start and resolve a chain there, before Flip effects and D.D. Warrior Lady start theirs in Substep 6.
+   Before, both substeps shared one chain. The core has the step behind its duel option 0x08, but that option also drops the open moment at
+   the start of the Damage Step, so subStep5 turns it on only from damage calculation (hint 42, where the core always stops for an answer) until the
+   next moment (45, 43 or 44). Option address: findOpt. The Lua moves the two cards from EVENT_BATTLED (Substep 6). Guard: tests/rev34-substep5.mjs */
+const SHARED_LUA34 = `
+local LR_SUB5={[68366996]=true,[20470500]=true}
+local lrReg=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  if e:GetCode()==EVENT_BATTLED and LR_SUB5[e:GetOwner():GetOriginalCode()] then
+    local id=e:GetOwner():GetOriginalCode() local ev,once=EVENT_CUSTOM+id,34000000   -- once: its own number (a flag shares its number range with custom events)
+    e:SetCode(ev) e:SetProperty(e:GetProperty()|EFFECT_FLAG_DAMAGE_STEP)
+    local t=Effect.CreateEffect(c) t:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) t:SetCode(EVENT_ADJUST) t:SetRange(LOCATION_MZONE)
+    t:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+    t:SetCondition(function(te)
+      local h=te:GetHandler()
+      return Duel.IsPhase(PHASE_DAMAGE) and Duel.IsDamageCalculated() and h:GetFlagEffect(once)==0 and (Duel.GetAttacker()==h or Duel.GetAttackTarget()==h)
+    end)
+    t:SetOperation(function(te,tp)
+      local h=te:GetHandler() h:RegisterFlagEffect(once,RESET_PHASE|PHASE_DAMAGE,0,1) Duel.RaiseSingleEvent(h,ev,te,0,tp,tp,0)
+    end)
+    lrReg(c,t)
+  end
+  return lrReg(c,e,...)
+end
+`;
+const SIXSTEP = 8;
+// where the core keeps this duel's options: the one place holding them that the core itself reads (asked through Lua)
+function findOpt(g, mode) {
+  const lo = Number(mode & 0xffffffffn) | 0, hi = Number(mode >> 32n) | 0, V = new Int32Array(heap().buffer), end = used() >> 2, found = [];
+  for (let i = 0; i < end; i += 2) if (V[i] === lo && V[i + 1] === hi) found.push(i);
+  const asks = () => { LUAOUT = []; try { LIB.loadScript(g.h, 'lr-opt.lua', `Debug.Message(Duel.IsDuelType(${SIXSTEP}) and 'on' or 'off')`); return LUAOUT.some(x => /\bon\b/.test(x)); } finally { LUAOUT = null; } };
+  for (const i of found) { let W = new Int32Array(heap().buffer); W[i] = lo | SIXSTEP; const on = asks(); W = new Int32Array(heap().buffer); W[i] = lo; if (on) return i * 4; }
+  return 0;   // not found: this duel keeps the old order instead of stopping
+}
+function subStep5(g, msgs) {
+  let on = null; for (const m of msgs) if (T()[m.type] === 'HINT' && m.hint_type === 1) { const h = Number(m.hint); if (h === 42) on = true; else if (h >= 40 && h <= 45) on = false; } else if (T()[m.type] === 'DAMAGE_STEP_END') on = false;
+  if (on == null) return; const V = new Int32Array(heap().buffer), i = g.optAt >> 2; V[i] = on ? V[i] | SIXSTEP : V[i] & ~SIXSTEP;
+}
 E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); TOP = 0; BASE = snap(); TOP = findTop(); };
 E.ready = () => !!LIB;
 const heap = () => M.HEAPU8;
@@ -520,6 +561,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
   if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
+  if (SUB5() && g.yv >= 34) { g.optAt = findOpt(g, mode); if (g.optAt) LIB.loadScript(g.h, 'shared-rules-34.lua', SHARED_LUA34); }   // Substep 5 is its own moment (R-3106, tests/rev34-substep5.mjs)
   if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
@@ -1314,6 +1356,7 @@ function run(g, resp, rest) {
   for (let guard = 0; guard < 5000; guard++) {
     const go = rest; rest = null; const st = go ? go.st : LIB.duelProcess(g.h), msgs = go ? go.msgs : LIB.duelGetMessage(g.h);   // go: the messages a Bluff wait stopped in front of
     g.dirty = true;   // the core moved on: a probe here (noFind's spLock) must save this memory, not an older copy (a probe clears dirty; R-1221 froze rewinding to it)
+    if (g.optAt && !go) subStep5(g, msgs);
     let sel = null;
     if (root.YGO_TRACE && !go) for (const m of msgs) root.YGO_TRACE(g, m); // debugging: every core message (tests only)
     for (let i = 0; i < msgs.length; i++) { const m = msgs[i]; if (hushDue(g, m)) { sync(g); hushAsk(g, 1 - g.tp, { st, msgs: msgs.slice(i) }); return; } const r = apply(g, m); if (r) sel = m; }
