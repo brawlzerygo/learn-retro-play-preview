@@ -159,7 +159,9 @@ export const NOTES = [
     ['Live duels.', 'Watch other players duel as it happens. Find it on the Online page.'],
     ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
   ], items: [
-    { t: 'The whole game is now in Spanish, Italian, French, German and Portuguese, not only the card text. Pick yours in Settings, Help & language.', shot: '2021/languages', tour: 'home-2021' },
+    { t: 'New Battery saver setting: menu backgrounds stay still and the board uses simpler lighting and effects. It uses less battery and can help older phones and laptops. Find it in Settings, Board & animations.', shot: '2021/battery-saver', notour: 'one more row in the same list' },
+    { t: 'Home is lighter: its moving picture rests when you stop touching the screen, and it closes completely while you duel.', noshot: 'the same picture, only at rest', notour: 'nothing moved' },
+    { t: 'The whole game is now in Spanish, Italian, French, German and Portuguese, not only the card text. Pick yours in Settings, Help & language.', shot: '2021/languages', tour: 'home-938' },
     { t: 'Goat Fusion Decks no longer have a 15-card limit, just like in 2005. Add as many Fusion Monsters as you like, up to 3 of each card, and use them online too.', noshot: 'the same Deck Builder, only the count has no limit', notour: 'nothing moved' },
     { t: 'Your cards keep their rarity and artwork in more places: the Extra Deck window, and the window where you choose a card from your Deck.', shot: '202/window-rarity', notour: 'the same windows, nothing moved' },
     { t: 'Points tournaments with 32 players now have a top 8, with quarterfinals, semifinals and a final.', shot: '202/top8', notour: 'the same bracket the other tournaments use' },
@@ -168,7 +170,7 @@ export const NOTES = [
     { t: 'Choose who can watch your duels: Everyone, Friends only or Nobody. Find it in Settings, Online & privacy. Only friends can ever see your hand.', shot: '202/who-watches', notour: 'the same setting, now two choices' },
     { t: 'Settings has six clearer groups: Board & animations, Controls, Speed & prompts, Online & privacy, Sound, and Help & language.', shot: '202/settings', notour: 'the same page and the same settings, in clearer groups' },
     { t: 'Keep talking after an online duel: the chat stays open on the results screen for as long as you are both there.', shot: '202/chat-after', notour: 'the same chat key in its usual corner' },
-    { t: 'Chat with friends from any menu page. Press Chat at the top, next to Friends. Messages are saved, so friends can read them later, and you can report a message.', shot: '202/friends-chat', tour: 'home-2021' },
+    { t: 'Chat with friends from any menu page. Press Chat at the top, next to Friends. Messages are saved, so friends can read them later, and you can report a message.', shot: '202/friends-chat', tour: 'home-938' },
     { t: 'On phones, packs and tickets are now one button at the top of Home. It opens Packs, where you can see how to earn tickets.', has: 'phone', noshot: 'the same two counts in one button', notour: 'the line says where it went' },
     { t: 'Add your opponent as a friend from the chat on the results screen.', noshot: 'one key in the chat the line above shows', notour: 'one key with its own label' },
     { t: 'In a replay, point at your opponent\'s Set card to see it. On a phone, tap it.', shot: '202/replay-set', notour: 'nothing moved' },
@@ -182,6 +184,7 @@ export const NOTES = [
     { t: 'Online, Chain on Bluff now pauses a moment even when you have nothing to respond with, so your opponent can\u2019t tell.', noshot: 'the change is timing, not a screen', notour: 'nothing moved' },
     { t: 'Scroll the whole Road to Nationals from the Gauntlet map, up to the final boss. Drag, use the mouse wheel, or press Whole map.', shot: '2021/road-map', notour: 'one new key beside the same sign' },
     { t: 'Coins and deck boxes: unlock 12 new coins and 25 deck boxes by playing. Pick yours in Collection, or give each deck its own box in Deck look.', shot: '2021/coins-boxes', tour: 'coll-938' },
+    { t: 'Sleeves are sorted by rarity, and Ranked shows this season\u2019s sleeves and how to earn them.', shot: '2021/sleeves-ranked', notour: 'the same page with a new list on the left' },
     { t: 'Give your Extra Deck its own sleeve. In the Deck Builder open Deck look, press Extra Deck above the sleeves and pick one. Your opponent sees it too.', shot: '2021/extra-sleeve', notour: 'two keys above the same sleeves' },
   ] },
   { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [

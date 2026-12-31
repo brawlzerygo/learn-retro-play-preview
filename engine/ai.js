@@ -2013,7 +2013,10 @@ function habits(g, me, L, best, scored) {
   if (!has('bp') || !canBattle(g)) return best;
   const order = scored.slice().sort((a, b) => b.v - a.v);
   // 3: a Spell or Trap Set before battle waits until Main Phase 2 when there's an attack to make
-  if (L.setAfter && /^setst:/.test(best[0]) && canStillAttack(g, me) && V('bp') >= V('end') - 2 && battleWorth(g, me, L)) return ['bp'];
+  if (L.setAfter && /^setst:/.test(best[0]) && canStillAttack(g, me) && V('bp') >= V('end') - 2 && battleWorth(g, me, L)) {
+    // an effect worth as much as the Set, and more than going straight to battle, comes before the attacks: Karakuri Shogun turned a 3000 ATK monster to Defense Position
+    // after the Battle Phase, when it could have destroyed it (a player's report R-3131, 2026-12-31, REDU). Guard in tests/ai-hat.mjs
+    const fx = order.find(x => /^a:/.test(x.k[0]) && x.v >= order[0].v - 1 && x.v >= V('bp') + 60); return fx ? fx.k : ['bp']; }
   if (best[0] === 'bp') {
     // 4: a summon about as good as battling goes first, so the new monster can attack too
     const sum = order.find(x => /^(ns|sp):/.test(x.k[0]));

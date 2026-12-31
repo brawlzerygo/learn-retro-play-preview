@@ -177,6 +177,38 @@ Card.RegisterEffect=function(c,e,...)
   return lrReg(c,e,...)
 end
 `;
+/* Revision 32 (three players' reports, 2026-12-31). Guard tests/rev32-dec31.mjs.
+ 1. Edison and later, and Perfect Circle: a cost that sends cards from the Deck to the Graveyard can't be paid while they would be banished instead (Macro Cosmos, Dimensional
+    Fissure, Banisher of the Radiance). The core's own check lets it through when the cards can be banished. Card Trooper already looked at every card in the Deck
+    (its ruling: even a known top card doesn't matter); now every such cost does (Charge of the Light Brigade, Hidden Armory, Celestia, R-3133).
+ 2. A monster destroyed by battle: its own "leaves the field" effect and another card's "destroyed by battle" effect meet the same moment, so their controller orders them (Absolute
+    Zero destroyed by a monster holding its controller's Armory Arm, R-3113). The core gives the two events different numbers and takes the first by itself. Only when
+    that player has a face-up card with such an effect; everything else keeps its order.
+ 3. Ultimate Offering, in its own script (R-3105). */
+const SHARED_LUA32 = `
+LR_REV32=true
+local mill=Duel.IsPlayerCanDiscardDeckAsCost
+Duel.IsPlayerCanDiscardDeckAsCost=function(tp,ct) return mill(tp,ct) and not Duel.GetFieldGroup(tp,LOCATION_DECK,0):IsExists(function(c) return not c:IsAbleToGraveAsCost() end,1,nil) end
+local LR_BD={}
+local function bdOwn(tp) return Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and LR_BD[c:GetOriginalCode()] end,tp,LOCATION_ONFIELD,0,1,nil) end
+local function byBattle(c) return c:IsReason(REASON_BATTLE) and c:IsReason(REASON_DESTROY) end
+local reg32=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  local t,k=e:GetType(),e:GetCode()
+  if (t&(EFFECT_TYPE_TRIGGER_F|EFFECT_TYPE_TRIGGER_O))~=0 then
+    if k==EVENT_BATTLE_DESTROYED and (t&EFFECT_TYPE_FIELD)~=0 then LR_BD[c:GetOriginalCode()]=true end
+    if k==EVENT_LEAVE_FIELD and (t&EFFECT_TYPE_SINGLE)~=0 and e:GetOwner()==c and c:IsOriginalType(TYPE_MONSTER) then
+      local con=e:GetCondition()
+      local b=e:Clone()
+      b:SetCode(EVENT_BATTLE_DESTROYED)
+      b:SetCondition(function(x,tp,...) return byBattle(x:GetHandler()) and bdOwn(tp) and (not con or con(x,tp,...)) end)
+      e:SetCondition(function(x,tp,...) return not (byBattle(x:GetHandler()) and bdOwn(tp)) and (not con or con(x,tp,...)) end)
+      reg32(c,b,...)
+    end
+  end
+  return reg32(c,e,...)
+end
+`;
 /* Revision 30, Edison and later (a player's report R-3010, 2026-12-30): Destiny HERO - Plasma wasn't offered with Treeborn Frog and two of the opponent's
  monsters chosen by two Soul Exchanges. The core counts one such monster at most toward a Tribute that isn't a Normal Summon. Rulings of Soul Exchange: two
  copies can take two monsters, for any card that needs a Tribute. With two or more chosen, the core is asked for the opponent's monsters too, and only the
@@ -471,6 +503,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 28) LIB.loadScript(g.h, 'shared-rules-28.lua', SHARED_LUA28);   // every format: a Continuous Trap whose effect was negated doesn't hold its monster (R-2968)
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
+  if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });

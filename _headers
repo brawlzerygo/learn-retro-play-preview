@@ -1,0 +1,6 @@
+# Cloudflare Pages: pictures, sounds and scenes are kept a day on the player's device instead of being asked about on every visit (2026-12-31).
+# Not longer: some are replaced under the same name. Never add /js, /css, /data or index.html here: an old copy would mix versions.
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
