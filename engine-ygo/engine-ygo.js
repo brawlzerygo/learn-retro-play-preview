@@ -1226,21 +1226,50 @@ function ftfPause(g) {
   g.prompt = { p: e.p, type: 'choose', text: e.add ? `${e.name} couldn't add a card: ${e.why} ${ADD_STOP}.` : e.why ? `${e.name} couldn't Special Summon: ${e.why} ${stopWords(e.part)}.` : `${e.name} found no valid card${e.from === 'deck' ? (/from (?:your )?hand(?: or|,) /i.test(e.what || '') ? ' in your hand or Deck' : ' in your Deck') : ' in your Graveyard'}.`, opts: [{ key: 'ftf', label: 'Fail to find' }], min: 1, max: 1, nofind: e };
   g.sel = null; g.steps = null;
 }
-function run(g, resp) {
+/* Bluff online (a player's idea I-3022, 2026-12-31): a player with nothing to chain was never asked, the core's empty chance was passed on the spot, so the
+ other player saw the play go straight through and knew. The room names the seats on Bluff in g.hushFor; at an empty chance of theirs the duel stops with a
+ prompt marked hush, which nobody answers, and the room goes on with E.unhush after the wait Bluff has. It is no answer: nothing goes in the history, so a
+ duel rebuilt from its answers (rewind, Cancel, a replay) plays the same without it. Left out: my own plays and open moments on my turn (js/game.js bluffMs
+ doesn't wait there either), the Damage Step (4 or 5 empty chances a battle, and almost never a card for them), the moment a Summon can be negated
+ (only a card like Solemn Judgment is asked there, so a wait would set the empty hand apart), after a hand-size discard (a holder isn't asked either), and no hand with nothing Set, which the other player can see. Guard tests/bluff.mjs */
+function hushOk(g, p) {
+  if (!g.hushFor || !g.hushFor[p] || g.eotD) return false; const P = g.p[p];
+  if (g.inDmg || !P.hand.length && !P.st.some(c => c && c.pos === 'set')) return false;
+  const top = g.chain[g.chain.length - 1]; if (!top && g.hushW && g.hushW.att) return false;
+  return p !== g.tp || !!top && top.p !== p;
+}
+/* five open moments of a turn where the core sends no empty chance at all, only a real one: the end of the Draw Phase (hint 20), the Standby Phase (21), the start
+ (28) and end (25) of the Battle Phase and the End Phase (26). A player with a card is asked there, so the turn player's opponent on Bluff is held there too, just
+ before the core's message that leaves the moment, unless they were asked in it. hushW: the moment last announced and the ones this seat was asked in, this turn. */
+const LEAVES = { 2: 20, 4: 21, 256: 25 };
+function hushDue(g, m) {
+  if (!g.hushFor) return false; const t = T()[m.type], opp = 1 - g.tp, W = g.hushW || (g.hushW = { at: 0, seen: [] });
+  if (t === 'HINT') { if (m.hint_type === 1) W.at = Number(m.hint); return false; }
+  if (/^(?:SP|FLIP)?SUMMONING$/.test(t)) { W.att = true; return false; } if (/SUMMONED$/.test(t) || t === 'SELECT_IDLECMD' || t === 'CHAIN_END') W.att = false;
+  if (t === 'SELECT_CHAIN') { if (seatOf(g, m.player) === opp) W.seen.push(W.at); return false; }
+  const at = t === 'NEW_TURN' ? 26 : t === 'NEW_PHASE' ? (Number(m.phase) === 512 && g.phase === 'battle' ? 25 : LEAVES[Number(m.phase)]) : t === 'SELECT_BATTLECMD' ? 28 : SELECTS.has(t) && g.phase === 'end' ? 26 : 0;
+  const due = !!at && !W.seen.includes(at) && hushOk(g, opp); if (at) W.seen.push(at);
+  if (t === 'NEW_TURN' && !due) W.seen = []; if (t === 'NEW_PHASE' && Number(m.phase) === 8) W.seen = W.seen.filter(x => x !== 28 && x !== 25);
+  return due;
+}
+const hushAsk = (g, p, rest) => { g.prompt = { p, type: 'respond', hush: true, text: '', opts: [], min: 0, max: 0 }; g.sel = null; g.hushRest = rest || null; };
+E.unhush = function (g) { if (!g.prompt || !g.prompt.hush) return g; use(g); const rest = g.hushRest; g.prompt = null; g.sel = null; g.hushRest = null; run(g, rest ? null : { type: MOD.OcgResponseType.SELECT_CHAIN, index: null }, rest); return g; };
+function run(g, resp, rest) {
   use(g); g.dirty = true;
   if (resp) setResponse(g.h, resp);
   for (let guard = 0; guard < 5000; guard++) {
-    const st = LIB.duelProcess(g.h), msgs = LIB.duelGetMessage(g.h);
+    const go = rest; rest = null; const st = go ? go.st : LIB.duelProcess(g.h), msgs = go ? go.msgs : LIB.duelGetMessage(g.h);   // go: the messages a Bluff wait stopped in front of
     g.dirty = true;   // the core moved on: a probe here (noFind's spLock) must save this memory, not an older copy (a probe clears dirty; R-1221 froze rewinding to it)
     let sel = null;
-    if (root.YGO_TRACE) for (const m of msgs) root.YGO_TRACE(g, m); // debugging: every core message (tests only)
-    for (const m of msgs) { const r = apply(g, m); if (r) sel = m; }
+    if (root.YGO_TRACE && !go) for (const m of msgs) root.YGO_TRACE(g, m); // debugging: every core message (tests only)
+    for (let i = 0; i < msgs.length; i++) { const m = msgs[i]; if (hushDue(g, m)) { sync(g); hushAsk(g, 1 - g.tp, { st, msgs: msgs.slice(i) }); return; } const r = apply(g, m); if (r) sel = m; }
     if (g.winner != null) { g.prompt = null; sync(g); return; }
     if (st === MOD.OcgProcessResult.END) { g.prompt = null; sync(g); return; }
     if (st === MOD.OcgProcessResult.CONTINUE) continue;
     sync(g);
     if (!sel) { g.prompt = null; return; }
     const auto = surface(g, sel);
+    if (auto && auto.hush) { hushAsk(g, seatOf(g, sel.player)); return; }   // the online room holds this empty chance a moment, then goes on (E.unhush)
     if (auto === true) { ftfPause(g); return; }            // g.prompt is set: a real choice (after a "Fail to find" pause, if one is due)
     setResponse(g.h, auto);       // answered here (zones, chain order, empty windows, the steps inside one of our answers)
   }
@@ -1482,7 +1511,7 @@ function surface(g, m) {
     }
     case 'SELECT_CHAIN': {
       const none = { type: RT.SELECT_CHAIN, index: null };
-      if (!m.selects.length) return none;
+      if (!m.selects.length) return hushOk(g, p) ? { ...none, hush: true } : none;
       /* Edison End of Turn Discard: after a hand-size discard, only negation effects, Counter Traps and mandatory effects can activate
        (White Stone of Legend's search can't be answered by Dust Tornado; Peten the Dark Clown's optional effect can't activate) */
       if (g.eotD && !m.forced) {
@@ -1906,7 +1935,7 @@ E.clone = function (g) {
   if (ACTIVE === g && g.dirty) save(g);
   const map = new Map(); const cc = c => { if (!c) return c; if (!map.has(c)) map.set(c, cloneCard(c)); return map.get(c); };
   const h = { ...g, p: g.p.map(P => ({ ...P, hand: P.hand.map(cc), deck: P.deck.map(cc), extra: P.extra.map(cc), gy: P.gy.map(cc), ban: P.ban.map(cc), m: P.m.map(cc), st: P.st.map(cc), fz: cc(P.fz) })),
-    chain: g.chain.map(L => ({ ...L, c: cc(L.c), t: (L.t || []).map(cc), fx: L.fx ? L.fx.slice() : L.fx })), plays: (g.plays || []).slice(), mv: { ...(g.mv || {}) }, history: g.history.slice(), pzs: g.pzs.slice(), log: g.log.slice(), hooks: null, dirty: false, mem: g.mem,
+    chain: g.chain.map(L => ({ ...L, c: cc(L.c), t: (L.t || []).map(cc), fx: L.fx ? L.fx.slice() : L.fx })), plays: (g.plays || []).slice(), mv: { ...(g.mv || {}) }, history: g.history.slice(), pzs: g.pzs.slice(), log: g.log.slice(), hooks: null, hushFor: null, dirty: false, mem: g.mem,
     aw: g.aw ? { a: cc(g.aw.a), t: cc(g.aw.t) } : null, lastAtk: cc(g.lastAtk), lastSum: cc(g.lastSum), lastChain: null, pending: [], ns: g.ns.slice(), dOut: g.dOut ? g.dOut.slice() : null, told: g.told ? g.told.slice() : undefined };
   if (g.sel) { h.sel = { ...g.sel, map: new Map(g.sel.map) }; }
   if (g.steps) h.steps = { ...g.steps, picks: g.steps.picks.slice() };

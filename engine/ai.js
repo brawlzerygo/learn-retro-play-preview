@@ -1150,6 +1150,7 @@ function candidates(g, pr) {
   // empty backrow), and when it is a clear gain (2+ of theirs, more than mine) my own Spells and Traps wait until it has resolved. With
   // less on their side the computer may Set and keep the Storm for later. Every level and the Hint. Guard AI50.
   if (pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && pointlessMassST(g, pr.p, findCard(g, o.u))));
+  if (pr.type === 'idle') opts = opts.filter(o => !(/^a:/.test(o.key) && o.u != null && paidBack(g, pr.p, findCard(g, o.u))));
   if (pr.type === 'idle' && g.tp === pr.p && opts.some(o => /^a:/.test(o.key) && o.u != null && massST(findCard(g, o.u)) === 'all' && stCount(g, 1 - pr.p) >= 2))
     opts = opts.filter(o => o.kind !== 'setst');
   // attack with the weakest monster that does the job first (a Discord report, 2026-12-07: "attack with the strongest monsters first, instead
@@ -2263,6 +2264,31 @@ function massST(c) {
 function stCount(g, p, skip) { const P = g.p[p]; return P.st.filter(c => c && c !== skip).length + (P.fz && P.fz !== skip ? 1 : 0); }
 function pointlessMassST(g, me, c) { const k = massST(c); if (!k) return false; const t = stCount(g, 1 - me); return !t || (k === 'all' && stCount(g, me, c) >= t + freedAttacks(g, me)); }
 AI.pointlessMassST = pointlessMassST;
+/* Clear their Spells and Traps first, then Set or pay (a player's report R-3104, 2026-12-31, Goat Tournament). Two misplays the lookahead can't see, since it
+ scores one play at a time:
+ - It Set a card, then used Breaker the Magical Warrior's effect: the player chained the targeted Mystical Space Typhoon to destroy the card just Set. When such
+   an effect is worth using now, my own Sets wait until it has resolved (clearFirst).
+ - Giant Trunade returned its own Toon World, and it paid 1000 LP for it again. Trunade is held while it would take back my own Continuous or Field card that I
+   paid LP for, unless an attack opens up and I didn't pay this very turn, or the attack wins (paidBack). With both in hand, Trunade goes first.
+ Every level and the Hint. Guard AI192. */
+const BOUNCE_ALL = /return all (?:spells?\/traps?|spells? and traps?|spell and trap cards) on the field to the/i, PAID_ON = /activate (?:this card )?by paying \d+/i;
+const bouncer = c => { const d = c && (c.zone === 'hand' || c.zone === 'st') && E().data(c); return !!d && d.k === 'spell' && BOUNCE_ALL.test(cardText(d) + ' ' + (d.tx || '')); };
+const paidCard = c => { const d = c && E().data(c); return !!d && (d.k === 'spell' || d.k === 'trap') && /^(?:Continuous|Field)$/.test(d.sub || '') && PAID_ON.test(d.tx || cardText(d)); };
+const freeSpells = g => g.p.some(P => P.st.some(c => c && c.pos !== 'set' && !c.negated && E().name(c) === 'Spell Economics'));
+function paidBack(g, me, c) {
+  if (g.tp !== me || !bouncer(c)) return false;
+  const paid = [...g.p[me].st, g.p[me].fz].filter(x => x && x !== c && x.pos !== 'set' && paidCard(x) && !(E().data(x).k === 'spell' && freeSpells(g))); if (!paid.length) return false;
+  const hit = g.phase === 'main1' && canBattle(g) ? g.p[me].m.reduce((n, x) => n + (x && x.pos === 'atk' && !(x.turnIn === g.turnNo && /cannot attack (?:during )?the turn it is/i.test((E().data(x) || {}).tx || '')) ? E().atk(g, x) || 0 : 0), 0) : 0;
+  return !hit || paid.some(x => x.turnIn === g.turnNo) && !(hit >= g.p[1 - me].lp && !g.p[1 - me].m.some(Boolean));
+}
+function clearFirst(g, me, scored, L) {
+  if (g.tp !== me || !/^main/.test(g.phase) || !g.p[1 - me].st.some(x => x && x.pos === 'set')) return;
+  const end = scored.find(s => s.k[0] === 'end'), at = s => findCard(g, +s.k[0].split(':')[1]); if (!end) return;
+  const clears = scored.filter(s => { if (!/^a:/.test(s.k[0]) || !(s.v > end.v)) return false; const c = at(s), d = c && E().data(c); if (!d || c.ctrl !== me) return false;
+    return bouncer(c) || rolesOf(d.n).has('spot_backrow') && !/discard|you control/i.test(d.tx || ''); });
+  for (const s of scored) { const set = /^setst:/.test(s.k[0]), c = (set || /^a:/.test(s.k[0])) && at(s); if (!c || c.zone !== 'hand') continue;
+    for (const x of clears) { const y = at(x); if (y !== c && (set || bouncer(y) && paidCard(c))) s.v = Math.min(s.v, x.v - (L.noise || 0) - 1); } }
+}
 const BATTLEFX = /battle|attacks|attacked|piercing/i;
 function weakestFirst(g, me, opts) {
   const atk = opts.filter(o => o.kind === 'atk' && o.u != null); if (atk.length < 2) return opts;
@@ -2386,6 +2412,7 @@ function scoreAll(g, me, L, cands) {
   // first and Breaker was summoned in Main Phase 2, so it never attacked): a Normal Summon that scores within 15 of the Battle Phase goes first (AI67)
   if (pr.type === 'idle' && g.tp === me && g.phase === 'main1') { const bp = scored.find(s => s.k[0] === 'bp'); if (bp) for (const s of scored) if (/^ns:/.test(s.k[0]) && s.v >= bp.v - 15) s.v = Math.max(s.v, bp.v + 10); } // what players do in this kind of spot (LEARNED), and timing principles
   if (pr.type === 'idle' && g.tp === me) laterSet(g, me, scored, L);
+  if (pr.type === 'idle') clearFirst(g, me, scored, L);
   // revive late (principleBias): on their turn before the End Phase and outside an attack, the same revive is still on offer later, so
   // reviving now never scores above waiting (the lookahead can't see that later window, so passing looked like giving the monster up)
   if (pr.type === 'respond' && g.tp !== me && g.phase !== 'end' && windowKind(pr.text) !== 'attack') {

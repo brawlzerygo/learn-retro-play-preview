@@ -174,6 +174,13 @@ export const NOTES = [
     { t: 'In a replay, point at your opponent\'s Set card to see it. On a phone, tap it.', shot: '202/replay-set', notour: 'nothing moved' },
     { t: 'Ranked matches can no longer be declined. If you don\'t accept, your search is paused for 2 minutes.', shot: '202/ranked-accept', notour: 'one key is gone, a line says why' },
     { t: 'Scapegoat now makes four different colored Sheep Tokens.', shot: '202/sheep-colors', notour: 'new pictures on the same tokens' },
+    { t: 'When you can choose a card from more than one place, like Swap Frog\'s field or Deck, the cards are now in groups: Field, Hand, Graveyard, Deck.', shot: '2021/pick-groups', notour: 'the same window, its cards in groups' },
+    { t: 'Choose who sees the names of your most played decks: Everyone, Friends only or Only me. Find it in Settings, Online & privacy.', shot: '2021/deck-names', notour: 'one more row in the same group' },
+    { t: 'Pick Random in a private room\'s Format list and the game picks a format for you.', shot: '2021/random-format', notour: 'one more choice in the same list' },
+    { t: 'Computer tournaments on Tournament level now pay 50% more tickets and XP, and the setup screen says what each level changes.', shot: '2021/tourney-level', notour: 'the same screen with one more line' },
+    { t: 'You can ask to rewind an online duel without giving a reason.', noshot: 'the same window, the reason is optional', notour: 'nothing moved' },
+    { t: 'Online, Chain on Bluff now pauses a moment even when you have nothing to respond with, so your opponent can\u2019t tell.', noshot: 'the change is timing, not a screen', notour: 'nothing moved' },
+    { t: 'Scroll the whole Road to Nationals from the Gauntlet map, up to the final boss. Drag, use the mouse wheel, or press Whole map.', shot: '2021/road-map', notour: 'one new key beside the same sign' },
   ] },
   { v: 202, date: 'Dec 30, 2026', popRev: 1, popTitle: 'Ranked and chat are here!', icymi: ['Road to Nationals, the rebuilt Gauntlet', 'Sound packs: choose your duel sounds'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Every match is best of three. More formats come later.'],
