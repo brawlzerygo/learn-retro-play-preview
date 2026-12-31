@@ -341,7 +341,23 @@ Duel.IsPlayerCanDraw=function(p,ct) return canDraw(p) end
 -- Rule 18, State of the Unions: one Union per monster, and only Heavy Mech Support Platform also protects from card effects
 local addUnion=Auxiliary.AddUnionProcedure
 Auxiliary.AddUnionProcedure=function(c,f,oldequip,oldprotect)
-  return addUnion(c,f,true,c:GetOriginalCode()~=23265594)
+  -- LR_SPIRIT_UNION: Perfect Circle from revision 33 (PC_LUA33)
+  return addUnion(c,f,true,c:GetOriginalCode()~=23265594 and not (LR_SPIRIT_UNION and c:GetOriginalCode()==65685470))
+end
+`;
+/* Revision 33, Perfect Circle only (a player's report R-3139, 2026-12-31): Spirit of the Six Samurai (2007) is destroyed in place of its
+   monster by card effects too ("If the equipped monster would be destroyed"). Perfect Circle plays Goat's Union rule, where only Heavy Mech
+   Support Platform does that. When one effect destroys both cards, Spirit doesn't protect (its period rulings). Guard: tests/rev33-spirit.mjs */
+const PC_LUA33 = `
+LR_SPIRIT_UNION=true
+local unionReplace=Auxiliary.UnionReplace
+Auxiliary.UnionReplace=function(oldrule)
+  local f=unionReplace(oldrule)
+  return function(e,re,r,rp)
+    local c=e:GetHandler()
+    if c:GetOriginalCode()==65685470 and c:IsStatus(STATUS_DESTROY_CONFIRMED) then return false end
+    return f(e,re,r,rp)
+  end
 end
 `;
 E.boot = (lib, mod) => { MOD = mod; M = lib[mod.OcgCoreInternal].module; LIB = new Proxy(lib, { get: (t, k) => { const v = t[k]; return typeof v === 'function' ? (...a) => { ZT = -1; return v.apply(t, a); } : v; } }); TOP = 0; BASE = snap(); TOP = findTop(); };
@@ -504,6 +520,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
   if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
+  if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
   const put = (p, code, loc, seq, pos) => LIB.duelNewCard(g.h, { team: coreOf(g, p), duelist: 0, code, controller: coreOf(g, p), location: loc, sequence: seq, position: pos });

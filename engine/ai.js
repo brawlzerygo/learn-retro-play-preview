@@ -3034,8 +3034,19 @@ function ownEndToll(g, me, k) {
   if (!c || c.zone === 'st' && c.pos !== 'set' || !OWN_END_TOLL.includes(E().name(c))) return false;
   return g.p[me].m.some(x => x && x.pos !== 'set');
 }
+/* The same for a Continuous Spell with no effect of its own (Toon World), from the hand too: with my copy face-up another one does nothing, yet the computer
+ activated a second one while losing (a player's report R-3192, 2026-12-31, Goat Tournament). A second lock (Level Limit - Area B) is left alone: it's a
+ backup. So is a copy that feeds a card of mine counting Spell activations (Royal Magical Library). Guard AI193. */
+const NO_EFFECT = /^activate (?:this card )?by paying \d+ (?:LP|Life Points)\.?$/i, COUNTS_SPELLS = /each time a spell card is activated/i;
+function dupNoEffect(g, me, c) {
+  if (!c || c.ctrl !== me || !(c.zone === 'hand' || c.zone === 'st' && c.pos === 'set')) return false; const d = E().data(c);
+  if (!d || d.k !== 'spell' || d.sub !== 'Continuous' || !NO_EFFECT.test((d.tx || '').trim())) return false;
+  const mine = [...g.p[me].m, ...g.p[me].st, g.p[me].fz].filter(x => x && x !== c && x.pos !== 'set');
+  return mine.some(x => E().data(x).n === d.n) && !mine.some(x => COUNTS_SPELLS.test((E().data(x) || {}).tx || ''));
+}
+AI.dupNoEffect = dupNoEffect;
 function dupFieldCard(g, me, k) {
-  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
   const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
   const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
   return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
