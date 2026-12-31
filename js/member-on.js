@@ -1,0 +1,1 @@
+export const MEMBER={live:!1,preview:!0};const e=typeof location>"u"?null:location,o=e&&/^(localhost|127\.0\.0\.1)$/.test(e.hostname);export const MEMBER_ON=!!e&&(o?!new URLSearchParams(e.search).has("live"):e.hostname==="preview-play.learnretro.com"?MEMBER.preview:MEMBER.live);

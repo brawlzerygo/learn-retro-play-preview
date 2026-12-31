@@ -8,7 +8,9 @@ export const mythic = new Set([
   54719828,56840427,80117527,78156759,25341652,64332231,
   48739166,46772449,22110647,85103922,91812341,54447022
 ])
-export const ranks=['Common','Rare','Epic','Legendary','Mythic']
+// 5 and 6 only come from a member's or supporter's upgrade (js/member-rules.js): never pulled, sold, bought or traded
+export const ranks=['Common','Rare','Epic','Legendary','Mythic','Ruby','Black Diamond']
+export const usual=ranks.slice(0,5)   // every list of prices, trade-ins and filters: upgrades have no price
 export const price=[0,75,200,500,1250]
 const alias=new Map([[87322378,87322377],[18807108,18807109],[80604092,80604091],[14898067,14898066],[57116034,57116033]])
 export const canonical=id=>alias.get(+id)??+id

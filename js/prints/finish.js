@@ -121,7 +121,7 @@ function pattern(t){
  }
  return ctx.canvas
 }
- const colors=['#d9cbb4','#5fc4b8','#b28ae8','#d98bfc','#c7dff3']
+ const colors=['#d9cbb4','#5fc4b8','#b28ae8','#d98bfc','#c7dff3','#ff5a6e','#dfe6f2']
 const cache=new Map()
 export function paint(img,i,retain=true){
   if(!i)return img
@@ -185,7 +185,25 @@ export function paint(img,i,retain=true){
  }
 // Cards retain their native scan. Only the small name mask can use a
 // canvas, and failing to read those pixels leaves the original ink alone.
+// Ruby and Black Diamond (js/prints/gem.js): one still picture over the scan. In the big card view the light moves, unless motion is off.
+let gems
+function mountGem(el,img,r){
+ const wrap=document.createElement('span'),scan=+/(\d+)\.webp/.exec(img.src)?.[1]
+ wrap.className='studyPrint gemPrint';wrap.dataset.finish=r;el.prepend(wrap)
+ const big=el.matches('.lc-hero,#inspect .card,.mtop .card')&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!document.documentElement.classList.contains('calmDuel')
+ const full=new Image
+ full.onload=async()=>{
+  try{
+   const g=await(gems||=import('./gem.js?v=1184'))
+   if(!wrap.isConnected)return
+   const w=(el.clientWidth||100)*Math.min(2,devicePixelRatio||1)
+   wrap.replaceChildren(big?g.moving(full,r,scan,w):g.still(full,r,scan,w))
+  }catch{gems=null}   // no graphics: the plain scan stays
+ }
+ full.src='img/'+scan+'.webp'
+}
 function mountFinish(el,img,r){
+ if(r>4)return mountGem(el,img,r)
  const wrap=document.createElement('span')
  wrap.className='studyPrint scanFinish'
  wrap.dataset.finish=r
@@ -320,11 +338,11 @@ export function list(root,items){
  function* faces(table){
   for(const [u,c] of table.cards){
    const r=c.m.material[2].userData.foil
-   if(r&&showing(c))yield [u,c.m,r,.004]
+   if(r&&r<5&&showing(c))yield [u,c.m,r,.004]
   }
   for(const [key,p] of table.piles){
    const r=p.m.material[2].userData.foil
-   if(r&&p.m.visible)yield [key,p.m,r,.5]
+   if(r&&r<5&&p.m.visible)yield [key,p.m,r,.5]
   }
  }
  function sync(table,cam,overlays){
