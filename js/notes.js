@@ -152,6 +152,17 @@ const N192 = { v: 192, date: 'Dec 8, 2026', popRev: 1, // shown once more to eve
   ] };
 export const NOTES = [
   /* 2.02 (duel-simulator, 2026-12-26): ranked. The date and Season 1's start are set at the live push */
+  /* 2.02.2, a draft for Zack's OK (Zack, 2026-12-31: "next update should be 2.02.2 with split boards, friend chat in game, and the other features weve shipped listed out"). The date is set at the live push */
+  { v: 202.2, date: 'Dec 31, 2026', popTitle: 'Split boards and chat with friends!', icymi: ['Ranked duels in Goat and Edison', '12 coins and 25 deck boxes to unlock', 'Player cards in 10 designs', '21 new level names', 'Duel buttons built into your board', 'Battery saver'], pop: [
+    ['Split boards.', 'In online duels, your side of the table is your board and the other side is your opponent\u2019s.'],
+    ['Friends chat in duels.', 'Message your friends while you duel, or while you watch one of them play.'],
+  ], items: [
+    { t: 'Split boards: in online duels, your side of the table shows your board and the other side shows your opponent\u2019s.', shot: '2022/split-boards', notour: 'nothing moved' },
+    { t: 'On computers and tablets, the duel buttons sit on one plain panel in your board\u2019s color, and each shortcut key is in a small box, so they are easier to read.', has: 'web', shot: '2022/button-panel', notour: 'the same buttons in the same places' },
+    { t: 'Chat with friends during duels: online, against the computer, and while you watch a friend. Press Chat on the duel screen. Online, your friends have their own tab next to your opponent\'s chat.', shot: '2021/duel-friend-chat', notour: 'the same Chat key, now in every duel' },
+    { t: 'See your ranked win rate. In Profile, Stats, press Online and set Match to Ranked: your record, your decks and your recent duels then count ranked matches alone.', shot: '2021/ranked-stats', notour: 'one more list beside Format' },
+    { t: 'When you watch a friend, you see the board and sleeves they picked instead of yours, online and against the computer.', noshot: 'the same table in the colors your friend picked', notour: 'nothing to press' },
+  ] },
   /* 2.02.1 (Zack, 2026-12-31: the pop-up "mainly feature ranked"; the new languages are only in the tour, "not the main one") */
   { v: 202.1, date: 'Dec 31, 2026', popTitle: 'Ranked and chat are here!', icymi: ['Season rewards for every rank you reach', 'Road to Nationals, the rebuilt Gauntlet'], pop: [
     ['Ranked duels.', 'Duel players close to your rating in Goat and Edison. Climb from Bronze to Legend and earn rewards for every rank.'],
