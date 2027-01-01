@@ -875,7 +875,7 @@ function sync(g, first) {
     const P = g.p[p], N = next[p];
     for (const [z, loc] of [['deck', LOC.DECK], ['hand', LOC.HAND], ['gy', LOC.GRAVE], ['ban', LOC.REMOVED], ['extra', LOC.EXTRA]]) {
       const rows = q(g, p, loc); N[z] = rows.map((r, i) => { const c = take(r.code, z, p, i, P[z][i]); c.zone = z; c.ctrl = p; c.pos = z === 'gy' ? 'up' : z === 'ban' ? posOf(r.position, z) || 'up' : null;   // a card banished face-down stays 'set' there (Different Dimension Capsule, a Discord report, 2026-12-29): only its owner may see it
-        if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
+        if (z === 'ban' && r.status != null) c.proper = !!(r.status & 8); else delete c.proper; if (z === 'gy' && r.status != null) c.gyst = r.status & 9; else delete c.gyst; delete c.fdAtk; delete c.nameAs; if (z === 'deck' || z === 'hand' || z === 'extra') c.owner = p; c.atk = c.def = null; return c; });
     }
     const mz = q(g, p, LOC.MZONE); N.m = [0, 1, 2, 3, 4].map(i => { const r = mz[i]; if (!r || !r.code) return null; const c = take(r.code, 'm', p, i, P.m[i]); if (c.zone !== 'm' || c.ctrl !== p) c.turnIn = g.turnNo; c.zone = 'm'; c.ctrl = p; c.pos = posOf(r.position, 'm'); if (c.pos !== 'set') nameAs(r, c); else delete c.nameAs; if (r.position & POS.FDA) c.fdAtk = true; else delete c.fdAtk; negMark(c, r); c.atk = stat(r.attack); c.def = stat(r.defense); c.ctr = ctrs(r.counters); c.ctrNames = ctrNames(c); fieldOwner(g, c, r, p); return c; });
     // The core reports attached materials separately from ordinary monster zones.
@@ -908,6 +908,47 @@ const STATUS_DISABLED = 0x1;
 // c.proper (banished cards): YGOPro's own mark for a monster that was properly Summoned, which an Extra Deck monster needs to come back
 const BRINGS_BACK = new Set(['Silent Psychic Wizard']);
 function negMark(c, r) { if (c.pos !== 'set' && r.status != null && (r.status & STATUS_DISABLED)) c.negated = true; else { delete c.negated; delete c.negBy; } }
+/* Why a monster is in the Graveyard (a player's idea on Discord, 2026-12-31, after World Championship 2011): used as Fusion or Synchro Material,
+ destroyed by battle, its effects negated there (Dark Ruler Ha Des), or unable to be Special Summoned from there. Display only: no rule, log
+ or computer decision reads c.gyBy or c.gyst. c.gyBy is replaced whole, never changed in place: a copy of the duel shares it. E.gyMarks is asked by
+ the game and the room for the cards they draw. Guard tests/gy-marks.mjs. */
+const REASON_FUS = 0x40000, REASON_SYN = 0x80000;
+const isMon = c => !/^(?:spell|trap)$/.test((D(c) || {}).k || 'spell');
+function gyNote(g, c, reason) {
+  if (!isMon(c)) return; const by = {};
+  if (reason & R.MATERIAL && reason & (REASON_FUS | REASON_SYN)) by.mat = reason & REASON_SYN ? 'syn' : 'fus';
+  if ((reason & (R.BATTLE | R.DESTROY)) === (R.BATTLE | R.DESTROY)) { const o = g.aw && (g.aw.a === c ? g.aw.t : g.aw.t === c ? g.aw.a : null); by.bat = o ? E.name(o) : ''; }
+  if (by.mat || by.bat != null) c.gyBy = { ...by, turn: g.turnNo };
+}
+function gyFor(g, c) {   // the materials left first, then this monster came out
+  const k = { fusion: 'fus', synchro: 'syn' }[((D(c) || {}).k || '').match(/fusion|synchro/)?.[0]]; if (!k) return;
+  for (const P of g.p) for (const x of P.gy) if (x.gyBy && x.gyBy.mat === k && x.gyBy.turn === g.turnNo && !x.gyBy.to) x.gyBy = { ...x.gyBy, to: E.name(c) };
+}
+/* what the core says about monsters in the Graveyard: which card negated them, and whether another card's effect could Special Summon them (asked as
+ another card's effect would, without what is on the field now). One question for every card not asked about yet; g.gyAsk keeps the answers */
+function gyAsk(g, list) {
+  const A = g.gyAsk ||= {}, key = c => c.u + '|' + c.code + '|' + c.gyst, todo = list.filter(([c]) => !(key(c) in A));
+  if (todo.length && g.h && typeof LIB !== 'undefined' && LIB) { const got = {};
+    try { for (const l of probe(g, `local all=Duel.GetFieldGroup(0,LOCATION_DECK+LOCATION_HAND+LOCATION_EXTRA+LOCATION_ONFIELD,LOCATION_DECK+LOCATION_HAND+LOCATION_EXTRA+LOCATION_ONFIELD)
+local function no(c) if c:IsHasEffect(EFFECT_REVIVE_LIMIT) and not c:IsStatus(STATUS_PROC_COMPLETE) then return true end
+local o=all:GetFirst() local te=o and Effect.CreateEffect(o) or Effect.GlobalEffect()
+for _,e in ipairs({c:IsHasEffect(EFFECT_SPSUMMON_CONDITION)}) do local v=e:GetValue() if type(v)=='function' then local ok,y=pcall(v,e,te,0,0) if ok and not y then return true end elseif not v or v==0 then return true end end return false end
+local function ask(i,p,s) local c=Duel.GetFieldCard(p,LOCATION_GRAVE,s) if not c then return end local by=0 for _,e in ipairs({c:IsHasEffect(EFFECT_DISABLE)}) do by=e:GetOwner():GetOriginalCode() end Debug.Message('GM|'..i..'|'..c:GetOriginalCode()..'|'..(no(c) and 1 or 0)..'|'..by) end
+${todo.map(([, p, i], n) => `ask(${n},${coreOf(g, p)},${i})`).join(' ')}`)) { const m = /GM\|(\d+)\|(\d+)\|(\d)\|(\d+)/.exec(l); if (m) got[m[1]] = { no: m[3] === '1', by: +m[4] }; } } catch (e) { return A; }
+    todo.forEach(([c], n) => { if (got[n]) A[key(c)] = got[n]; }); }
+  return { get: c => A[key(c)] };
+}
+/* { card number: [[mark, name?], ...] } for both Graveyards: 'syn' / 'fus' (the monster it was used for), 'bat' (what it battled), 'neg' (the card that
+ negated it), 'nos' */
+E.gyMarks = g => {
+  const out = {}, mons = g.p.flatMap((P, p) => P.gy.map((c, i) => [c, p, i])).filter(([c]) => isMon(c)); if (!mons.length) return out;
+  const ask = gyAsk(g, mons);
+  for (const [c] of mons) { const b = c.gyBy || {}, a = ask.get && ask.get(c), l = [];
+    if (b.mat) l.push(b.to ? [b.mat, b.to] : [b.mat]); if (b.bat != null) l.push(b.bat ? ['bat', b.bat] : ['bat']);
+    if (c.gyst & STATUS_DISABLED) { const d = a && a.by ? D({ id: a.by }) : null; l.push(d && d.n ? ['neg', d.n] : ['neg']); }
+    if (a && a.no && !/Summoned unless/i.test(TXT(c))) l.push(['nos']); if (l.length) out[c.u] = l; }   // not Guardian Elma: that depends on what you control
+  return out;
+};
 const NEG_BY = { 'Skill Drain': () => true, 'Light-Imprisoning Mirror': d => d.a === 'LIGHT', 'Shadow-Imprisoning Mirror': d => d.a === 'DARK' };
 function negCauses(g) { const up = []; for (const P of g.p) for (const x of [...P.st, P.fz]) if (x && x.pos === 'up' && NEG_BY[E.name(x)]) up.push(E.name(x));
   for (const P of g.p) for (const c of P.m) if (c && c.negated) { const d = D(c) || {}, n = up.find(k => NEG_BY[k](d)); if (n) c.negBy = n; else delete c.negBy; } }
@@ -1473,6 +1514,7 @@ function apply(g, m) {
       /* a Field Spell its controller replaced by activating a new one misses the timing of its "When this card is destroyed ... you can" (Geartown,
          revision 27, R-2867): noted on the card with the new one's name, for the rules check. Replaced by a Set one or by the opponent's: not noted. */
       if (c.missedBy) delete c.missedBy;
+      delete c.gyBy; if (tz === 'gy') gyNote(g, c, m.reason);
       if (g.yv >= 27 && fz === 'fz' && tz === 'gy' && (m.reason & 0x401) === 0x401) g.fzOut = { u: c.u, p: prevCtrl };
       else if (g.fzOut) { const old = g.fzOut; g.fzOut = null; if (tz === 'fz' && c.ctrl === old.p && c.pos !== 'set') for (const P of g.p) for (const x of P.gy) if (x.u === old.u) x.missedBy = E.name(c); }
       if (tz === 'ban' && g.solving && g.solving.L && g.solving.L.c && g.solving.L.c.zone === 'm' && BRINGS_BACK.has(E.name(g.solving.L.c))) g.solving.L.c.backU = c.u;
@@ -1503,6 +1545,7 @@ function apply(g, m) {
       const c = findAt(g, m); const p = seatOf(g, m.controller); if (c) { c.pos = posOf(m.position, 'm'); c.code = m.code || c.code; }
       const how = t === 'SUMMONING' ? 'normal' : t === 'FLIPSUMMONING' ? 'flip' : XYZ() && c?.materials?.length && E.rank(c) ? 'xyz' : 'special'; if (how === 'normal') g.ns[p]++; g.lastSumHow = how; if (c) fx(g, { k: 'summon', c: pref(c), how });
       log(g, `${PN(g, p)} ${how === 'normal' ? 'Normal Summoned' : how === 'flip' ? 'Flip Summoned' : how === 'xyz' ? 'Xyz Summoned' : 'Special Summoned'} ${c ? E.name(c) : 'a monster'}.`);
+      if (c && how === 'special') gyFor(g, c);
       if (c) ev(g, { type: 'summon', cs: [c], how, p }); g.lastEv = 'summon'; g.lastBy = sumBy(g, p); g.lastSum = c;
       g.ipOk = p === g.tp && (!g.chain.length
         /* revision 8 (2026-12-11, a player's report R-1543): a summon made by the resolving Chain Link 1, the last thing that happens before the chain
