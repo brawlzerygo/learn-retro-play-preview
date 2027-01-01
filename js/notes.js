@@ -159,7 +159,10 @@ export const NOTES = [
     ['Live duels.', 'Watch other players duel as it happens. Find it on the Online page.'],
     ['Better replays.', 'See who you played, both decks and the score. A best of three is one line.'],
   ], items: [
-    { t: 'The duel buttons are now part of your board. The phase row is cut into the table between the two fields, so you can see which phase you are in and press the next one, and each board draws its buttons in its own style.', shot: '2021/board-buttons', notour: 'the same buttons in the same places' },
+    { t: 'Notices have a new look. They slide in at the corner, and when you unlock something you see its picture and a button that takes you to it.', shot: '2021/notices', notour: 'they show by themselves' },
+    { t: 'A cleaner header on every menu: a solid bar with matching buttons, all in the same places.', shot: '2021/header', notour: 'the same buttons in the same places' },
+    { t: 'The duel buttons are now part of your board. The phase row is cut into the table between the two fields, so you can see which phase you are in and press the next one, in the colors of your board.', shot: '2021/board-buttons', notour: 'the same buttons in the same places' },
+    { t: 'New Button style setting on phones: keep the banner above your hand, or switch to separate rounded buttons. Find it in Settings, Board & animations.', has: 'phone', shot: '2021/button-style', notour: 'one more row in the same list' },
     { t: 'Rift of Chaos has new summon, attack and turn effects.', noshot: 'the change is in motion', notour: 'nothing moved' },
     { t: 'On phones, the Sort key above your hand is now Shuffle, so it takes one tap. Sort is still in the duel menu.', has: 'phone', noshot: 'one small key with a new picture', notour: 'the line says where Sort went' },
     { t: 'Player cards come in 10 designs now. Unlock six by playing, get three with tickets, and pick yours in Collection. Other players see it when they look you up.', shot: '2021/player-cards', tour: 'coll-940' },
