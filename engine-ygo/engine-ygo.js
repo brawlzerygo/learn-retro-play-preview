@@ -178,6 +178,22 @@ Card.RegisterEffect=function(c,e,...)
   return lrReg(c,e,...)
 end
 `;
+/* Revision 35, Goat only (a player's report R-3225, 2026-12-31): while a Spell or Trap with an upkeep is negated, its controller isn't asked to pay and it isn't
+   destroyed for not paying. Goat ruling on Messenger of Peace (12/08/03): no payment while Spell Canceller or Imperial Order is applying; Imperial Order under Jinzo
+   is the same case. From Perfect Circle on, the rulings say a maintenance cost isn't negated. Goat's monsters (Archfiends) keep theirs: no dated Goat ruling.
+   Guard tests/rev35-upkeep.mjs. */
+const GOAT_LUA35 = `
+local LR_UP={[61740673]=1,[44656491]=1,[22359980]=1,[504700032]=1,[21598948]=1,[92394653]=1,[296499]=1,[82432018]=1,[99173029]=1}
+local reg35=Card.RegisterEffect
+Card.RegisterEffect=function(c,e,...)
+  local k=e:GetCode()
+  if LR_UP[c:GetOriginalCode()] and (k==EVENT_PHASE+PHASE_STANDBY or k==EVENT_PHASE+PHASE_END) and e:GetOwner()==c and e:IsHasType(EFFECT_TYPE_FIELD) and e:IsHasType(EFFECT_TYPE_CONTINUOUS) and e:IsHasProperty(EFFECT_FLAG_CANNOT_DISABLE) then
+    local cd=e:GetCondition()
+    e:SetCondition(function(e,...) return not e:GetHandler():IsDisabled() and (not cd or cd(e,...)) end)
+  end
+  return reg35(c,e,...)
+end
+`;
 /* Revision 32 (three players' reports, 2026-12-31). Guard tests/rev32-dec31.mjs.
  1. Edison and later, and Perfect Circle: a cost that sends cards from the Deck to the Graveyard can't be paid while they would be banished instead (Macro Cosmos, Dimensional
     Fissure, Banisher of the Radiance). The core's own check lets it through when the cards can be banished. Card Trooper already looked at every card in the Deck
@@ -562,6 +578,7 @@ E.newDuel = function (cfg) {
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
   if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
   if (SUB5() && g.yv >= 34) { g.optAt = findOpt(g, mode); if (g.optAt) LIB.loadScript(g.h, 'shared-rules-34.lua', SHARED_LUA34); }   // Substep 5 is its own moment (R-3106, tests/rev34-substep5.mjs)
+  if (FMT === 'goat' && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
   if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
@@ -2339,6 +2356,9 @@ const EVENT_WORDS = { 1001: /\bflip/i, 1014: /sent[^.]*(?:GY|Graveyard)|destroye
    Summon out and said nothing was stopping it after Pot of Duality (a player's report R-2488, 2026-12-24). Guard in tests/why.mjs */
 const handSp = E._handSp = txt => String(txt || '').split(/\.\s+/).some(x => /special summon this card/i.test(x) && !/\b(?:GY|Graveyard)\b/i.test(x));
 const SEARCHES = /\badd (?:up to )?(?:\d+|a|an|one|two)\b[^.;]*\bfrom your Deck\b[^.;]*\bto your hand/i, BURNS = /\binflict (?!(?:piercing|battle))(?:(?!battle damage)[^.])*?damage to (?:your opponent|both players|each player)/i;
+// Spells and Traps that are destroyed unless their controller pays, Tributes or discards each turn (the Goat rule on them is GOAT_LUA35)
+const UPKEEP = new Set(['Imperial Order', 'Messenger of Peace', 'Mirror Wall', 'Fairy Box', "Spirit's Invitation", 'The Regulation of Tribe', 'Mask of Brutality', 'Spiritual Energy Settle Machine',
+  'Seal of Wickedness', 'Firewall', 'Clear World', 'Summoning Curse', 'Red Screen']);
 /* the face-up cards that make this card do nothing even when it is used, wherever it is now (its own field, hand, Graveyard): one that negates it (Royal
    Decree on a Trap) and one that makes its effect damage 0 (Des Wombat). The rules check leads with these; it said nothing was stopping the card, or gave
    a true reason that wasn't the one (players' reports, 2026-12-28). Every such card, asked of the core. Guard in tests/why.mjs. */
@@ -2355,7 +2375,7 @@ ${burn ? `local te=Effect.CreateEffect(c)
 for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in ipairs({Duel.GetPlayerEffect(1-tp,k)}) do pcall(function() local v=k==EFFECT_CHANGE_DAMAGE and e:GetValue() or 0
   if type(v)=='function' then v=v(e,te,1000,REASON_EFFECT,tp,c) end if v==0 then say('no_effect_damage',e:GetHandler()) end end) end end` : ''}`)) {
     const m = /^B\|(\w+)\|(\d)\|(\d+)\|(\d+)$/.exec(line), h = m && findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] });
-    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
+    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: m[1] === 'negated_by' && (c.zone === 'st' || c.zone === 'fz') && UPKEEP.has(E.name(c)) ? { upkeep: FMT === 'goat' && g.yv >= 35 ? 'off' : 'due' } : {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
 /* a Special Summon that needs one card by its exact name on your side ("Ancient Gear", "Panther Shark"), not a family of names ("Blackwing" monster): that name, and the
