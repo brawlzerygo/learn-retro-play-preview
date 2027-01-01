@@ -5,6 +5,11 @@
 // fix bundle; duel-simulator owns the tab itself. Optional for the Discord hotfix post (build/discord-update.mjs): group ('Phone layouts')
 // puts fixes of one kind on one line, dc is a short one-line version of the fix for that line (Zack, 2026-12-04).
 export const BUGFIXES = [
+  { v: 203, date: 'Jan 1, 2027', items: [
+    {"cards":["Ranked page"],"group":"Online","bug":"On computers, the bottom of the Ranked page was empty when you searched in one format.","fix":"Your ranks always shows there, with your progress and record in each format.","dc":"On computers, the Ranked page always shows your rank, progress and record in each format"},
+    {"cards":["Duel rooms"],"group":"Online","bug":"On wide windows, a duel room had a large gap between the players and the other panels.","fix":"The panels fill the window, evenly spaced.","dc":"On wide windows, duel rooms had a large gap beside the players"},
+    {"cards":["Match found"],"group":"Online","bug":"On wide windows, the Match found screen stopped before the edges of the window.","fix":"It covers the whole window.","dc":"On wide windows, the Match found screen did not cover the whole window"},
+  ] },
   { v: 202.2, date: 'Dec 31, 2026', items: [
     {"cards":["iPhone and Android"],"group":"Phones","bug":"On some phones, the game could close by itself in the middle of a duel, again and again.","fix":"If that happens twice in a day, the game starts with a simpler board that needs less memory for the rest of that day.","dc":"If a phone keeps closing the game in duels, it now switches to a simpler board that needs less memory"},
     {"cards":["Duels"],"group":"Display","bug":"Duels could lag or stutter on slower computers and phones while cards were moving.","fix":"Duels now use less of your device's processor.","dc":"Duels run lighter, with fewer stutters on slower computers and phones"},
