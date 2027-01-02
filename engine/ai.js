@@ -3060,8 +3060,12 @@ function emptyWill(g, me, c) {
   return f === 'goat' || f === 'pc' || !g.p[me].gy.some(mon);
 }
 AI.emptyWill = emptyWill;
+/* Tribe-Infecting Virus with no face-up monster across the field: only its own monsters could be destroyed (a player's report R-3247, 2026-12-31, Goat
+ Tournament: it destroyed its own two Gravekeeper's Spies to put a DARK monster in the Graveyard for Black Luster Soldier). Guard AI196. */
+function ownVirus(g, me, c) { return !!c && c.ctrl === me && c.zone === 'm' && E().name(c) === 'Tribe-Infecting Virus' && !g.p[1 - me].m.some(x => x && x.pos !== 'set'); }
+AI.ownVirus = ownVirus;
 function dupFieldCard(g, me, k) {
-  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c) || emptyWill(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
+  const m = k && /^a:(\d+)/.exec(k[0]); if (!m) return false; const c = findCard(g, +m[1]); if (dupNoEffect(g, me, c) || emptyWill(g, me, c) || ownVirus(g, me, c)) return true; if (!c || c.zone !== 'st' || c.pos !== 'set') return false;
   const d = E().data(c) || {}; if (!/Continuous/i.test(d.sub || d.t || '') || !['spell', 'trap'].includes(d.k)) return false;
   const t = cardText(d); if (!FIELDWIDE.test(t) || OWNSIDE.test(t)) return false;
   return g.p.some(P => [...P.st, ...(P.fz ? [].concat(P.fz) : [])].some(x => x && x !== c && x.pos !== 'set' && E().data(x).n === d.n));
