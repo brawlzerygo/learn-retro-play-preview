@@ -1,6 +1,6 @@
 /* The Road to Nationals' drawing kit: wooden frames, buttons, keys, tiles and glows as small pixel pictures, and one way to set text.
    Sizes are in art pixels. A picture is drawn once, kept, and shown enlarged with square pixels (3 times on a computer, once on a phone). */
-import { say as tr, pieces } from './i18n.js?v=1277'; export { tr, pieces };
+import { say as tr, pieces } from './i18n.js?v=1277&b=1798868486'; export { tr, pieces };
 export const foreign = () => document.documentElement.lang !== 'en';   // another language's words go in before a line is measured or broken
 const INK = [36, 20, 48], WD = [196, 128, 60], WDL = [244, 184, 92], WDD = [132, 78, 48], IN = [38, 28, 58], RED = [200, 34, 50], REDL = [244, 98, 96], REDD = [134, 18, 40];
 export const COL = { cream: '#fff3df', gold: '#ffcb5c', gold2: '#ffd66e', dim: '#c4b4cc', rose: '#ff9688', lose: '#f69684', won: '#96dea4', off: '#a498ac', normal: '#348054', hard: '#c82232' };

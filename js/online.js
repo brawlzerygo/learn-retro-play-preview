@@ -8,16 +8,16 @@
    spec notes/sessions/game-design/specs/matchmaking-casual.md. The Quick match tile on the Online home, the search bar that follows you (#mmBar on
    #stage), and the long-wait and Match found screens (#mmOv on #stage). State in ON.mm; calls mmCounts, mmFind, mmCancel, mmAccept, mmDecline;
    events mm, mmfound, mmback, mmgone, mmstart. */
-import { main as mainThing, known, boxUrl, coinUrl } from './coin-box.js?v=1277';
-import { GI } from './xpicons.js?v=1277';
-import { xpRank, xpLooks } from './xp.js?v=1277';
-import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1277';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
-import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1277';
-import { RK_ON, RD, badge as rkBadge, homeRow as rkRow, quickRank as rkQuick, page as rkPage, loadMe as rkLoad, RKF, rkFmt, setFmt as rkSet, rkFmts, setFmts as rkSetFmts, rec as rkRec, gate as rkGate, rankedPress, result as rkResult, run as rkRun, color as rkColor, seasonDue } from './ranked.js?v=1277';
-import { standing, PLACE_N } from './ranked-rules.js?v=1277';
-import { liveDuels } from './live-duels.js?v=1277';
-import { duelChat } from './duel-chat.js?v=1277';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1277';
+import { main as mainThing, known, boxUrl, coinUrl } from './coin-box.js?v=1277&b=1798868486';
+import { GI } from './xpicons.js?v=1277&b=1798868486';
+import { xpRank, xpLooks } from './xp.js?v=1277&b=1798868486';
+import { FORMATS, isFmt, fmtName, fmtUp } from './formats.js?v=1277&b=1798868486';   // Goat, Perfect Circle, Edison, in that order everywhere (v1.95)
+import { pz, ic as pic, face, rankOf, cap, seg, note } from './panes.js?v=1277&b=1798868486';
+import { RK_ON, RD, badge as rkBadge, homeRow as rkRow, quickRank as rkQuick, page as rkPage, loadMe as rkLoad, RKF, rkFmt, setFmt as rkSet, rkFmts, setFmts as rkSetFmts, rec as rkRec, gate as rkGate, rankedPress, result as rkResult, run as rkRun, color as rkColor, seasonDue } from './ranked.js?v=1277&b=1798868486';
+import { standing, PLACE_N } from './ranked-rules.js?v=1277&b=1798868486';
+import { liveDuels } from './live-duels.js?v=1277&b=1798868486';
+import { duelChat } from './duel-chat.js?v=1277&b=1798868486';
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1277&b=1798868486';
 
 let G = null, TESTNET = null, bound = null;
 const net = () => TESTNET || (G && G.net) || null;

@@ -1,16 +1,16 @@
-import {marketFilter} from './card-controls.js?v=1277';
-import {finishGrid,hand} from './prints/finish.js?v=1277';
+import {marketFilter} from './card-controls.js?v=1277&b=1798868486';
+import {finishGrid,hand} from './prints/finish.js?v=1277&b=1798868486';
 import {artBase,choices} from './card-art.js';
-import {album} from './prints/album.js?v=1277';
-import {palette} from './prints/shelf.js?v=1277';
-import {tradeLimit,keptCopies} from './card-rewards.js?v=1277';
-import {catalog,ranks,canonical} from './prints/pool.js?v=1277';
-import {CUTS} from './cut-list.js?v=1277';
-import {GX_SLEEVE_R} from './sleeve-set.js?v=1277';
-import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=1277';
+import {album} from './prints/album.js?v=1277&b=1798868486';
+import {palette} from './prints/shelf.js?v=1277&b=1798868486';
+import {tradeLimit,keptCopies} from './card-rewards.js?v=1277&b=1798868486';
+import {catalog,ranks,canonical} from './prints/pool.js?v=1277&b=1798868486';
+import {CUTS} from './cut-list.js?v=1277&b=1798868486';
+import {GX_SLEEVE_R} from './sleeve-set.js?v=1277&b=1798868486';
+import {equipped,sleeveUrl,GX_SLEEVES,SET_SLEEVES} from './owned.js?v=1277&b=1798868486';
 
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='css/trade-room.css?v=1277';document.head.append(css);
+css.rel='stylesheet';css.href='css/trade-room.css?v=1277&b=1798868486';document.head.append(css);
 const pool=catalog(window.FORMATS,[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const btn=(a,t,active=false,disabled=false)=>'<button type="button" data-op="'+esc(a)+'" class="'+(active?'on':'')+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
@@ -43,7 +43,7 @@ function slot(k,n,action,i=0,style=''){
 // Each player's offer lies on the board they use in duels: [edge color, picture]. The flat boards have a texture of their own; the scenes have a cut of theirs.
 const flat={beast:'#b7d37a',caster:'#c9a2ff',dark:'#b3adf0',dragon:'#ff9a6a',earth:'#d3bb74',fiend:'#ff8a97',fire:'#ffa05c',light:'#ffe6a0',machine:'#a9c4dd',rewind:'#ffb27a',rune:'#8fd8e8',warrior:'#ff9b9b',water:'#7fe3f5',wind:'#a8ecd0',zombie:'#9fe08a'};
 const scenes={paper:'#f0d49a',temple:'#ffc27a',storm:'#b9a2ff',rift:'#cdb2ff',hoard:'#ffcf5a',ritual:'#c89bff',sk_swordplay:'#ff9b8f',sk_demolition:'#ff9d55',sk_cunning:'#e79ab4',sk_sorcery:'#7fe0cf',sk_conjuring:'#c5a0ff',sk_reflexes:'#8fbcff',sk_necromancy:'#8fe0a4',sk_instinct:'#f0a478',sk_fortitude:'#9db8ee',locals:'#a9e58f',regionals:'#ffd8a0',nationals:'#a9c0ff',retrocity:'#a9e58f',retrocitynight:'#a9c0ff',pxvampirecourt:'#c9b6e6',pxvampirehall:'#ff9b8a',pxoceancourt:'#a5d8d2',pxoceanhall:'#7fdde4',pxskycourt:'#cfe0ff',pxskyhall:'#ffe0a0',pxnecrocourt:'#ffd08a',pxnecrohall:'#e9c27a',pxpandcourt:'#ffb27a',pxpandhall:'#ff9a6a',pxcitadelcourt:'#b9a8ff',pxcitadelhall:'#cf9cff',pxtooncourt:'#ffd08a',pxtoonhall:'#ff9a8a',pxharpiecourt:'#ffd27a',pxharpiehall:'#ffc070',pxravinecourt:'#ffc070',pxravinehall:'#8fc4ff',pxsogencourt:'#ffd890',pxsogenhall:'#ffc070'};
-const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2);background-size:cover'}:matOf('rewind');
+const matOf=b=>flat[b]?{e:flat[b],bg:'background-image:url(assets/boardtex/'+b+'.webp)'}:scenes[b]?{e:scenes[b],bg:'background-image:url(assets/mats/'+b+'.webp?v=2&b=1798868486);background-size:cover'}:matOf('rewind');
 const medal='<i class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></i>';   // Lucide arrow-right-left, as in js/collection.js
 const best=keys=>[...keys].sort((a,b)=>info(b).r-info(a).r);   // rarest first; ties keep their order
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

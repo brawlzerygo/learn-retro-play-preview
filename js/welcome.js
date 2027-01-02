@@ -5,7 +5,7 @@
    screen fades in at once; on a slow connection the logo comes up alone after a second (.wslow), so it never looks stuck.
    While it waits, the Rift behind streams slowly along its curves (Zack, same day; js/riftflow.js) and the text flashes; the monster "should just be static". As it opens, the halves fade out and the menu fades up. Reduced motion: a short fade. */
 
-import { riftFlow } from './riftflow.js?v=1277';
+import { riftFlow } from './riftflow.js?v=1277&b=1798868486';
 
 // the monsters: only well-known ones whose cutout is whole (no wing or tail that stops flat where the art ended). Files: assets/welcome/m-<id>.webp
 export const POOL = [72989439, 89631139, 46986414, 77585513, 70781052, 65192027, 70095154, 9596126, 40737112, 7391448, 4929256];

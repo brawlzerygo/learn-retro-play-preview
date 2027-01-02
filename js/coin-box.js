@@ -1,10 +1,10 @@
 /* Coins and deck boxes (Zack, 2026-12-31): the coin you flip at the start of a duel and the box your decks sit in. Each one is unlocked by playing. What you
    have is kept with your other items (js/owned.js, kinds coin and box) and follows your account; once unlocked it stays unlocked.
    Pictures: assets/coin/<id>-heads|tails.webp and the coin's own metal <id>-c|n|m.webp; assets/boxes/<id>.webp, <id>-l.webp large. */
-import { own, has, earned, equipped } from './owned.js?v=1277';
-import { skillArt, SKILL_IDS, SKILL_NAMES, stepOf } from './skill-rewards.js?v=1277';
-import { skillLevels } from './skills.js?v=1277';
-import { onlineMatches, soloSum, soloDue } from './stats-online.js?v=1277';
+import { own, has, earned, equipped } from './owned.js?v=1277&b=1798868486';
+import { skillArt, SKILL_IDS, SKILL_NAMES, stepOf } from './skill-rewards.js?v=1277&b=1798868486';
+import { skillLevels } from './skills.js?v=1277&b=1798868486';
+import { onlineMatches, soloSum, soloDue } from './stats-online.js?v=1277&b=1798868486';
 // id: [name, what is counted, how many, the metal of its edge and back]
 export const COINS = { gold: ['Time Wizard'],
   blueeyes: ['Blue-Eyes', 'win', 25, 0xd0dcea], magician: ['Dark Magician', 'win', 50, 0xf0b650], girl: ['Dark Magician Girl', 'win', 100, 0xe09688], kuriboh: ['Kuriboh', 'level', 5, 0xc87a48],
@@ -30,8 +30,8 @@ const HOW = { win: n => `Win ${n} duels`, loss: n => `Lose ${n} duels`, online: 
   run: n => n > 1 ? `Finish ${n} Gauntlet runs` : 'Finish a Gauntlet run', saved: n => n > 1 ? `Save ${n} decks` : 'Save your first deck' };
 export const howTo = (kind, id) => { const [, w, n] = LIST[kind][id]; return w ? w.startsWith('sk_') ? `Reach lvl ${n} in ${SKILL_NAMES[w.slice(3)]}` : HOW[w](n) : 'Yours from the start'; };
 export const itemName = (kind, id) => LIST[kind][id]?.[0] || '';
-export const boxUrl = (id, big) => `assets/boxes/${id}${big === 'xl' ? '-xl' : big ? '-l' : ''}.webp?v=2`;   // xl: only when it is enlarged
-export const coinUrl = (id, tails, xl) => `assets/coin/${id === 'gold' ? 'still' : id}-${tails ? 'tails' : 'heads'}${xl ? '-xl' : ''}.webp?v=2`;
+export const boxUrl = (id, big) => `assets/boxes/${id}${big === 'xl' ? '-xl' : big ? '-l' : ''}.webp?v=2&b=1798868486`;   // xl: only when it is enlarged
+export const coinUrl = (id, tails, xl) => `assets/coin/${id === 'gold' ? 'still' : id}-${tails ? 'tails' : 'heads'}${xl ? '-xl' : ''}.webp?v=2&b=1798868486`;
 export const owns = (kind, id) => id === FREE[kind] || (Object.hasOwn(LIST[kind], id) && has(kind, id));
 /* what you use everywhere: your main pick, else the one everyone starts with */
 export const main = kind => { const id = equipped(kind); return id && owns(kind, id) ? id : FREE[kind]; };

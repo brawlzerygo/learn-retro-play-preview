@@ -3,10 +3,10 @@
    kept on the saved deck as look: { sl, xs, bd, bx, cn }. A missing one follows the main pick; sl '' is the normal card back. Only owned items show.
    Everything owned is on one screen (Zack, 2026-12-22: "should be able to view all yours on one screen and select"; pictures pick-web, pick-phone):
    the tiles take the biggest size that still shows them all; at the smallest size the grid scrolls down. Phones have Sleeves, Boards and Rarities tabs. */
-import { boxUrl, coinUrl, itemName } from './coin-box.js?v=1277';
-import { SLEEVES, GX_SLEEVES, SET_SLEEVES, SK_SLEEVES, has, equipped } from './owned.js?v=1277';
-import { filterKey, bindRanks } from './rankSelect.js?v=1277';
-import { sleeveSmall } from './collection-view.js?v=1277';
+import { boxUrl, coinUrl, itemName } from './coin-box.js?v=1277&b=1798868486';
+import { SLEEVES, GX_SLEEVES, SET_SLEEVES, SK_SLEEVES, has, equipped } from './owned.js?v=1277&b=1798868486';
+import { filterKey, bindRanks } from './rankSelect.js?v=1277&b=1798868486';
+import { sleeveSmall } from './collection-view.js?v=1277&b=1798868486';
 
 /* New cards go in as (a player's ask, 2026-12-25): the rarity a card gets when it is added or imported. '' leaves it alone */
 export const NEWRANKS = [['', 'Usual rarity'], ['best', 'Highest you own'], ['4', 'Mythic'], ['3', 'Legendary'], ['2', 'Epic'], ['1', 'Rare'], ['0', 'Common']];

@@ -1,11 +1,11 @@
 // A friend's binders, to look at and not change (a player's idea, I-2465, 2026-12-24). The same shelf and book as Cards, on the Cards screen.
-import {library,reconcile} from './prints/shelf.js?v=1277';
-import {album} from './prints/album.js?v=1277';
-import {catalog,ranks} from './prints/pool.js?v=1277';
+import {library,reconcile} from './prints/shelf.js?v=1277&b=1798868486';
+import {album} from './prints/album.js?v=1277&b=1798868486';
+import {catalog,ranks} from './prints/pool.js?v=1277&b=1798868486';
 import {artBase,choices} from './card-art.js';
-import {marketFilter} from './card-controls.js?v=1277';
-import {hand} from './prints/finish.js?v=1277';
-import {cropSrc} from './card-opening.js?v=1277';
+import {marketFilter} from './card-controls.js?v=1277&b=1798868486';
+import {hand} from './prints/finish.js?v=1277&b=1798868486';
+import {cropSrc} from './card-opening.js?v=1277&b=1798868486';
 let pool;
 export function openFriendBinders(G,screen,{name,volumes,owned}){
   if(document.querySelector('#lrCards'))return;

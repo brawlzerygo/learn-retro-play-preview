@@ -132,7 +132,7 @@ function styles() { const walk = rs => { for (const r of rs) { if (r.style?.cont
   for (const s of document.styleSheets) { let rs = null; try { rs = s.cssRules; } catch { } if (rs) walk(rs); } }
 document.addEventListener('load', e => { if (D && e.target.localName === 'link') styles(); }, true);
 
-const V = new URL(import.meta.url).search;   // the game's own file number (?v=1183), so the word lists always load fresh with an update
+const V = new URL(import.meta.url).search;   // the game's own file number (?v=1183&b=1798868486), so the word lists always load fresh with an update
 let want = null, $css = null;   // css/lang.css: room for longer words
 /* for code that breaks a line itself: the translated text, remembered so the page never translates it a second time */
 export const say = s => { const t = tr(s); if (t !== s) { noted(s, t); const x = String(t).trim(); if (/ /.test(x) && !D?.exact.has(x)) pieces([x]); } return t; };

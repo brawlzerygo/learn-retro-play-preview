@@ -6,7 +6,7 @@
    stops time. Later the same day (his picks: negate 2, return to hand 1, take control 1, Life Point gain 1): a negated card is struck out, a card going
    back to the hand is kicked up and whips away, a monster that changes sides is carried over and slammed down, gained Life Points gather and fly home. Same switch as js/strike.js: off at Instant speed, Basic effects and reduced motion. Every move ends with the card in its place,
    whatever happens on the way. Guard: tools/test_moves.mjs */
-import * as H from './strike.js?v=1277';
+import * as H from './strike.js?v=1277&b=1798868486';
 const { paint, glow, impact, cardW, box4, loop, rgba, TONE, HOT, cl, out, io, inn, jolt, smack } = H;
 let T, M, fly2D, sleep, stage, spd;
 export function init(o) { ({ table: T, MOBILE: M, fly2D, sleep, spd } = o); stage = document.getElementById('stage'); LK.length = 0; }

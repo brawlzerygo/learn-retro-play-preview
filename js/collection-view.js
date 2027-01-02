@@ -4,10 +4,10 @@
    keeps what is open.
    Light on purpose: only the small pictures near the screen load (assets/sleeves/s, 210 px), the full picture only for the sleeve being previewed, the set list
    shows small ones too, and "In a duel" is a still of your own board (assets/scenes/sleeve-<board>.webp) with the sleeve laid on it. */
-import { sleeveUrl } from './owned.js?v=1277';
-import { boxUrl, coinUrl } from './coin-box.js?v=1277';
-import { RANKS, LEGEND } from './ranked-rules.js?v=1277';
-import { SLEEVE_SETS, GIFT_SLEEVES, GX_SLEEVE_R } from './sleeve-set.js?v=1277';
+import { sleeveUrl } from './owned.js?v=1277&b=1798868486';
+import { boxUrl, coinUrl } from './coin-box.js?v=1277&b=1798868486';
+import { RANKS, LEGEND } from './ranked-rules.js?v=1277&b=1798868486';
+import { SLEEVE_SETS, GIFT_SLEEVES, GX_SLEEVE_R } from './sleeve-set.js?v=1277&b=1798868486';
 const SMALL_V = 2, BOARD_V = 2;   // raise when tools/make_sleeve_small.py or tools/shot_sleeve_boards.mjs makes new pictures
 export const sleeveSmall = id => /^season\d/.test(id || '') ? sleeveUrl(id).replace('.webp', 's.webp') : (id && sleeveUrl(id) !== 'img/back.webp' ? sleeveUrl(id).replace('assets/sleeves/', 'assets/sleeves/s/').replace('.v2.webp', '.webp').replace(/\?.*$/, '') : 'assets/sleeves/s/back.webp') + '?v=' + SMALL_V;
 const RN = { c: 'Common', r: 'Rare', e: 'Epic', l: 'Legendary', m: 'Mythic' }, RC = { c: '#d9cbb4', r: '#5fc4b8', e: '#b28ae8', l: '#ffcf3f', m: '#c8efff' };

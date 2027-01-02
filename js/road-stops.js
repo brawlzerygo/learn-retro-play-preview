@@ -1,13 +1,13 @@
 /* The stops on the Road to Nationals: the Card Shop, the Arcade and its four machines, the rest stop before a boss, and what an own-deck run gets instead of the shop.
    Drawn on js/road-ui.js. js/gauntlet-stops.js still holds every rule, price, roll and save: a key here presses that file's own. */
-import * as RUN from './gauntlet-run.js?v=1277';
-import * as RC from './road-cast.js?v=1277';
-import * as K from './road-kit.js?v=1277';
-import * as M from './road-arcade.js?v=1277';
-import { api as A, screens, acts, S as UI } from './road-ui.js?v=1277';
-import { btns, roomBack, facts } from './road-rooms.js?v=1277';
-import { kit2 as Q, gameBack, pict } from './road-board.js?v=1277';
-import { stopApi as S, roadStops } from './gauntlet-stops.js?v=1277';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
+import * as RC from './road-cast.js?v=1277&b=1798868486';
+import * as K from './road-kit.js?v=1277&b=1798868486';
+import * as M from './road-arcade.js?v=1277&b=1798868486';
+import { api as A, screens, acts, S as UI } from './road-ui.js?v=1277&b=1798868486';
+import { btns, roomBack, facts } from './road-rooms.js?v=1277&b=1798868486';
+import { kit2 as Q, gameBack, pict } from './road-board.js?v=1277&b=1798868486';
+import { stopApi as S, roadStops } from './gauntlet-stops.js?v=1277&b=1798868486';
 const { T, P, B, COL, esc } = K;
 let C = null, G = null;
 const m_ = () => A.L.m, pt = (p, w) => A.L.m ? p : w, tap = () => A.L.m || matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click', own = () => S.run.start === 'own', N = id => C.NM(S.run.fmt, id), RED = '#ff8080', GRN = '#96dea4';

@@ -4,12 +4,12 @@
    Edit card -> the editor (EDIT): pick your title and up to 4 earned badges; level, stats and decks fill in by themselves.
    Data: GET /player?name= on the accounts Worker (public, more when signed in); saves: POST /me/card. Markup uses the mock-up's classes with
    the f- prefix (css/friends.css for the shared pieces, css/player.css for these). */
-import { knownCard, frameUrl } from './player-cards.js?v=1277';
-import { skillGrid, skillBest } from './skills-ui.js?v=1277';
-import { GI } from './xpicons.js?v=1277';
-import { askAgain } from './retry.js?v=1277';
-import { BADGES as ALL_BADGES, RANKS, xpRank, xpLooks } from './xp.js?v=1277';
-import { TOURNEY_ON } from './tournament-run.js?v=1277';
+import { knownCard, frameUrl } from './player-cards.js?v=1277&b=1798868486';
+import { skillGrid, skillBest } from './skills-ui.js?v=1277&b=1798868486';
+import { GI } from './xpicons.js?v=1277&b=1798868486';
+import { askAgain } from './retry.js?v=1277&b=1798868486';
+import { BADGES as ALL_BADGES, RANKS, xpRank, xpLooks } from './xp.js?v=1277&b=1798868486';
+import { TOURNEY_ON } from './tournament-run.js?v=1277&b=1798868486';
 const BADGES = TOURNEY_ON ? ALL_BADGES : Object.fromEntries(Object.entries(ALL_BADGES).filter(([id]) => !id.startsWith('tr_')));   // the Champion titles come with tournaments
 
 let G = null;

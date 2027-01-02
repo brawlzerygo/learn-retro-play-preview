@@ -4,7 +4,7 @@
    the ring under a heavy landing are in table.js, since cards lie on top of them.
    All of it is skipped at Instant speed, with reduced motion, on Board animations: Basic and in a hidden tab. Nothing here can hold up a duel:
    every wait is a plain timer, and nothing loops. */
-import { cam, cardAt, spot, BREAK_AT } from './boardfx.js?v=1277';
+import { cam, cardAt, spot, BREAK_AT } from './boardfx.js?v=1277&b=1798868486';
 const drop = e => { e.remove(); if (e.getContext) e.width = e.height = 0; };   // the canvas gives its memory back now (R-2754)
 let T = null, pileBox = null, artUrl = null, MOBILE = false, ok = () => false;
 export function init(o) { ({ table: T, pileBox, artUrl, MOBILE, ok } = o); }

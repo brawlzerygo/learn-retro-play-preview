@@ -5,7 +5,7 @@
    The shapes in SHAPES are the mock-up's own drawing code with the same seeds, so a held frame is the approved picture.
    Performance rule (play/CLAUDE.md): only transform and opacity animate. Glows are drawn once into their own layer; a line that "draws itself"
    is a window sliding over a still picture (wipe), never an animated dash, mask or clip-path. Nothing loops. */
-import { cropUrl } from './alternate-art.js?v=1277';
+import { cropUrl } from './alternate-art.js?v=1277&b=1798868486';
 const NS = 'http://www.w3.org/2000/svg', CW = 112, CH = 163;   // a card on the web board, the size every shape is drawn for
 let T = null, L = null, ST = null, artUrl = null, hasCrop = () => false, rec = () => null, MOBILE = false, REDUCED = false, speedOf = () => 'relaxed', gapOf = () => 1, oppName = () => 'Computer', enabled = false, basicOf = () => false;
 export function init(o) { ({ table: T, layer: L, artUrl, hasCrop, rec, MOBILE, REDUCED } = o); ST = document.getElementById('stage'); speedOf = o.speed; gapOf = o.gap; oppName = o.opp; enabled = typeof o.enabled === 'function' ? o.enabled : o.enabled !== false; if (o.basic) basicOf = o.basic; }

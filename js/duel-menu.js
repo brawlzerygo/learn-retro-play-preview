@@ -3,7 +3,7 @@
    and the format are picked here, then Pick your decks. Online, Standard, Gauntlet and Tournament are Featured. Standard, Rapid Retro and No Banlist share the format page; Online,
    Gauntlet and Tournament list what they have; Draft, Sealed and Random & Jank open their own first page. js/game.js starts everything (G). Look: css/duel-menu.css.
    Guard: tools/test_duel_menu.mjs */
-import { ddKey, bindRanks } from './rankSelect.js?v=1277';
+import { ddKey, bindRanks } from './rankSelect.js?v=1277&b=1798868486';
 const BIG = ['goat', 'edison'];   // the two big formats; the others follow in the order they were played
 const PAGES = ['online', 'computer', 'standard', 'gauntlet', 'tourney', 'rapid', 'nobanlist'];
 const PIC = n => `assets/duel/${n}.webp`, ART = { online: PIC('quick'), standard: PIC('standard'), tourney: PIC('cup'), rapid: PIC('rapid'), draft: PIC('draft'), sealed: PIC('sealed'), nobanlist: PIC('nobanlist'), random: PIC('random') };   // our own deck boxes, cards, coins and ranks (Zack, 2027-01-01)

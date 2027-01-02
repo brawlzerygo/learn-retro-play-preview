@@ -2,8 +2,8 @@
    The rules below are the mock-up's own, every class given an o- prefix and kept inside .onx so nothing else in the game changes (the friends
    screens do the same with f-). js/online.js draws the markup. The game's own additions are at the end. */
 #stage .onx,#stage .onx *{box-sizing:border-box;margin:0;padding:0}
-#stage .onx .o-bg{position:absolute;inset:0;background:#1a110b url(../assets/menu/stone-sand-web.webp?v=1277) center/cover;filter:brightness(.55)}   /* the menus' stone, never a monster (Zack, 2026-12-31) */
-#stage.m .onx .o-bg{background-image:url(../assets/menu/stone-sand-phone.webp?v=1277)}
+#stage .onx .o-bg{position:absolute;inset:0;background:#1a110b url(../assets/menu/stone-sand-web.webp?v=1277&b=1798868486) center/cover;filter:brightness(.55)}   /* the menus' stone, never a monster (Zack, 2026-12-31) */
+#stage.m .onx .o-bg{background-image:url(../assets/menu/stone-sand-phone.webp?v=1277&b=1798868486)}
 #stage .onx .o-mono{font-family:'Space Mono',monospace}
 #stage .onx svg{display:block;flex:none}
 #stage .onx .o-cap{font:700 11px 'Space Mono';letter-spacing:.18em;text-transform:uppercase;color:#7a6250}

@@ -2,19 +2,19 @@
    rooms and friends build spec). The markup mirrors the mock-up's index.html; pfx() gives every class the f- prefix css/friends.css uses.
    Server: the accounts Worker's /friends routes and the /presence socket (play/server/accounts-worker.js, "friends").
    Light on the server (repo rule): GET /friends only when the Friends screen opens or the hub says the lists changed; never on a timer. */
-import { GI } from './xpicons.js?v=1277';
-import { askAgain } from './retry.js?v=1277';
-import { xpRank, xpLooks } from './xp.js?v=1277';
-import { isFmt, fmtName, fmtShort } from './formats.js?v=1277';
-import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=1277';
-import { friendChat } from './friend-chat.js?v=1277';
+import { GI } from './xpicons.js?v=1277&b=1798868486';
+import { askAgain } from './retry.js?v=1277&b=1798868486';
+import { xpRank, xpLooks } from './xp.js?v=1277&b=1798868486';
+import { isFmt, fmtName, fmtShort } from './formats.js?v=1277&b=1798868486';
+import { ic, pz, face, rankOf, cap, box, tabs as tabBar, note as noteP } from './panes.js?v=1277&b=1798868486';
+import { friendChat } from './friend-chat.js?v=1277&b=1798868486';
 
 let G = null;
 const trading=!!self.LR_198,local=trading;   // 1.98's switch: js/topbar.js
 let trades;
 function tradeUI(){
   // An invited player may never have opened Friends: fetch the list first (names, pictures), but don't hold the invite for it.
-  return trades??=Promise.all([import('./trade-room.js?v=1277').catch(()=>import('./trade-room.js?v=1277&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
+  return trades??=Promise.all([import('./trade-room.js?v=1277&b=1798868486').catch(()=>import('./trade-room.js?v=1277&b=1798868486&again='+Date.now())),Promise.race([needFriends(),new Promise(ok=>setTimeout(ok,1500))])]).then(([{createRoom}])=>createRoom({
     G,send:wsSend,signed:signedIn,report:G.reportTrade,refresh:()=>window.lrCards.tradeInventory(),
     fdr:id=>!!FR.data?.friends.find(f=>f.id===id)?.fdr,
     face:id=>{const p=FR.data?.friends.find(f=>f.id===id);return p?.pfp&&G.pfp?G.pfp.style(p.pfp):''},
@@ -493,7 +493,7 @@ async function requestRecent(name,active) {
 }
 async function tradePractice(){
   if(!trading||G.cur()==='duel'||G.cur()==='trade')return;
-  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=1277'),import('../mockups/trade-rooms/practice.js?v=1277')]);
+  const [{createRoom},{launch}]=await Promise.all([import('./trade-room.js?v=1277&b=1798868486'),import('../mockups/trade-rooms/practice.js?v=1277&b=1798868486')]);
   if(!['duel','trade'].includes(G.cur()))launch(options=>createRoom({...options,G}));
 }
 (self.lrTabs = self.lrTabs || {}).friends = { get: () => FR.tab, set: x => { FR.tab = x; }, first: () => 'friends' };

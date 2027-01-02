@@ -1,8 +1,8 @@
 /* Who you meet on the Road to Nationals: the Gauntlet's own regulars with their set decks, and the tournament characters with a random deck of the format.
    Every duel before a boss offers two of them. Nobody is offered twice in a run and no deck comes up twice. Nothing a player reads before the duel, a
    quote, a title or a sign, gives the deck away (Zack, 2026-12-28), so the ones that did have another line here. */
-import { rivals, rivalIds, duelist } from './rivals.js?v=1277';
-import * as RUN from './gauntlet-run.js?v=1277';
+import { rivals, rivalIds, duelist } from './rivals.js?v=1277&b=1798868486';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
 
 export const PLACES = { 1: ['video', 'pizza'], 2: ['ramen', 'school'], 3: ['locals'], 4: ['icecream', 'music'], 5: ['fitness', 'cinema'], 6: ['mall'], 7: ['station', 'diner'], 8: ['tv', 'aqua'], 9: ['hotel', 'museum'], 10: ['conv'] };
 export const PLACE = { video: 'Midnight Video', pizza: 'Pizza', ramen: 'Ramen', school: 'School', locals: 'The Locals', icecream: 'Ice Cream', music: 'Music', fitness: 'Fitness', cinema: 'Cinema', mall: 'Riverside Mall', station: 'Station', diner: 'Diner', tv: 'TV Studio', aqua: 'Aquarium', hotel: 'Hotel', museum: 'Museum', conv: 'Convention Center' };

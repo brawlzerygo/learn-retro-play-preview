@@ -1,11 +1,11 @@
 /* Night Assailant, who guides you through the Shadow Realm (approved pictures: notes adventure-dec25/welcome, Zack, 2026-12-27): the fall into the portal, his
    eyes in the dark, his five welcome screens the first time, and his three returns (the first two gates, a lost life, the final gate), each once per player.
    Kari's memory keeps what was seen, so it follows the account; on the preview he comes back every visit. Tests skip him with &notour, unless &guide is there too. */
-import * as A from './adventure.js?v=1277';
-import { placeNames } from './adventure-alive.js?v=1277';
-import { seen, mark } from './kari.js?v=1277';
-import { tr, pieces } from './i18n.js?v=1277';
-import { foreign, duo } from './adventure-words.js?v=1277';
+import * as A from './adventure.js?v=1277&b=1798868486';
+import { placeNames } from './adventure-alive.js?v=1277&b=1798868486';
+import { seen, mark } from './kari.js?v=1277&b=1798868486';
+import { tr, pieces } from './i18n.js?v=1277&b=1798868486';
+import { foreign, duo } from './adventure-words.js?v=1277&b=1798868486';
 const Q = self.location?.search || '', OFF = /[?&]notour\b/.test(Q) && !/[?&]guide\b/.test(Q);
 export const LINES = [
   ['Welcome to the Shadow Realm, duelist.', 'The lights you see are the souls of those who lost here.'],

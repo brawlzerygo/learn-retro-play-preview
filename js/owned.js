@@ -8,22 +8,22 @@ const KEY = 'lrplay:owned';
 export const KINDS = ['sleeve', 'board', 'title', 'badge', 'binder', 'print', 'reward', 'coin', 'box'];
 // the baseline sleeves everyone owns (Zack, 2026-12-12: "just the blue eyes, dark [magician], red eyes, just as the baseline"); the normal card back stays the default
 export const SLEEVES = { 'blue-eyes': 'Blue-Eyes', 'dark-magician': 'Dark Magician', 'red-eyes': 'Red-Eyes' };
-import { GX_BOARDS } from './stock-boards.js?v=1277'; export { GX_BOARDS };   // the Shadow Realm's: a realm's two boards, won with its boss (js/adventure.js, realms)
+import { GX_BOARDS } from './stock-boards.js?v=1277&b=1798868486'; export { GX_BOARDS };   // the Shadow Realm's: a realm's two boards, won with its boss (js/adventure.js, realms)
 // the Gauntlet's sleeves (v1.96): won, never stock. id -> [name, file in assets/sleeves/]
 export const GX_SLEEVES = { gx_sl_tetsu: ['Old Man Tetsu', 'gauntlet-old-man-tetsu'], gx_sl_mirai: ['Mirai Kurogane', 'gauntlet-mirai-kurogane'], gx_sl_yoru: ['Dr. Yoru Shinsei', 'gauntlet-dr-yoru-shinsei'],
   gx_sl_city: ['Retro City', 'gauntlet-retro-city'], gx_sl_gold: ['Retro City gold foil', 'gauntlet-retro-city-gold'] };
-import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=1277';   // the 1.98 sleeves: names, sets, rarities, prices
-import { skillArt, SKILL_NAMES } from './skill-rewards.js?v=1277';
+import { SET_SLEEVES, SHOP_BOARDS } from './sleeve-set.js?v=1277&b=1798868486';   // the 1.98 sleeves: names, sets, rarities, prices
+import { skillArt, SKILL_NAMES } from './skill-rewards.js?v=1277&b=1798868486';
 // a skill's own sleeve (lvl 75) and board (lvl 90): given for the level (js/skills.js), never sold, dropped or traded
 export const SK_SLEEVES = Object.fromEntries(skillArt('sleeve').map(k => ['sk_' + k, [SKILL_NAMES[k], 'l']])), SK_BOARDS = Object.fromEntries(skillArt('board').map(k => ['sk_' + k, [SKILL_NAMES[k], 'm']]));
-import { seasonArt } from './ranked-on.js?v=1277';
+import { seasonArt } from './ranked-on.js?v=1277&b=1798868486';
 export { SET_SLEEVES, SHOP_BOARDS };
 // a sleeve with a second picture for a card lying sideways (a Set monster); the file is already turned to read the right way up there
 const SIDEWAYS = { 'moonlit-sea': 'moonlit-sea-side' };
-export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1` : null;
+export const sleeveSide = id => SIDEWAYS[id] ? `assets/sleeves/${SIDEWAYS[id]}.webp?v=1&b=1798868486` : null;
 // a ranked season's sleeve: season<number>-<rank 0 to 6>. Whether you have it comes from your ranked record (js/ranked.js), never from this list
 const SEASON = /^season(\d+)-([0-6])$/;
-export const sleeveUrl = id => SEASON.test(id) ? `assets/ranked/season/s${seasonArt(SEASON.exec(id)[1])}-${id.slice(-1)}.webp` : SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1` : SK_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=2` : 'img/back.webp';
+export const sleeveUrl = id => SEASON.test(id) ? `assets/ranked/season/s${seasonArt(SEASON.exec(id)[1])}-${id.slice(-1)}.webp` : SET_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1&b=1798868486` : SK_SLEEVES[id] ? `assets/sleeves/${id}.webp?v=1&b=1798868486` : SLEEVES[id] ? `assets/sleeves/${id}.v2.webp` : GX_SLEEVES[id] ? `assets/sleeves/${GX_SLEEVES[id][1]}.webp?v=2&b=1798868486` : 'img/back.webp';
 // Gauntlet tables are earned. A stock catalog entry is never proof of an unlock.
 /* The preview shows locks and prices like the real game (2026-12-22); Account > Open every sleeve and board, or ?tryall, opens them all to look at.
    Only on the preview's own address or localhost. What is worn that way is stored as src 'preview', which counts for nothing anywhere else. */

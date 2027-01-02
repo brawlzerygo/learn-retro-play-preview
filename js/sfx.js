@@ -9,7 +9,7 @@ export function testSilent(loc = globalThis.location, nav = globalThis.navigator
     return test && new URLSearchParams(loc ? loc.search : '').get('sound') !== '1';
   } catch (e) { return false; }
 }
-import { SONGS, songsOff } from './songs.js?v=1277';
+import { SONGS, songsOff } from './songs.js?v=1277&b=1798868486';
 export const TEST_SILENT = testSilent();
 let ctx = null, vol = 0.7, muted = TEST_SILENT; const buf = {}, last = {};
 let out = null;   // every sound goes through one limiter, so sounds that land together (attack, clash, shatter, LP) never clip (Zack, 2026-11-30: "the battle sounds peaked")

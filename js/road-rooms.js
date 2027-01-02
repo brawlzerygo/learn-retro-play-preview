@@ -1,10 +1,10 @@
 /* The rooms on the Road to Nationals: before a duel, between the games of a match, the prize after a win and a lost life. The person never leaves their seat;
    only the words and the lower half change. Drawn on js/road-ui.js; the rules are gauntlet.js's own. */
-import * as RUN from './gauntlet-run.js?v=1277';
-import * as RC from './road-cast.js?v=1277';
-import { RM } from './road-map.js?v=1277';
-import * as K from './road-kit.js?v=1277';
-import { api as A, screens, acts, bar, payOf } from './road-ui.js?v=1277';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
+import * as RC from './road-cast.js?v=1277&b=1798868486';
+import { RM } from './road-map.js?v=1277&b=1798868486';
+import * as K from './road-kit.js?v=1277&b=1798868486';
+import { api as A, screens, acts, bar, payOf } from './road-ui.js?v=1277&b=1798868486';
 const { T, P, B, COL, esc } = K;
 let C = null, G = null;
 const own = run => run.start === 'own', pt = (v, w) => A.L.m ? v : w;

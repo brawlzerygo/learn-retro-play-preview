@@ -1,7 +1,7 @@
 /* The Shadow Realm's signs and buttons in another language. Their words are drawn as pixels or split over two lines, so a phrase is translated whole first and then split
    and measured here. In English every one of these gives back what it was given. */
-import { tr, pieces } from './i18n.js?v=1277';
-import { wide } from './road-kit.js?v=1277';
+import { tr, pieces } from './i18n.js?v=1277&b=1798868486';
+import { wide } from './road-kit.js?v=1277&b=1798868486';
 export const foreign = () => document.documentElement.lang !== 'en';
 /* two lines of about the same width, or one short word */
 export function halves(t) { const w = t.split(' '); if (w.length < 2) return [t]; let best = null, top = 1e9; for (let i = 1; i < w.length; i++) { if (/^[-&]$/.test(w[i - 1])) continue; const a = [w.slice(0, i).join(' '), w.slice(i).join(' ').replace(/^- /, '')], z = Math.max(...a.map(x => wide(x, 20))); if (z < top) { top = z; best = a; } } return best; }

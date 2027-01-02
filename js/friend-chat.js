@@ -3,7 +3,7 @@
    Friends only. In a duel (Zack, 2026-12-31: "lets add friend chat during duels") it stands where the duel chat does and never covers the board: a second tab beside
    the opponent's chat online (js/duel-chat.js chatTabs), and a Chat key of its own against the computer and while watching a friend.
    A = { G, FR, send, signed, pic, stOf, statS, need, open, test } from friends.js */
-import { WHY, chatTabs } from './duel-chat.js?v=1277';
+import { WHY, chatTabs } from './duel-chat.js?v=1277&b=1798868486';
 const P = { flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', send: '<path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/>', msg: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>' };   // Lucide (ISC)
 const ic = (k, s) => `<svg class="dc-i" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${P[k]}</svg>`;
 export function friendChat(A) {

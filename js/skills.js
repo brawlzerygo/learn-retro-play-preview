@@ -1,8 +1,8 @@
 /* A player's nine skills in the game (Zack, 2026-12-31): the XP as the account last sent it, or a guest's own, and what the levels unlock.
    Counting is in js/xp.js (skillGain), the reward list in js/skill-rewards.js. */
-import { skillLevel, skillTotal, SKILLS } from './xp.js?v=1277';
-import { SKILL_IDS, SKILL_TITLES, skillArt, skillHas } from './skill-rewards.js?v=1277';
-import { own, earned } from './owned.js?v=1277';
+import { skillLevel, skillTotal, SKILLS } from './xp.js?v=1277&b=1798868486';
+import { SKILL_IDS, SKILL_TITLES, skillArt, skillHas } from './skill-rewards.js?v=1277&b=1798868486';
+import { own, earned } from './owned.js?v=1277&b=1798868486';
 const KEY = 'lrplay:skills', NONE = SKILLS.map(() => 0);
 let G = { uid: () => '', guest: () => null };
 const rec = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && o.uid === (G.uid() || 'guest') ? o : null; } catch (e) { return null; } };

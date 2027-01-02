@@ -1,9 +1,9 @@
 /* The Shadow Realm's cards: the core and the draft, the monsters' decks, the cards you win, buy and find, and which cards to trade out. Every roll happens once and is saved
    on the run under the place it belongs to (rollOnce), so going back and forth or reloading never changes it. C: the Gauntlet's own card helpers. */
-import * as A from './adventure.js?v=1277';
-import { rollOnce, rnd, shuffle, levelOf } from './gauntlet-run.js?v=1277';
-import { poolOf } from './adventure-pools.js?v=1277';
-import { deckOf, summonable, tierOf, TUNERS, ANY_TUNERS } from './adventure-decks.js?v=1277';
+import * as A from './adventure.js?v=1277&b=1798868486';
+import { rollOnce, rnd, shuffle, levelOf } from './gauntlet-run.js?v=1277&b=1798868486';
+import { poolOf } from './adventure-pools.js?v=1277&b=1798868486';
+import { deckOf, summonable, tierOf, TUNERS, ANY_TUNERS } from './adventure-decks.js?v=1277&b=1798868486';
 
 let C = null; export const setCards = c => { C = c; };
 const low = r => (+r.lv || 0) <= 4;

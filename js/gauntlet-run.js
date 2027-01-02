@@ -16,7 +16,7 @@
    Random: rnd()/rint()/pick() use crypto at the moment of the roll. A stop that rolls calls rollOnce(run, key, fn): the first call
    rolls and saves, every later call (a reload) returns the saved result. */
 
-import { ROAD_ON } from './road-on.js?v=1277';
+import { ROAD_ON } from './road-on.js?v=1277&b=1798868486';
 export const TICKETS = { win: 60, twist: 90, boss: 130, fast: 20, noHints: 10, hardcore: 1.5 };
 export const PRICES = { C: 25, R: 45, SR: 80, UR: 120, pack: 60, remove: 30, restock: 20, scout: 20, secondChance: 150 };
 export const SIDE_MAX = 15, MAIN = 40;   // a real Side Deck size (Zack, 2026-12-13: "side deck should be 15 cards too")

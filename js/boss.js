@@ -4,9 +4,9 @@
    own color runs out from it. Each Attribute opens its own way: LIGHT one sword cut, DARK three claws, WIND turning blades of air, FIRE burns up, EARTH
    cracks apart, WATER a ring of water, DIVINE pillars of light. An alternate art comes together out of glass, in a color from that artwork.
    One canvas; off at Instant speed, on Basic effects and with reduced motion (the plate in boardfx.js shows there). Guard: tools/test_boss_summon.mjs */
-import { cardAt } from './boardfx.js?v=1277';
-import { cropUrl } from './alternate-art.js?v=1277';
-import { tr } from './i18n.js?v=1277';
+import { cardAt } from './boardfx.js?v=1277&b=1798868486';
+import { cropUrl } from './alternate-art.js?v=1277&b=1798868486';
+import { tr } from './i18n.js?v=1277&b=1798868486';
 const drop = e => { e.remove(); if (e.getContext) e.width = e.height = 0; };   // the canvas gives its memory back now (R-2754)
 let T = null, L = null, ok = () => false, artUrl = null, hasCrop = () => false, MOBILE = false, light = null, snd = () => {};
 export function init(o) { ({ table: T, layer: L, ok, artUrl, hasCrop, MOBILE, light, snd } = o); }

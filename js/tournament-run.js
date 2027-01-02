@@ -1,6 +1,6 @@
 /* The rules of a computer tournament, without any screen (js/tournament.js draws it): who plays whom, the other matches' results, and the
    save. You are always entrant 0. Opponents get a rival's name and portrait (one is a Gauntlet duelist), a random sleeve that says nothing about the deck, and a deck of their own. */
-import { profileKey } from './gauntlet-run.js?v=1277';
+import { profileKey } from './gauntlet-run.js?v=1277&b=1798868486';
 /* The switch: on everywhere since 2.00. ?live shows the game without it (tools/test_tourney_ui.mjs) */
 export const TOURNEY_ON = typeof location !== 'undefined' && !new URLSearchParams(location.search).has('live');
 // the Retro City rivals (their portraits: assets/rivals/<place in this list>.png). The order is permanent: the picture goes by it

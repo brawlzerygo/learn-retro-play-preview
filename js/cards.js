@@ -1,23 +1,23 @@
 import {isChibi} from './art-catalog.js'
 import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance,artTop} from './card-art.js'
-import {unlockAll} from './founder.js?v=1277';
-import {artDialog} from './art-dialog.js?v=1277'
-import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1277';
-import {cardSync,cardsReason} from './card-sync.js?v=1277';
-import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1277';
-import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1277';
-import {packTrade,lock,protectKey} from './pack-trade.js?v=1277';
-import {giveUp,own,ownedCopy,makeRoom,equip as wearSleeve} from './owned.js?v=1277';
-import {buySleeve,buyBoard} from './sleeve-set.js?v=1277';
-import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1277';
-import {myCards} from './my-cards.js?v=1277';
-import {library,reconcile,palette,paleDye} from './prints/shelf.js?v=1277';
-import {album} from './prints/album.js?v=1277';
-import {binderDesk} from './binder-desk.js?v=1277';
-import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1277';
-import {tokens,tokenRep,tokenFace,tokenRank,isToken} from './prints/token-set.js?v=1277';
-import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1277';
-import {packsOpened,inDeck,wornRanks,newRanks,deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,protectCards,keptCopies,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP,xmasGift,xmasOpen} from './card-rewards.js?v=1277';
+import {unlockAll} from './founder.js?v=1277&b=1798868486';
+import {artDialog} from './art-dialog.js?v=1277&b=1798868486'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1277&b=1798868486';
+import {cardSync,cardsReason} from './card-sync.js?v=1277&b=1798868486';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1277&b=1798868486';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1277&b=1798868486';
+import {packTrade,lock,protectKey} from './pack-trade.js?v=1277&b=1798868486';
+import {giveUp,own,ownedCopy,makeRoom,equip as wearSleeve} from './owned.js?v=1277&b=1798868486';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=1277&b=1798868486';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1277&b=1798868486';
+import {myCards} from './my-cards.js?v=1277&b=1798868486';
+import {library,reconcile,palette,paleDye} from './prints/shelf.js?v=1277&b=1798868486';
+import {album} from './prints/album.js?v=1277&b=1798868486';
+import {binderDesk} from './binder-desk.js?v=1277&b=1798868486';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1277&b=1798868486';
+import {tokens,tokenRep,tokenFace,tokenRank,isToken} from './prints/token-set.js?v=1277&b=1798868486';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1277&b=1798868486';
+import {packsOpened,inDeck,wornRanks,newRanks,deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,protectCards,keptCopies,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP,xmasGift,xmasOpen} from './card-rewards.js?v=1277&b=1798868486';
 
 const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
 let sync;
@@ -182,7 +182,7 @@ const played=new WeakSet();
 export function install(G){
   for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='css/'+f+'.css?v=1277';document.head.append(link);
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=1277&b=1798868486';document.head.append(link);
   }
   // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
   // then stays until the player closes it (Zack, 2026-12-21).
@@ -347,7 +347,7 @@ export function install(G){
   },true);
   window.addEventListener('storage',e=>{if(e.key===ownerKey())updateTickets(read().tickets)});
   window.lrCards={
-    friend:o=>import('./friend-binders.js?v=1277').then(m=>{screen.querySelector('.menubg').innerHTML=document.querySelector('#s-coll>.menubg').innerHTML;m.openFriendBinders(G,screen,o)}),   // a friend's binders, read only
+    friend:o=>import('./friend-binders.js?v=1277&b=1798868486').then(m=>{screen.querySelector('.menubg').innerHTML=document.querySelector('#s-coll>.menubg').innerHTML;m.openFriendBinders(G,screen,o)}),   // a friend's binders, read only
     async tradeInventory(){
       const s=await sync({action:'sync'});
       dispatchEvent(new CustomEvent('lr:tradeInventory',{detail:s}));

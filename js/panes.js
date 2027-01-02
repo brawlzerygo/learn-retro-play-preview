@@ -1,6 +1,6 @@
 /* The dark panes, folder tabs, rows and buttons the menu screens share (approved pictures 2026-12-22, mockups/refresh and mockups/friends2).
    Screens write their markup with short class names and pass it through pz(), which adds the pz- prefix css/panes.css uses. */
-import { xpRank, xpLooks } from './xp.js?v=1277';
+import { xpRank, xpLooks } from './xp.js?v=1277&b=1798868486';
 const LU = {   // Lucide (ISC)
   book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
   plus: '<path d="M5 12h14M12 5v14"/>', send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',

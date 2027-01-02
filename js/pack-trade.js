@@ -1,8 +1,8 @@
 /* Trade in cards on the pack results (approved pictures 2026-12-23, mockups/pack-trade; a player's idea). js/cards.js draws the results with
    data-pi on each pull, its place in the pack. This file puts the ticket values, checks and keys over them, and says which pulls to trade. */
-import {tradeValue,tradeLimit,tradeBlock,packPulls,keptCopies} from './card-rewards.js?v=1277';
-import {ranks} from './prints/pool.js?v=1277';
-import {next} from './card-opening.js?v=1277';
+import {tradeValue,tradeLimit,tradeBlock,packPulls,keptCopies} from './card-rewards.js?v=1277&b=1798868486';
+import {ranks} from './prints/pool.js?v=1277&b=1798868486';
+import {next} from './card-opening.js?v=1277&b=1798868486';
 const svg=(p,c='')=>'<svg class="'+c+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 export const lock=(c='')=>svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',c);
 // The Protect key on a card's page, in My cards and on a card just pulled. It keeps the copies you have now; with more than one, pick how many.

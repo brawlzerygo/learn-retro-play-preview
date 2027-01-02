@@ -3,8 +3,8 @@
    give it a 3D canvas, or that has dropped the board's before, gets two still pictures that turn (assets/coin/still-*.webp). Struck by tools
    (mockups/duel-entrance/coin.py); Time Wizard comes from our own card art. */
 import * as THREE from '../vendor/three.module.min.js';
-import { COINS, coinNow } from './coin-box.js?v=1277';
-const A = f => new URL(`../assets/coin/${f}.webp?v=2`, import.meta.url).href;
+import { COINS, coinNow } from './coin-box.js?v=1277&b=1798868486';
+const A = f => new URL(`../assets/coin/${f}.webp?v=2&b=1798868486`, import.meta.url).href;
 const MAPS = ['heads-m', 'heads-n', 'tails-m', 'tails-n'];
 /* The coin you picked in Collection, or the deck's own from Deck look (Zack, 2026-12-31). Its own front: relief, metal and color (<id>-n, -m, -c); the back is the Learn Retro mark in its metal */
 const mine = () => { const id = coinNow(); return id === 'gold' ? null : id; };

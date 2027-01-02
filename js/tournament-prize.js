@@ -1,9 +1,9 @@
 /* What winning a computer tournament pays (Zack, 2026-12-24; spec notes: computer tournaments). Shared by the game and the accounts Worker
    (server/cards.js), so a browser can't pick its own prize. The winner's drop is one random item; the headline on the setup screen is
    "Legendary or Mythic drop", so on Advanced and Tournament level nothing below that can come out (a board counts as Legendary here). */
-import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=1277';
-import {dropCard,dropPack} from './card-rewards.js?v=1277';
-import {TR_TITLES} from './xp.js?v=1277';
+import {dropSleeve,dropBoard,sleevesLeft,boardsLeft} from './sleeve-set.js?v=1277&b=1798868486';
+import {dropCard,dropPack} from './card-rewards.js?v=1277&b=1798868486';
+import {TR_TITLES} from './xp.js?v=1277&b=1798868486';
 export const WIN={32:{tickets:150,xp:750},16:{tickets:100,xp:500},8:{tickets:50,xp:250},chips:{tickets:100,xp:500},points:{tickets:100,xp:500},points32:{tickets:150,xp:750},points8:{tickets:150,xp:750}};   // Star Chips and 16 players on points pay the same as a bracket of 16, 32 on points the same as one of 32 (points8: since 2026-12-30, with a top 8); a draft goes by its players
 // Tournament level pays half as much again in tickets and XP: it plays better than Advanced and paid the same (a player's idea, I-2929; Zack's Start building, 2026-12-31). The drop has the same odds on both
 export const winPay=(size,level)=>{const w=WIN[size],x=level==='tournament'?1.5:1;return {tickets:w.tickets*x,xp:w.xp*x}};

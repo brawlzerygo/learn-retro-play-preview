@@ -1,4 +1,4 @@
-import { skillArt, SKILL_NAMES } from './skill-rewards.js?v=1277';
+import { skillArt, SKILL_NAMES } from './skill-rewards.js?v=1277&b=1798868486';
 /* Player card designs (Zack, 2026-12-31: "we can also make player cards a piece of the collection"; mock-up mockups/player-cards). One list for the game and
    the accounts server. He approved how each unlocks the same day: three for tickets, the rest earned and never sold. A card that is earned comes with its badge,
    so whoever already has the badge has the card. Classic is the card from before.
@@ -21,4 +21,4 @@ export function buyCard(s, id) {
 export const ownsCard = (id, have, bought) => { if (typeof id !== 'string' || !Object.hasOwn(CARDS, id)) return false; const by = CARDS[id][2]; return !by || (by.skill ? have.has(id) : by.badge ? have.has(by.badge) : (bought || []).includes(id)); };
 /* the pick rides in the profile's flags as one 'cl:<id>' word, like the card's badges (cb:) and art (ca:) */
 export const lookOf = flags => knownCard((/(?:^| )cl:(\w{1,20})(?: |$)/.exec(flags || '') || [])[1]);
-export const frameUrl = (id, small) => `assets/pcards/${id}${small ? '-s' : ''}.webp?v=5`;
+export const frameUrl = (id, small) => `assets/pcards/${id}${small ? '-s' : ''}.webp?v=5&b=1798868486`;

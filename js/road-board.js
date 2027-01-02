@@ -1,10 +1,10 @@
 /* The Road to Nationals' start screens and everything that happens on the setup board: the opening, Kari's welcome, the settings, the deck screens, perks, Core Redraft,
    making room for a card, stage cards, bus rides, rewards and the end of a run. Drawn on js/road-ui.js; the rules are gauntlet.js's own. */
-import * as RUN from './gauntlet-run.js?v=1277';
-import * as RC from './road-cast.js?v=1277';
-import * as K from './road-kit.js?v=1277';
-import { api as A, screens, acts, S } from './road-ui.js?v=1277';
-import { btns, roomBack, roomKey } from './road-rooms.js?v=1277';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
+import * as RC from './road-cast.js?v=1277&b=1798868486';
+import * as K from './road-kit.js?v=1277&b=1798868486';
+import { api as A, screens, acts, S } from './road-ui.js?v=1277&b=1798868486';
+import { btns, roomBack, roomKey } from './road-rooms.js?v=1277&b=1798868486';
 const { T, P, B, COL, esc } = K;
 let C = null, G = null;
 const m_ = () => A.L.m, pt = (p, w) => A.L.m ? p : w, tap = () => A.L.m || matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click';

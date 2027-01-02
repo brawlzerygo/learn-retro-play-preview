@@ -2,7 +2,7 @@
    Only the background streams (js/riftflow.js); the monsters are a still layer in front of it. The whole still picture stays underneath, so nothing shows while the
    layers load, with reduced motion, or without a graphics chip. It draws only while Home is on screen with nothing covering it, slows to a stop after REST with no touch, and leaves the graphics
    chip when a duel opens (a player's phone battery, 2026-12-31). Battery saver keeps the plain picture. */
-import { riftFlow } from './riftflow.js?v=1277';
+import { riftFlow } from './riftflow.js?v=1277&b=1798868486';
 const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(() => ok(i), () => ok(i)); i.onerror = no; i.src = src; });
 const REST = 8000;
 let live = null, ask = null;   // live: { flow, top, box, shape } or a build still on its way; ask: what Home last asked for

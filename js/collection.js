@@ -3,19 +3,19 @@
    as the real thing (binders, a sleeve box, a playmat, name plates on a rail, a pin board, a trophy case) with a plate under it: icon, name,
    have / total and the newest. Phase 1 shows what already exists (boards, titles, badges, ranks reached); Binders, Sleeves and Challenges stand
    on the shelf tagged "Coming in the next update". Read-only: no server work. The mock-up's styles are kept as written and scoped to #s-coll. */
-import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, SK_SLEEVES, sleeveUrl } from './owned.js?v=1277';
-import { RANKS } from './xp.js?v=1277';
-import { CARDS, ownsCard, knownCard } from './player-cards.js?v=1277';
-import { items as thingItems, tallyOf, askOnline, coinUrl, boxUrl, main as mainThing } from './coin-box.js?v=1277';
-import { SKILL_TITLES, SKILL_IDS, SKILL_NAMES, SKILL_STEPS, skillArt, skillHow } from './skill-rewards.js?v=1277';
-import { homeHtml, navHtml, visit } from './collection-home.js?v=1277';
-import { skillTitles, skillCards, skillLevels } from './skills.js?v=1277';
-import { champBadges } from './gauntlet-rewards.js?v=1277';
-import { GI } from './xpicons.js?v=1277';
-import { sleevePrice } from './sleeve-set.js?v=1277';
-import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, seasonOf, inDuel, lazyPics, isThing, dropRows } from './collection-view.js?v=1277';   // the 1.98 look of these pages
-import { artLab, artworks, loadStudy } from './alternate-art.js?v=1277';
-const openArt = () => import('./art-picker.js?v=1277').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
+import { list as ownList, has as ownHas, equipped, equip, mirror, SLEEVES, GX_SLEEVES, SET_SLEEVES, SK_SLEEVES, sleeveUrl } from './owned.js?v=1277&b=1798868486';
+import { RANKS } from './xp.js?v=1277&b=1798868486';
+import { CARDS, ownsCard, knownCard } from './player-cards.js?v=1277&b=1798868486';
+import { items as thingItems, tallyOf, askOnline, coinUrl, boxUrl, main as mainThing } from './coin-box.js?v=1277&b=1798868486';
+import { SKILL_TITLES, SKILL_IDS, SKILL_NAMES, SKILL_STEPS, skillArt, skillHow } from './skill-rewards.js?v=1277&b=1798868486';
+import { homeHtml, navHtml, visit } from './collection-home.js?v=1277&b=1798868486';
+import { skillTitles, skillCards, skillLevels } from './skills.js?v=1277&b=1798868486';
+import { champBadges } from './gauntlet-rewards.js?v=1277&b=1798868486';
+import { GI } from './xpicons.js?v=1277&b=1798868486';
+import { sleevePrice } from './sleeve-set.js?v=1277&b=1798868486';
+import { PAGES, viewCSS, duelCSS, sheetCSS, groupSheet, groupsOf, seasonOf, inDuel, lazyPics, isThing, dropRows } from './collection-view.js?v=1277&b=1798868486';   // the 1.98 look of these pages
+import { artLab, artworks, loadStudy } from './alternate-art.js?v=1277&b=1798868486';
+const openArt = () => import('./art-picker.js?v=1277&b=1798868486').then(mod => { if (G.cur() === 'coll') mod.showArtPicker(paint); });
 let G = null;
 const host = () => document.querySelector('#s-coll .colskh');
 const CM = () => !!G.MOBILE;

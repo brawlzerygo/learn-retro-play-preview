@@ -5,7 +5,7 @@
    js/table.js keeps its plain moves. Every move puts the card back exactly where it was, whatever happens on the way.
    Guard: tools/test_strike.mjs */
 import * as THREE from '../vendor/three.module.min.js';
-import { cam, launch, setBare } from './boardfx.js?v=1277';
+import { cam, launch, setBare } from './boardfx.js?v=1277&b=1798868486';
 let T = null, MOBILE = false; let ok = () => false, life = () => null;
 export function init(o) { ({ table: T, MOBILE, ok, life } = o); setBare(on); }
 export const on = () => !!T && !T.dead && !document.hidden && ok();

@@ -1,15 +1,15 @@
 /* Skills on screen (Zack, 2026-12-31): the Skills page, the stone panel beside Duel on the web Home (slim, big or pinned to the side, the player's
    choice) and the banner under the tiles on phones. Numbers: js/skills.js. Look: css/skills.css. */
-import { skillLevel, skillNeed, SKILLS } from './xp.js?v=1277';
-import { SKILL_IDS, SKILL_NAMES, SKILL_STEPS, SKILL_TITLES, skillArt, skillGot } from './skill-rewards.js?v=1277';
-import { skillXp, lastDuel, seenLast } from './skills.js?v=1277';
-import { coinUrl, boxUrl } from './coin-box.js?v=1277';
-import { sleeveUrl } from './owned.js?v=1277';
+import { skillLevel, skillNeed, SKILLS } from './xp.js?v=1277&b=1798868486';
+import { SKILL_IDS, SKILL_NAMES, SKILL_STEPS, SKILL_TITLES, skillArt, skillGot } from './skill-rewards.js?v=1277&b=1798868486';
+import { skillXp, lastDuel, seenLast } from './skills.js?v=1277&b=1798868486';
+import { coinUrl, boxUrl } from './coin-box.js?v=1277&b=1798868486';
+import { sleeveUrl } from './owned.js?v=1277&b=1798868486';
 let G = { show() {}, play() {}, mobile: false, boardImg: () => '', back: () => 'title' };
 const MAX = SKILLS.length * 99, num = n => Math.round(n).toLocaleString('en-US');
 const TO = [0, 0]; for (let n = 1; n < 99; n++) TO[n + 1] = TO[n] + skillNeed(n);   // the XP that reaches each level
 const tier = l => l >= 75 ? 'gold' : l >= 50 ? 'silver' : l >= 25 ? 'bronze' : 'stone';
-export const skillCoin = (id, lv) => `assets/skills/${id}-${tier(lv)}.webp?v=1`;
+export const skillCoin = (id, lv) => `assets/skills/${id}-${tier(lv)}.webp?v=1&b=1798868486`;
 const all = () => skillXp().map((x, i) => { const L = skillLevel(x), id = SKILL_IDS[i]; return { i, id, n: SKILL_NAMES[id], x, lv: L.level, into: L.into, need: L.need, f: L.need ? L.into / L.need : 1, c: skillCoin(id, L.level) }; });
 const sum = L => L.reduce((a, s) => a + s.lv, 0);
 const ic = (d, s) => `<svg class="sx-i" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${d}</svg>`, CHEV = '<path d="M9 5l7 7-7 7"/>', LESS = '<path d="M5 12h14"/>', MORE = '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>';

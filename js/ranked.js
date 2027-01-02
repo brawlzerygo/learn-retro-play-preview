@@ -2,12 +2,12 @@
    js/ranks.js puts rankedBoard/rankedMine in the Ranks tab, js/online.js uses the ranked page, the badges beside names and the match result.
    The numbers live in js/ranked-rules.js; the server decides every result, this file only shows it.
    js/ranked-on.js is the switch (self.LR_RK): on once the first season has started. Local work: ?rk; ?rk=<name> also fills the screens with a made-up player. */
-import { RANKS, MASTER, LEGEND, PLACE_N, MIN_LEVEL, LEGEND_OPP, LEGEND_N, standing, nextName } from './ranked-rules.js?v=1277';
-import { fmtName } from './formats.js?v=1277';
-import { ic, cap, box, bar, note, face, seg } from './panes.js?v=1277';
-import { ddKey } from './rankSelect.js?v=1277';
-import { rankFx, seasonFx } from './ranked-fx.js?v=1277';
-import { RANKED, RANKED_FORMATS as FORMATS, whereOf, seasonAt, seasonArt, seasonTitle } from './ranked-on.js?v=1277';
+import { RANKS, MASTER, LEGEND, PLACE_N, MIN_LEVEL, LEGEND_OPP, LEGEND_N, standing, nextName } from './ranked-rules.js?v=1277&b=1798868486';
+import { fmtName } from './formats.js?v=1277&b=1798868486';
+import { ic, cap, box, bar, note, face, seg } from './panes.js?v=1277&b=1798868486';
+import { ddKey } from './rankSelect.js?v=1277&b=1798868486';
+import { rankFx, seasonFx } from './ranked-fx.js?v=1277&b=1798868486';
+import { RANKED, RANKED_FORMATS as FORMATS, whereOf, seasonAt, seasonArt, seasonTitle } from './ranked-on.js?v=1277&b=1798868486';
 const Q = new URLSearchParams(location.search);
 self.LR_RK = (['localhost', '127.0.0.1'].includes(location.hostname) && Q.has('rk')) || !!seasonAt(RANKED[whereOf(location.hostname)], Date.now());
 export const RK_ON = self.LR_RK;

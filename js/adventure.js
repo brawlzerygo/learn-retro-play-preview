@@ -3,8 +3,8 @@
    This file is the rules only: no screens, nothing rolls while a screen draws. Every random result is rolled once and saved (gauntlet-run.js), and
    run.adventure.ph says exactly where the player stands, so a reload always comes back to the same moment. The first three realms are your choice, each time
    one of two gates picked at random; the fourth is one of the final realms (final: 1), always the hardest, and there you get no choice (Zack, 2026-12-26). Beating its boss wins the run. */
-import { gxNote } from './coin-box.js?v=1277';
-import { shuffle, batch, save, profileKey, rollOnce } from './gauntlet-run.js?v=1277';
+import { gxNote } from './coin-box.js?v=1277&b=1798868486';
+import { shuffle, batch, save, profileKey, rollOnce } from './gauntlet-run.js?v=1277&b=1798868486';
 
 /* ---------- realms ---------- */
 const race = (...r) => c => r.includes(c.r);

@@ -1,11 +1,11 @@
 /* The Road to Nationals' screens. One layer stays on screen for the whole run: the street, a door, the room behind it, the duel, and back out on the street.
    Positions are the approved pictures' own: 1920x1080 on a computer, 390x844 on a phone, where a shorter phone pulls the lower half up.
    This file draws and moves; every rule stays in gauntlet.js, gauntlet-run.js and gauntlet-stops.js. */
-import * as RUN from './gauntlet-run.js?v=1277';
-import * as RC from './road-cast.js?v=1277';
-import { RM } from './road-map.js?v=1277';
-import * as K from './road-kit.js?v=1277';
-import { safeArea } from './safe-area.js?v=1277';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
+import * as RC from './road-cast.js?v=1277&b=1798868486';
+import { RM } from './road-map.js?v=1277&b=1798868486';
+import * as K from './road-kit.js?v=1277&b=1798868486';
+import { safeArea } from './safe-area.js?v=1277&b=1798868486';
 const { T, P, B, COL, esc } = K;
 
 let C = null, G = null, root = null, busy = false, skip = null, again = false, SC = {}, L = { m: false, H: 1080, U: 0, side: 0, sat: 0, sab: 0 };

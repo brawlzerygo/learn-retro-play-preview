@@ -2,8 +2,8 @@
 // Click a card to fill the next empty pocket, or drag it in. Press a card in the book to move, replace, use as the cover or take it out.
 // Moving shows every page small: pick a page, then a pocket. A full pocket swaps the two cards.
 // js/prints/album.js turns the pages and holds the pockets; a friend's binders and trading use it without this file.
-import {ranks} from './prints/pool.js?v=1277';
-import {finishGrid} from './prints/finish.js?v=1277';
+import {ranks} from './prints/pool.js?v=1277&b=1798868486';
+import {finishGrid} from './prints/finish.js?v=1277&b=1798868486';
 const ic={edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',sort:'<path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/>',plus:'<path d="M12 5v14M5 12h14"/>',
  back:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',move:'<path d="M4 12h16m0 0-5-5m5 5-5 5"/>',out:'<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',image:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m4 16 5-5 5 5 2-2 4 4"/>',swap:'<path d="M4 8h14m0 0-3-3m3 3-3 3M20 16H6m0 0 3-3m-3 3 3 3"/>'};
 export const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ic[k]+'</svg>';

@@ -9,8 +9,8 @@
    Every style shares the same core: the shatter (the card's own art breaks into pieces), the attack streak and impact, the summon callout.
    Performance rule (play/CLAUDE.md): only transform and opacity animate; nothing loops while off screen. */
 import * as THREE from '../vendor/three.module.min.js';
-import { boss, isBig, setCuts } from './boss.js?v=1277';
-import { cropUrl } from './alternate-art.js?v=1277';
+import { boss, isBig, setCuts } from './boss.js?v=1277&b=1798868486';
+import { cropUrl } from './alternate-art.js?v=1277&b=1798868486';
 
 export const STYLE = (() => { const v = new URLSearchParams(location.search).get('fx'); return v === 'off' ? null : ['a', 'b', 'c'].includes(v) ? v : 'b'; })();   // Cinematic by default (Zack, 2026-11-26: "B duel"); ?fx=off is the old look
 let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms)), B = null;   // B: the board's own effects (boardfx.js)

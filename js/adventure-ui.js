@@ -2,18 +2,18 @@
    choice of the next realm. One layer stays on screen for the whole run, so you never leave the place you are in: the road, a door, the room, the duel,
    and back into the same room. Positions are the approved pictures' own, on a 390x844 phone or a 1920x1080 computer; a shorter phone moves the lower
    half up. The rules are in adventure.js, the cards in adventure-cards.js. */
-import * as A from './adventure.js?v=1277';
-import { alive, aliveNames, place, placeNames, room as living, roomParts, still, waves } from './adventure-alive.js?v=1277';
-import * as X from './adventure-cards.js?v=1277';
-import * as RUN from './gauntlet-run.js?v=1277';
-import { POOLS, poolOf } from './adventure-pools.js?v=1277';
-import { own, earned, GX_BOARDS } from './owned.js?v=1277';
-import { safeArea } from './safe-area.js?v=1277';
-import { button as redKey } from './road-kit.js?v=1277';   // the Road to Nationals' red button (Zack, 2026-12-28: "the play button on it should be red")
-import { guide } from './adventure-guide.js?v=1277';
-import { tr, pieces } from './i18n.js?v=1277';
-import { foreign, halves, duo, fill, fitted, ask, spoken, roomy } from './adventure-words.js?v=1277';
-import { TOP, FOOT, DOORX, EDGE, LAND, TOWN, SPOT } from './adventure-map.js?v=1277';
+import * as A from './adventure.js?v=1277&b=1798868486';
+import { alive, aliveNames, place, placeNames, room as living, roomParts, still, waves } from './adventure-alive.js?v=1277&b=1798868486';
+import * as X from './adventure-cards.js?v=1277&b=1798868486';
+import * as RUN from './gauntlet-run.js?v=1277&b=1798868486';
+import { POOLS, poolOf } from './adventure-pools.js?v=1277&b=1798868486';
+import { own, earned, GX_BOARDS } from './owned.js?v=1277&b=1798868486';
+import { safeArea } from './safe-area.js?v=1277&b=1798868486';
+import { button as redKey } from './road-kit.js?v=1277&b=1798868486';   // the Road to Nationals' red button (Zack, 2026-12-28: "the play button on it should be red")
+import { guide } from './adventure-guide.js?v=1277&b=1798868486';
+import { tr, pieces } from './i18n.js?v=1277&b=1798868486';
+import { foreign, halves, duo, fill, fitted, ask, spoken, roomy } from './adventure-words.js?v=1277&b=1798868486';
+import { TOP, FOOT, DOORX, EDGE, LAND, TOWN, SPOT } from './adventure-map.js?v=1277&b=1798868486';
 
 let C = null, G = null, root = null, busy = false, skip = null, note = null, noteT = 0;
 /* S: what is on screen beyond the run itself. mode gate, setup or run; sub: a step inside the same place; sel: what is picked in it */
@@ -216,7 +216,7 @@ function under(name, sub, lb, cr, cards, o = {}) {   // the lower half: a name, 
 const two2 = mo => duo(mo.two, A.nameOf(mo));
 const m0 = mo => L.m || mo.name.length < 30 ? mo.name : mo.short || mo.name;   // on a computer the line ends before the cards
 /* the last boss leaves no card behind, so its room shows what beating the realm is worth: its two boards */
-const twoBoards = r => { const m = L.m, w = m ? 172 : 250; return `<div style="${m ? `position:absolute;z-index:3;left:18px;top:${546 - 124 * L.t}px` : 'flex:none;width:524px'};display:flex;gap:${m ? 10 : 24}px">${Object.entries(A.realmOf(r).boards).map(([k, n]) => `<div style="width:${w}px;text-align:center;font:600 ${m ? 13 : 18}px/1.3 'Space Grotesk'"><img src="assets/gallery/${GX_BOARDS[k]}-web.jpg?v=3" alt="" style="display:block;width:100%;height:${w * 9 / 16}px;object-fit:cover;outline:2px solid var(--edge);margin-bottom:${m ? 6 : 8}px">${esc(n.split(': ')[1])}</div>`).join('')}</div>`; };
+const twoBoards = r => { const m = L.m, w = m ? 172 : 250; return `<div style="${m ? `position:absolute;z-index:3;left:18px;top:${546 - 124 * L.t}px` : 'flex:none;width:524px'};display:flex;gap:${m ? 10 : 24}px">${Object.entries(A.realmOf(r).boards).map(([k, n]) => `<div style="width:${w}px;text-align:center;font:600 ${m ? 13 : 18}px/1.3 'Space Grotesk'"><img src="assets/gallery/${GX_BOARDS[k]}-web.jpg?v=3&b=1798868486" alt="" style="display:block;width:100%;height:${w * 9 / 16}px;object-fit:cover;outline:2px solid var(--edge);margin-bottom:${m ? 6 : 8}px">${esc(n.split(': ')[1])}</div>`).join('')}</div>`; };
 const HARD = s => s.boss ? 'Boss' : s.elite ? 'Hard' : 'Normal';
 const t0 = () => L.m ? L.t : 0;
 function room(r) {
@@ -254,7 +254,7 @@ function win(r) { if (r.adventure.boards) return boards(r); const s = r.road[r.s
     + go(S.sel == null ? 'PICK A CARD' : fill('TAKE {0}', btn(f, l[S.sel].id)), 'take', 'TAKE NOTHING', 'none', { off: S.sel == null }) + bar(r); }
 /* the first time a realm's boss is beaten: its two duel boards are yours, in any duel */
 function boards(r) { const m = L.m, H = L.H, b = r.adventure.boards, y = m ? 190 - (844 - H) * .18 : 330, w = m && H < 760 ? 260 : 320;
-  return title(m ? 112 - (844 - H) * .02 : 190, b.length > 1 ? '2 new boards' : 'New board', 'Yours to use in any duel.') + `<div class="nb" style="${m ? `left:${195 - w / 2}px;width:${w}px;top:${y}px` : `left:300px;width:1320px;top:${y}px`}">${b.map(id => `<figure><img src="assets/gallery/${GX_BOARDS[id]}-web.jpg?v=3" alt=""><figcaption>${esc(A.realms[r.road[r.stop].realm].boards[id])}</figcaption></figure>`).join('')}</div>` + mid('CONTINUE', 'boards', '', '', 900) + bar(r); }
+  return title(m ? 112 - (844 - H) * .02 : 190, b.length > 1 ? '2 new boards' : 'New board', 'Yours to use in any duel.') + `<div class="nb" style="${m ? `left:${195 - w / 2}px;width:${w}px;top:${y}px` : `left:300px;width:1320px;top:${y}px`}">${b.map(id => `<figure><img src="assets/gallery/${GX_BOARDS[id]}-web.jpg?v=3&b=1798868486" alt=""><figcaption>${esc(A.realms[r.road[r.stop].realm].boards[id])}</figcaption></figure>`).join('')}</div>` + mid('CONTINUE', 'boards', '', '', 900) + bar(r); }
 function lostScr(r) { const d = r.road[r.stop].d, n = r.mode === 'hardcore' ? 1 : 3, a = r.adventure; if (r.over) return endScr(r);
   return roomTop(r, A.atOf(r), { quiet: 1, say: A.monsters[d].win }) + `<div class="nm"${L.m ? ` style="top:${426 - 108 * L.t}px"` : ''}><h1>Defeat</h1><p>${a.saved === 'safe' ? 'Your Safety net held. No life lost.' : a.saved ? 'Last light kept you in the run.' : `You lost a life. <b>${r.lives} left</b>`}${(a.lines || []).map(q => `<br>${q[0]} <b>−${Math.abs(q[1])}</b>`).join('')}</p></div><div class="avpz" style="${L.m ? `top:${528 - 124 * L.t}px` : 'bottom:90px'}"><div class="lifes">${Array.from({ length: n }, (_, i) => `<img src="${ic('icon-heart')}" alt="" class="${i < r.lives ? '' : i === r.lives && a.saved !== 'safe' ? 'now' : 'gone'}">`).join('')}</div></div>`
     + go('TRY AGAIN', 'retry', 'END THE RUN', 'quit') + bar(r); }
@@ -316,9 +316,9 @@ function gate() {
   const half = (c, x, y, art, name, line, run, go2, more) => `<div class="half ${c}${go2 ? '' : ' soon'}" style="left:${!x || m ? x - L.side : x}px;top:${y}px;width:${w + L.side * (m ? 2 : 1)}px;height:${h + (m && y > HD ? Math.ceil(L.sab) + 1 : 0)}px">${art}</div>` + `<div class="gt" style="position:absolute;z-index:3;left:${x}px;top:${y + by - (m ? 92 : 150) - (more ? (m ? 30 : 34) : 0)}px;width:${w}px;display:flex;flex-direction:column;align-items:center;gap:${m ? 3 : 10}px;text-align:center;text-shadow:0 1px 6px #000;font:500 ${m ? 14 : 22}px/1.35 'Space Grotesk'">${px(name, big, !go2 ? '#d6d6da' : c === 'a' || C.road ? '#ffc74a' : '#fff3df')}<span>${line}</span></div>`
     + K('plain', 'main', x + cx, y + by + (more ? 0 : m ? 34 : 40), px(!go2 ? 'COMING SOON' : run ? 'CONTINUE' : 'PLAY', 17, go2 ? '#fff6e4' : '#e4e4e6', '#000'), !go2 ? { c: 'soon', z: tz } : { v: go2, z: tz, red: !rn ? 0 : go2 === 'classic' ? 1 : 2, say: `${run ? 'Continue' : 'Play'} ${name}` }) + (more ? K('plain', 'row', x + cx, y + by + (m ? 56 : 84), px('SAVE SLOTS', 17, '#fff6e4', '#000'), { v: more }) : '');
   const st = run ? poolOf(run.fmt).n : '';
-  const sw = m ? 390 : 960, a1 = (x, c) => `<img${c} src="${ic('start-' + V())}" style="width:${sw}px;height:${m ? 422 : 1080}px;left:${x}px;top:${ART}px" alt="">${calm() || soon ? '' : alive(V(), ic, x, ART, !!c)}`, rn = C.road, o = rn && !m ? 0 : L.side, A1 = a1(o, '') + (L.side ? (rn && !m ? '' : a1(o - sw, ' class="flip"')) + (m || rn ? a1(o + sw, ' class="flip"') : '') : ''), c1 = (x, c) => `<img${c} src="assets/gauntlet-art/stage3-web.png?v=1277" style="width:${m ? 779 : 1947}px;left:${x}px;top:0" alt="">`, C1 = c1(m ? L.side - 194 : -493, '') + (m && L.side > 190 ? c1(L.side - 194 - 779, ' class="flip"') + c1(L.side - 194 + 779, ' class="flip"') : '');
+  const sw = m ? 390 : 960, a1 = (x, c) => `<img${c} src="${ic('start-' + V())}" style="width:${sw}px;height:${m ? 422 : 1080}px;left:${x}px;top:${ART}px" alt="">${calm() || soon ? '' : alive(V(), ic, x, ART, !!c)}`, rn = C.road, o = rn && !m ? 0 : L.side, A1 = a1(o, '') + (L.side ? (rn && !m ? '' : a1(o - sw, ' class="flip"')) + (m || rn ? a1(o + sw, ' class="flip"') : '') : ''), c1 = (x, c) => `<img${c} src="assets/gauntlet-art/stage3-web.png?v=1277&b=1798868486" style="width:${m ? 779 : 1947}px;left:${x}px;top:0" alt="">`, C1 = c1(m ? L.side - 194 : -493, '') + (m && L.side > 190 ? c1(L.side - 194 - 779, ' class="flip"') + c1(L.side - 194 + 779, ' class="flip"') : '');
   /* with the Road to Nationals on, it takes Classic's place and comes first (Zack, 2026-12-27: "road on the left, shadow on the right") */
-  const r1 = (x, c) => `<img${c} src="assets/road/map-locals-${V()}.webp?v=1277" style="width:${m ? 390 : 1920}px;left:${x}px;top:${m ? -238 + up : -384 + ART}px" alt="">`, R0 = m ? r1(L.side, '') + (L.side ? r1(L.side - 390, ' class="flip"') + r1(L.side + 390, ' class="flip"') : '') : r1(L.side - 480, ''), R1 = R0 + '<div style="position:absolute;inset:0;background:linear-gradient(#0b0d1800 56%,#0b0d18 76%)"></div>';
+  const r1 = (x, c) => `<img${c} src="assets/road/map-locals-${V()}.webp?v=1277&b=1798868486" style="width:${m ? 390 : 1920}px;left:${x}px;top:${m ? -238 + up : -384 + ART}px" alt="">`, R0 = m ? r1(L.side, '') + (L.side ? r1(L.side - 390, ' class="flip"') + r1(L.side + 390, ' class="flip"') : '') : r1(L.side - 480, ''), R1 = R0 + '<div style="position:absolute;inset:0;background:linear-gradient(#0b0d1800 56%,#0b0d18 76%)"></div>';
   const X2 = m ? 0 : 960, Y1 = HD, Y2 = m ? HD + h : HD, realm = (x, y) => half('a', x, y, A1, 'Shadow Realm', run ? `Duel ${A.duelNo(run)} of ${A.TOTAL} · ${st}` : 'Win duels and build your deck as you go.', run, soon ? '' : 'cont', run ? 'slots' : ''), line = cl ? `Run in progress · ${C.fmtN(cl)}` : '';
   return (rn ? half('f', 0, Y1, R1, 'Road to Nationals', line || '10 duels from the Locals to Nationals.', cl, 'classic', '') + (soon ? sticker(m, m ? HD + (room < 160 ? 5 : 14) : 358, m ? Math.max(.75, Math.min(1.3, (room - 12) / 80)) : 3.3) : '') + realm(X2, Y2) : realm(0, Y1) + half('f', X2, Y2, C1, 'Classic', line || '10 duels from the Locals to the championship.', cl, 'classic', ''))
     + `<div class="bar_" style="${m ? `left:${-10 - L.side}px;right:${-10 - L.side}px;top:${HD + h - 5}px;height:10px;border-width:2px 0` : 'left:951px;width:18px;top:112px;bottom:-10px;border-width:0 3px'}"></div>`

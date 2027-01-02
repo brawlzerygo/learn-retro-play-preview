@@ -2,9 +2,9 @@
    the Online screen. The list is server/room/live.js: asked when the page opens, on Refresh, and every 30 s while the page is up. Watching is
    js/watch.js with the room's live pass, which never carries a hand or a Set card.
    G: { net(), esc, face(p, size), name(p), M(), up(): the page is on screen, paint(), watch(p, way), signedIn(), toast } from js/online.js */
-import { ic } from './panes.js?v=1277';
-import { FORMATS, fmtName } from './formats.js?v=1277';
-import { ddKey } from './rankSelect.js?v=1277';
+import { ic } from './panes.js?v=1277&b=1798868486';
+import { FORMATS, fmtName } from './formats.js?v=1277&b=1798868486';
+import { ddKey } from './rankSelect.js?v=1277&b=1798868486';
 
 const RE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';   // Lucide (ISC): refresh-cw
 export function liveDuels(G) {

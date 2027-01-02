@@ -11,8 +11,8 @@
 
    Boards: arena (Arena Lights), rewind (Rewind), rune (Runestone). Pick with ?mat=<id> or Settings (lrplay:set mat). */
 import * as THREE from '../vendor/three.module.min.js';
-import { ICONS } from './icons.js?v=1277';
-import { tint } from './season-tint.js?v=1277';
+import { ICONS } from './icons.js?v=1277&b=1798868486';
+import { tint } from './season-tint.js?v=1277&b=1798868486';
 
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
 const TAPE = new URLSearchParams(location.search).get('tape') !== '0';   // ?tape=0 shows the old den floor, for comparison
@@ -535,7 +535,7 @@ const MATERIAL = new Set(['rune', ...Object.keys(THEMES)]), MATIMG = {};
 function matImg(n, b, cb) {
   const m = MATIMG[n] || (MATIMG[n] = { wait: new Map() }); if (m.im) return m.im;
   m.wait.set(b, cb); if (m.busy) return null; m.busy = true;   // one repaint per board, however often it asks
-  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1`, import.meta.url).href;
+  const load = again => { const im = new Image(); im.src = new URL(`../assets/boardtex/${n}.webp?v=1&b=1798868486`, import.meta.url).href;
     im.decode().then(() => { m.im = im; const w = [...m.wait]; m.wait.clear(); for (const [q, f] of w) if (!q.T.dead) f(); }, () => { if (again) setTimeout(() => load(false), 1500); else { m.busy = false; m.wait.clear(); } }); };
   load(true); return null;
 }
@@ -550,7 +550,7 @@ export function seasonBoard(id) {
   const m = /^season(\d+)-([0-6])$/.exec(id || ''); if (!m) return null; if (MATS[id]) return id;
   const r = +m[2], t = { ...dragonTheme(tint(r)), icons: {}, deco() {} };
   MATS[id] = { ...MATS.dragon, name: 'Season ' + m[1], desc: '', bg: t.bg, light: t.light, theme: t, glow: t.glow, hot: t.hot }; MATERIAL.add(id);
-  if (!document.getElementById('seaCss')) { const l = document.createElement('link'); l.id = 'seaCss'; l.rel = 'stylesheet'; l.href = 'css/season-boards.css?v=1277'; document.head.append(l); }
+  if (!document.getElementById('seaCss')) { const l = document.createElement('link'); l.id = 'seaCss'; l.rel = 'stylesheet'; l.href = 'css/season-boards.css?v=1277&b=1798868486'; document.head.append(l); }
   return id;
 }
 
@@ -823,7 +823,7 @@ export class Board {
   // a pictured board: one still picture on a floor of its own size, straight from the file (no canvas copy, so it takes less memory)
   picWorld() {
     const R1 = this.MR || MAT_R, T = this.T, V = T.V, wide = !this.phone || V.ox > 0 || !!V.fw || Math.max(screen.width, screen.height) < 740, [x0, x1, y0, y1] = this.phone ? [wide ? -7 : -4, wide ? 7 : 4, -7, 9] : [-7, 7, -4.3, 5.3];   // short phones and upright tablets see further out to the sides
-    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web-full'}.webp?v=1`;
+    this.picFile = `assets/boards3/${this.id}-${this.phone ? wide ? 'phone-short' : 'phone' : 'web-full'}.webp?v=1&b=1798868486`;
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.M.bg), depthWrite: false }), side = this.phone ? 1 : 3, floor = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * side, y1 - y0), mat);   // computers: mirrored past its left and right edges, for 21:9 and wider screens
     floor.rotation.x = -Math.PI / 2; floor.position.copy(B((x0 + x1) / 2, (y0 + y1) / 2, -0.004)); floor.renderOrder = -3; this.root.add(floor);
     const load = again => new THREE.TextureLoader().load(this.picFile, t => { if (T.dead) return t.dispose(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = T.renderer.capabilities.getMaxAnisotropy(); if (side > 1) { t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = side; t.offset.x = -1; } mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; T.wake(); },
@@ -1222,7 +1222,7 @@ Object.assign(Board.prototype, {
     const sd = this.half; for (const m of this.flat) cutMesh(m, sd);
     for (const m of this.stand) { const z = m.position.z; if (Math.abs(z) < 0.3 ? sd === -1 : z * sd < 0) this.root.remove(m); }   // what stands on the middle line stays with your board
     if (this.M.pic && MIDS.has(this.id)) { const f = this.picFile.split('/').pop().replace(`${this.id}-`, '').split('.')[0], web = f === 'web-full', w = web ? 14 : f === 'phone' ? 8 : 14, n = web ? 3 : 1;
-      picture(`assets/boards3/${this.id}-mid-${f}.webp?v=1`, i => { if (this.T.dead) return; const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.T.renderer.capabilities.getMaxAnisotropy(); if (n > 1) { t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = n; t.offset.x = -1; } t.needsUpdate = true;
+      picture(`assets/boards3/${this.id}-mid-${f}.webp?v=1&b=1798868486`, i => { if (this.T.dead) return; const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.T.renderer.capabilities.getMaxAnisotropy(); if (n > 1) { t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.x = n; t.offset.x = -1; } t.needsUpdate = true;
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w * n, 0.68), new THREE.MeshBasicMaterial({ map: t, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.copy(B(0, 0, -0.0035)); m.renderOrder = -2.9; this.lay(m); this.T.wake(); }); }
   },
   /* give the far half to the opponent's board. Called once per table, before or after cards are on it; a new table comes back whole */
@@ -1246,7 +1246,7 @@ Object.assign(Board.prototype, {
       g.fillStyle = 'rgba(255,255,255,.26)'; g.fillRect(0, y0, W, Math.max(1, Math.round(.012 * S))); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, y0 + eh - 1, W, 1); t.needsUpdate = true; T.wake(); };
     const m = this.trim = new THREE.Mesh(new THREE.PlaneGeometry(40, 2 * R), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.copy(B(0, 0, 0.0008)); m.renderOrder = -1.5; m.raycast = () => {}; this.root.add(m); paint(null);
     const live = f => i => { if (!T.dead) f(i); };
-    if (this.M.pic) picture(`assets/boards3/${id}-edge.webp?v=1`, live(i => paint(i)));
+    if (this.M.pic) picture(`assets/boards3/${id}-edge.webp?v=1&b=1798868486`, live(i => paint(i)));
     else if (MATERIAL.has(id) || id === 'rewind') { const put = () => { const i = matImg(id, this.trim, put); if (i && !T.dead) paint(i, 0, i.height * .03, i.width * .12, i.width * .76); }; this.trim.T = T; put(); }
     if (this.M.pic && !this.phone) this.seat();
   },
@@ -1438,7 +1438,7 @@ const STAGES = {
   },
 };
 /* the baked boards: the floor and the plaza without zones (web and phone), loaded on first use and kept */
-const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1`; }));
+const BAKED = {}, bakedImg = f => BAKED[f] || (BAKED[f] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `assets/boards/${f}.webp?v=1&b=1798868486`; }));
 const Z_LIGHT = { fill: 'rgba(22,17,14,.3)', fillST: 'rgba(22,17,14,.44)', line: '#fff7ec', pile: '#ffd66b', tick: 'rgba(255,247,236,.6)', label: 'rgba(255,247,236,.9)' };
 const Z_GOLD = { fill: 'rgba(8,6,14,.4)', fillST: 'rgba(8,6,14,.56)', line: '#d9a441', pile: '#f6d27a', tick: 'rgba(246,210,122,.55)', label: 'rgba(246,210,122,.9)' };
 const Z_BLUE = { fill: 'rgba(12,20,44,.36)', fillST: 'rgba(12,20,44,.5)', line: '#f3efe6', pile: '#f1cf5a', tick: 'rgba(243,239,230,.6)', label: 'rgba(243,239,230,.9)' };
@@ -1498,7 +1498,7 @@ STAGES.pxravinehall = realmBoard('pxravinehall', { name: 'Dragon Ravine: the whi
 STAGES.pxsogencourt = realmBoard('pxsogencourt', { name: 'Sogen: the green road', desc: 'Tall grass, wildflowers and an old earth road.', bg: '#3c5a24', glow: 0xffd890 });
 STAGES.pxsogenhall = realmBoard('pxsogenhall', { name: 'Sogen: the snow summit', desc: 'Where Black Luster Soldier waits.', bg: '#3a4460', glow: 0xffc070 });
 // Reward tables appear in the gallery. Stage boards are only used during runs.
-export { GX_BOARDS } from './owned.js?v=1277';
+export { GX_BOARDS } from './owned.js?v=1277&b=1798868486';
 export const boardGlow = id => { const g = (STAGES[id] || MATS[id] || {}).glow; return '#' + (typeof g === 'number' ? g : 0xffb066).toString(16).padStart(6, '0'); };   // a dropped board shows in its own colour
 export const GX_STAGE_BOARDS = ['pxlocals1', 'pxregionals1', 'pxnationals1', 'pxvampirecourt', 'pxvampirehall', 'pxoceancourt', 'pxoceanhall', 'pxskycourt', 'pxskyhall', 'pxnecrocourt', 'pxnecrohall', 'pxpandcourt', 'pxpandhall', 'pxcitadelcourt', 'pxcitadelhall', 'pxtooncourt', 'pxtoonhall', 'pxharpiecourt', 'pxharpiehall', 'pxravinecourt', 'pxravinehall', 'pxsogencourt', 'pxsogenhall'];
 for (const [id, t] of Object.entries(STAGES)) MATS[id] = { name: t.name, desc: t.desc, layout: 'rack', bg: t.bg, light: t.light, under: t.under, theme: t, glow: t.glow, hot: t.hot, noSlab: true, gx: true };
