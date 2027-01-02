@@ -333,10 +333,19 @@ const BRAINS = {
 }),
 };
 // BRAINS:END
+/* Yugi Kaiba (May 2002: LOB and the two Starter Decks) plays Goat's way with its own card values and its own guesses at Set cards: none of Goat's common Traps exist
+   yet, so Trap Hole, Reinforcements and Waboku are the ones to expect. Guess weights: copies per deck over the event lists in data/yk.js, out of 3 (2027-01-01). */
+BRAINS.yk = { ...BRAINS.goat, chaos: [], deckTraps: [], fieldBonus: { 'Lord of D.': 100, 'Wall of Illusion': 200, 'Mysterious Puppeteer': 100 },
+  value: { 'Pot of Greed': 1000, 'Raigeki': 1600, 'Dark Hole': 1400, 'Change of Heart': 1350, 'Monster Reborn': 1300, 'Swords of Revealing Light': 1150, 'Trap Hole': 1100, 'Fissure': 1100,
+    'Soul Exchange': 1100, 'Man-Eater Bug': 1200, 'Hane-Hane': 950, 'Wall of Illusion': 1100, 'Waboku': 850, 'Reinforcements': 800, 'Card Destruction': 800, 'Last Will': 850, 'Ultimate Offering': 800 },
+  trapGuess: { q: 0.4, cards: [['Trap Hole', 0.9], ['Reinforcements', 0.7]] },
+  setGuess: { q: 0.4, cards: [['Trap Hole', 0.97], ['Reinforcements', 0.7], ['Ultimate Offering', 0.54], ['Waboku', 0.45], ['Just Desserts', 0.03]] } };
+// the format whose play data fits this one: Yugi Kaiba has no duels of its own yet, so it reads Goat's (openings, Sets, learned habits, roles)
+const playFmt = () => { const f = E().format ? E().format() : 'edison'; return f === 'yk' ? 'goat' : f; };
 const brainOf = f => BRAINS[f] || BRAINS.edison; // the brain of the format being played
 const CHAOS = new Set(BRAINS.goat.chaos);
-const goat = () => E().format && (E().format() === 'goat' || E().format() === 'pc'); // pc (Perfect Circle, 2007) plays the Goat way (PERFECT_CIRCLE_RULES.md)
-const goat05 = () => E().format && E().format() === 'goat'; // Goat alone: terms tied to the April 2005 banlist (Chaos fuel, Sinister Serpent; both Forbidden in Perfect Circle)
+const goat = () => E().format && (playFmt() === 'goat' || E().format() === 'pc'); // pc (Perfect Circle, 2007) plays the Goat way (PERFECT_CIRCLE_RULES.md)
+const goat05 = () => E().format && playFmt() === 'goat'; // Goat alone: terms tied to the April 2005 banlist (Chaos fuel, Sinister Serpent; both Forbidden in Perfect Circle)
 const brainKey = () => { const f = E().format && E().format(); return BRAINS[f] ? f : 'edison'; }; // the brain and roles of the format being played (edison, goat, pc)
 /* Card roles (2026-11-28, Zack approved the list: "the CPU needs to know what every card does"). Every card the game can
  play has one or more roles for the job it does in a deck (searcher, floater, boss, floodgate, Book / Blanket...), read from
@@ -349,7 +358,7 @@ const ROLE_LISTS = {"edison":{"boss":"Airknight Parshath|Ancient Gear Gadjiltron
 const ROLE_SETS = {}, NO_ROLES = new Set(), LATER_FORMATS = ['tengu', 'redu', 'hat'];
 function roleMap() {
   // each format's own roles (pc reads ROLE_LISTS.pc); Tengu, REDU and HAT read Edison's plus the new cards of every format up to theirs
-  const own = E().format && E().format(), at = LATER_FORMATS.indexOf(own), f = at < 0 ? brainKey() : own;
+  const own = E().format && E().format(), at = LATER_FORMATS.indexOf(own), f = at < 0 ? (own === 'yk' ? 'goat' : brainKey()) : own;
   if (!ROLE_SETS[f]) { const m = new Map(); for (const L of (at < 0 ? [ROLE_LISTS[f]] : ['edison', ...LATER_FORMATS.slice(0, at + 1)].map(k => ROLE_LISTS[k]))) for (const r in L || {}) for (const n of L[r].split('|')) { if (!m.has(n)) m.set(n, new Set()); m.get(n).add(r); } ROLE_SETS[f] = m; }
   return ROLE_SETS[f];
 }
@@ -1559,7 +1568,7 @@ const PULL_KIND = { attack: 'attack', 'negate-summon': 'neg', 'after-summon': 's
 // the moment: Io / Ie, my free action with or without a monster of theirs on the field; M or T (my turn or theirs) and the kind of response window
 function sitOf(g, me, pr) { if (pr.type === 'idle') return 'I' + (g.p[1 - me].m.some(Boolean) ? 'o' : 'e'); if (pr.type !== 'respond') return '';
   const w = PULL_KIND[windowKind(pr.text)]; return (g.tp === me ? 'M' : 'T') + w + (w === 'phase' ? ':' + (/^main|battle/.test(g.phase) ? 'main' : g.phase) : ''); }
-function pullOf(g, me, k) { const m = /^(a|sp|flip|ns|set|setst):(\d+)/.exec(k[0]), P = m && PULL[E().format ? E().format() : 'edison']; if (!P) return null;
+function pullOf(g, me, k) { const m = /^(a|sp|flip|ns|set|setst):(\d+)/.exec(k[0]), P = m && PULL[playFmt()]; if (!P) return null;
   const c = findCard(g, +m[2]), v = c && P[m[1] + '|' + E().name(c) + '|' + sitOf(g, me, g.prompt)]; return v == null ? null : v; }
 AI.sitOf = sitOf; AI.pulls = () => PULL;
 const LEARN_W = 400, LEARN_HARD = 0.9, LEARN_FACEUP = 0.1;
@@ -1567,7 +1576,7 @@ function windowKind(t) { t = (t || '').replace(/\. [^?]* can activate (?:now|fro
 /* each format's brain learns only from its own players' duels (brain split step 2, 2026-12-01): LEARNED.edison, LEARNED.goat. An older
  mixed block (summon/respond at the top) still reads, for every format */
 const NO_LEARNED = { summon: {}, respond: {} };
-const learnedOf = () => { const f = E().format ? E().format() : 'edison'; return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
+const learnedOf = () => { const f = playFmt(); return LEARNED[f] || (LEARNED.summon ? LEARNED : NO_LEARNED); };
 AI.windowKind = windowKind; AI.learned = () => learnedOf();
 function learnedSet(n) { const L = learnedOf(), x = L.summon[n] || L.gap && L.gap.summon[n]; return x ? x.set : -1; }   // gap: a softer pull where players split but the computer plays far from them (nightly sweep, 2026-12-13)
 /* Timing principles (2026-12-01, from the player sweep's biggest gaps between players and the computer; Zack: "fix all of these at
@@ -1923,7 +1932,7 @@ function clearsDefense(a, t) {
 // wipes our protection. Only use visible cards and our own back row.
 function costlyGigantes(g, me, t) {
   if (!t || t.pos !== 'def' || t.negated || g.p[me].lp>2000 || E().name(t) !== 'Gigantes' ||
-      E().format() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
+      playFmt() !== 'goat' || stCount(g, 1-me) || stCount(g, me) < 2) return false;
   const mine=g.p[me];
   return mine.st.some(c=>c && c.pos==='set' && E().data(c).k==='trap') &&
     !g.p.some(p=>p.st.some(c=>c && c.pos!=='set' && !c.negated &&
@@ -2822,7 +2831,7 @@ const SET_HOLD = {"edison":{"A Feather of the Phoenix":"01","A Legendary Ocean":
  fields, players Set it 62%, the computer 0 times of 66). Guard AI162. */
 const shownTurn = g => g.turnNo + (g.turnAdd || 0); // a Practice duel can start on turn 5: the engine still counts from 1
 function laterShare(g, me, n) {
-  if (shownTurn(g) < 2 || g.tp !== me) return 0; const f = E().format ? E().format() : 'edison', L = LATER_SET[f] || LATER_SET[f === 'pc' ? 'goat' : 'edison'] || {};
+  if (shownTurn(g) < 2 || g.tp !== me) return 0; const f = playFmt(), L = LATER_SET[f] || LATER_SET[f === 'pc' ? 'goat' : 'edison'] || {};
   return (L[g.phase === 'main2' ? 'm2' : (g.p[1 - me].m.some(Boolean) ? 'o' : 'e') + (g.p[me].m.some(Boolean) ? 1 : 0)] || {})[n] || 0;
 }
 /* where players mostly Set it, the Set takes the Summon's place in the order; a Summon worth clearly more than the Set (it wins, or opens a play) stays as
@@ -2840,7 +2849,7 @@ function laterSet(g, me, scored, L) {
     if (c && swingWins(g, me, c)) continue;
     if (w && s.v - t.v <= pull) { t.v = s.v; s.v -= pull; } }
 }
-const openingShare = n => { const f = E().format ? E().format() : 'edison'; return (OPENING[f] || OPENING[f === 'pc' ? 'goat' : 'edison'] || {})[n] || 0; };
+const openingShare = n => { const f = playFmt(); return (OPENING[f] || OPENING[f === 'pc' ? 'goat' : 'edison'] || {})[n] || 0; };
 function openingSet(g, me, pick) {
   const pr = g.prompt, m = pick && /^ns:(\d+)$/.exec(pick[0]); if (!m || pr.type !== 'idle' || g.tp !== me || shownTurn(g) !== 1) return pick;
   const u = +m[1], c = findCard(g, u), d = c && E().data(c), P = g.p[me]; if (!d || !pr.opts.some(o => o.key === 'set:' + u) || (parseInt(d.atk, 10) || 0) >= GOOD_ATK) return pick;
@@ -3055,7 +3064,7 @@ AI.dupNoEffect = dupNoEffect;
  Injection Fairy Lily in the hand, which it then didn't Summon). In Goat only a monster sent after it resolves counts, so it waits for a monster on the
  field (a Token doesn't count). The other formats count one sent earlier this turn too, so there it also needs no monster in the Graveyard. Guard AI195. */
 function emptyWill(g, me, c) {
-  if (!c || c.ctrl !== me || E().name(c) !== 'Last Will') return false; const f = E().format ? E().format() : 'edison', mon = x => { const k = (E().data(x) || {}).k; return k !== 'spell' && k !== 'trap'; };
+  if (!c || c.ctrl !== me || E().name(c) !== 'Last Will') return false; const f = playFmt(), mon = x => { const k = (E().data(x) || {}).k; return k !== 'spell' && k !== 'trap'; };
   if (g.p[me].m.some(x => x && (E().data(x) || {}).k !== 'token')) return false;
   return f === 'goat' || f === 'pc' || !g.p[me].gy.some(mon);
 }

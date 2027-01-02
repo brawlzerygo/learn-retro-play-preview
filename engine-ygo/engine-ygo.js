@@ -19,7 +19,8 @@ E.coreInfo = () => { let mb = null; try { mb = Math.round(M.HEAPU8.length / 1048
 let FMT = 'edison', CARDLIST = [], BYID = new Map(), BYNAME = new Map();
 // Perfect Circle ('pc', Jan 2008) plays the Goat rules: MODE_GOAT, GOAT_LUA and the Goat-era card versions (PERFECT_CIRCLE_RULES.md;
 // game-engine OK 2026-12-04). Its script bundle scripts-pc.js already layers pc > Goat > Edison > stock (build.mjs).
-const GOATLIKE = () => FMT === 'goat' || FMT === 'pc';
+const GOATLIKE = () => FMT === 'goat' || FMT === 'yk' || FMT === 'pc';
+const GOAT1 = () => FMT === 'goat' || FMT === 'yk';   // Goat's rules without Perfect Circle's changes: Yugi Kaiba (May 2002) plays by them (YUGI_KAIBA_RULES.md)
 const NOPRIO = () => FMT === 'redu' || FMT === 'hat';
 const SUB5 = () => FMT === 'edison' || FMT === 'tengu';   // the formats whose rulings give Substep 5 its own chain (revision 34)
 const XYZ = () => FMT === 'tengu' || FMT === 'redu' || FMT === 'hat';   // the formats with Xyz Monsters
@@ -553,7 +554,7 @@ E.newDuel = function (cfg) {
   g.h = LIB.createDuel({ flags: mode, seed: coreSeed(s, g.yv), team1: team, team2, cardReader, scriptReader, errorHandler: (t, x) => { if (LUAOUT) { LUAOUT.push(String(x)); return; } CORELOG.push(String(x).slice(0, 160)); if (CORELOG.length > 12) CORELOG.shift(); if (root.YGO_DEBUG) console.warn('ygo', x); } });
   LIB.loadScript(g.h, 'constant.lua', scriptReader('constant.lua')); LIB.loadScript(g.h, 'utility.lua', scriptReader('utility.lua'));
   // Edison rules that live in Lua (revision 3): EDISON_LUA below (Paying Life Points, Unions)
-  if (FMT !== 'goat') LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
+  if (!GOAT1()) LIB.loadScript(g.h, 'edison-helpers.lua', EDISON_HELPERS_LUA);   // helper functions only, no rules: pc's Edison-layer scripts call them (Secutor)
   if (!GOATLIKE() && g.yv >= 3) LIB.loadScript(g.h, 'edison-rules.lua', EDISON_LUA);
   if (NOPRIO()) LIB.loadScript(g.h, 'later-rules.lua', LATER_LUA);
   // revision 4: Goat's rules (game-engine, 2026-12-01; goat-engine's sweep, GOAT_RULES.md)
@@ -576,10 +577,10 @@ E.newDuel = function (cfg) {
   if (g.yv >= 28) LIB.loadScript(g.h, 'shared-rules-28.lua', SHARED_LUA28);   // every format: a Continuous Trap whose effect was negated doesn't hold its monster (R-2968)
   if (g.yv >= 30) LIB.loadScript(g.h, 'shared-rules-30.lua', SHARED_LUA30);   // Edison and later: two Soul Exchanges give two Tributes for a cost or a Special Summon too (R-3010)
   if (g.yv >= 31) LIB.loadScript(g.h, 'shared-rules-31.lua', SHARED_LUA31);   // every format: a face-down monster takes no ATK or DEF change from its own effect (Zombyra the Dark, R-3077)
-  if (FMT !== 'goat' && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
+  if (!GOAT1() && g.yv >= 32) LIB.loadScript(g.h, 'shared-rules-32.lua', SHARED_LUA32);   // not Goat: Deck costs under Macro Cosmos, chain order after a battle, Ultimate Offering (tests/rev32-dec31.mjs)
   if (SUB5() && g.yv >= 34) { g.optAt = findOpt(g, mode); if (g.optAt) LIB.loadScript(g.h, 'shared-rules-34.lua', SHARED_LUA34); }   // Substep 5 is its own moment (R-3106, tests/rev34-substep5.mjs)
   if (g.yv >= 36) LIB.loadScript(g.h, 'shared-rules-36.lua', 'LR_REV36=true');   // every format: Dekoichi counts Bokoichi when its effect resolves (tests/rev36-dekoichi.mjs); Perfect Circle: Apprentice Magician destroyed by battle is its owner's effect (R-3309, tests/rev36-apprentice.mjs)
-  if (FMT === 'goat' && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
+  if (GOAT1() && g.yv >= 35) LIB.loadScript(g.h, 'goat-rules-35.lua', GOAT_LUA35);   // Goat: a negated Spell or Trap isn't paid for, or destroyed for not paying (Imperial Order under Jinzo, R-3225, tests/rev35-upkeep.mjs)
   if (FMT === 'pc' && g.yv >= 33) LIB.loadScript(g.h, 'pc-rules-33.lua', PC_LUA33);   // Spirit of the Six Samurai protects from card effects too (R-3139, tests/rev33-spirit.mjs)
   if (FMT === 'pc' && g.yv >= 12) LIB.loadScript(g.h, 'pc-rules-12.lua', 'LR_CURTAIN_LOCK=true'); // R-2129: preserve older replay windows
   STAGE = 'cards';
@@ -2142,7 +2143,8 @@ const LOCQ = { hand: LOC.HAND, m: LOC.MZONE, st: LOC.SZONE, fz: LOC.SZONE, deck:
 E.hideCore = (g, me) => {
   const lines = []; const opp = 1 - me, P = g.p[opp];
   const one = (c, z, seq) => {
-    if (!c) return; const want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : (+c.id && +c.id !== +ourId(c.code) ? +c.id : 0);
+    if (!c) return; let want = c.id === 'unk-mon' ? STAND_MON : c.id === 'unk-st' ? STAND_ST : (+c.id && +c.id !== +ourId(c.code) ? +c.id : 0);
+    { const a = want && (ydata(want) || {}).alias; if (a && !scriptReader(`c${want}.lua`) && scriptReader(`c${a}.lua`)) want = a; }   // a guessed card whose script sits under its first art's number (Ultimate Offering)
     if (!want || want === c.code) return; const d = cardReader(want); if (!d) return;
     lines.push(`do local c=Duel.GetFieldCard(${coreOf(g, opp)},${LOCQ[z]},${seq}) if c then c:ResetEffect(c:GetOriginalCode(),RESET_CARD) c:Recreate(${want},0,0,${d.type},${d.level},${d.attribute},${Number(d.race)},${d.attack},${d.defense},0,0,0,true) end end`);
     c.code = want;
@@ -2419,7 +2421,7 @@ ${burn ? `local te=Effect.CreateEffect(c)
 for _,k in ipairs({EFFECT_NO_EFFECT_DAMAGE,EFFECT_CHANGE_DAMAGE}) do for _,e in ipairs({Duel.GetPlayerEffect(1-tp,k)}) do pcall(function() local v=k==EFFECT_CHANGE_DAMAGE and e:GetValue() or 0
   if type(v)=='function' then v=v(e,te,1000,REASON_EFFECT,tp,c) end if v==0 then say('no_effect_damage',e:GetHandler()) end end) end end` : ''}`)) {
     const m = /^B\|(\w+)\|(\d)\|(\d+)\|(\d+)$/.exec(line), h = m && findAt(g, { controller: +m[2], location: +m[3], sequence: +m[4] });
-    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: m[1] === 'negated_by' && (c.zone === 'st' || c.zone === 'fz') && UPKEEP.has(E.name(c)) ? { upkeep: FMT === 'goat' && g.yv >= 35 ? 'off' : 'due' } : {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
+    if (h && !out.some(x => x.code === m[1] && x.by.u === h.u)) out.push({ code: m[1], by: { u: h.u, n: nameFor(h, p), p: h.ctrl, zone: h.zone }, n: m[1] === 'negated_by' && (c.zone === 'st' || c.zone === 'fz') && UPKEEP.has(E.name(c)) ? { upkeep: GOAT1() && g.yv >= 35 ? 'off' : 'due' } : {} }); } } catch (e) { if (root.YGO_DEBUG) console.warn('stops probe', e); }
   return out;
 };
 /* A search that came up empty only because another card is in the way. Two of them, asked of the core: a card that stops the cards that fit from being
@@ -2874,7 +2876,7 @@ E.why = function (g, p, u, opts = {}) {
     const dc = !idle && txt.match(RULE_TEXT.discard); if (dc && /\bcost\b|discard[^.]*;|^discard/i.test(txt) && P.hand.length - (c.zone === 'hand' ? 1 : 0) < NUM(dc[1])) add('cost_cant_pay', null, { what: 'discard', need: NUM(dc[1]), have: P.hand.length - (c.zone === 'hand' ? 1 : 0) });
     // Goat's Burning Land needs a Field Spell on the field (goatformat.com's ruling, scripts/goat/c504700043.lua): say so (a player's report,
     // R-1351, 2026-12-07: the rules check said nothing was stopping it)
-    if (FMT === 'goat' && d.n === 'Burning Land' && !g.p.some(Q => Q.fz)) { add('field_spell_needed'); return R; }
+    if (GOAT1() && d.n === 'Burning Land' && !g.p.some(Q => Q.fz)) { add('field_spell_needed'); return R; }
     // a cost that sends a face-up monster of one Type you control (Arcane Barrier: 'send this card and 1 face-up Spellcaster monster you control
     // to the GY'): say that when you control none (a player's report, R-1350, 2026-12-07: the rules check said nothing was stopping it)
     { const sm = txt.match(/send this card and (\d+|a|one|two) face-up ([A-Z][a-z]+(?:-Warrior)?)(?:-Type)? monsters? you control to the (?:GY|Graveyard)/);
