@@ -159,6 +159,7 @@ export const NOTES = [
     ['Win new boards.', 'Beat a realm\u2019s boss to unlock its two duel boards, 20 in all.'],
     ['Play lighter.', 'Duels lagging? Set Board graphics to Simple in Settings, Performance.'],
   ], items: [
+    { t: 'Pick your own duel music. Settings, Sound, Duel songs has the duel songs and the music from the Shadow Realm and the Road to Nationals. You can add the Gauntlet music to your menu songs too.', shot: '203/duel-songs', notour: 'one new labeled row in Settings' },
     { t: 'Deck Builder: Enlarge opens your Main, Extra, Fusion or Side Deck in a big window. Add, move and remove cards right there.', shot: '203/deck-enlarge', notour: 'a button on the deck that says what it does' },
     { t: 'The ranked leaderboard now goes by rank first. Set Order to Rating for the old order.', shot: '203/ladder-order', notour: 'one more choice in the same row' },
     { t: 'Report a bug and Share an idea now ask where it happened and what kind of problem it is. Every field is needed to send, so we can find and fix things faster.', shot: '203/report-fields', notour: 'every field says what it asks for' },
