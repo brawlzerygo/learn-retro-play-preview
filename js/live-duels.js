@@ -1,37 +1,10 @@
-/* Live duels (Zack, 2026-12-30, from players' asks; approved mock-up 7-live): every Quick match and ranked duel anyone signed in can watch, drawn on
-   the Online screen. The list is server/room/live.js: asked when the page opens, on Refresh, and every 30 s while the page is up. Watching is
-   js/watch.js with the room's live pass, which never carries a hand or a Set card.
-   G: { net(), esc, face(p, size), name(p), M(), up(): the page is on screen, paint(), watch(p, way), signedIn(), toast } from js/online.js */
-import { ic } from './panes.js?v=1277&b=1798868486';
-import { FORMATS, fmtName } from './formats.js?v=1277&b=1798868486';
-import { ddKey } from './rankSelect.js?v=1277&b=1798868486';
-
-const RE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';   // Lucide (ISC): refresh-cw
-export function liveDuels(G) {
-  const L = { rows: null, n: null, nAt: 0, at: 0, err: false, busy: false, kind: 'all', fmt: 'all', poll: null };
-  const pick = () => (L.rows || []).filter(r => (L.kind === 'all' || (L.kind === 'rk') === !!r.rk) && (L.fmt === 'all' || r.fmt === L.fmt));
-  async function ask(force) {
-    const N = G.net(); if (!N || !N.live || L.busy || (!force && Date.now() - L.at < 5000)) return; L.busy = true;
-    const r = await N.live(); L.busy = false; L.at = Date.now(); L.err = !r; if (r) { L.rows = r.duels; L.n = r.n; L.nAt = L.at; } if (G.up()) G.paint();
-  }
-  // the number on the Online page's button, at most once a minute
-  async function count(done) { const N = G.net(); if (!N || !N.live || Date.now() - L.nAt < 60000) return; L.nAt = Date.now(); const r = await N.live(true); if (r && Number.isInteger(r.n) && r.n !== L.n) { L.n = r.n; done(); } }
-  const row = r => { const M = G.M(), one = (p, b) => `<div class="ldP${b ? ' r' : ''}">${G.face(p, M ? 40 : 62)}<div><b>${G.name(p)}</b><small>${G.esc(p.rank || (r.rk ? 'Placement' : 'Level ' + (p.level || 1)))}</small></div></div>`;
-    const say = [r.bo === 3 ? `Game ${r.game}` : '', r.bo === 3 && r.score[0] + r.score[1] ? `${r.score[0]} to ${r.score[1]}` : '', r.turn ? `Turn ${r.turn}` : r.bo === 3 && r.game > 1 ? 'Between games' : 'Starting', r.w ? `${r.w} watching` : ''].filter(Boolean).join(' · ');
-    return `<div class="ldC"><div class="ldV">${one(r.p[0])}<i>vs</i>${one(r.p[1], 1)}</div><div class="ldF"><div><span>${fmtName(r.fmt)} · ${r.rk ? 'Ranked' : 'Quick match'}</span><small>${say}</small></div><button type="button" class="ldW" data-a="lvwatch" data-code="${G.esc(r.code)}" aria-label="Watch ${G.esc(r.p[0].name)} against ${G.esc(r.p[1].name)}">${ic('eye')}Watch</button></div></div>`; };
-  function html(bar) {
-    const l = pick(), M = G.M(), n = l.length === (L.rows || []).length && L.n != null ? L.n : l.length, none = t => `<div class="ldN">${t}</div>`;
-    const say = `<p class="ldS">${L.rows ? `${n} live duel${n === 1 ? '' : 's'}. ` : ''}Both players’ hands and Set cards stay hidden.</p>`;
-    return `${bar}<div class="pane ldX"><div class="ldT">${ddKey('lvkind', 'Duels', L.kind, [['all', 'All duels'], ['rk', 'Ranked'], ['mm', 'Quick match']])}${ddKey('lvfmt', 'Format', L.fmt, [['all', 'All formats'], ...FORMATS.map(f => [f, fmtName(f)])])}${M ? '' : say}<button type="button" class="ldR${M ? ' sq' : ''}" data-a="lvre"${M ? ' aria-label="Refresh"' : ''}>${RE}${M ? '' : 'Refresh'}</button></div>${M ? say : ''}
-      <div class="scr ldL">${L.rows ? l.length ? l.map(row).join('') : none(L.rows.length ? 'No live duels match these choices.' : 'No one is dueling where you can watch right now. New duels show up here as they start.') : none(L.err ? "The live duels didn't load. Press Refresh to try again." : 'Loading live duels…')}</div></div>`;
-  }
-  function open() { L.at = 0; ask(true); clearInterval(L.poll); L.poll = setInterval(() => { if (!G.up()) { clearInterval(L.poll); L.poll = null; return; } if (!document.hidden && !document.getElementById('rankOptions')) ask(); }, 30000); }
-  const door = () => `<button type="button" class="ldD" data-a="live">${ic('eye')}<b>Live duels</b><span>${G.M() ? L.n ? L.n + ' on now' : 'Casual and ranked' : 'Watch casual and ranked duels as they happen.' + (L.n ? ' ' + L.n + ' on now.' : '')}</span><i>${G.M() ? 'Watch' : 'Watch live duels'}</i></button>`;
-  function act(a, el) {
-    if (a === 'lvre') { ask(true); return true; }
-    if (a === 'lvwatch') { const r = (L.rows || []).find(x => x.code === el.dataset.code); if (!G.signedIn()) G.toast('Sign in to watch.'); else if (r) G.watch({ name: r.p[0].name }, { c: r.code, p: r.pass, live: 1 }); return true; }
-    return false;
-  }
-  function set(k, v) { if (k === 'lvkind') L.kind = String(v); else if (k === 'lvfmt') L.fmt = String(v); else return false; G.paint(); return true; }
-  return { html, open, door, count, act, set, test: rows => { L.rows = rows; L.n = rows.length; L.nAt = L.at = Date.now(); L.busy = false; } };
-}
+import{ic as c}from"./panes.js?v=1278";import{FORMATS as y,fmtName as u}from"./formats.js?v=1278";import{ddKey as v}from"./rankSelect.js?v=1278";const k='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';export function liveDuels(a){
+const e={rows:null,n:null,nAt:0,at:0,err:!1,busy:!1,kind:"all",fmt:"all",poll:null},f=()=>(e.rows||[]).filter(t=>(e.kind==="all"||e.kind==="rk"==!!t.rk)&&(e.fmt==="all"||t.fmt===e.fmt));async function r(t){const l=a.net();if(!l||!l.live||e.busy||!t&&Date.now()-e.at<5e3)return;e.busy=!0;const n=await l.live();e.busy=!1,e.at=Date.now(),e.err=!n,n&&(e.rows=n.duels,e.n=n.n,e.nAt=e.at),a.up()&&a.paint()}
+async function m(t){const l=a.net();if(!l||!l.live||Date.now()-e.nAt<6e4)return;e.nAt=Date.now();const n=await l.live(!0);n&&Number.isInteger(n.n)&&n.n!==e.n&&(e.n=n.n,t())}const h=t=>{const l=a.M(),n=(s,o)=>`<div class="ldP${o?" r":""}">${a.face(s,l?40:62)}<div><b>${a.name(s)}</b><small>${a.esc(s.rank||(t.rk?"Placement":"Level "+(s.level||1)))}</small></div></div>`,i=[t.bo===3?`Game ${t.game}`:"",
+t.bo===3&&t.score[0]+t.score[1]?`${t.score[0]} to ${t.score[1]}`:"",t.turn?`Turn ${t.turn}`:t.bo===3&&t.game>1?"Between games":"Starting",t.w?`${t.w} watching`:""].filter(Boolean).join(" · ");return`<div class="ldC"><div class="ldV">${n(t.p[0])}<i>vs</i>${n(t.p[1],1)}</div><div class="ldF"><div><span>${u(t.fmt)} · ${t.rk?"Ranked":"Quick match"}</span><small>${i}</small></div><button type="button\
+" class="ldW" data-a="lvwatch" data-code="${a.esc(t.code)}" aria-label="Watch ${a.esc(t.p[0].name)} against ${a.esc(t.p[1].name)}">${c("eye")}Watch</button></div></div>`};function p(t){const l=f(),n=a.M(),i=l.length===(e.rows||[]).length&&e.n!=null?e.n:l.length,s=d=>`<div class="ldN">${d}</div>`,o=`<p class="ldS">${e.rows?`${i} live duel${i===1?"":"s"}. `:""}Both players’ hands and Set cards stay \
+hidden.</p>`;return`${t}<div class="pane ldX"><div class="ldT">${v("lvkind","Duels",e.kind,[["all","All duels"],["rk","Ranked"],["mm","Quick match"]])}${v("lvfmt","Format",e.fmt,[["all","All formats"],...y.map(d=>[d,u(d)])])}${n?"":o}<button type="button" class="ldR${n?" sq":""}" data-a="lvre"${n?' aria-label="Refresh"':""}>${k}${n?"":"Refresh"}</button></div>${n?o:""}
+      <div class="scr ldL">${e.rows?l.length?l.map(h).join(""):s(e.rows.length?"No live duels match these choices.":"No one is dueling where you can watch right now. New duels show up here as they start."):s(e.err?"The live duels didn't load. Press Refresh to try again.":"Loading live duels…")}</div></div>`}function $(){e.at=0,r(!0),clearInterval(e.poll),e.poll=setInterval(()=>{if(!a.up()){clearInterval(
+e.poll),e.poll=null;return}!document.hidden&&!document.getElementById("rankOptions")&&r()},3e4)}const w=()=>`<button type="button" class="ldD" data-a="live">${c("eye")}<b>Live duels</b><span>${a.M()?e.n?e.n+" on now":"Casual and ranked":"Watch casual and ranked duels as they happen."+(e.n?" "+e.n+" on now.":"")}</span><i>${a.M()?"Watch":"Watch live duels"}</i></button>`;function b(t,l){if(t==="lvr\
+e")return r(!0),!0;if(t==="lvwatch"){const n=(e.rows||[]).find(i=>i.code===l.dataset.code);return a.signedIn()?n&&a.watch({name:n.p[0].name},{c:n.code,p:n.pass,live:1}):a.toast("Sign in to watch."),!0}return!1}function g(t,l){if(t==="lvkind")e.kind=String(l);else if(t==="lvfmt")e.fmt=String(l);else return!1;return a.paint(),!0}return{html:p,open:$,door:w,count:m,act:b,set:g,test:t=>{e.rows=t,e.n=t.
+length,e.nAt=e.at=Date.now(),e.busy=!1}}}

@@ -1,115 +1,19 @@
-/* The rules of a computer tournament, without any screen (js/tournament.js draws it): who plays whom, the other matches' results, and the
-   save. You are always entrant 0. Opponents get a rival's name and portrait (one is a Gauntlet duelist), a random sleeve that says nothing about the deck, and a deck of their own. */
-import { profileKey } from './gauntlet-run.js?v=1277&b=1798868486';
-/* The switch: on everywhere since 2.00. ?live shows the game without it (tools/test_tourney_ui.mjs) */
-export const TOURNEY_ON = typeof location !== 'undefined' && !new URLSearchParams(location.search).has('live');
-// the Retro City rivals (their portraits: assets/rivals/<place in this list>.png). The order is permanent: the picture goes by it
-export const NAMES = ['Nico Vale', 'Aya North', 'Eli Banks', 'Pia Moss', 'Sable Reed', 'Miki Snow', 'June Han', 'Sol Pike', 'Iris Bell', 'Rui Watts', 'Imani West', 'Finn Day', 'Kit Vega', 'Noa Lake', 'Emi Park', 'Wren Ito', 'Zara Quinn', 'Len Hart', 'Mara Cole', 'Lex Volt', 'Bea Lin', 'Renzo Ash', 'Liv Crane', 'Tess Rowe', 'Axel Fox', 'Mae Finch', 'Theo Clay', 'Otis Hill', 'Kai Drake', 'Rue Moon', 'Dante Ray', 'Jae Rivers', 'Luna Birch', 'Cleo Stone', 'Ash Gale', 'Vera Night'];
-// one Gauntlet duelist sits in as a guest each time, with their own portrait (assets/gauntlet-faces) and the deck they play in the Gauntlet (Zack, 2026-12-26)
-export const CAST = ['Blaze Kagari', 'Coach Ikazuchi', 'Doc Kenzo', 'Dr. Yoru Shinsei', 'Dusk Amari', 'Jinx Morita', 'Kazuki Kuroi', 'Madame Midori', 'Mirai Kurogane', 'Neko Nana', 'Old Man Tetsu', 'Ren Takeda', 'Rocky Tanabe', 'Turbo Jin'];
-export const SLEEVES = ['fav-kuriboh', 'boss-jinzo', 'plain-green', 'monarch-mobius', 'attr-fire', 'fav-marshmallon', 'cd', 'fav-greed', 'moonlit-sea', 'plain-red', 'glass', 'played', 'boss-dmg', 'tape', 'attr-water', 'attr-dark', 'fav-sangan', 'plain-blue', 'boss-bls', 'fav-goats', 'attr-light', 'plain-purple', 'monarch-raiza', 'shell'];
-const POWER = { 'Top Tier': 1.6, 'High Tier': 1.35, 'Mid Tier': 1.15, 'Top 5': 1.6, 'Top 10': 1.6, A: 1.6, T: 1.35, Competitive: 1.35, B: 1.3, C: 1.1, Rogue: 1, Community: 1, D: .9, Casual: .8 };
-export const roundsOf = size => Math.log2(size);
-const shuffle = (a, rnd) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const slim = d => ({ name: d.name, main: [...d.main], extra: [...(d.extra || [])], side: [...(d.side || [])] });
-/* decks: the format's decks the computer may bring (no Starter decks, none twice). null when there aren't enough */
-// guests: [[name, deck name], ...], the Gauntlet duelists and what each plays in this format. One comes in, unless you play all their decks
-// every match is best of three (Zack, 2026-12-26); only Star Chips passes bo: 1
-export function newRun({ fmt, size, bo = 3, level, you, decks, guests = [] }, rnd = Math.random) {
-  const used = new Set([you.name]), field = shuffle(decks, rnd).filter(d => !used.has(d.name) && used.add(d.name)).slice(0, size - 1);
-  if (field.length < size - 1) return null;
-  const [guest, theirs] = shuffle(guests, rnd).map(([n, d]) => [n, d === you.name ? null : decks.find(x => x.name === d)]).find(x => x[1]) || [], at = guest ? Math.floor(rnd() * field.length) : -1;
-  if (guest) { const was = field.indexOf(theirs); if (was < 0) field[at] = theirs; else [field[at], field[was]] = [field[was], field[at]]; }
-  const nm = shuffle(NAMES, rnd), sl = shuffle(SLEEVES, rnd);
-  return { v: 1, id: String(Date.now()), fmt, size, bo, level, you: { ...you, versions: undefined }, r: 0, draw: [[...Array(size).keys()]], res: [], duels: [], m: null, over: null,
-    ppl: [null, ...field.map((d, i) => ({ n: i === at ? guest : nm[i], sl: sl[i % sl.length], p: POWER[d.tier] || 1, deck: slim(d) }))] };
-}
-export const oppOf = run => inTable(run) ? run.sw.pairs.find(p => p.includes(0)).find(i => i !== 0) : run.draw[run.r][run.draw[run.r].indexOf(0) ^ 1];
-// one game of your match. Returns null while a best of three goes on, else 'won' | 'lost'
-export function game(run, win) {
-  const m = run.m || (run.m = { w: 0, l: 0, last: null, base: { main: [...run.you.main], extra: [...(run.you.extra || [])], side: [...(run.you.side || [])] } });
-  m[win ? 'w' : 'l']++; m.last = win ? 0 : 1; delete run.seed;
-  const need = run.bo === 3 ? 2 : 1; return m.w >= need ? 'won' : m.l >= need ? 'lost' : null;
-}
-function match(run, a, b, rnd) {   // two computers: the better deck wins more often, never always
-  const A = run.ppl[a].p, B = run.ppl[b].p, one = () => rnd() < A / (A + B); if (run.bo !== 3) return one() ? [1, 0] : [0, 1];
-  let x = 0, y = 0; while (x < 2 && y < 2) one() ? x++ : y++; return [x, y];
-}
-function playRound(run, mine, rnd) {
-  const d = run.draw[run.r], res = []; for (let i = 0; i < d.length; i += 2) res.push(mine && (d[i] === 0 || d[i + 1] === 0) ? (d[i] === 0 ? mine : [mine[1], mine[0]]) : match(run, d[i], d[i + 1], rnd));
-  run.res.push(res); const next = res.map(([x, y], i) => d[i * 2 + (x > y ? 0 : 1)]); if (next.length > 1) { run.draw.push(next); run.r++; } else run.champ = next[0];
-}
-/* your match is over: every other match of the round gets its result, and when you are out the rest of the bracket plays on to its winner */
-export function finish(run, rnd = Math.random) {
-  const m = run.m, won = m.w > m.l, o = oppOf(run), at = run.r; run.ppl[o].met = 1; Object.assign(run.you, m.base); run.m = null;   // siding ends with the match
-  playRound(run, [m.w, m.l], rnd);
-  if (!won) { run.over = 'out'; run.lostTo = o; run.lostAt = at; while (run.champ == null) playRound(run, null, rnd); } else if (run.champ === 0) run.over = 'won';
-  return won;
-}
-/* Star Chips (approved pictures: game-design's tournaments-2 chips-*). No bracket at first: you start with 2 chips among eight computer duelists who hold
-   21 between them, pick one, bet, duel, and the winner takes the bet. They bet against each other between your duels. 0 chips: out. 10: you and
-   the three duelists with the most chips play a semifinal and a final, which is a bracket of four like any other. */
-export const GOAL = 10, inRoom = run => run.kind === 'chips' && !run.draw.length;
-export const alive = run => run.ppl.map((p, i) => p && p.c > 0 ? i : 0).filter(Boolean);
-export const maxBet = (run, i) => Math.max(0, Math.min(run.chips, run.ppl[i].c));
-export function newChips({ fmt, level, you, decks, guests }, rnd = Math.random) {
-  const run = newRun({ fmt, size: 9, bo: 1, level, you, decks, guests }, rnd); if (!run) return null;
-  const c = shuffle([1, 1, 2, 2, 3, 3, 4, 5], rnd); run.ppl.forEach((p, i) => { if (p) p.c = c[i - 1]; });
-  return Object.assign(run, { kind: 'chips', size: 4, chips: 2, n: 0, sel: 1, bet: 1, live: null, news: null, draw: [] });
-}
-// the bet is down: who and how much stay fixed until the duel is over, so nobody can look at a deck and walk away
-export function sit(run) { if (!run.live) run.live = { o: run.sel, bet: Math.min(Math.max(1, run.bet), maxBet(run, run.sel)) }; return run.live; }
-export function settle(run, win, rnd = Math.random) {
-  const { o, bet } = run.live, p = run.ppl[o]; p.met = 1; run.chips += win ? bet : -bet; p.c -= win ? bet : -bet; unsit(run);
-  if (run.chips <= 0) { run.chips = 0; run.over = 'out'; run.lostTo = o; run.lostBet = bet; return 'out'; }
-  if (run.chips >= GOAL) {
-    const top = run.ppl.map((x, i) => [i, x ? x.c + rnd() / 2 : -1]).slice(1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-    run.draw = [[0, ...shuffle(top, rnd)]]; run.r = 0; run.res = []; run.news = null; return 'finals'; }
-  // two of the others duel for a chip or two. While few are left nobody else is knocked out, so the finals always have players
-  const L = shuffle(alive(run), rnd), few = L.length <= 4, [a, b] = L.filter(i => !few || run.ppl[i].c > 1); run.news = null;
-  if (a && b) { const x = 1 + Math.floor(rnd() * Math.min(2, run.ppl[a].c - (few ? 1 : 0), run.ppl[b].c - (few ? 1 : 0))), A = run.ppl[a].p, w = rnd() < A / (A + run.ppl[b].p) ? a : b, l = w === a ? b : a; run.ppl[w].c += x; run.ppl[l].c -= x; run.news = { w, l, x }; }
-  if (!run.ppl[run.sel].c) run.sel = alive(run)[0]; run.bet = Math.min(run.bet, maxBet(run, run.sel)); return 'room';
-}
-export function unsit(run) { run.live = null; run.n++; delete run.seed; delete run.coin; }
-/* Points (a player's idea, 2026-12-27; Zack picked the pictures): 16 duelists play 4 rounds of single duels, 32 play 5 (Zack, 2026-12-27), win or lose. A win is 3
-   points and you always meet someone with the same record, so at the end one player has won them all and four (32: five) lost once. The top 4 play a best of three semifinal and
-   final, a bracket of four like any other. With 32 players it is the top 8, from the quarterfinals (a player's idea, I-3001, 2026-12-30); one saved before that keeps its top 4. A tie in points goes to whoever's opponents won more duels. */
-export const roundsIn = run => run.sw.n || 4, WIN_PTS = 3, cutOf = run => run.sw.cut || 4, inTable = run => run.kind === 'points' && !run.draw.length;
-export function newPoints(o, rnd = Math.random) {
-  const run = newRun({ ...o, size: o.size === 32 ? 32 : 16, bo: 1 }, rnd); if (!run) return null;
-  Object.assign(run, { kind: 'points', draw: [], sw: { r: 0, n: roundsOf(run.size), cut: run.size === 32 ? 8 : 4, rec: run.ppl.map(() => [0, 0]), met: run.ppl.map(() => []), tie: shuffle([...run.ppl.keys()], rnd), pairs: [], mine: [] } });
-  run.sw.pairs = pairUp(run, rnd); return run;
-}
-function pairUp(run, rnd) {   // same record against same record, nobody twice when it can be helped
-  const s = run.sw, by = {}; s.rec.forEach(([w], i) => { (by[w] ||= []).push(i); }); const out = [];
-  for (const g of Object.values(by)) { let best = null, low = 99; for (let t = 0; t < 60 && low; t++) { const a = shuffle(g, rnd), P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i], a[i + 1]]); const again = P.filter(([x, y]) => s.met[x].includes(y)).length; if (again < low) { low = again; best = P; } } out.push(...best); }
-  return out;
-}
-export const strength = (run, i) => run.sw.met[i].reduce((n, o) => n + run.sw.rec[o][0], 0);
-export const table = run => { const s = run.sw; return [...s.rec.keys()].sort((a, b) => s.rec[b][0] - s.rec[a][0] || s.rec[a][1] - s.rec[b][1] || strength(run, b) - strength(run, a) || s.tie.indexOf(a) - s.tie.indexOf(b)); };
-/* your duel of the round is over: the others get their results, then the next round is drawn. After the last one: 'finals' or 'out' */
-export function finishPoints(run, rnd = Math.random) {
-  const s = run.sw, m = run.m, won = m.w > m.l, o = oppOf(run); run.ppl[o].met = 1; Object.assign(run.you, m.base); run.m = null; s.mine.push([o, won ? 1 : 0]);
-  for (const [a, b] of s.pairs) { const mine = a === 0 || b === 0, aw = mine ? (a === 0) === won : match(run, a, b, rnd)[0] > 0; s.rec[aw ? a : b][0]++; s.rec[aw ? b : a][1]++; s.met[a].push(b); s.met[b].push(a); }
-  if (++s.r < roundsIn(run)) { s.pairs = pairUp(run, rnd); return 'next'; }
-  const L = table(run), at = L.indexOf(0) + 1, C = cutOf(run); s.pairs = []; s.place = at; run.draw = [(C === 8 ? [0, 7, 3, 4, 1, 6, 2, 5] : [0, 3, 1, 2]).map(i => L[i])]; run.r = 0; run.res = []; run.size = C; run.bo = 3;
-  if (at <= C) return 'finals'; run.over = 'out'; while (run.champ == null) playRound(run, null, rnd); return 'out';
-}
-/* Draft: you draft a deck, then play a bracket of 8, 16 or 32 in single duels. drafted(i): a deck the computer drafted from the same cards */
-export function newDraft({ fmt, pool, wk, size = 8, level, you, drafted }, rnd = Math.random) {
-  const own = Array.from({ length: size - 1 }, (_, i) => drafted(i)), run = newRun({ fmt, size, bo: 1, level, you, decks: own.map((d, i) => ({ ...d, name: 'draft ' + i })) }, rnd); if (!run) return null;
-  for (const p of run.ppl) if (p) p.deck.name = own[+p.deck.name.slice(6)].name;   // two of them may have drafted the same kind of deck
-  return Object.assign(run, { kind: 'draft', pool, wk });
-}
-// where a tournament is kept: by its format, a draft by its card pool
-export const at = run => run.pool || run.fmt;
-const K = k => ['chips', 'points', 'draft'].includes(k) ? k + ':' : '', KEY = (f, k) => profileKey('lrplay:tourney:' + K(k) + f), DUEL = (f, k) => profileKey('lrplay:tourney:duel:' + K(k) + f);   // one open tournament of each kind per format
-const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-export const load = (f, k) => { const r = get(KEY(f, k)); return r && r.v === 1 && Array.isArray(r.draw) ? r : null; };
-export const save = run => put(KEY(at(run), run.kind), { ...run, at: Date.now() });
-export const drop = (f, k) => { try { localStorage.removeItem(KEY(f, k)); localStorage.removeItem(DUEL(f, k)); } catch (e) {} };
-/* a duel closed halfway: its position, for this tournament, round and game only */
-const tag = run => inRoom(run) ? `${run.id}:c${run.n}` : inTable(run) ? `${run.id}:p${run.sw.r}` : `${run.id}:${run.r}:${run.m ? run.m.w + run.m.l : 0}`;
-export const saveDuel = (run, snap) => put(DUEL(at(run), run.kind), { tag: tag(run), snap });
-export const openDuel = run => { const x = get(DUEL(at(run), run.kind)); return x && x.tag === tag(run) && x.snap && x.snap.data ? x.snap : null; };
-export const closeDuel = run => { try { localStorage.removeItem(DUEL(at(run), run.kind)); } catch (e) {} };
+import{profileKey as M}from"./gauntlet-run.js?v=1278";export const TOURNEY_ON=typeof location<"u"&&!new URLSearchParams(location.search).has("live"),NAMES=["Nico Vale","Aya North","Eli Banks","Pia Moss","Sable Reed","Miki Snow","June Han","Sol Pike","Iris Bell","Rui Watts","Imani West","Finn Day","Kit Vega","Noa Lake","Emi Park","Wren Ito","Zara Quinn","Len Hart","Mara Cole","Lex Volt","Bea Lin","\
+Renzo Ash","Liv Crane","Tess Rowe","Axel Fox","Mae Finch","Theo Clay","Otis Hill","Kai Drake","Rue Moon","Dante Ray","Jae Rivers","Luna Birch","Cleo Stone","Ash Gale","Vera Night"],CAST=["Blaze Kagari","Coach Ikazuchi","Doc Kenzo","Dr. Yoru Shinsei","Dusk Amari","Jinx Morita","Kazuki Kuroi","Madame Midori","Mirai Kurogane","Neko Nana","Old Man Tetsu","Ren Takeda","Rocky Tanabe","Turbo Jin"],SLEEVES=[
+"fav-kuriboh","boss-jinzo","plain-green","monarch-mobius","attr-fire","fav-marshmallon","cd","fav-greed","moonlit-sea","plain-red","glass","played","boss-dmg","tape","attr-water","attr-dark","fav-sangan","plain-blue","boss-bls","fav-goats","attr-light","plain-purple","monarch-raiza","shell"];const D={"Top Tier":1.6,"High Tier":1.35,"Mid Tier":1.15,"Top 5":1.6,"Top 10":1.6,A:1.6,T:1.35,Competitive:1.35,
+B:1.3,C:1.1,Rogue:1,Community:1,D:.9,Casual:.8};export const roundsOf=e=>Math.log2(e);const d=(e,t)=>{e=[...e];for(let o=e.length-1;o>0;o--){const a=Math.floor(t()*(o+1));[e[o],e[a]]=[e[a],e[o]]}return e},C=e=>({name:e.name,main:[...e.main],extra:[...e.extra||[]],side:[...e.side||[]]});export function newRun({fmt:e,size:t,bo:o=3,level:a,you:i,decks:r,guests:l=[]},p=Math.random){const c=new Set([i.
+name]),s=d(r,p).filter(h=>!c.has(h.name)&&c.add(h.name)).slice(0,t-1);if(s.length<t-1)return null;const[n,f]=d(l,p).map(([h,x])=>[h,x===i.name?null:r.find(R=>R.name===x)]).find(h=>h[1])||[],m=n?Math.floor(p()*s.length):-1;if(n){const h=s.indexOf(f);h<0?s[m]=f:[s[m],s[h]]=[s[h],s[m]]}const w=d(NAMES,p),v=d(SLEEVES,p);return{v:1,id:String(Date.now()),fmt:e,size:t,bo:o,level:a,you:{...i,versions:void 0},
+r:0,draw:[[...Array(t).keys()]],res:[],duels:[],m:null,over:null,ppl:[null,...s.map((h,x)=>({n:x===m?n:w[x],sl:v[x%v.length],p:D[h.tier]||1,deck:C(h)}))]}}export const oppOf=e=>inTable(e)?e.sw.pairs.find(t=>t.includes(0)).find(t=>t!==0):e.draw[e.r][e.draw[e.r].indexOf(0)^1];export function game(e,t){const o=e.m||(e.m={w:0,l:0,last:null,base:{main:[...e.you.main],extra:[...e.you.extra||[]],side:[...e.
+you.side||[]]}});o[t?"w":"l"]++,o.last=t?0:1,delete e.seed;const a=e.bo===3?2:1;return o.w>=a?"won":o.l>=a?"lost":null}function k(e,t,o,a){const i=e.ppl[t].p,r=e.ppl[o].p,l=()=>a()<i/(i+r);if(e.bo!==3)return l()?[1,0]:[0,1];let p=0,c=0;for(;p<2&&c<2;)l()?p++:c++;return[p,c]}function b(e,t,o){const a=e.draw[e.r],i=[];for(let l=0;l<a.length;l+=2)i.push(t&&(a[l]===0||a[l+1]===0)?a[l]===0?t:[t[1],t[0]]:
+k(e,a[l],a[l+1],o));e.res.push(i);const r=i.map(([l,p],c)=>a[c*2+(l>p?0:1)]);r.length>1?(e.draw.push(r),e.r++):e.champ=r[0]}export function finish(e,t=Math.random){const o=e.m,a=o.w>o.l,i=oppOf(e),r=e.r;if(e.ppl[i].met=1,Object.assign(e.you,o.base),e.m=null,b(e,[o.w,o.l],t),a)e.champ===0&&(e.over="won");else for(e.over="out",e.lostTo=i,e.lostAt=r;e.champ==null;)b(e,null,t);return a}export const GOAL=10,
+inRoom=e=>e.kind==="chips"&&!e.draw.length,alive=e=>e.ppl.map((t,o)=>t&&t.c>0?o:0).filter(Boolean),maxBet=(e,t)=>Math.max(0,Math.min(e.chips,e.ppl[t].c));export function newChips({fmt:e,level:t,you:o,decks:a,guests:i},r=Math.random){const l=newRun({fmt:e,size:9,bo:1,level:t,you:o,decks:a,guests:i},r);if(!l)return null;const p=d([1,1,2,2,3,3,4,5],r);return l.ppl.forEach((c,s)=>{c&&(c.c=p[s-1])}),Object.
+assign(l,{kind:"chips",size:4,chips:2,n:0,sel:1,bet:1,live:null,news:null,draw:[]})}export function sit(e){return e.live||(e.live={o:e.sel,bet:Math.min(Math.max(1,e.bet),maxBet(e,e.sel))}),e.live}export function settle(e,t,o=Math.random){const{o:a,bet:i}=e.live,r=e.ppl[a];if(r.met=1,e.chips+=t?i:-i,r.c-=t?i:-i,unsit(e),e.chips<=0)return e.chips=0,e.over="out",e.lostTo=a,e.lostBet=i,"out";if(e.chips>=
+GOAL){const n=e.ppl.map((f,m)=>[m,f?f.c+o()/2:-1]).slice(1).sort((f,m)=>m[1]-f[1]).slice(0,3).map(f=>f[0]);return e.draw=[[0,...d(n,o)]],e.r=0,e.res=[],e.news=null,"finals"}const l=d(alive(e),o),p=l.length<=4,[c,s]=l.filter(n=>!p||e.ppl[n].c>1);if(e.news=null,c&&s){const n=1+Math.floor(o()*Math.min(2,e.ppl[c].c-(p?1:0),e.ppl[s].c-(p?1:0))),f=e.ppl[c].p,m=o()<f/(f+e.ppl[s].p)?c:s,w=m===c?s:c;e.ppl[m].
+c+=n,e.ppl[w].c-=n,e.news={w:m,l:w,x:n}}return e.ppl[e.sel].c||(e.sel=alive(e)[0]),e.bet=Math.min(e.bet,maxBet(e,e.sel)),"room"}export function unsit(e){e.live=null,e.n++,delete e.seed,delete e.coin}export const roundsIn=e=>e.sw.n||4,WIN_PTS=3,cutOf=e=>e.sw.cut||4,inTable=e=>e.kind==="points"&&!e.draw.length;export function newPoints(e,t=Math.random){const o=newRun({...e,size:e.size===32?32:16,bo:1},
+t);return o?(Object.assign(o,{kind:"points",draw:[],sw:{r:0,n:roundsOf(o.size),cut:o.size===32?8:4,rec:o.ppl.map(()=>[0,0]),met:o.ppl.map(()=>[]),tie:d([...o.ppl.keys()],t),pairs:[],mine:[]}}),o.sw.pairs=O(o,t),o):null}function O(e,t){const o=e.sw,a={};o.rec.forEach(([r],l)=>{(a[r]||=[]).push(l)});const i=[];for(const r of Object.values(a)){let l=null,p=99;for(let c=0;c<60&&p;c++){const s=d(r,t),n=[];
+for(let m=0;m<s.length;m+=2)n.push([s[m],s[m+1]]);const f=n.filter(([m,w])=>o.met[m].includes(w)).length;f<p&&(p=f,l=n)}i.push(...l)}return i}export const strength=(e,t)=>e.sw.met[t].reduce((o,a)=>o+e.sw.rec[a][0],0),table=e=>{const t=e.sw;return[...t.rec.keys()].sort((o,a)=>t.rec[a][0]-t.rec[o][0]||t.rec[o][1]-t.rec[a][1]||strength(e,a)-strength(e,o)||t.tie.indexOf(o)-t.tie.indexOf(a))};export function finishPoints(e,t=Math.
+random){const o=e.sw,a=e.m,i=a.w>a.l,r=oppOf(e);e.ppl[r].met=1,Object.assign(e.you,a.base),e.m=null,o.mine.push([r,i?1:0]);for(const[s,n]of o.pairs){const f=s===0||n===0,m=f?s===0===i:k(e,s,n,t)[0]>0;o.rec[m?s:n][0]++,o.rec[m?n:s][1]++,o.met[s].push(n),o.met[n].push(s)}if(++o.r<roundsIn(e))return o.pairs=O(e,t),"next";const l=table(e),p=l.indexOf(0)+1,c=cutOf(e);if(o.pairs=[],o.place=p,e.draw=[(c===
+8?[0,7,3,4,1,6,2,5]:[0,3,1,2]).map(s=>l[s])],e.r=0,e.res=[],e.size=c,e.bo=3,p<=c)return"finals";for(e.over="out";e.champ==null;)b(e,null,t);return"out"}export function newDraft({fmt:e,pool:t,wk:o,size:a=8,level:i,you:r,drafted:l},p=Math.random){const c=Array.from({length:a-1},(n,f)=>l(f)),s=newRun({fmt:e,size:a,bo:1,level:i,you:r,decks:c.map((n,f)=>({...n,name:"draft "+f}))},p);if(!s)return null;for(const n of s.
+ppl)n&&(n.deck.name=c[+n.deck.name.slice(6)].name);return Object.assign(s,{kind:"draft",pool:t,wk:o})}export const at=e=>e.pool||e.fmt;const u=e=>["chips","points","draft"].includes(e)?e+":":"",y=(e,t)=>M("lrplay:tourney:"+u(t)+e),g=(e,t)=>M("lrplay:tourney:duel:"+u(t)+e),S=e=>{try{return JSON.parse(localStorage.getItem(e)||"null")}catch{return null}},T=(e,t)=>{try{return localStorage.setItem(e,JSON.
+stringify(t)),!0}catch{return!1}};export const load=(e,t)=>{const o=S(y(e,t));return o&&o.v===1&&Array.isArray(o.draw)?o:null},save=e=>T(y(at(e),e.kind),{...e,at:Date.now()}),drop=(e,t)=>{try{localStorage.removeItem(y(e,t)),localStorage.removeItem(g(e,t))}catch{}};const A=e=>inRoom(e)?`${e.id}:c${e.n}`:inTable(e)?`${e.id}:p${e.sw.r}`:`${e.id}:${e.r}:${e.m?e.m.w+e.m.l:0}`;export const saveDuel=(e,t)=>T(
+g(at(e),e.kind),{tag:A(e),snap:t}),openDuel=e=>{const t=S(g(at(e),e.kind));return t&&t.tag===A(e)&&t.snap&&t.snap.data?t.snap:null},closeDuel=e=>{try{localStorage.removeItem(g(at(e),e.kind))}catch{}};

@@ -1,246 +1,48 @@
-import {artChance,artPool} from './card-art.js'
-// The original pack study's gestures and reveal choreography, using the live binder finishes.
-import {hand} from './prints/finish.js?v=1277&b=1798868486'
-import {boosters,boundPacks,packOn,packsOn,maxBulk,countPacks,packXP,packOdds,bonusRate} from './card-rewards.js?v=1277&b=1798868486'
-import {ranks} from './prints/pool.js?v=1277&b=1798868486'
-const tones=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff']
-const slugs=['standard','holo','ultimate','starlight','ghost']
-const duration=[.52,.93,1.32,2.18,2.35]
-export const order=[0,11,3,4,5,7,8,9,1,2,10,6].filter(packOn)
-const columns=order.length>7?Math.ceil(order.length/2):7   // more than 7 packs: two even rows
-export const ticket='<svg class="lcTk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></svg>'
-export const next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>'
-// Pack art is the artwork alone. Only Alternate Archives shows a whole card.
-export const cropSrc=(G,id,small)=>{const u=G.artSrc(id,small);return !u.includes('assets/art/')&&(self.CUT_ART||[]).some(c=>+c===+id)?'assets/art/'+id+'.webp':u}
-const full=u=>new URL(u,document.baseURI).href
-export function oddsHTML(b){
- const odds=Object.values(packOdds(b))
- return '<div class="oddsBox"><b>Pack odds</b><span>Guaranteed</span><div><span>3 Common <b>100%</b></span><span>1 Rare <b>100%</b></span></div><span>Fifth card</span><div>'+odds.map((pct,i)=>'<span style="color:'+tones[i+1]+'">'+ranks[i+1]+' <b>'+pct+'%</b></span>').join('')+'</div></div>'
-}
-// Choosing free packs: the count under each set, and the bar with what is picked and Claim (play/mockups/free-packs/)
-const minus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>'
-const mixUsed=mix=>[...mix.values()].reduce((a,b)=>a+b,0)
-export function mixStep(btn,s,mix,i){
- const n=mix.get(i)||0,left=s.freeChoices-mixUsed(mix)
- return btn('mixLess:'+i,minus,'',!n,'One fewer '+boosters[i].name)+'<b aria-live="polite">'+n+'</b>'+btn('mixMore:'+i,plus,'',left<1,'One more '+boosters[i].name)
-}
-export function mixBar(btn,s,mix){
- const used=mixUsed(mix),left=s.freeChoices-used
- return '<div><b>'+used+' of '+s.freeChoices+' picked</b><span>'+(left?left+' left to pick<span class="onWeb">. You can save '+(left>1?'them':'it')+' for later.</span>':'All picked')+'</span></div>'+
-  (used?btn('mixClear','Clear','lcKey'):'')+btn('claimMix',used?'Claim '+used+(used>1?' packs':' pack'):'Claim packs','lcCta',!used)
-}
-// How much of a pack's set you own, on the pack itself: all of it but the Commons, then each rarity in its own color (players' ideas, I-2432, 2026-12-24, and I-2597, 2026-12-26)
-const share=(n,of)=>of?(n>=of?100:Math.min(99,Math.floor(n/of*100))):0
-function setOwned(p){
- const up=p.ranks.filter(([r])=>r>0),sum=i=>up.reduce((n,x)=>n+x[i],0),all=share(sum(1),sum(2)),says=p.ranks.map(([r,n,of])=>ranks[r]+' '+share(n,of)+'%').join(', ')
- return '<span class="pkOwn" role="img" aria-label="You have '+all+'% of the Rare and higher cards in this set. '+says+'" title="'+says+'"><b>'+all+'%<span> collected</span></b><span class="pkRar">'+
-  p.ranks.map(([r,n,of])=>'<i style="--tone:'+tones[r]+';--p:'+share(n,of)+'%"><em>'+share(n,of)+'%</em></i>').join('')+'</span></span>'
-}
-export function openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,setProgress,choosing,mix,quantity,buyN=1,eligible,keys}){
- const {esc}=G
- const panel=(body,description,cls='',vars='')=>`<div class="lr-opening ${cls}" style="${vars}"><div class="stage">${body}</div><div class="lr-description">${description}</div></div>`
- const index=s.pending?s.pendingPack??0:pack
- const choice=boosters[index]||boosters[0],count=countPacks(s,index)
- const art=(b,small)=>esc(full(cropSrc(G,b.art,small)))
- // Text stays outside the foil so it never inherits the wrapper scale.
- const wrapper=(b=choice)=>'<span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+art(b,b!==choice||pack===null)+')"></span>'
- const foil=b=>'<span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+art(b,false)+')"></span></span>'
- const card=(k,small)=>`<span class="lc-scan" data-pull="${k}" data-scan="${info(k).scan}"><img draggable="false" src="img/${small?"t/":""}${info(k).scan}.webp" alt="${esc(info(k).name)}"></span>`
- const odds=oddsHTML(choice)
- if(!s.pending&&pack===null){
-   const mine=order.filter(i=>countPacks(s,i))
-   const top=mine.includes(lead)?lead:mine[0]??0,b=boosters[top],n=countPacks(s,top),all=Math.min(n,maxBulk)
-   const tiles=order.map(i=>{
-     const b=boosters[i]
-     return '<div class="pkTile'+(choosing&&mix.get(i)?' has':'')+'" data-set="'+i+'" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
-       btn((choosing?'mixMore:':'redeemPack:')+i,foil(b)+(b.archives?'<span class="chibiTag">New Chibis</span>':'')+'<span class="pkName"><b>'+b.name+'</b>'+(choosing?'':'<strong>'+ticket+b.price+'</strong>')+setOwned(setProgress(i))+'</span>','packOffer')+
-       (choosing?'<div class="fpStep">'+mixStep(btn,s,mix,i)+'</div>':'')+
-       btn('setList:'+i,'<span class="onWeb">View set list</span><span class="onPhone">Set list</span>','setLink',false,b.name+' set list')+'</div>'
-   }).join('')
-   const line='<div class="packLine" style="--rail:'+columns+'">'+tiles+'</div>'
-   if(choosing)return '<div class="packStore choosing"><div class="lcLab">Choose your free packs</div><p>You have '+s.freeChoices+' free '+(s.freeChoices===1?'pack':'packs')+'. Pick any mix of sets.</p>'+line+(G.MOBILE?'':'<div class="fpBar">'+mixBar(btn,s,mix)+'</div>')+'</div>'
-   // More than one kind of pack: names on the picture on the web, a row of small packs under it on phones.
-   const sets=mine.length<2?'':'<div class="pkMine" role="group" aria-label="Your unopened packs">'+mine.map(i=>'<button type="button" data-do="lead:'+i+'" aria-pressed="'+(i===top)+'"'+(G.MOBILE?' aria-label="'+boosters[i].name+', '+countPacks(s,i)+' unopened">'+foil(boosters[i]):'>'+boosters[i].name+' ')+'<b>'+countPacks(s,i)+'</b></button>').join('')+'</div>'
-   const hero='<section class="pkHero'+(sets?' many':'')+'" style="--ink:'+b.col+';--art:url('+art(b,false)+')">'+
-     (G.MOBILE?'':sets)+
-     (n?btn('choosePack:'+top,(n>1?foil(b):'')+foil(b),'pkStack ownedPack'+(n>1?' two':''),false,b.name+', '+n+' unopened'):'<span class="pkStack">'+foil(b)+'</span>')+
-     '<div class="pkCopy"><div class="lcLab">'+(n?n+' ready to open':'No packs ready')+'</div><h2>'+b.name+'</h2><div class="pkGo">'+
-     (n?btn('choosePack:'+top,'Open pack'+next,'lcCta')+(n>1?btn('openAll:'+top,'<span class="onWeb">Open '+(n>all?all:'all '+n)+'</span><span class="onPhone">'+(n>all?all:'All '+n)+'</span>','lcKey',false,'Open '+all+' packs at once'):'')
-      :btn('redeemPack:'+top,'Get a pack · '+b.price+' tickets'+next,'lcCta'))+'</div></div></section>'+(G.MOBILE?sets:'')
-   const free=s.freeChoices||0,left=xp==null?'Syncing XP':(packXP-xp%packXP)+' XP to go'
-   const meter='<section class="pkNext"><div><h2>Next free pack</h2><span>'+left+'</span></div><i class="pkBar" role="progressbar" aria-label="XP toward free pack" aria-valuemax="'+packXP+'" aria-valuenow="'+(xp==null?0:xp%packXP)+'"><i style="width:'+(xp==null?0:xp%packXP/packXP*100)+'%"></i></i>'+
-     (free?btn('freePacks',(free>1?'Choose free packs · ':'Choose a free pack · ')+free+' ready'+next,'xpChoice'):'<p>Every '+packXP+' XP lets you pick any pack.</p>')+'</section>'
-   const chances='<section class="pkOdds"><h2>What’s in a pack</h2><p>'+(b.tokens?'Each pack gives 5 of the '+setSizes[top]+' tokens: 3 Commons, 1 Rare and one that can be:':'3 Commons, 1 Rare and a fifth card that can be:')+'</p><div'+(b.tokens?' class="three"':'')+'>'+Object.values(packOdds(b)).map((pct,i)=>'<span style="--tone:'+tones[i+1]+'">'+ranks[i+1]+'<b>'+pct+'%</b></span>').join('')+'</div></section>'
-   return '<div class="packStore">'+hero+meter+chances+'<div class="pkMore"><div class="lcLab">Get more packs</div>'+btn('odds','Pack odds','onPhone')+'</div>'+line+
-     '<div class="pkNotes"><p class="bonusOdds">Standard packs have a 10% chance of an extra Rare alternate while new artwork remains. Alternate Archives guarantees one alternate instead. Select it for odds.</p>'+
-     '<details><summary>How to earn packs</summary><p>Every '+packXP+' XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a '+Math.round(bonusRate*100)+'% chance of a random drop: a pack'+(self.LR_198?'. Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150), a sleeve (Rare about 1 in 50, Epic 1 in 75, Legendary 1 in 100, Mythic 1 in 1,000) or a board that costs tickets (about 1 in 150)':'')+'. All '+packsOn().length+' sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>'
- }
- if(!s.pending){
-   const price=choice.price,most=Math.floor(s.tickets/price),many=Math.max(1,Math.min(buyN,most)),total=price*many
-   const kept=redeeming?boundPacks(s.bound,s.tickets,price,many).packs:0
-   const several='<div class="batchCount buyCount">'+btn('buyN:'+(many-1),'−','',many<2,'One fewer pack')+'<b aria-live="polite">'+many+'<i>'+(many>1?' packs':' pack')+'</i></b>'+btn('buyN:'+(many+1),'+','',many>=most,'One more pack')+btn('buyN:'+most,'Max','buyMax',many>=most,'As many as you can afford, '+most)+'</div>'
-   const art=redeeming?'<span class="lc-pack pack">'+wrapper()+'</span>':'<button class="lc-pack pack" data-do="open" aria-label="Tear open pack">'+wrapper()+'</button>'
-   const actions=!redeeming?'<p>Swipe across the seal or tap to open.</p>'+btn('open','Open pack','on')+(count>1?btn('quantity:2','Open multiple'):'')+btn('back','Back to packs'):
-     checkout?(kept?'<p>Account only · cards from '+(many<2?'this pack':kept===many?'these packs':kept+' of these packs')+' stay on your account.</p>':'')+'<b>Balance after redemption · '+(s.tickets-total)+' tickets</b>'+btn('purchasePack','Confirm · '+(many>1?many+' packs · ':'')+total+' tickets','on')+btn('cancelPack','Cancel'):
-     (most>1?several:'')+btn('checkout',s.tickets<price?'Need '+(price-s.tickets)+' more tickets':'Redeem '+(many>1?many+' packs ':'')+'for '+total+' tickets','on',s.tickets<price)+btn('contents','View set list')+btn('back','Back to packs')
-   const picture=full(cropSrc(G,choice.art,false))
-   const details='<small>'+(redeeming?'Redeem tickets':count+' unopened'+(s.bound?.packs[pack]?' · '+s.bound.packs[pack]+' account only':''))+' · 5 cards</small><h2>'+choice.name+'</h2><p>'+choice.desc+' · '+(choice.archives?artPool.length+' alternate arts':setSizes[index]+(choice.tokens?' tokens':' cards'))+'</p>'+(!redeeming&&!choice.archives&&eligible?'<small>10% chance of an extra Rare alternate</small>':'')
-   if(!redeeming&&quantity){
-     const max=Math.min(count,maxBulk)
-     const controls='<div class="batchCount">'+btn('quantity:'+(quantity-1),'−','',quantity<=2,'One fewer pack')+
-       '<b>'+quantity+' packs</b>'+btn('quantity:'+(quantity+1),'+','',quantity>=max,'One more pack')+'</div>'
-     return panel('<span class="lc-pack pack">'+wrapper()+'</span>',
-       '<h2>'+choice.name+'</h2><small>'+count+' unopened · '+maxBulk+' max per pull</small>'+controls+
-       btn('openBatch','Open '+quantity+' packs · '+(5*quantity)+' cards','on')+btn('back','Cancel'),
-       'sealed ownedHero','--hero:url('+picture+')')
-   }
-   if(!redeeming)return panel(art,details+actions,'sealed ownedHero','--hero:url('+picture+')')
-   const rail=checkout?'':'<div class="boosterRail" style="--rail:'+columns+'" aria-label="Select a pack">'+order.map(i=>
-     '<button type="button" aria-label="'+esc(boosters[i].name)+'" aria-pressed="'+(index===i)+'" data-do="feature:'+i+'"><span class="lc-pack pack">'+wrapper(boosters[i])+'</span></button>'
-   ).join('')+'</div>'
-   return '<div class="packFeature"><div class="packHero" style="'+esc('--hero:url("'+picture+'");--ink:'+choice.col)+'">'+art+'<div class="heroInfo">'+details+actions+'</div></div>'+rail+(choice.archives?'<p class="bonusOdds">Now featuring Chibi artwork · One guaranteed alternate art</p>':eligible?'<p class="bonusOdds">'+Math.round(artChance*100)+'% chance of an extra Rare alternate · '+eligible+' unowned in this set</p>':'')+odds+'</div>'
- }
- const shown=s.revealStep??-1,cards=s.pending
- const bound=k=>s.bound?.owned[k]?'Account only ×'+s.bound.owned[k]:''
- // Several packs at once: one panel each, its fifth card large. The pulls are stored pack by pack, a bonus artwork after its pack.
- if(s.pendingQuantity){
-   const packs=[],tag=(html,x)=>html.replace('<button','<button data-pi="'+cards.indexOf(x)+'"')
-   for(const item of cards){
-     if(item.bonus&&packs.length)packs.at(-1).push(item)
-     else if(!packs.length||packs.at(-1).length>=5)packs.push([item])
-     else packs.at(-1).push(item)
-   }
-   return '<div class="multiPull" data-packs="'+packs.length+'">'+packs.map((five,i)=>{
-     const best=five[4]||five.at(-1),c=info(best.k)
-     return '<section class="pkResult" style="--tone:'+tones[c.r]+'"><div class="lcLab"><span class="onWeb">'+choice.name+' · </span>Pack '+(i+1)+'</div>'+
-       tag(btn('card:'+best.k,card(best.k),'lr-result big',false,c.name+', '+ranks[c.r]),best)+
-       '<div class="pkBest"><b>'+esc(c.name)+'</b><span>'+(best.newArt?'New art · ':'')+ranks[c.r]+'<i class="ptW"></i></span></div>'+
-       '<div class="pkRest">'+five.filter(x=>x!==best).map(x=>tag(btn('card:'+x.k,card(x.k,true)+(x.bonus?'<small>Bonus art</small>':x.newArt?'<small>New art</small>':''),'lr-result',false,info(x.k).name+', '+ranks[info(x.k).r]),x)).join('')+'</div></section>'
-   }).join('')+'</div>'
- }
- // The last card stays until the player moves on, with all five beside it.
- if(shown>=5){
-   const item=cards[4]||cards.at(-1),c=info(item.k),f=c.r,left=countPacks(s,index)
-   const five=cards.map(({k,newArt},i)=>{
-     const r=info(k).r
-     return btn('card:'+k,card(k,true)+'<b>'+(newArt?'New art':ranks[r])+'</b>','lr-result'+(k===item.k?' last':''),false,info(k).name+', '+ranks[r]).replace('<button','<button data-pi="'+i+'" style="--tone:'+tones[r]+'"')
-   }).join('')
-   const note=item.t?'Traded in':item.extra?'Playset complete · +'+(item.refund??5)+' tickets':'Saved to My cards'+(s.owned[item.k]>1?' · ×'+s.owned[item.k]:'')
-   const extras=cards.filter(x=>x!==item&&x.extra).reduce((n,x)=>n+(x.refund??5),0)
-   return `<div class="lr-opening reveal lcLast ${item.newArt?'artDebut ':''}${slugs[f]}${shown>5?' settled':''}" style="--time:${duration[f]}s;--color:${tones[f]};--tone:${tones[f]}">
-    <div class="stage"><div class="aura" aria-hidden="true">${revealEffects(f)}</div>
-    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${card(item.k)}</span></span></button>${shown===5&&cards[3]?`<span class="previous">${card(cards[3].k)}</span>`:''}<button class="skip" data-do="finish">Skip</button></div>
-    <div class="lcInfo"><div class="lcLab onWeb">${choice.name} · 5 of 5</div><h2>${esc(c.name)}</h2><p><b>${item.newArt?'New art · ':choice.archives?'Alt · ':''}${ranks[f]}</b> · ${note}${bound(item.k)?' · '+bound(item.k):''}${extras?' · +'+extras+' tickets for extra copies':''}</p>
-    <div class="lcLab onWeb ptTop">Your five cards</div><div class="lcFive">${five}</div>
-    ${s.pendingArt?'<button type="button" class="bonusArtwork" data-pi="'+cards.length+'" data-do="card:'+s.pendingArt.scan+'.1"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+esc(info(s.pendingArt.id+'.0').name)+'</b>Equip in Market or Your Deck</span></button>':''}
-    <div class="lcActs${left?'':' few'}" data-left="${left}">${keys(left)}</div></div></div>`
- }
- const item=cards[shown-1]
- const c=item&&info(item.k)
- const trail=()=>'<div class="trail">'+cards.map(({k},i)=>i<shown?card(k):'<span class="back"></span>').join('')+'</div>'
- const torn=shown===-1
- const hint=torn?'Pull cards up':!shown?'Flip first card':shown===4?'Reveal foil':'Next card'
- return panel(`<button class="deal" data-do="next" aria-label="${hint}">
- ${torn?'<span class="back"></span>':'<span class="flip '+(c?'turned':'')+'"><span class="back"></span>'+(c?'<span class="flipFront">'+card(item.k)+'</span>':'')+'</span>'}</button>
- ${shown>1?'<span class="previous">'+card(cards[shown-2].k)+'</span>':''}
- ${shown===0?'<span class="lc-pack pack spent">'+wrapper()+'</span>':''}
- ${torn?'<button class="lc-pack pack sleeve" data-do="next" aria-label="Pull out cards">'+wrapper()+'</button><span class="strip"></span>':''}`,
- '<small>'+choice.name+' · '+Math.max(0,shown)+' / 5</small>'+
- (c?'<div class="identity"><h2>'+esc(c.name)+'</h2><b style="color:'+tones[c.r]+'">'+ranks[c.r]+(item.extra?' · +'+(item.refund??5)+' tickets':' · ×'+s.owned[item.k])+'</b></div>':'<h2>'+(torn?'Seal broken':'Five cards inside')+'</h2>')+
- '<p>'+(torn?'Drag up or tap to pull out the stack.':'Swipe sideways or tap to flip.')+'</p>'+trail()+btn('next',hint,'on')+btn('all','Reveal all'),
- 'opening'+(torn?' pulling':''),'--ink:#bc5420')
-}
-export function bindOpening(page,last){
- const stage=page.querySelector('.lr-opening .stage')
- const hero=page.querySelector('.packHero')
- if(hero){
-   const buttons=[...page.querySelectorAll('.boosterRail button')]
-   if(!buttons.length)return
-   const index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
-   const shift=delta=>buttons[(index+delta+buttons.length)%buttons.length].click()
-   let start
-   hero.onpointerdown=e=>{
-     if(!e.isPrimary||e.button||e.target.closest('button'))return
-     start=[e.clientX,e.clientY];hero.setPointerCapture(e.pointerId)
-   }
-   hero.onpointercancel=()=>start=null
-   hero.onpointerup=e=>{
-     if(!start)return
-     const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null
-     if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)shift(dx<0?1:-1)
-   }
-   return
- }
- for(const el of page.querySelectorAll('[data-pull]')){
-   const [scan,r]=el.dataset.pull.split('.').map(Number)
-   if(r)hand(el,{scan:+el.dataset.scan||scan,r})
- }
- if(!stage)return
- const rotor=stage.querySelector('.rotor')
- if(rotor){
-   const finish=()=>{
-     stage.parentElement.classList.add('settled')
-     const b=stage.querySelector('.present')
-     b.dataset.do='card:'+last
-     b.setAttribute('aria-label','Inspect foil')
-   }
-   stage.querySelector('.skip').onclick=stage.querySelector('.present').onclick=e=>{
-     if(!stage.parentElement.classList.contains('settled')){e.stopPropagation();finish()}
-   }
-   if(stage.parentElement.classList.contains('settled')||getComputedStyle(rotor).animationName==='none')finish()
-   else rotor.onanimationend=e=>{if(e.target===rotor)finish()}
-   return
- }
- if(stage.parentElement.classList.contains('pulling'))stage.classList.add('torn')
- stage.ondragstart=()=>false
- const deal=stage.querySelector('.deal'),pull=stage.classList.contains('torn')
- const target=deal||stage.querySelector('.pack')
- let start=null
- stage.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0||!e.target.closest('button'))return
-  start={x:e.clientX,y:e.clientY,id:e.pointerId}
-  e.target.closest('button').setPointerCapture(e.pointerId)
-  stage.classList.add('moving')
- }
- function delta(e){
-  return pull?Math.max(0,start.y-e.clientY):e.clientX-start.x
- }
- stage.onpointermove=e=>{
-  if(e.pointerId!==start?.id)return
-  const x=delta(e),f=Math.max(-1,Math.min(1,x/(target.offsetWidth*.55)))
-  stage.style.setProperty('--tear',Math.abs(f)*100+'%')
-  stage.style.setProperty('--pull',(-f*55)+'%')
-  stage.style.setProperty('--slide',f*36+'%')
-  stage.style.setProperty('--turn',f*12+'deg')
- }
- function end(){
-  start=null
-  stage.classList.remove('moving')
-  for(const prop of ['tear','pull','slide','turn'])stage.style.removeProperty('--'+prop)
- }
- stage.onpointercancel=end
- stage.onpointerup=e=>{
-  if(e.pointerId!==start?.id)return
-  const drag=Math.hypot(e.clientX-start.x,e.clientY-start.y)>9
-  const enough=Math.abs(delta(e))>target.offsetWidth*.26
-  end()
-  if(!drag)return
-  // Consume the pointer's synthetic click even if a short gesture springs back.
-  if(enough)target.click()
-  else {
-   const skip=e=>e.stopPropagation()
-   stage.addEventListener('click',skip,{once:true})
-   setTimeout(()=>stage.removeEventListener('click',skip),120)
-  }
- }
-}
-function revealEffects(f){
- if(!f)return ''
- if(f===1)return '<i class="ribbon"></i>'
- if(f===2)return '<i class="strike"></i><i class="strike second"></i>'
- if(f===4)return '<i class="mist"></i><i class="mist second"></i><i class="halo"></i><i class="halo second"></i>'
- return '<i class="rays"></i>'+Array.from({length:32},(_,i)=>{
-  const a=i*2.39996,d=30+(i*17%31)
-  return `<i class="spark" style="--dx:${Math.cos(a)*d}cqw;--dy:${Math.sin(a)*d}cqh;--d:${(i%6)*.045}s;--size:${4+i*7%15}px"></i>`
- }).join('')
-}
+import{artChance as ra,artPool as la}from"./card-art.js";import{hand as ia}from"./prints/finish.js?v=1278";import{boosters as C,boundPacks as pa,packOn as da,packsOn as ua,maxBulk as J,countPacks as q,packXP as E,packOdds as ea,bonusRate as ka}from"./card-rewards.js?v=1278";import{ranks as L}from"./prints/pool.js?v=1278";const I=["#ecd9bc","#71e3da","#c89afa","#ffca63","#c8efff"],ha=["standard","h\
+olo","ultimate","starlight","ghost"],fa=[.52,.93,1.32,2.18,2.35];export const order=[0,11,3,4,5,7,8,9,1,2,10,6].filter(da);const sa=order.length>7?Math.ceil(order.length/2):7;export const ticket='<svg class="lcTk" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></s\
+vg>',next='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',cropSrc=(o,s,e)=>{const a=o.artSrc(s,e);return!a.includes("assets/art/")&&(self.CUT_ART||[]).some(i=>+i==+s)?"assets/art/"+s+".webp":a};const ta=o=>new URL(o,document.baseURI).href;export function oddsHTML(o){return'<div class="oddsBox"><b>Pack odds</b><span>Guaranteed</span><div><span>3 Common <b>100%</b></span\
+><span>1 Rare <b>100%</b></span></div><span>Fifth card</span><div>'+Object.values(ea(o)).map((e,a)=>'<span style="color:'+I[a+1]+'">'+L[a+1]+" <b>"+e+"%</b></span>").join("")+"</div></div>"}const ma='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',va='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',na=o=>[...o.values()].reduce((s,e)=>s+
+e,0);export function mixStep(o,s,e,a){const i=e.get(a)||0,g=s.freeChoices-na(e);return o("mixLess:"+a,ma,"",!i,"One fewer "+C[a].name)+'<b aria-live="polite">'+i+"</b>"+o("mixMore:"+a,va,"",g<1,"One more "+C[a].name)}export function mixBar(o,s,e){const a=na(e),i=s.freeChoices-a;return"<div><b>"+a+" of "+s.freeChoices+" picked</b><span>"+(i?i+' left to pick<span class="onWeb">. You can save '+(i>1?
+"them":"it")+" for later.</span>":"All picked")+"</span></div>"+(a?o("mixClear","Clear","lcKey"):"")+o("claimMix",a?"Claim "+a+(a>1?" packs":" pack"):"Claim packs","lcCta",!a)}const Q=(o,s)=>s?o>=s?100:Math.min(99,Math.floor(o/s*100)):0;function ba(o){const s=o.ranks.filter(([g])=>g>0),e=g=>s.reduce((b,w)=>b+w[g],0),a=Q(e(1),e(2)),i=o.ranks.map(([g,b,w])=>L[g]+" "+Q(b,w)+"%").join(", ");return'<sp\
+an class="pkOwn" role="img" aria-label="You have '+a+"% of the Rare and higher cards in this set. "+i+'" title="'+i+'"><b>'+a+'%<span> collected</span></b><span class="pkRar">'+o.ranks.map(([g,b,w])=>'<i style="--tone:'+I[g]+";--p:"+Q(b,w)+'%"><em>'+Q(b,w)+"%</em></i>").join("")+"</span></span>"}export function openingView({G:o,s,info:e,btn:a,pack:i,lead:g,redeeming:b,checkout:w,xp:y,setSizes:F,setProgress:D,
+choosing:c,mix:k,quantity:p,buyN:P=1,eligible:d,keys:H}){const{esc:O}=o,Z=(t,r,n="",l="")=>`<div class="lr-opening ${n}" style="${l}"><div class="stage">${t}</div><div class="lr-description">${r}</div></div>`,U=s.pending?s.pendingPack??0:i,m=C[U]||C[0],_=q(s,U),K=(t,r)=>O(ta(cropSrc(o,t.art,r))),j=(t=m)=>'<span class="cardsFoil" aria-hidden="true" style="--edge:'+t.col+";background-image:url("+K(t,
+t!==m||i===null)+')"></span>',V=t=>'<span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+t.col+";background-image:url("+K(t,!1)+')"></span></span>',R=(t,r)=>`<span class="lc-scan" data-pull="${t}" data-scan="${e(t).scan}"><img draggable="false" src="img/${r?"t/":""}${e(t).scan}.webp" alt="${O(e(t).name)}"></span>`,ca=oddsHTML(m);if(!s.pending&&i===null){const t=order.filter(
+u=>q(s,u)),r=t.includes(g)?g:t[0]??0,n=C[r],l=q(s,r),h=Math.min(l,J),$=order.map(u=>{const S=C[u];return'<div class="pkTile'+(c&&k.get(u)?" has":"")+'" data-set="'+u+'" style="--ink:'+S.col+";--art:url("+K(S,!1)+')">'+a((c?"mixMore:":"redeemPack:")+u,V(S)+(S.archives?'<span class="chibiTag">New Chibis</span>':"")+'<span class="pkName"><b>'+S.name+"</b>"+(c?"":"<strong>"+ticket+S.price+"</strong>")+
+ba(D(u))+"</span>","packOffer")+(c?'<div class="fpStep">'+mixStep(a,s,k,u)+"</div>":"")+a("setList:"+u,'<span class="onWeb">View set list</span><span class="onPhone">Set list</span>',"setLink",!1,S.name+" set list")+"</div>"}).join(""),f='<div class="packLine" style="--rail:'+sa+'">'+$+"</div>";if(c)return'<div class="packStore choosing"><div class="lcLab">Choose your free packs</div><p>You have '+
+s.freeChoices+" free "+(s.freeChoices===1?"pack":"packs")+". Pick any mix of sets.</p>"+f+(o.MOBILE?"":'<div class="fpBar">'+mixBar(a,s,k)+"</div>")+"</div>";const v=t.length<2?"":'<div class="pkMine" role="group" aria-label="Your unopened packs">'+t.map(u=>'<button type="button" data-do="lead:'+u+'" aria-pressed="'+(u===r)+'"'+(o.MOBILE?' aria-label="'+C[u].name+", "+q(s,u)+' unopened">'+V(C[u]):
+">"+C[u].name+" ")+"<b>"+q(s,u)+"</b></button>").join("")+"</div>",A='<section class="pkHero'+(v?" many":"")+'" style="--ink:'+n.col+";--art:url("+K(n,!1)+')">'+(o.MOBILE?"":v)+(l?a("choosePack:"+r,(l>1?V(n):"")+V(n),"pkStack ownedPack"+(l>1?" two":""),!1,n.name+", "+l+" unopened"):'<span class="pkStack">'+V(n)+"</span>")+'<div class="pkCopy"><div class="lcLab">'+(l?l+" ready to open":"No packs re\
+ady")+"</div><h2>"+n.name+'</h2><div class="pkGo">'+(l?a("choosePack:"+r,"Open pack"+next,"lcCta")+(l>1?a("openAll:"+r,'<span class="onWeb">Open '+(l>h?h:"all "+l)+'</span><span class="onPhone">'+(l>h?h:"All "+l)+"</span>","lcKey",!1,"Open "+h+" packs at once"):""):a("redeemPack:"+r,"Get a pack · "+n.price+" tickets"+next,"lcCta"))+"</div></div></section>"+(o.MOBILE?v:""),B=s.freeChoices||0,N='<s\
+ection class="pkNext"><div><h2>Next free pack</h2><span>'+(y==null?"Syncing XP":E-y%E+" XP to go")+'</span></div><i class="pkBar" role="progressbar" aria-label="XP toward free pack" aria-valuemax="'+E+'" aria-valuenow="'+(y==null?0:y%E)+'"><i style="width:'+(y==null?0:y%E/E*100)+'%"></i></i>'+(B?a("freePacks",(B>1?"Choose free packs · ":"Choose a free pack · ")+B+" ready"+next,"xpChoice"):"<p>Ev\
+ery "+E+" XP lets you pick any pack.</p>")+"</section>",z='<section class="pkOdds"><h2>What’s in a pack</h2><p>'+(n.tokens?"Each pack gives 5 of the "+F[r]+" tokens: 3 Commons, 1 Rare and one that can be:":"3 Commons, 1 Rare and a fifth card that can be:")+"</p><div"+(n.tokens?' class="three"':"")+">"+Object.values(ea(n)).map((u,S)=>'<span style="--tone:'+I[S+1]+'">'+L[S+1]+"<b>"+u+"%</b></span>").
+join("")+"</div></section>";return'<div class="packStore">'+A+N+z+'<div class="pkMore"><div class="lcLab">Get more packs</div>'+a("odds","Pack odds","onPhone")+"</div>"+f+'<div class="pkNotes"><p class="bonusOdds">Standard packs have a 10% chance of an extra Rare alternate while new artwork remains. Alternate Archives guarantees one alternate instead. Select it for odds.</p><details><summary>How t\
+o earn packs</summary><p>Every '+E+" XP earns your choice of pack. The first win each day and each Gauntlet boss win earn Retro Icons. Each eligible duel has a "+Math.round(ka*100)+"% chance of a random drop: a pack"+(self.LR_198?". Outside Beginner duels it can also be a boss monster or alternate art (Epic about 1 in 40 duels, Legendary about 1 in 150), a sleeve (Rare about 1 in 50, Epic 1 in 75,\
+ Legendary 1 in 100, Mythic 1 in 1,000) or a board that costs tickets (about 1 in 150)":"")+". All "+ua().length+" sets are equally likely. You keep repeat pulls. Trade in unwanted copies in All cards. Wins earn 5–20 tickets depending on difficulty, plus 15 for your first win each day. Qualifying losses earn 2–7 tickets. Signed-in rewards follow confirmed XP.</p></details></div></div>"}if(!s.pending){
+const t=m.price,r=Math.floor(s.tickets/t),n=Math.max(1,Math.min(P,r)),l=t*n,h=b?pa(s.bound,s.tickets,t,n).packs:0,$='<div class="batchCount buyCount">'+a("buyN:"+(n-1),"−","",n<2,"One fewer pack")+'<b aria-live="polite">'+n+"<i>"+(n>1?" packs":" pack")+"</i></b>"+a("buyN:"+(n+1),"+","",n>=r,"One more pack")+a("buyN:"+r,"Max","buyMax",n>=r,"As many as you can afford, "+r)+"</div>",f=b?'<span clas\
+s="lc-pack pack">'+j()+"</span>":'<button class="lc-pack pack" data-do="open" aria-label="Tear open pack">'+j()+"</button>",v=b?w?(h?"<p>Account only · cards from "+(n<2?"this pack":h===n?"these packs":h+" of these packs")+" stay on your account.</p>":"")+"<b>Balance after redemption · "+(s.tickets-l)+" tickets</b>"+a("purchasePack","Confirm · "+(n>1?n+" packs · ":"")+l+" tickets","on")+a("can\
+celPack","Cancel"):(r>1?$:"")+a("checkout",s.tickets<t?"Need "+(t-s.tickets)+" more tickets":"Redeem "+(n>1?n+" packs ":"")+"for "+l+" tickets","on",s.tickets<t)+a("contents","View set list")+a("back","Back to packs"):"<p>Swipe across the seal or tap to open.</p>"+a("open","Open pack","on")+(_>1?a("quantity:2","Open multiple"):"")+a("back","Back to packs"),A=ta(cropSrc(o,m.art,!1)),B="<small>"+(b?
+"Redeem tickets":_+" unopened"+(s.bound?.packs[i]?" · "+s.bound.packs[i]+" account only":""))+" · 5 cards</small><h2>"+m.name+"</h2><p>"+m.desc+" · "+(m.archives?la.length+" alternate arts":F[U]+(m.tokens?" tokens":" cards"))+"</p>"+(!b&&!m.archives&&d?"<small>10% chance of an extra Rare alternate</small>":"");if(!b&&p){const N=Math.min(_,J),z='<div class="batchCount">'+a("quantity:"+(p-1),"−",
+"",p<=2,"One fewer pack")+"<b>"+p+" packs</b>"+a("quantity:"+(p+1),"+","",p>=N,"One more pack")+"</div>";return Z('<span class="lc-pack pack">'+j()+"</span>","<h2>"+m.name+"</h2><small>"+_+" unopened · "+J+" max per pull</small>"+z+a("openBatch","Open "+p+" packs · "+5*p+" cards","on")+a("back","Cancel"),"sealed ownedHero","--hero:url("+A+")")}if(!b)return Z(f,B+v,"sealed ownedHero","--hero:url("+
+A+")");const W=w?"":'<div class="boosterRail" style="--rail:'+sa+'" aria-label="Select a pack">'+order.map(N=>'<button type="button" aria-label="'+O(C[N].name)+'" aria-pressed="'+(U===N)+'" data-do="feature:'+N+'"><span class="lc-pack pack">'+j(C[N])+"</span></button>").join("")+"</div>";return'<div class="packFeature"><div class="packHero" style="'+O('--hero:url("'+A+'");--ink:'+m.col)+'">'+f+'<d\
+iv class="heroInfo">'+B+v+"</div></div>"+W+(m.archives?'<p class="bonusOdds">Now featuring Chibi artwork · One guaranteed alternate art</p>':d?'<p class="bonusOdds">'+Math.round(ra*100)+"% chance of an extra Rare alternate · "+d+" unowned in this set</p>":"")+ca+"</div>"}const x=s.revealStep??-1,M=s.pending,G=t=>s.bound?.owned[t]?"Account only ×"+s.bound.owned[t]:"";if(s.pendingQuantity){const t=[],
+r=(n,l)=>n.replace("<button",'<button data-pi="'+M.indexOf(l)+'"');for(const n of M)n.bonus&&t.length?t.at(-1).push(n):!t.length||t.at(-1).length>=5?t.push([n]):t.at(-1).push(n);return'<div class="multiPull" data-packs="'+t.length+'">'+t.map((n,l)=>{const h=n[4]||n.at(-1),$=e(h.k);return'<section class="pkResult" style="--tone:'+I[$.r]+'"><div class="lcLab"><span class="onWeb">'+m.name+" · </span>\
+Pack "+(l+1)+"</div>"+r(a("card:"+h.k,R(h.k),"lr-result big",!1,$.name+", "+L[$.r]),h)+'<div class="pkBest"><b>'+O($.name)+"</b><span>"+(h.newArt?"New art · ":"")+L[$.r]+'<i class="ptW"></i></span></div><div class="pkRest">'+n.filter(f=>f!==h).map(f=>r(a("card:"+f.k,R(f.k,!0)+(f.bonus?"<small>Bonus art</small>":f.newArt?"<small>New art</small>":""),"lr-result",!1,e(f.k).name+", "+L[e(f.k).r]),f)).
+join("")+"</div></section>"}).join("")+"</div>"}if(x>=5){const t=M[4]||M.at(-1),r=e(t.k),n=r.r,l=q(s,U),h=M.map(({k:v,newArt:A},B)=>{const W=e(v).r;return a("card:"+v,R(v,!0)+"<b>"+(A?"New art":L[W])+"</b>","lr-result"+(v===t.k?" last":""),!1,e(v).name+", "+L[W]).replace("<button",'<button data-pi="'+B+'" style="--tone:'+I[W]+'"')}).join(""),$=t.t?"Traded in":t.extra?"Playset complete · +"+(t.refund??
+5)+" tickets":"Saved to My cards"+(s.owned[t.k]>1?" · ×"+s.owned[t.k]:""),f=M.filter(v=>v!==t&&v.extra).reduce((v,A)=>v+(A.refund??5),0);return`<div class="lr-opening reveal lcLast ${t.newArt?"artDebut ":""}${ha[n]}${x>5?" settled":""}" style="--time:${fa[n]}s;--color:${I[n]};--tone:${I[n]}">
+    <div class="stage"><div class="aura" aria-hidden="true">${ya(n)}</div>
+    <button class="present" data-do="finish" aria-label="Skip reveal"><span class="rotor"><span class="back"></span><span class="flipFront">${R(t.k)}</span></span></button>${x===5&&M[3]?`<span class="previous">${R(M[3].k)}</span>`:""}<button class="skip" data-do="finish">Skip</button></div>
+    <div class="lcInfo"><div class="lcLab onWeb">${m.name} · 5 of 5</div><h2>${O(r.name)}</h2><p><b>${t.newArt?"New art · ":m.archives?"Alt · ":""}${L[n]}</b> · ${$}${G(t.k)?" · "+G(t.k):""}${f?" · +"+f+" tickets for extra copies":""}</p>
+    <div class="lcLab onWeb ptTop">Your five cards</div><div class="lcFive">${h}</div>
+    ${s.pendingArt?'<button type="button" class="bonusArtwork" data-pi="'+M.length+'" data-do="card:'+s.pendingArt.scan+'.1"><img src="img/t/'+s.pendingArt.scan+'.webp" alt=""><span>New artwork · Rare bonus<b>'+O(e(s.pendingArt.id+".0").name)+"</b>Equip in Market or Your Deck</span></button>":""}
+    <div class="lcActs${l?"":" few"}" data-left="${l}">${H(l)}</div></div></div>`}const T=M[x-1],X=T&&e(T.k),oa=()=>'<div class="trail">'+M.map(({k:t},r)=>r<x?R(t):'<span class="back"></span>').join("")+"</div>",Y=x===-1,aa=Y?"Pull cards up":x?x===4?"Reveal foil":"Next card":"Flip first card";return Z(`<button class="deal" data-do="next" aria-label="${aa}">
+ ${Y?'<span class="back"></span>':'<span class="flip '+(X?"turned":"")+'"><span class="back"></span>'+(X?'<span class="flipFront">'+R(T.k)+"</span>":"")+"</span>"}</button>
+ ${x>1?'<span class="previous">'+R(M[x-2].k)+"</span>":""}
+ ${x===0?'<span class="lc-pack pack spent">'+j()+"</span>":""}
+ ${Y?'<button class="lc-pack pack sleeve" data-do="next" aria-label="Pull out cards">'+j()+'</button><span class="strip"></span>':""}`,"<small>"+m.name+" · "+Math.max(0,x)+" / 5</small>"+(X?'<div class="identity"><h2>'+O(X.name)+'</h2><b style="color:'+I[X.r]+'">'+L[X.r]+(T.extra?" · +"+(T.refund??5)+" tickets":" · ×"+s.owned[T.k])+"</b></div>":"<h2>"+(Y?"Seal broken":"Five cards inside")+"</h\
+2>")+"<p>"+(Y?"Drag up or tap to pull out the stack.":"Swipe sideways or tap to flip.")+"</p>"+oa()+a("next",aa,"on")+a("all","Reveal all"),"opening"+(Y?" pulling":""),"--ink:#bc5420")}export function bindOpening(o,s){const e=o.querySelector(".lr-opening .stage"),a=o.querySelector(".packHero");if(a){const c=[...o.querySelectorAll(".boosterRail button")];if(!c.length)return;const k=c.findIndex(d=>d.
+getAttribute("aria-pressed")==="true"),p=d=>c[(k+d+c.length)%c.length].click();let P;a.onpointerdown=d=>{!d.isPrimary||d.button||d.target.closest("button")||(P=[d.clientX,d.clientY],a.setPointerCapture(d.pointerId))},a.onpointercancel=()=>P=null,a.onpointerup=d=>{if(!P)return;const H=d.clientX-P[0],O=d.clientY-P[1];P=null,Math.abs(H)>45&&Math.abs(H)>Math.abs(O)*1.4&&p(H<0?1:-1)};return}for(const c of o.
+querySelectorAll("[data-pull]")){const[k,p]=c.dataset.pull.split(".").map(Number);p&&ia(c,{scan:+c.dataset.scan||k,r:p})}if(!e)return;const i=e.querySelector(".rotor");if(i){const c=()=>{e.parentElement.classList.add("settled");const k=e.querySelector(".present");k.dataset.do="card:"+s,k.setAttribute("aria-label","Inspect foil")};e.querySelector(".skip").onclick=e.querySelector(".present").onclick=
+k=>{e.parentElement.classList.contains("settled")||(k.stopPropagation(),c())},e.parentElement.classList.contains("settled")||getComputedStyle(i).animationName==="none"?c():i.onanimationend=k=>{k.target===i&&c()};return}e.parentElement.classList.contains("pulling")&&e.classList.add("torn"),e.ondragstart=()=>!1;const g=e.querySelector(".deal"),b=e.classList.contains("torn"),w=g||e.querySelector(".pa\
+ck");let y=null;e.onpointerdown=c=>{!c.isPrimary||c.button!==0||!c.target.closest("button")||(y={x:c.clientX,y:c.clientY,id:c.pointerId},c.target.closest("button").setPointerCapture(c.pointerId),e.classList.add("moving"))};function F(c){return b?Math.max(0,y.y-c.clientY):c.clientX-y.x}e.onpointermove=c=>{if(c.pointerId!==y?.id)return;const k=F(c),p=Math.max(-1,Math.min(1,k/(w.offsetWidth*.55)));e.
+style.setProperty("--tear",Math.abs(p)*100+"%"),e.style.setProperty("--pull",-p*55+"%"),e.style.setProperty("--slide",p*36+"%"),e.style.setProperty("--turn",p*12+"deg")};function D(){y=null,e.classList.remove("moving");for(const c of["tear","pull","slide","turn"])e.style.removeProperty("--"+c)}e.onpointercancel=D,e.onpointerup=c=>{if(c.pointerId!==y?.id)return;const k=Math.hypot(c.clientX-y.x,c.clientY-
+y.y)>9,p=Math.abs(F(c))>w.offsetWidth*.26;if(D(),!!k)if(p)w.click();else{const P=d=>d.stopPropagation();e.addEventListener("click",P,{once:!0}),setTimeout(()=>e.removeEventListener("click",P),120)}}}function ya(o){return o?o===1?'<i class="ribbon"></i>':o===2?'<i class="strike"></i><i class="strike second"></i>':o===4?'<i class="mist"></i><i class="mist second"></i><i class="halo"></i><i class="ha\
+lo second"></i>':'<i class="rays"></i>'+Array.from({length:32},(s,e)=>{const a=e*2.39996,i=30+e*17%31;return`<i class="spark" style="--dx:${Math.cos(a)*i}cqw;--dy:${Math.sin(a)*i}cqh;--d:${e%6*.045}s;--size:${4+e*7%15}px"></i>`}).join(""):""}

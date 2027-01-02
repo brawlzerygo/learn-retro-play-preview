@@ -1,34 +1,6 @@
-/* Room for longer words when the game is shown in another language. Loaded by js/i18n.js only then, so nothing here touches English. */
-html:not([lang=en]) .hdMenu .tnNew text{font-size:19px}
-/* after a duel, on phones: two lines in a small key ("Ver repetición", "Invitar a un amigo") */
-@media (max-width:767px){html:not([lang=en]) #s-results#s-results#s-results .res-btns .gb:not(.ico):not(.pri){font-size:11px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.15!important;padding-left:4px!important;padding-right:4px!important;text-align:center}}
-html:not([lang=en]) #resReview#resReview .revpair i.was.none{font-size:7px!important;letter-spacing:0!important}
-/* a question in a duel: capitals with accents need air, and "Ver tablero" is wider than "See board" */
-html:not([lang=en]) .dlg h3{line-height:1.12}
-html:not([lang=en]) .dlg:has(.seeb) > h3{padding-right:172px}
-html:not([lang=en]) #stage.m .dlg:has(.seeb) > h3{padding-right:134px}
-/* "Responder a …" above the choices: the keys go under it when both do not fit on one line */
-html:not([lang=en]) #stage:not(.m) .amenu.respond .ph{flex-wrap:wrap;row-gap:6px}
-/* the phone's duel menu and its turn key: "Impostazioni" is wider than "Settings", "Fine turno" than "End turn" */
-@media (max-width:767px){html:not([lang=en]) #pauseMenu#pauseMenu .lo{font-size:12.5px!important;gap:5px!important;letter-spacing:0!important}
-html:not([lang=en]) #phNext#phNext#phNext#phNext#phNext{font-size:13px!important;letter-spacing:-.01em}}
-/* a long card name in the card panel breaks at a syllable, not before its last letter */
-html:not([lang=en]) .mc-hd h2{hyphens:auto;overflow-wrap:normal}
-html[lang=de] #s-results .nom{display:none}   /* "Change decks" would read "Ändern Decks": the button says Decks */
-/* Portuguese translates the phases ("Principal 1"): the words stay clear of the wheel and inside the round key */
-html[lang=pt] #stage#stage#stage:not(.m) #s-duel#s-duel#s-duel#s-duel #phTrack .phs.cur{font-size:20px!important}
-html[lang=pt] #stage#stage#stage:not(.m) #s-duel#s-duel#s-duel#s-duel #dial:not(.ready) #phaseTxt{font-size:25px!important}
-html[lang=pt] #stage#stage#stage:not(.m) #s-duel#s-duel#s-duel#s-duel #dial #phNext{font-size:26px!important}
-html[lang=pt] #stage.m #bDeck .topRow .kinds i{font-size:9.5px;letter-spacing:-.02em}
-/* Replays on phones: three games of one match on one line ("Manche 3", "Juego 3") */
-html.m:not([lang=en]) .rlRow.many .rlGames{gap:6px}
-html.m:not([lang=en]) .rlRow.many .rlGames .rlKey{padding:0 6px;gap:5px;font-size:13.5px}
-/* Skills: "Compétences", "Habilidades" and "niv. 90" are wider than the English */
-html:not([lang=en]):not([lang=de]) #stage #sxHome .sx-slim .go{flex-wrap:wrap;align-content:center;font-size:15px;line-height:1.1;gap:0 3px;padding:0 6px;height:42px}html:not([lang=en]) #stage #sxHome .sx-pin{font-size:13px}
-html:not([lang=en]) #stage.m .sx-rw>div>b{font-size:12.5px;white-space:nowrap;line-height:1.45}html:not([lang=en]) #stage.m .sx-rw small{font-size:11px;letter-spacing:-.4px}
-/* the Shadow Realm (js/adventure-words.js roomy): a perk's sentence and a card's label may take a second line, and a place's line on a computer ends before the cards */
-html:not([lang=en]) .av .lp.k-perk.wrap .kli{white-space:normal;padding-right:20px}
-html:not([lang=en]) .av .lp.k-perk.wrap .kli>div{flex:1;min-width:0}
-html:not([lang=en]) .av .avpz .cs>button.wrap{white-space:normal;text-wrap:balance}
-html:not([lang=en]) .av:not(.m) .nm p{max-width:596px}
-html:not([lang=en]) .av.m .nm p{max-width:358px}
+html:not([lang=en]) .hdMenu .tnNew text{font-size:19px}@media(max-width:767px){html:not([lang=en]) #s-results#s-results#s-results .res-btns .gb:not(.ico):not(.pri){font-size:11px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.15!important;padding-left:4px!important;padding-right:4px!important;text-align:center}}html:not([lang=en]) #resReview#resReview .revpair i.was.none{
+font-size:7px!important;letter-spacing:0!important}html:not([lang=en]) .dlg h3{line-height:1.12}html:not([lang=en]) .dlg:has(.seeb)>h3{padding-right:172px}html:not([lang=en]) #stage.m .dlg:has(.seeb)>h3{padding-right:134px}html:not([lang=en]) #stage:not(.m) .amenu.respond .ph{flex-wrap:wrap;row-gap:6px}@media(max-width:767px){html:not([lang=en]) #pauseMenu#pauseMenu .lo{font-size:12.5px!important;
+gap:5px!important;letter-spacing:0!important}html:not([lang=en]) #phNext#phNext#phNext#phNext#phNext{font-size:13px!important;letter-spacing:-.01em}}html:not([lang=en]) .mc-hd h2{hyphens:auto;overflow-wrap:normal}html[lang=de] #s-results .nom{display:none}html[lang=pt] #stage#stage#stage:not(.m) #s-duel#s-duel#s-duel#s-duel #phTrack .phs.cur{font-size:20px!important}html[lang=pt] #stage#stage#stage:not(.m)
+#s-duel#s-duel#s-duel#s-duel #dial:not(.ready) #phaseTxt{font-size:25px!important}html[lang=pt] #stage#stage#stage:not(.m) #s-duel#s-duel#s-duel#s-duel #dial #phNext{font-size:26px!important}html[lang=pt] #stage.m #bDeck .topRow .kinds i{font-size:9.5px;letter-spacing:-.02em}html.m:not([lang=en]) .rlRow.many .rlGames{gap:6px}html.m:not([lang=en]) .rlRow.many .rlGames .rlKey{padding:0 6px;gap:5px;font-size:13.5px}
+html:not([lang=en]):not([lang=de]) #stage #sxHome .sx-slim .go{flex-wrap:wrap;align-content:center;font-size:15px;line-height:1.1;gap:0 3px;padding:0 6px;height:42px}html:not([lang=en]) #stage #sxHome .sx-pin{font-size:13px}html:not([lang=en]) #stage.m .sx-rw>div>b{font-size:12.5px;white-space:nowrap;line-height:1.45}html:not([lang=en]) #stage.m .sx-rw small{font-size:11px;letter-spacing:-.4px}html:not([lang=en])
+.av .lp.k-perk.wrap .kli{white-space:normal;padding-right:20px}html:not([lang=en]) .av .lp.k-perk.wrap .kli>div{flex:1;min-width:0}html:not([lang=en]) .av .avpz .cs>button.wrap{white-space:normal;text-wrap:balance}html:not([lang=en]) .av:not(.m) .nm p{max-width:596px}html:not([lang=en]) .av.m .nm p{max-width:358px}

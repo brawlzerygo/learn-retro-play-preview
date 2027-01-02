@@ -1,24 +1,3 @@
-/* The Duel picture on Home moves like the start screen (Zack, 2026-12-24: "animate the duel background on the home screen... the same way we animated the start screen").
-   Only the background streams (js/riftflow.js); the monsters are a still layer in front of it. The whole still picture stays underneath, so nothing shows while the
-   layers load, with reduced motion, or without a graphics chip. It draws only while Home is on screen with nothing covering it, slows to a stop after REST with no touch, and leaves the graphics
-   chip when a duel opens (a player's phone battery, 2026-12-31). Battery saver keeps the plain picture. */
-import { riftFlow } from './riftflow.js?v=1277&b=1798868486';
-const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(() => ok(i), () => ok(i)); i.onerror = no; i.src = src; });
-const REST = 8000;
-let live = null, ask = null;   // live: { flow, top, box, shape } or a build still on its way; ask: what Home last asked for
-const drop = () => { const l = live; live = null; if (l) { l.top?.remove(); l.flow?.free(); } };
-
-function sync() {
-  const { box, phone, showing, still } = ask || {}, s = phone ? '-phone' : '';
-  if (!box || still?.() || matchMedia('(prefers-reduced-motion: reduce)').matches) return drop();
-  if (live && live.shape === s) { if (live.flow && live.box !== box && box.isConnected) { box.append(live.flow.el, live.top); live.box = box; } return; }
-  drop(); const me = live = { shape: s };
-  Promise.all(['back.webp', 'flow.png', 'front.webp'].map(f => pic(`assets/home/duel${s}-${f}`))).then(([back, map, front]) => {
-    if (live !== me) return; const at = ask.box, f = at.isConnected && riftFlow(back, map, phone ? 1100 : 1836, showing, REST); if (!f) { live = null; return; }
-    const top = document.createElement('i'); top.className = 'hfront'; top.style.setProperty('--front', `url(${front.src})`);
-    f.el.addEventListener('webglcontextlost', () => { top.remove(); if (live === me) live = null; }); Object.assign(me, { flow: f, top, box: at }); at.append(f.el, top);
-  }).catch(() => { if (live === me) live = null; });
-}
-// still(): Battery saver is on
-export function homeFlow(box, phone, showing, still) { if (!box) return; ask = { box, phone, showing, still }; sync(); }
-addEventListener('lr:show', e => { if (e.detail === 'duel' || e.detail === 'load') drop(); else if (e.detail === 'title' && ask) sync(); });
+import{riftFlow as w}from"./riftflow.js?v=1278";const b=e=>new Promise((n,l)=>{const t=new Image;t.onload=()=>(t.decode?t.decode():Promise.resolve()).then(()=>n(t),()=>n(t)),t.onerror=l,t.src=e}),v=8e3;let o=null,c=null;const p=()=>{const e=o;o=null,e&&(e.top?.remove(),e.flow?.free())};function u(){const{box:e,phone:n,showing:l,still:t}=c||{},a=n?"-phone":"";if(!e||t?.()||matchMedia("(prefers-redu\
+ced-motion: reduce)").matches)return p();if(o&&o.shape===a){o.flow&&o.box!==e&&e.isConnected&&(e.append(o.flow.el,o.top),o.box=e);return}p();const s=o={shape:a};Promise.all(["back.webp","flow.png","front.webp"].map(f=>b(`assets/home/duel${a}-${f}`))).then(([f,m,h])=>{if(o!==s)return;const d=c.box,i=d.isConnected&&w(f,m,n?1100:1836,l,v);if(!i){o=null;return}const r=document.createElement("i");r.className=
+"hfront",r.style.setProperty("--front",`url(${h.src})`),i.el.addEventListener("webglcontextlost",()=>{r.remove(),o===s&&(o=null)}),Object.assign(s,{flow:i,top:r,box:d}),d.append(i.el,r)}).catch(()=>{o===s&&(o=null)})}export function homeFlow(e,n,l,t){e&&(c={box:e,phone:n,showing:l,still:t},u())}addEventListener("lr:show",e=>{e.detail==="duel"||e.detail==="load"?p():e.detail==="title"&&c&&u()});

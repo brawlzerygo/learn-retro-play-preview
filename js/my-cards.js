@@ -1,219 +1,55 @@
-/* My cards and Market (approved pictures 2026-12-22, mockups/my-cards; Zack: "we should also redesign the all cards and market screens, theyre not
-   very intuitive"). Tabs over a list, with the chosen card's page beside it on computers and in a sheet on phones. This file only draws and picks:
-   js/cards.js keeps the collection, and every key here (data-do, data-lib) runs the same buying, trading and binder code as before. */
-import {tokens,isToken} from './prints/token-set.js?v=1277&b=1798868486';
-import { choices, artCost, artBase, artTop, unlocked } from './card-art.js';
-import { isChibi } from './art-catalog.js';
-import { canonical, marketRank, ranks } from './prints/pool.js?v=1277&b=1798868486';
-import { cost, tradeValue, tradeLimit, tradeBlock, legacyCard, keptCopies } from './card-rewards.js?v=1277&b=1798868486';
-import { finishGrid, hand } from './prints/finish.js?v=1277&b=1798868486';
-import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1277&b=1798868486';
-import { ic } from './panes.js?v=1277&b=1798868486';
-import { FORMATS, fmtName } from './formats.js?v=1277&b=1798868486';
-import { lock, protectKey } from './pack-trade.js?v=1277&b=1798868486';
-
-const TONE = ['#ecd9bc', '#71e3da', '#c89afa', '#ffca63', '#c8efff'], FMTS = [['all', 'All'], ...FORMATS.map(f => [f, f === 'goat' ? 'GOAT' : fmtName(f)])];
-const TK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>';
-const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
-const CK = '<span class="mc-ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>';
-const num = n => n.toLocaleString('en-US'), tk = n => `<span class="mc-tk">${TK}${num(n)}</span>`, plain = t => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
-const RAR = [[-1, 'All'], ...ranks.map((r, i) => [i, r])];
-
-// how much a card is played: its share of each format's deck lists already in the game
-let share = null;
-const madeBy = new Map([...tokens.values()].map(t => [t.id, t.by]));   // a token is played as much as the card that makes it
-function playedIn(f) {
-  if (!share) { share = {};
-    for (const [k, F] of Object.entries(self.FORMATS || {})) { const m = share[k] = new Map(), L = (F.decks || []).flatMap(d => d.versions || [d]).filter(d => d.main);
-      for (const d of L) for (const id of new Set([...d.main, ...d.extra || [], ...d.side || []].map(canonical))) m.set(id, (m.get(id) || 0) + 1 / L.length); } }
-  const of = id => f === 'all' ? Object.values(share).reduce((n, m) => n + (m.get(id) || 0), 0) : share[f]?.get(id) || 0;
-  return id => madeBy.has(id) ? Math.max(...madeBy.get(id).map(of)) : of(id);
-}
-
-/* X: { G, page, esc, info, thumb, cards() (every card, A to Z), filed(k), wears(k), look() ('owned' | 'market' | ''), s, detail, confirm, scroll, sort, saveSort(v) } */
-export function myCards(X) {
-  const { G, esc, info } = X, M = G.MOBILE, SIZE = M ? 30 : 42, $ = q => X.page.querySelector(q);
-  const mine = { tab: 'all', q: '', rar: -1, fmt: 'all', show: 'all', page: 0 };
-  const mk = { tab: null, up: { q: '', deck: null, rar: -1, sort: 'deck', page: 0 }, all: { q: '', rar: -1, fmt: 'all', deck: -1, sort: 'played', page: 0 }, alt: { q: '', rar: -1, fmt: 'all', deck: -1, show: 'all', sort: 'played', page: 0 }, tok: { q: '', rar: -1, fmt: 'all', deck: -1, sort: 'played', page: 0 } };
-  // tokens: their own tab in both places. In All they sit with your other cards; Browse sells cards only.
-  const tok = () => (owned() ? mine.tab : mk.tab) === 'tok', maker = id => { const n = madeBy.get(id).map(v => info(v + '.0').name).filter(v => v !== 'Card'); return n.length > 2 ? `${n[0]} and ${n.length - 1} more` : n.join(' and '); };
-  let rows = [], last = null, sheet = null, decks = [], release = null, sel = null;   // sel: the cards picked to protect together (a player's idea, I-2842, 2026-12-28)
-  const kept = new Map(), owned = () => X.look() === 'owned', st = () => owned() ? mine : mk[mk.tab];
-  const loadDecks = () => { decks = G.marketDecks().sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name)); };
-  const has = k => X.s.owned[k] || 0, group = id => choices(id) || [id];
-  const best = id => { for (let r = 4; r > 0; r--) if (group(id).some(x => has(canonical(x) === id ? id + '.' + r : x + '.' + r))) return r; return 0; };
-  const nextUp = id => Math.min(marketRank(id), best(id) + 1);
-  const zones = d => [...d.main || [], ...d.extra || [], ...d.side || []].map(canonical), inDecks = id => decks.filter(d => zones(d).includes(id));
-  const named = (q, id) => { const n = plain(info(id + '.0').name); return q.split(/\s+/).map(plain).filter(Boolean).every(w => n.includes(w)); };
-  const spares = () => { const saved = G.marketDecks(); let n = 0, worth = 0; for (const [k, c] of Object.entries(X.s.owned)) if (c > 1) { const x = Math.max(0, Math.min(tradeLimit(X.s, k, saved), c - 1)); n += x; worth += x * tradeValue(info(k).r); } return { n, worth }; };
-
-  /* ---------- the lists ---------- */
-  function ownedRows() {
-    const S = X.s, o = mine, alpha = (a, b) => info(a).name.localeCompare(info(b).name, 'en', { numeric: true, sensitivity: 'base', ignorePunctuation: true }) || info(b).r - info(a).r;
-    const keys = [...new Set([...(S.recent || []), ...Object.keys(S.owned)])].filter(k => { if (!(has(k) > 0)) return false; const c = info(k), alt = c.scan !== c.id;
-      return (o.tab !== 'spares' || has(k) > 1 && keptCopies(X.s, k) < has(k)) && (o.tab !== 'alt' || alt) && (o.tab !== 'tok' || isToken(c.id)) && (o.rar < 0 || c.r === o.rar) && (o.fmt === 'all' || X.formats(c.id)[o.fmt]) && named(o.q, c.id)
-        && (o.show === 'all' || o.tab === 'tok' || (o.show === 'original' ? !alt : o.show === 'legacy' ? legacyCard(k) : o.show === 'filed' ? !!X.filed(k) : !X.filed(k))); });
-    const by = { rare: (a, b) => info(b).r - info(a).r || alpha(a, b), common: (a, b) => info(a).r - info(b).r || alpha(a, b), name: alpha, copies: (a, b) => has(b) - has(a) || alpha(a, b) }[X.sort]; if (by) keys.sort(by);
-    // the same card's other rarities and arts sit right after it, rarest first in Newest and Name order
-    const g = new Map(); for (const k of keys) { const id = artBase(k.split('.')[0]); g.has(id) ? g.get(id).push(k) : g.set(id, [k]); }
-    if (X.sort === 'recent' || X.sort === 'name') for (const v of g.values()) v.sort((a, b) => info(b).r - info(a).r || info(a).scan - info(b).scan);
-    return [...g.values()].flat();
-  }
-  const deckOf = v => v === -2 ? decks : decks[v] ? [decks[v]] : [];
-  function marketRows() {
-    const o = st(), out = [];
-    if (mk.tab === 'up') {
-      for (const id of new Set(deckOf(o.deck).flatMap(zones))) { if (!X.known(id) || !named(o.q, id)) continue; const b = best(id), r = o.rar < 0 ? b + 1 : o.rar; if (r > marketRank(id) || has(id + '.' + r) >= 3) continue; out.push(id + '.' + r); }
-      if (o.sort === 'price') out.sort((a, b) => info(a).r - info(b).r); else if (o.sort === 'dear') out.sort((a, b) => info(b).r - info(a).r); else if (o.sort === 'name') out.sort((a, b) => info(a).name.localeCompare(info(b).name));
-      return out;
-    }
-    const only = o.deck === -1 ? null : new Set(deckOf(o.deck).flatMap(zones)), r = o.rar < 0 ? 1 : o.rar;
-    for (const c of X.cards()) { const id = c.id; if (!!c.token !== (mk.tab === 'tok')) continue; if (only && !only.has(id) || o.fmt !== 'all' && !c.formats[o.fmt] || r > marketRank(id) || !named(o.q, id)) continue;
-      if (mk.tab !== 'alt') { if (r) out.push(id + '.' + r); continue; }
-      for (const scan of choices(id) || []) { if (canonical(scan) === id || r > artTop(scan) || o.show === 'chibi' && !isChibi(scan)) continue; const got = unlocked(X.s, id, scan, r); if (o.show === 'owned' && !got || o.show === 'locked' && got) continue; out.push(scan + '.' + r); } }
-    if (o.sort === 'played') { const p = playedIn(o.fmt), v = new Map(out.map(k => [k, p(info(k).id)])); out.sort((a, b) => v.get(b) - v.get(a)); }
-    return out;
-  }
-  const altNo = c => c.scan === c.id ? '' : 'Alt ' + group(c.id).indexOf(c.scan);
-  function tile(k) {
-    const c = info(k), n = has(k), alt = altNo(c), name = esc(c.name); let sub, right, aria;
-    if (owned()) { sub = (legacyCard(k) ? 'Legacy ' : '') + ranks[c.r]; right = '×' + n; aria = `${name}${alt ? ', ' + alt : ''}, ${sub}, ${n} ${n === 1 ? 'copy' : 'copies'}${X.s.protect?.[k] ? ', protected' : ''}`; }
-    else { const p = alt ? artCost(c.r) : cost(c.r), from = (mk.tab === 'all' || mk.tab === 'tok') && st().rar < 0; sub = alt || (from ? 'From' : ranks[c.r]); right = alt && n ? '×' + n : tk(p); aria = `${name}, ${alt ? alt + ', ' : ''}${from ? 'from ' : ranks[c.r] + ', '}${alt && n ? n + ' owned' : p + ' tickets'}`; if (from) sub = '<em>From</em>'; }
-    const on = owned() && sel?.has(k);
-    return `<button type="button" class="mc-ct${on ? ' mc-pk' : ''}" data-k="${k}" data-do="${owned() && sel ? 'mc:pick.' : 'card:'}${k}"${owned() && sel ? ` aria-pressed="${on}"` : ''} aria-label="${aria}">${X.thumb(c.id, c.r, c.scan)}<b>${name}</b><span class="mc-m"><span style="--tone:${TONE[c.r]}">${sub}</span><i>${right}</i></span>${owned() && X.s.protect?.[k] ? `<span class="ptB">${lock()}</span>` : ''}${on ? CK : ''}</button>`;
-  }
-  const same = (a, b) => a && b && (owned() || mk.tab === 'alt' ? a.split('.')[0] === b.split('.')[0] && (!owned() || a === b) : a.split('.')[0] === b.split('.')[0]);
-  const none = () => { const o = st(), filtered = o.q || o.rar >= 0 || (o.fmt && o.fmt !== 'all') || (o.show && o.show !== 'all' && !tok()) || (o.deck >= 0 && mk.tab !== 'up');
-    return owned() ? filtered ? 'No matching cards.' : mine.tab === 'spares' ? 'No spares yet. Extra copies past your first show here.' : mine.tab === 'alt' ? 'No alternate art yet. Find it in Packs and Market.' : mine.tab === 'tok' ? 'No tokens yet. Find them in the Token Pack and Market.' : 'Open a pack or visit Market to collect cards.'
-      : mk.tab === 'up' && !decks.length ? 'Save a deck and its cards show here, each at its next rarity up.' : mk.tab === 'up' && !filtered ? 'Every card here is at its top rarity.' : 'No matching cards. Try fewer filters or a shorter name.'; };
-  // Protect several cards: pick them here, on any page or filter. The key takes the protection off when every picked card already has it.
-  const picked = () => { const keys = [...sel || []].filter(k => (X.s.real || X.s.owned)[k] > 0); return { keys, on: !keys.every(k => keptCopies(X.s, k) >= has(k)) }; };
-  const canPick = () => rows.filter(k => (X.s.real || X.s.owned)[k] > 0), key = (t, a, c = '', off = false) => `<button type="button" class="mc-b ${c}" data-do="${a}"${off ? ' disabled' : ''}>${t}</button>`;
-  const lineKeys = any => any ? `${key(M ? 'Protect' : 'Protect cards', 'mc:select')}${key(M ? 'Trade in' : 'Trade in cards', 'bulk')}` : '';
-  function pickLine() { const { keys, on } = picked(), all = canPick(), full = all.length > 0 && all.every(k => sel.has(k));
-    return `<div class="mc-sp mc-sl"><div><b aria-live="polite">${num(keys.length)} picked</b>${M ? '' : `<span>${keys.length ? 'Protected cards can\'t be traded in or traded away.' : 'Click the cards you want to protect.'}</span>`}</div>${key(full ? 'Clear' : 'Pick all', 'mc:all', '', !all.length)}${key(on || !keys.length ? 'Protect' : 'Unprotect', 'protectPicked', 'mc-o', !keys.length)}${key(M ? ic('x', 18) : 'Cancel', 'mc:leave').replace('<button', '<button aria-label="Cancel"')}</div>`; }
-  let note = '';   // what was just done, said in the line for a moment (a toast sat over its keys on phones)
-  function leave(said = '') { if (!sel) return false; sel = null; note = said; list($('main').scrollTop); if (said) setTimeout(() => { if (note !== said) return; note = ''; const l = $('.mc-line'); if (l && owned() && !sel) l.innerHTML = line(); }, 3500); return true; }
-  function line() {
-    if (owned() && sel) return pickLine();
-    if (owned()) { const { n, worth } = spares(), any = Object.values(X.s.owned).some(c => c > 0);
-      if (tok() && !note) { const t = rows.reduce((a, k) => a + has(k), 0); return `<div class="mc-sp"><div><b>${num(t)} ${t === 1 ? 'token' : 'tokens'}</b><span>One copy covers every token of that name</span></div>${lineKeys(any)}</div>`; }
-      if (note) return `<div class="mc-sp"><div role="status"><b>${note}</b></div>${lineKeys(any)}</div>`;
-      return `<div class="mc-sp"><div><b>${num(n)} ${n === 1 ? 'spare' : 'spares'}</b><span>${n ? `${M ? '' : 'Extra copies past your first. '}Worth ${num(worth)} tickets` : 'Extra copies past your first'}</span></div>${lineKeys(any)}</div>`; }
-    if (tok()) return `<div class="mc-nt"><b>${num(rows.length)} ${rows.length === 1 ? 'token' : 'tokens'}</b><span>${M ? 'One upgrade covers every copy.' : 'One upgrade covers every copy of that token, in all your decks.'}</span></div>`;
-    const n = rows.length, up = mk.tab === 'up', cards = n === 1 ? 'card' : 'cards';
-    return `<div class="mc-nt"><b>${up && !decks.length ? 'No saved decks yet' : `${num(n)} ${up ? mk.up.rar < 0 ? `${cards}${M ? '' : mk.up.deck === -2 ? ' in your decks' : ' in this deck'} can go up${M ? '' : ' a rarity'}` : `${cards} at ${ranks[mk.up.rar]}` : cards}`}</b><span>Every card is free to play.${M ? '' : ' Tickets buy rarer versions.'}</span></div>`;
-  }
-  // draws the list again and keeps the chosen card when it is still there
-  function list(top = 0) {
-    if (!$('.mc-gd')) return;
-    rows = owned() ? ownedRows() : marketRows(); const o = st(), pages = Math.max(1, Math.ceil(rows.length / SIZE)); o.page = Math.min(o.page, pages - 1);
-    release?.(); $('.mc-line').innerHTML = line(); const g = $('.mc-gd'), pg = $('.mc-pg');
-    g.innerHTML = rows.slice(o.page * SIZE, (o.page + 1) * SIZE).map(tile).join('') || `<p class="mc-no">${none()}</p>`;
-    pg.hidden = pages < 2; pg.innerHTML = pages < 2 ? '' : `<button type="button" class="mc-b" data-do="mc:prev" ${o.page ? '' : 'disabled'}>Previous</button><b aria-live="polite">Page ${o.page + 1} / ${pages}</b><button type="button" class="mc-b" data-do="mc:next" ${o.page < pages - 1 ? '' : 'disabled'}>Next</button>`;
-    release = finishGrid(g, kept); $('main').scrollTop = top;
-    if (sheet) sheet.querySelector('[data-do="mc:shut"].mc-o').textContent = showN();
-    if (!M) { const keep = X.detail || last, hit = keep && (rows.find(k => k === keep) || rows.find(k => same(k, keep))); if (!hit) { X.confirm = false; X.detail = rows.length ? pickKey(rows[o.page * SIZE]) : null; } else if (!X.detail) X.detail = owned() ? hit : pickKey(hit); side(); }
-  }
-  // Browse shows a card from its lowest price; its page opens on the next rarity up from what you own
-  const pickKey = k => !owned() && (mk.tab === 'all' || mk.tab === 'tok') && st().rar < 0 ? k.split('.')[0] + '.' + nextUp(+k.split('.')[0]) : k;
-
-  /* ---------- one card's page ---------- */
-  function cardPage() {
-    const k = X.detail, c = info(k), { id, r, scan } = c, n = has(k), alt = altNo(c), S = X.s, own = owned(), t = isToken(id), src = X.filed(k), b = (a, t, cls = '', off = false) => `<button type="button" class="mc-b ${cls}" data-do="${a}"${off ? ' disabled' : ''}>${t}</button>`;
-    const uses = inDecks(id), copies = d => zones(d).filter(x => x === id).length, where = uses.length === 1 ? `×${copies(uses[0])} in ${esc(uses[0].name)}` : t ? `Made by ${esc(maker(id))}` : uses.length ? `In ${uses.length} of your decks` : 'Not in your decks';
-    const one = !own && mk.tab === 'up' && mk.up.deck >= 0 ? `×${copies(decks[mk.up.deck])} in ${esc(decks[mk.up.deck].name)}` : where;
-    const head = sub => `<div class="mc-hd"><div class="mc-dc lc-hero" style="--tone:${TONE[r]}"><img src="img/${scan}.webp" alt=""></div><div><h2>${esc(c.name)}</h2>${sub}</div></div>`, wear = X.wears(k), chip = `<em style="--tone:${TONE[r]}">${ranks[r]}</em>`;
-    const wearKey = (r || alt) && n ? b('wear', wear ? 'Take off my decks' : 'Use in my decks', own && !wear ? 'mc-o' : '') : '', bound = S.bound?.owned[k];
-    const file = n ? `<button type="button" class="mc-b" data-lib="move">${BOOK} ${src ? 'Move to binder' : 'Add to binder'}</button>` : '';
-    if (own) {
-      const h = head(`<p class="mc-ln">${chip} You own ${n}${alt ? ' · ' + alt : ''}${bound ? ` · ${bound} account only` : ''}</p>`), pay = tradeValue(r);
-      if (X.confirm === 'trade') return h + `<div class="mc-dt"><p class="mc-q"><b>Trade in one copy?</b>${n} owned, ${n - 1} left after. ${n === 1 ? (src ? 'Its pocket in ' + esc(src.name) + ' will be empty. ' : '') + 'This is your last copy.' : 'Your other copies stay in place.'} This can't be undone. You can still play the card.</p>${b('confirmTrade', `Trade in for ${tk(pay)}`, 'mc-o')}${b('cancel', 'Cancel')}<p class="mc-ft">Leaves you ${num(S.tickets + pay)} tickets.</p></div>`;
-      const block = tradeBlock(S, k, G.marketDecks()), up = r < marketRank(id) && r < artTop(scan), lg = legacyCard(k) && S.legacy1981?.[k] > 0, safe = keptCopies(S, k) >= n;
-      return h + `<div class="mc-dt"><div class="mc-fx"><div><small>${t ? 'Made by' : 'In your decks'}</small><b>${t ? esc(maker(id)) : uses.length ? uses.slice(0, 2).map(d => esc(d.name)).join(', ') + (uses.length > 2 ? ` and ${uses.length - 2} more` : '') : 'None yet'}</b></div><div><small>Binder</small><b>${src ? esc(src.name) : 'None yet'}</b></div></div>${wearKey}
-        <div class="mc-two">${file}${b('tradeCopy', `Trade in one ${tk(pay)}`, '', !!block)}${src ? '<button type="button" class="mc-b" data-lib="art">Use as cover</button>' : ''}${lg ? b('exchange', 'Legacy exchange', '', !!block) : ''}</div>
-        ${n ? protectKey(S, k) : ''}
-        ${block && !safe ? `<p class="mc-ft">${esc(block === 'Unequip this rarity first' ? 'Your decks use this copy. Take it off to trade it in.' : block + '.')}</p>` : ''}${lg ? '<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>' : ''}
-        ${up ? `<button type="button" class="mc-lk" data-do="mc:higher">See higher rarities in Market ${ic('chev', 15)}</button>` : ''}</div>`;
-    }
-    const price = i => alt ? artCost(i) : cost(i), top = Math.min(marketRank(id), artTop(scan)), unit = price(r), short = unit - S.tickets, free = !r && !alt, starter = S.tickets - unit < S.bound?.tickets || S.bound?.first && S.bound.tickets;
-    const table = `<div class="mc-rl">${ranks.map((t, i) => i > top ? '' : `<button type="button" data-do="rank:${i}" aria-pressed="${i === r}"><u style="--tone:${TONE[i]}"></u><b>${t}</b><span>${!i && !alt ? has(k.split('.')[0] + '.0') ? `Free to play · You own ${has(k.split('.')[0] + '.0')}` : 'Free to play' : has(scan + '.' + i) ? `You own ${has(scan + '.' + i)}` : ''}</span>${!i && !alt ? '' : tk(price(i))}</button>`).join('')}</div>`;
-    const h = head(`<p class="mc-ln">${alt ? alt + ' · ' : ''}${one}</p>`);
-    if (X.confirm) return h + `<div class="mc-dt"><p class="mc-q"><b>Get one ${ranks[r]} copy?</b>It costs ${num(unit)} tickets and leaves you ${num(S.tickets - unit)}.${starter ? ' This copy uses starter tickets, so it stays on this account.' : ''}</p>${b('buy', 'Confirm unlock', 'mc-o')}${b('cancel', 'Cancel')}</div>`;
-    return h + `<div class="mc-dt">${table}${free ? '' : b('ask', `${t && n ? 'You own this' : n >= 3 ? 'You own all 3' : `Get ${ranks[r]} ${tk(unit)}`}`, 'mc-o', n >= (t ? 1 : 3) || short > 0)}${free ? '<p class="mc-ft">Every Common ' + (t ? 'token is free.' : 'is free to play in any deck.') + '</p>' : n >= (t ? 1 : 3) ? '' : short > 0 ? `<p class="mc-ft">You need ${num(short)} more tickets.</p>` : `<p class="mc-ft">Leaves you ${num(-short)} tickets. ${t ? `One upgrade covers ${tokens.get(id).codes.length === 4 ? `all 4 ${esc(c.name)}s` : `every ${esc(c.name)}`}.` : 'One copy covers one card in a deck.'}</p>`}${n && !free ? `<div class="mc-two">${wearKey}${file}</div>` : ''}</div>`;
-  }
-  function side() {
-    const el = $('.mc-pn2'); if (!el) return; const had = el.contains(document.activeElement) && document.activeElement.dataset.do;
-    last = X.detail || last; el.innerHTML = X.detail ? cardPage() : `<p class="mc-no">${rows.length ? 'Pick a card to see it here.' : ''}</p>`; shine(el);
-    for (const t of X.page.querySelectorAll('.mc-ct')) t.classList.toggle('mc-on', !(owned() && sel) && !!X.detail && same(t.dataset.k, X.detail));
-    if (had) [...el.querySelectorAll('button')].find(b => b.dataset.do === had && !b.disabled)?.focus({ preventScroll: true });
-  }
-  const shine = root => { const el = root.querySelector('.lc-hero'), c = X.detail && info(X.detail); if (el && c && c.r) hand(el, { scan: c.scan, r: c.r }); };
-
-  /* ---------- filters: drop-downs on computers, one button and a sheet on phones ---------- */
-  const deckList = none => [...(none ? [[-1, none]] : []), [-2, 'All my decks'], ...decks.map((d, i) => [i, d.name])];
-  function filters() {
-    const o = st(); if (owned()) return [['mcRar', 'Rarity', o.rar, tok() ? RAR.slice(0, 5) : RAR], ['mcFmt', 'Format', o.fmt, FMTS], ...tok() ? [] : [['mcShow', 'Show', o.show, [['all', 'Everything'], ['original', 'Original art'], ['filed', 'In binders'], ['loose', 'Not in a binder']]]], ['mcSort', 'Sort', X.sort, [['recent', 'Newest'], ['rare', 'Rarest first'], ['common', 'Common first'], ['name', 'Name A–Z'], ['copies', 'Most copies']]]];
-    if (mk.tab === 'up') return [['mcRar', 'Rarity', o.rar, [[-1, 'Next one up'], ...RAR.slice(2)]], ['mcSort', 'Sort', o.sort, [['deck', 'Deck order'], ['price', 'Lowest price'], ['dear', 'Highest price'], ['name', 'Name A–Z']]]];
-    return [['mcRar', 'Rarity', o.rar, mk.tab === 'alt' ? RAR : [RAR[0], ...RAR.slice(2, tok() ? 5 : 6)]], ['mcFmt', 'Format', o.fmt, FMTS], ...(mk.tab === 'alt' ? [['mcShow', 'Show', o.show, [['all', 'Everything'], ['chibi', 'Chibi art'], ['owned', 'Owned'], ['locked', 'To unlock']]]] : []), ...tok() ? [] : [['mcDeck', 'In deck', o.deck, deckList('Any')]], ['mcSort', 'Sort', o.sort, [['played', 'Most played'], ['name', 'Name A–Z']]]];
-  }
-  const dds = () => filters().map(a => ddKey(...a)).join('');
-  function bar() {
-    const o = st(), up = !owned() && mk.tab === 'up', hint = tok() ? owned() ? 'Search your tokens' : 'Search tokens' : owned() ? 'Search my cards' : up ? mk.up.deck === -2 ? 'Search your decks' : 'Search this deck' : 'Search Market';
-    const find = `<label class="mc-fi">${ic('search', 19)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="${hint}" aria-label="${hint}" value="${esc(o.q)}"></label>`, pickDeck = up && decks.length ? ddKey('mcDeck', 'Deck', o.deck, deckList('')) : '';
-    return M ? (up ? pickDeck || find : find) + `<button type="button" class="mc-fb${changed() ? ' mc-on' : ''}" data-do="mc:filters" aria-label="Filters">${ic('filter', 19)}</button>` : `<span class="mc-dds mc-d1">${pickDeck}</span>${find}<span class="mc-dds mc-d2">${dds()}</span>`;
-  }
-  const changed = () => { const o = st(); return o.rar >= 0 || (o.fmt || 'all') !== 'all' || ((o.show || 'all') !== 'all' && !tok()) || (!owned() && mk.tab !== 'up' && o.deck !== -1); };
-  const showN = () => { const n = owned() ? rows.reduce((a, k) => a + has(k), 0) : rows.length; return `Show ${num(n)} ${tok() ? 'token' : 'card'}${n === 1 ? '' : 's'}`; };   // copies, as the tabs count them
-  const sheetRows = () => filters().map(a => ddKey(...a)).join('');
-  function filterSheet() {
-    sheet = document.createElement('div'); sheet.className = 'lc-inspector mcI mcF'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Filters');
-    sheet.innerHTML = `<section class="lc-panel"><header><span class="grab" aria-hidden="true"></span><button type="button" class="mc-x" data-do="mc:shut" aria-label="Close filters">${ic('x', 19)}</button></header><div class="lc-body"><div class="mc"><h2>Filters</h2><div class="mc-fr">${sheetRows()}</div><button type="button" class="mc-b mc-o" data-do="mc:shut"></button></div></div></section>`;
-    X.page.prepend(sheet); $('.lc-inner').inert = true; sheet.querySelector('.mc-b.mc-o').textContent = showN(); G.sheetSwipe(sheet.firstElementChild, shut, { pullFromTop: true });
-  }
-  function shut() { if (!sheet) return false; dismissRanks(); sheet.remove(); sheet = null; const i = $('.lc-inner'); if (i) { i.inert = false; const b = $('.mc-br'); if (b && M) b.innerHTML = bar(); } return true; }
-  bindRanks(X.page, (key, v) => {
-    const o = st(), n = /^-?\d+$/.test(v) ? +v : v;
-    if (key === 'mcSort' && owned()) X.saveSort(v); else o[{ mcRar: 'rar', mcFmt: 'fmt', mcShow: 'show', mcDeck: 'deck', mcSort: 'sort' }[key]] = n;
-    o.page = 0; if (key === 'mcDeck' && !owned() && mk.tab === 'up') { X.detail = last = null; try { localStorage.setItem('lrplay:upDeck', n === -2 ? 'all' : decks[n]?.id || ''); } catch (e) {} }
-    if (sheet) sheet.querySelector('.mc-fr').innerHTML = sheetRows();
-    if (M) { if (!sheet) $('.mc-br').innerHTML = bar(); } else { $('.mc-d2').innerHTML = dds(); if (mk.tab === 'up' && !owned()) $('.mc-d1').innerHTML = ddKey('mcDeck', 'Deck', o.deck, deckList('')); }
-    if (!owned() && mk.tab === 'up' && !M) $('.mc-fi input').placeholder = o.deck === -2 ? 'Search your decks' : 'Search this deck';
-    list();
-  });
-
-  function html() {
-    if (!owned()) sel = null;
-    loadDecks(); if (!owned()) { if (mk.up.deck === null || mk.up.deck >= decks.length) { let was = ''; try { was = localStorage.getItem('lrplay:upDeck') || ''; } catch (e) {} const i = decks.findIndex(d => d.id === was); mk.up.deck = was === 'all' && decks.length ? -2 : Math.max(0, i); } mk.tab ||= decks.length ? 'up' : 'all'; }
-    const S = X.s, copies = Object.values(S.owned).reduce((n, c) => n + Math.max(0, c), 0), alts = Object.keys(S.owned).filter(k => has(k) > 0 && info(k).scan !== info(k).id).reduce((n, k) => n + has(k), 0), toks = Object.keys(S.owned).filter(k => isToken(k.split('.')[0])).reduce((n, k) => n + Math.max(0, has(k)), 0), forD = M ? 'My decks' : 'For your decks';
-    const T = owned() ? [['all', 'All', copies], ['spares', 'Spares', spares().n], ['alt', M ? 'Alt art' : 'Alternate art', alts], ['tok', 'Tokens', toks]] : [...(decks.length ? [['up', forD], ['all', 'Browse']] : [['all', 'Browse'], ['up', forD]]), ['alt', M ? 'Alt art' : 'Alternate art'], ['tok', 'Tokens']], cur = owned() ? mine.tab : mk.tab;
-    return `<div class="mc mcS"><div class="mc-tb" role="tablist">${T.map(([k, t, n]) => `<button type="button" role="tab" data-do="mc:tab.${k}" aria-selected="${k === cur}">${t}${n != null ? `<em>${num(n)}</em>` : ''}</button>`).join('')}</div>
-      <div class="mc-pn1"><div class="mc-br">${bar()}</div><div class="mc-line"></div><main><div class="mc-gd"></div><div class="mc-pg" hidden></div></main></div>${M ? '' : '<div class="mc-pn2" aria-label="Card details"></div>'}</div>`;
-  }
-  return {
-    html, mount: top => list(top), side, page: cardPage, shine, shut, get sheet() { return sheet; }, stop() { release?.(); release = null; },
-    // Protect this card: its lock, the spares and its page change; the list stays where it is
-    locked(k) {
-      const t = $(`.mc-ct[data-k="${k}"]`), n = spares().n, on = !!X.s.protect?.[k];
-      if (t) { t.querySelector('.ptB')?.remove(); if (on) t.insertAdjacentHTML('beforeend', `<span class="ptB">${lock()}</span>`); }
-      const l = $('.mc-line'), c = $('[data-do="mc:tab.spares"] em'); if (l) l.innerHTML = line(); if (c) c.textContent = num(n);
-    },
-    clear() { kept.clear(); dismissRanks(); sel = null; }, picked, leave,
-    find(q) { const o = st(); o.q = q; o.page = 0; list(); },
-    show() { sel = null; mine.tab = 'all'; Object.assign(mine, { q: '', rar: -1, fmt: 'all', show: 'all', page: 0 }); last = null; },
-    subset: () => mine.tab === 'spares' ? 'duplicates' : mine.tab === 'alt' ? 'alt' : mine.tab === 'tok' ? 'tokens' : mine.show !== 'all' ? mine.show : mine.fmt, rank: () => mine.rar, query: () => mine.q,
-    pick: pickKey,
-    act(v) {
-      const [a, arg] = v.split('.'), o = st();
-      if (a === 'select') { shut(); note = ''; sel = new Set(); return list($('main').scrollTop); }
-      if (a === 'leave') return void leave();
-      if (a === 'all') { const all = canPick(), full = all.every(k => sel.has(k)); for (const k of all) full ? sel.delete(k) : sel.add(k); return list($('main').scrollTop); }
-      if (a === 'pick') { const k = v.slice(5), t = $(`.mc-ct[data-k="${k}"]`), on = !sel.has(k); on ? sel.add(k) : sel.delete(k);   // only this tile changes; the list stays where it is
-        if (t) { t.classList.toggle('mc-pk', on); t.setAttribute('aria-pressed', on); t.querySelector('.mc-ck')?.remove(); if (on) t.insertAdjacentHTML('beforeend', CK); } $('.mc-line').innerHTML = line(); return; }
-      if (a === 'tab') { if ((owned() ? mine.tab : mk.tab) === arg) return; if (owned()) { mine.tab = arg; mine.page = 0; } else mk.tab = arg; X.detail = last = null; X.confirm = false; X.scroll = 0; return true; }
-      if (a === 'prev' || a === 'next') { o.page = Math.max(0, o.page + (a === 'next' ? 1 : -1)); X.detail = last = null; return list(); }
-      if (a === 'filters') return filterSheet(); if (a === 'shut') return void shut();
-      if (a === 'higher') { const c = info(X.detail), alt = c.scan !== c.id; loadDecks(); mk.tab = alt ? 'alt' : isToken(c.id) ? 'tok' : 'all'; Object.assign(mk[mk.tab], { q: c.name, rar: -1, fmt: 'all', deck: -1, page: 0 }, alt ? { show: 'all' } : {}); last = null; X.detail = c.scan + '.' + (c.r + 1); return 'market'; }
-    },
-  };
-}
+import{tokens as Ee,isToken as J}from"./prints/token-set.js?v=1278";import{choices as Pe,artCost as Ie,artBase as ut,artTop as le,unlocked as ft}from"./card-art.js";import{isChibi as ht}from"./art-catalog.js";import{canonical as Q,marketRank as I,ranks as A}from"./prints/pool.js?v=1278";import{cost as Ke,tradeValue as Ye,tradeLimit as bt,tradeBlock as $t,legacyCard as ie,keptCopies as de}from"./card-rewards.js?v=1278";
+import{finishGrid as kt,hand as yt}from"./prints/finish.js?v=1278";import{ddKey as _,bindRanks as vt,dismissRanks as Ue}from"./rankSelect.js?v=1278";import{ic as K}from"./panes.js?v=1278";import{FORMATS as gt,fmtName as wt}from"./formats.js?v=1278";import{lock as Ge,protectKey as Mt}from"./pack-trade.js?v=1278";const X=["#ecd9bc","#71e3da","#c89afa","#ffca63","#c8efff"],Ze=[["all","All"],...gt.map(
+s=>[s,s==="goat"?"GOAT":wt(s)])],St='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"/></svg>',Tt='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 \
+0-3 3 3 3 0 0 0-3-3z"/></svg>',ze='<span class="mc-ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>',S=s=>s.toLocaleString("en-US"),Y=s=>`<span class="mc-tk">${St}${S(s)}</span>`,Ve=s=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g,""),B=[[-1,"All"],...A.map((s,L)=>[L,s])];let U=null;const me=new Map([...Ee.values()].map(s=>[s.id,s.by]));function xt(s){
+if(!U){U={};for(const[b,m]of Object.entries(self.FORMATS||{})){const f=U[b]=new Map,j=(m.decks||[]).flatMap(p=>p.versions||[p]).filter(p=>p.main);for(const p of j)for(const h of new Set([...p.main,...p.extra||[],...p.side||[]].map(Q)))f.set(h,(f.get(h)||0)+1/j.length)}}const L=b=>s==="all"?Object.values(U).reduce((m,f)=>m+(f.get(b)||0),0):U[s]?.get(b)||0;return b=>me.has(b)?Math.max(...me.get(b).map(
+L)):L(b)}export function myCards(s){const{G:L,esc:b,info:m}=s,f=L.MOBILE,j=f?30:42,p=e=>s.page.querySelector(e),h={tab:"all",q:"",rar:-1,fmt:"all",show:"all",page:0},i={tab:null,up:{q:"",deck:null,rar:-1,sort:"deck",page:0},all:{q:"",rar:-1,fmt:"all",deck:-1,sort:"played",page:0},alt:{q:"",rar:-1,fmt:"all",deck:-1,show:"all",sort:"played",page:0},tok:{q:"",rar:-1,fmt:"all",deck:-1,sort:"played",page:0}},
+C=()=>(d()?h.tab:i.tab)==="tok",pe=e=>{const t=me.get(e).map(a=>m(a+".0").name).filter(a=>a!=="Card");return t.length>2?`${t[0]} and ${t.length-1} more`:t.join(" and ")};let M=[],N=null,y=null,v=[],G=null,$=null;const ue=new Map,d=()=>s.look()==="owned",x=()=>d()?h:i[i.tab],fe=()=>{v=L.marketDecks().sort((e,t)=>Number(t.favorite)-Number(e.favorite)||e.name.localeCompare(t.name))},k=e=>s.s.owned[e]||
+0,he=e=>Pe(e)||[e],be=e=>{for(let t=4;t>0;t--)if(he(e).some(a=>k(Q(a)===e?e+"."+t:a+"."+t)))return t;return 0},We=e=>Math.min(I(e),be(e)+1),Z=e=>[...e.main||[],...e.extra||[],...e.side||[]].map(Q),Je=e=>v.filter(t=>Z(t).includes(e)),ee=(e,t)=>{const a=Ve(m(t+".0").name);return e.split(/\s+/).map(Ve).filter(Boolean).every(l=>a.includes(l))},te=()=>{const e=L.marketDecks();let t=0,a=0;for(const[l,c]of Object.
+entries(s.s.owned))if(c>1){const o=Math.max(0,Math.min(bt(s.s,l,e),c-1));t+=o,a+=o*Ye(m(l).r)}return{n:t,worth:a}};function Qe(){const e=s.s,t=h,a=(n,r)=>m(n).name.localeCompare(m(r).name,"en",{numeric:!0,sensitivity:"base",ignorePunctuation:!0})||m(r).r-m(n).r,l=[...new Set([...e.recent||[],...Object.keys(e.owned)])].filter(n=>{if(!(k(n)>0))return!1;const r=m(n),u=r.scan!==r.id;return(t.tab!=="sp\
+ares"||k(n)>1&&de(s.s,n)<k(n))&&(t.tab!=="alt"||u)&&(t.tab!=="tok"||J(r.id))&&(t.rar<0||r.r===t.rar)&&(t.fmt==="all"||s.formats(r.id)[t.fmt])&&ee(t.q,r.id)&&(t.show==="all"||t.tab==="tok"||(t.show==="original"?!u:t.show==="legacy"?ie(n):t.show==="filed"?!!s.filed(n):!s.filed(n)))}),c={rare:(n,r)=>m(r).r-m(n).r||a(n,r),common:(n,r)=>m(n).r-m(r).r||a(n,r),name:a,copies:(n,r)=>k(r)-k(n)||a(n,r)}[s.sort];
+c&&l.sort(c);const o=new Map;for(const n of l){const r=ut(n.split(".")[0]);o.has(r)?o.get(r).push(n):o.set(r,[n])}if(s.sort==="recent"||s.sort==="name")for(const n of o.values())n.sort((r,u)=>m(u).r-m(r).r||m(r).scan-m(u).scan);return[...o.values()].flat()}const $e=e=>e===-2?v:v[e]?[v[e]]:[];function _e(){const e=x(),t=[];if(i.tab==="up"){for(const c of new Set($e(e.deck).flatMap(Z))){if(!s.known(
+c)||!ee(e.q,c))continue;const o=be(c),n=e.rar<0?o+1:e.rar;n>I(c)||k(c+"."+n)>=3||t.push(c+"."+n)}return e.sort==="price"?t.sort((c,o)=>m(c).r-m(o).r):e.sort==="dear"?t.sort((c,o)=>m(o).r-m(c).r):e.sort==="name"&&t.sort((c,o)=>m(c).name.localeCompare(m(o).name)),t}const a=e.deck===-1?null:new Set($e(e.deck).flatMap(Z)),l=e.rar<0?1:e.rar;for(const c of s.cards()){const o=c.id;if(!!c.token==(i.tab===
+"tok")&&!(a&&!a.has(o)||e.fmt!=="all"&&!c.formats[e.fmt]||l>I(o)||!ee(e.q,o))){if(i.tab!=="alt"){l&&t.push(o+"."+l);continue}for(const n of Pe(o)||[]){if(Q(n)===o||l>le(n)||e.show==="chibi"&&!ht(n))continue;const r=ft(s.s,o,n,l);e.show==="owned"&&!r||e.show==="locked"&&r||t.push(n+"."+l)}}}if(e.sort==="played"){const c=xt(e.fmt),o=new Map(t.map(n=>[n,c(m(n).id)]));t.sort((n,r)=>o.get(r)-o.get(n))}
+return t}const ke=e=>e.scan===e.id?"":"Alt "+he(e.id).indexOf(e.scan);function Xe(e){const t=m(e),a=k(e),l=ke(t),c=b(t.name);let o,n,r;if(d())o=(ie(e)?"Legacy ":"")+A[t.r],n="×"+a,r=`${c}${l?", "+l:""}, ${o}, ${a} ${a===1?"copy":"copies"}${s.s.protect?.[e]?", protected":""}`;else{const g=l?Ie(t.r):Ke(t.r),q=(i.tab==="all"||i.tab==="tok")&&x().rar<0;o=l||(q?"From":A[t.r]),n=l&&a?"×"+a:Y(g),r=`${c}\
+, ${l?l+", ":""}${q?"from ":A[t.r]+", "}${l&&a?a+" owned":g+" tickets"}`,q&&(o="<em>From</em>")}const u=d()&&$?.has(e);return`<button type="button" class="mc-ct${u?" mc-pk":""}" data-k="${e}" data-do="${d()&&$?"mc:pick.":"card:"}${e}"${d()&&$?` aria-pressed="${u}"`:""} aria-label="${r}">${s.thumb(t.id,t.r,t.scan)}<b>${c}</b><span class="mc-m"><span style="--tone:${X[t.r]}">${o}</span><i>${n}</i></\
+span>${d()&&s.s.protect?.[e]?`<span class="ptB">${Ge()}</span>`:""}${u?ze:""}</button>`}const ye=(e,t)=>e&&t&&(d()||i.tab==="alt"?e.split(".")[0]===t.split(".")[0]&&(!d()||e===t):e.split(".")[0]===t.split(".")[0]),et=()=>{const e=x(),t=e.q||e.rar>=0||e.fmt&&e.fmt!=="all"||e.show&&e.show!=="all"&&!C()||e.deck>=0&&i.tab!=="up";return d()?t?"No matching cards.":h.tab==="spares"?"No spares yet. Extra \
+copies past your first show here.":h.tab==="alt"?"No alternate art yet. Find it in Packs and Market.":h.tab==="tok"?"No tokens yet. Find them in the Token Pack and Market.":"Open a pack or visit Market to collect cards.":i.tab==="up"&&!v.length?"Save a deck and its cards show here, each at its next rarity up.":i.tab==="up"&&!t?"Every card here is at its top rarity.":"No matching cards. Try fewer f\
+ilters or a shorter name."},ve=()=>{const e=[...$||[]].filter(t=>(s.s.real||s.s.owned)[t]>0);return{keys:e,on:!e.every(t=>de(s.s,t)>=k(t))}},ge=()=>M.filter(e=>(s.s.real||s.s.owned)[e]>0),E=(e,t,a="",l=!1)=>`<button type="button" class="mc-b ${a}" data-do="${t}"${l?" disabled":""}>${e}</button>`,ae=e=>e?`${E(f?"Protect":"Protect cards","mc:select")}${E(f?"Trade in":"Trade in cards","bulk")}`:"";function tt(){
+const{keys:e,on:t}=ve(),a=ge(),l=a.length>0&&a.every(c=>$.has(c));return`<div class="mc-sp mc-sl"><div><b aria-live="polite">${S(e.length)} picked</b>${f?"":`<span>${e.length?"Protected cards can't be traded in or traded away.":"Click the cards you want to protect."}</span>`}</div>${E(l?"Clear":"Pick all","mc:all","",!a.length)}${E(t||!e.length?"Protect":"Unprotect","protectPicked","mc-o",!e.length)}${E(
+f?K("x",18):"Cancel","mc:leave").replace("<button",'<button aria-label="Cancel"')}</div>`}let D="";function we(e=""){return $?($=null,D=e,R(p("main").scrollTop),e&&setTimeout(()=>{if(D!==e)return;D="";const t=p(".mc-line");t&&d()&&!$&&(t.innerHTML=z())},3500),!0):!1}function z(){if(d()&&$)return tt();if(d()){const{n:l,worth:c}=te(),o=Object.values(s.s.owned).some(n=>n>0);if(C()&&!D){const n=M.reduce(
+(r,u)=>r+k(u),0);return`<div class="mc-sp"><div><b>${S(n)} ${n===1?"token":"tokens"}</b><span>One copy covers every token of that name</span></div>${ae(o)}</div>`}return D?`<div class="mc-sp"><div role="status"><b>${D}</b></div>${ae(o)}</div>`:`<div class="mc-sp"><div><b>${S(l)} ${l===1?"spare":"spares"}</b><span>${l?`${f?"":"Extra copies past your first. "}Worth ${S(c)} tickets`:"Extra copies pas\
+t your first"}</span></div>${ae(o)}</div>`}if(C())return`<div class="mc-nt"><b>${S(M.length)} ${M.length===1?"token":"tokens"}</b><span>${f?"One upgrade covers every copy.":"One upgrade covers every copy of that token, in all your decks."}</span></div>`;const e=M.length,t=i.tab==="up",a=e===1?"card":"cards";return`<div class="mc-nt"><b>${t&&!v.length?"No saved decks yet":`${S(e)} ${t?i.up.rar<0?`${a}${f?
+"":i.up.deck===-2?" in your decks":" in this deck"} can go up${f?"":" a rarity"}`:`${a} at ${A[i.up.rar]}`:a}`}</b><span>Every card is free to play.${f?"":" Tickets buy rarer versions."}</span></div>`}function R(e=0){if(!p(".mc-gd"))return;M=d()?Qe():_e();const t=x(),a=Math.max(1,Math.ceil(M.length/j));t.page=Math.min(t.page,a-1),G?.(),p(".mc-line").innerHTML=z();const l=p(".mc-gd"),c=p(".mc-pg");
+if(l.innerHTML=M.slice(t.page*j,(t.page+1)*j).map(Xe).join("")||`<p class="mc-no">${et()}</p>`,c.hidden=a<2,c.innerHTML=a<2?"":`<button type="button" class="mc-b" data-do="mc:prev" ${t.page?"":"disabled"}>Previous</button><b aria-live="polite">Page ${t.page+1} / ${a}</b><button type="button" class="mc-b" data-do="mc:next" ${t.page<a-1?"":"disabled"}>Next</button>`,G=kt(l,ue),p("main").scrollTop=e,
+y&&(y.querySelector('[data-do="mc:shut"].mc-o').textContent=Ce()),!f){const o=s.detail||N,n=o&&(M.find(r=>r===o)||M.find(r=>ye(r,o)));n?s.detail||(s.detail=d()?n:ne(n)):(s.confirm=!1,s.detail=M.length?ne(M[t.page*j]):null),Se()}}const ne=e=>!d()&&(i.tab==="all"||i.tab==="tok")&&x().rar<0?e.split(".")[0]+"."+We(+e.split(".")[0]):e;function Me(){const e=s.detail,t=m(e),{id:a,r:l,scan:c}=t,o=k(e),n=ke(
+t),r=s.s,u=d(),g=J(a),q=s.filed(e),F=(T,w,H="",ce=!1)=>`<button type="button" class="mc-b ${H}" data-do="${T}"${ce?" disabled":""}>${w}</button>`,O=Je(a),Oe=T=>Z(T).filter(w=>w===a).length,rt=O.length===1?`×${Oe(O[0])} in ${b(O[0].name)}`:g?`Made by ${b(pe(a))}`:O.length?`In ${O.length} of your decks`:"Not in your decks",ot=!u&&i.tab==="up"&&i.up.deck>=0?`×${Oe(v[i.up.deck])} in ${b(v[i.up.deck].
+name)}`:rt,Ae=T=>`<div class="mc-hd"><div class="mc-dc lc-hero" style="--tone:${X[l]}"><img src="img/${c}.webp" alt=""></div><div><h2>${b(t.name)}</h2>${T}</div></div>`,Ne=s.wears(e),ct=`<em style="--tone:${X[l]}">${A[l]}</em>`,Fe=(l||n)&&o?F("wear",Ne?"Take off my decks":"Use in my decks",u&&!Ne?"mc-o":""):"",je=r.bound?.owned[e],De=o?`<button type="button" class="mc-b" data-lib="move">${Tt} ${q?
+"Move to binder":"Add to binder"}</button>`:"";if(u){const T=Ae(`<p class="mc-ln">${ct} You own ${o}${n?" · "+n:""}${je?` · ${je} account only`:""}</p>`),w=Ye(l);if(s.confirm==="trade")return T+`<div class="mc-dt"><p class="mc-q"><b>Trade in one copy?</b>${o} owned, ${o-1} left after. ${o===1?(q?"Its pocket in "+b(q.name)+" will be empty. ":"")+"This is your last copy.":"Your other copies stay i\
+n place."} This can't be undone. You can still play the card.</p>${F("confirmTrade",`Trade in for ${Y(w)}`,"mc-o")}${F("cancel","Cancel")}<p class="mc-ft">Leaves you ${S(r.tickets+w)} tickets.</p></div>`;const H=$t(r,e,L.marketDecks()),ce=l<I(a)&&l<le(c),Be=ie(e)&&r.legacy1981?.[e]>0,mt=de(r,e)>=o;return T+`<div class="mc-dt"><div class="mc-fx"><div><small>${g?"Made by":"In your decks"}</small><b>${g?
+b(pe(a)):O.length?O.slice(0,2).map(pt=>b(pt.name)).join(", ")+(O.length>2?` and ${O.length-2} more`:""):"None yet"}</b></div><div><small>Binder</small><b>${q?b(q.name):"None yet"}</b></div></div>${Fe}
+        <div class="mc-two">${De}${F("tradeCopy",`Trade in one ${Y(w)}`,"",!!H)}${q?'<button type="button" class="mc-b" data-lib="art">Use as cover</button>':""}${Be?F("exchange","Legacy exchange","",!!H):""}</div>
+        ${o?Mt(r,e):""}
+        ${H&&!mt?`<p class="mc-ft">${b(H==="Unequip this rarity first"?"Your decks use this copy. Take it off to trade it in.":H+".")}</p>`:""}${Be?'<p class="mc-ft">Legacy: keep it, or exchange it for another card of the same rarity.</p>':""}
+        ${ce?`<button type="button" class="mc-lk" data-do="mc:higher">See higher rarities in Market ${K("chev",15)}</button>`:""}</div>`}const Re=T=>n?Ie(T):Ke(T),lt=Math.min(I(a),le(c)),P=Re(l),W=P-r.tickets,oe=!l&&!n,it=r.tickets-P<r.bound?.tickets||r.bound?.first&&r.bound.tickets,dt=`<div class="mc-rl">${A.map((T,w)=>w>lt?"":`<button type="button" data-do="rank:${w}" aria-pressed="${w===l}"><u \
+style="--tone:${X[w]}"></u><b>${T}</b><span>${!w&&!n?k(e.split(".")[0]+".0")?`Free to play · You own ${k(e.split(".")[0]+".0")}`:"Free to play":k(c+"."+w)?`You own ${k(c+"."+w)}`:""}</span>${!w&&!n?"":Y(Re(w))}</button>`).join("")}</div>`,He=Ae(`<p class="mc-ln">${n?n+" · ":""}${ot}</p>`);return s.confirm?He+`<div class="mc-dt"><p class="mc-q"><b>Get one ${A[l]} copy?</b>It costs ${S(P)} tickets\
+ and leaves you ${S(r.tickets-P)}.${it?" This copy uses starter tickets, so it stays on this account.":""}</p>${F("buy","Confirm unlock","mc-o")}${F("cancel","Cancel")}</div>`:He+`<div class="mc-dt">${dt}${oe?"":F("ask",`${g&&o?"You own this":o>=3?"You own all 3":`Get ${A[l]} ${Y(P)}`}`,"mc-o",o>=(g?1:3)||W>0)}${oe?'<p class="mc-ft">Every Common '+(g?"token is free.":"is free to play in any deck.")+
+"</p>":o>=(g?1:3)?"":W>0?`<p class="mc-ft">You need ${S(W)} more tickets.</p>`:`<p class="mc-ft">Leaves you ${S(-W)} tickets. ${g?`One upgrade covers ${Ee.get(a).codes.length===4?`all 4 ${b(t.name)}s`:`every ${b(t.name)}`}.`:"One copy covers one card in a deck."}</p>`}${o&&!oe?`<div class="mc-two">${Fe}${De}</div>`:""}</div>`}function Se(){const e=p(".mc-pn2");if(!e)return;const t=e.contains(document.
+activeElement)&&document.activeElement.dataset.do;N=s.detail||N,e.innerHTML=s.detail?Me():`<p class="mc-no">${M.length?"Pick a card to see it here.":""}</p>`,Te(e);for(const a of s.page.querySelectorAll(".mc-ct"))a.classList.toggle("mc-on",!(d()&&$)&&!!s.detail&&ye(a.dataset.k,s.detail));t&&[...e.querySelectorAll("button")].find(a=>a.dataset.do===t&&!a.disabled)?.focus({preventScroll:!0})}const Te=e=>{
+const t=e.querySelector(".lc-hero"),a=s.detail&&m(s.detail);t&&a&&a.r&&yt(t,{scan:a.scan,r:a.r})},se=e=>[...e?[[-1,e]]:[],[-2,"All my decks"],...v.map((t,a)=>[a,t.name])];function xe(){const e=x();return d()?[["mcRar","Rarity",e.rar,C()?B.slice(0,5):B],["mcFmt","Format",e.fmt,Ze],...C()?[]:[["mcShow","Show",e.show,[["all","Everything"],["original","Original art"],["filed","In binders"],["loose","N\
+ot in a binder"]]]],["mcSort","Sort",s.sort,[["recent","Newest"],["rare","Rarest first"],["common","Common first"],["name","Name A–Z"],["copies","Most copies"]]]]:i.tab==="up"?[["mcRar","Rarity",e.rar,[[-1,"Next one up"],...B.slice(2)]],["mcSort","Sort",e.sort,[["deck","Deck order"],["price","Lowest price"],["dear","Highest price"],["name","Name A–Z"]]]]:[["mcRar","Rarity",e.rar,i.tab==="alt"?
+B:[B[0],...B.slice(2,C()?5:6)]],["mcFmt","Format",e.fmt,Ze],...i.tab==="alt"?[["mcShow","Show",e.show,[["all","Everything"],["chibi","Chibi art"],["owned","Owned"],["locked","To unlock"]]]]:[],...C()?[]:[["mcDeck","In deck",e.deck,se("Any")]],["mcSort","Sort",e.sort,[["played","Most played"],["name","Name A–Z"]]]]}const Le=()=>xe().map(e=>_(...e)).join("");function re(){const e=x(),t=!d()&&i.tab===
+"up",a=C()?d()?"Search your tokens":"Search tokens":d()?"Search my cards":t?i.up.deck===-2?"Search your decks":"Search this deck":"Search Market",l=`<label class="mc-fi">${K("search",19)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="${a}" aria-label="${a}" value="${b(e.q)}"></label>`,c=t&&v.length?_("mcDeck","Deck",e.deck,se("")):"";return f?(t&&c||l)+`<button type="bu\
+tton" class="mc-fb${at()?" mc-on":""}" data-do="mc:filters" aria-label="Filters">${K("filter",19)}</button>`:`<span class="mc-dds mc-d1">${c}</span>${l}<span class="mc-dds mc-d2">${Le()}</span>`}const at=()=>{const e=x();return e.rar>=0||(e.fmt||"all")!=="all"||(e.show||"all")!=="all"&&!C()||!d()&&i.tab!=="up"&&e.deck!==-1},Ce=()=>{const e=d()?M.reduce((t,a)=>t+k(a),0):M.length;return`Show ${S(e)}\
+ ${C()?"token":"card"}${e===1?"":"s"}`},qe=()=>xe().map(e=>_(...e)).join("");function nt(){y=document.createElement("div"),y.className="lc-inspector mcI mcF",y.setAttribute("role","dialog"),y.setAttribute("aria-modal","true"),y.setAttribute("aria-label","Filters"),y.innerHTML=`<section class="lc-panel"><header><span class="grab" aria-hidden="true"></span><button type="button" class="mc-x" data-do=\
+"mc:shut" aria-label="Close filters">${K("x",19)}</button></header><div class="lc-body"><div class="mc"><h2>Filters</h2><div class="mc-fr">${qe()}</div><button type="button" class="mc-b mc-o" data-do="mc:shut"></button></div></div></section>`,s.page.prepend(y),p(".lc-inner").inert=!0,y.querySelector(".mc-b.mc-o").textContent=Ce(),L.sheetSwipe(y.firstElementChild,V,{pullFromTop:!0})}function V(){if(!y)
+return!1;Ue(),y.remove(),y=null;const e=p(".lc-inner");if(e){e.inert=!1;const t=p(".mc-br");t&&f&&(t.innerHTML=re())}return!0}vt(s.page,(e,t)=>{const a=x(),l=/^-?\d+$/.test(t)?+t:t;if(e==="mcSort"&&d()?s.saveSort(t):a[{mcRar:"rar",mcFmt:"fmt",mcShow:"show",mcDeck:"deck",mcSort:"sort"}[e]]=l,a.page=0,e==="mcDeck"&&!d()&&i.tab==="up"){s.detail=N=null;try{localStorage.setItem("lrplay:upDeck",l===-2?"\
+all":v[l]?.id||"")}catch{}}y&&(y.querySelector(".mc-fr").innerHTML=qe()),f?y||(p(".mc-br").innerHTML=re()):(p(".mc-d2").innerHTML=Le(),i.tab==="up"&&!d()&&(p(".mc-d1").innerHTML=_("mcDeck","Deck",a.deck,se("")))),!d()&&i.tab==="up"&&!f&&(p(".mc-fi input").placeholder=a.deck===-2?"Search your decks":"Search this deck"),R()});function st(){if(d()||($=null),fe(),!d()){if(i.up.deck===null||i.up.deck>=
+v.length){let r="";try{r=localStorage.getItem("lrplay:upDeck")||""}catch{}const u=v.findIndex(g=>g.id===r);i.up.deck=r==="all"&&v.length?-2:Math.max(0,u)}i.tab||=v.length?"up":"all"}const e=s.s,t=Object.values(e.owned).reduce((r,u)=>r+Math.max(0,u),0),a=Object.keys(e.owned).filter(r=>k(r)>0&&m(r).scan!==m(r).id).reduce((r,u)=>r+k(u),0),l=Object.keys(e.owned).filter(r=>J(r.split(".")[0])).reduce((r,u)=>r+
+Math.max(0,k(u)),0),c=f?"My decks":"For your decks",o=d()?[["all","All",t],["spares","Spares",te().n],["alt",f?"Alt art":"Alternate art",a],["tok","Tokens",l]]:[...v.length?[["up",c],["all","Browse"]]:[["all","Browse"],["up",c]],["alt",f?"Alt art":"Alternate art"],["tok","Tokens"]],n=d()?h.tab:i.tab;return`<div class="mc mcS"><div class="mc-tb" role="tablist">${o.map(([r,u,g])=>`<button type="butt\
+on" role="tab" data-do="mc:tab.${r}" aria-selected="${r===n}">${u}${g!=null?`<em>${S(g)}</em>`:""}</button>`).join("")}</div>
+      <div class="mc-pn1"><div class="mc-br">${re()}</div><div class="mc-line"></div><main><div class="mc-gd"></div><div class="mc-pg" hidden></div></main></div>${f?"":'<div class="mc-pn2" aria-label="Card details"></div>'}</div>`}return{html:st,mount:e=>R(e),side:Se,page:Me,shine:Te,shut:V,get sheet(){return y},stop(){G?.(),G=null},locked(e){const t=p(`.mc-ct[data-k="${e}"]`),a=te().n,l=!!s.s.protect?.[e];
+t&&(t.querySelector(".ptB")?.remove(),l&&t.insertAdjacentHTML("beforeend",`<span class="ptB">${Ge()}</span>`));const c=p(".mc-line"),o=p('[data-do="mc:tab.spares"] em');c&&(c.innerHTML=z()),o&&(o.textContent=S(a))},clear(){ue.clear(),Ue(),$=null},picked:ve,leave:we,find(e){const t=x();t.q=e,t.page=0,R()},show(){$=null,h.tab="all",Object.assign(h,{q:"",rar:-1,fmt:"all",show:"all",page:0}),N=null},subset:()=>h.
+tab==="spares"?"duplicates":h.tab==="alt"?"alt":h.tab==="tok"?"tokens":h.show!=="all"?h.show:h.fmt,rank:()=>h.rar,query:()=>h.q,pick:ne,act(e){const[t,a]=e.split("."),l=x();if(t==="select")return V(),D="",$=new Set,R(p("main").scrollTop);if(t==="leave")return void we();if(t==="all"){const c=ge(),o=c.every(n=>$.has(n));for(const n of c)o?$.delete(n):$.add(n);return R(p("main").scrollTop)}if(t==="pi\
+ck"){const c=e.slice(5),o=p(`.mc-ct[data-k="${c}"]`),n=!$.has(c);n?$.add(c):$.delete(c),o&&(o.classList.toggle("mc-pk",n),o.setAttribute("aria-pressed",n),o.querySelector(".mc-ck")?.remove(),n&&o.insertAdjacentHTML("beforeend",ze)),p(".mc-line").innerHTML=z();return}if(t==="tab")return(d()?h.tab:i.tab)===a?void 0:(d()?(h.tab=a,h.page=0):i.tab=a,s.detail=N=null,s.confirm=!1,s.scroll=0,!0);if(t==="p\
+rev"||t==="next")return l.page=Math.max(0,l.page+(t==="next"?1:-1)),s.detail=N=null,R();if(t==="filters")return nt();if(t==="shut")return void V();if(t==="higher"){const c=m(s.detail),o=c.scan!==c.id;return fe(),i.tab=o?"alt":J(c.id)?"tok":"all",Object.assign(i[i.tab],{q:c.name,rar:-1,fmt:"all",deck:-1,page:0},o?{show:"all"}:{}),N=null,s.detail=c.scan+"."+(c.r+1),"market"}}}}

@@ -1,31 +1,3 @@
-/* Duels that failed to save (2026-12-27: the report server stopped taking them for 19 minutes, and every one was gone for good, with its XP and
-   a tournament's prize). A duel that gets no answer, or an answer that says try later, stays in this browser and is sent again: when the game opens,
-   when the connection is back, after the next duel that saves, and when a prize asks for it. Oldest first, for a week.
-   Guard: tools/test_duel_outbox.mjs */
-const KEY = 'lrplay:unsent', DAYS = 7 * 864e5, MAX = 20, SIZE = 1500000;
-const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter(x => x && x.body && Date.now() - x.at < DAYS) : []; } catch (e) { return []; } };
-const write = l => { try { l.length ? localStorage.setItem(KEY, JSON.stringify(l)) : localStorage.removeItem(KEY); return true; } catch (e) { return false; } };
-/* one save. { id } when it is in, { later: true } when it is worth sending again, {} when the server will never take it */
-export async function sendDuel(url, body, keepalive) {
-  let r; try { r = await fetch(url + '/duel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive }); } catch (e) { return { later: true }; }
-  if (r.status === 429 || r.status >= 500) return { later: true };
-  const j = await r.json().catch(() => null); return j && j.id ? { id: j.id } : r.ok ? { later: true } : {};
-}
-// what: { body, uid: whose duel, tour: the tournament it won a match of }. False when this browser has no room for it
-export function keepDuel(what) {
-  let l = [...read(), { ...what, at: Date.now() }].slice(-MAX), s; while (l.length && (s = JSON.stringify(l)).length > SIZE) l = l.slice(1);
-  return l.length > 0 && write(l);
-}
-export const unsent = uid => read().some(x => !x.uid || x.uid === uid);
-let busy = null;
-/* got(entry, id): the duel is saved now. It is off the list before got runs, so nothing is sent twice. Another account's duels wait for that account */
-export function resend(url, uid, got) {
-  return busy || (busy = (async () => {
-    await null;   // so busy is set before this can finish
-    for (const x of read()) { if (x.uid && x.uid !== uid) continue;
-      const r = await sendDuel(url, x.body, false); if (r.later) break;
-      write(read().filter(y => y.at !== x.at || JSON.stringify(y.body) !== JSON.stringify(x.body)));
-      if (r.id) try { await got(x, r.id); } catch (e) { console.error('unsent duel', e); }
-    }
-  })().finally(() => { busy = null; }));
-}
+const o="lrplay:unsent",c=6048e5,d=20,y=15e5,i=()=>{try{const e=JSON.parse(localStorage.getItem(o));return Array.isArray(e)?e.filter(t=>t&&t.body&&Date.now()-t.at<6048e5):[]}catch{return[]}},u=e=>{try{return e.length?localStorage.setItem(o,JSON.stringify(e)):localStorage.removeItem(o),!0}catch{return!1}};export async function sendDuel(e,t,a){let r;try{r=await fetch(e+"/duel",{method:"POST",headers:{
+"Content-Type":"application/json"},body:JSON.stringify(t),keepalive:a})}catch{return{later:!0}}if(r.status===429||r.status>=500)return{later:!0};const n=await r.json().catch(()=>null);return n&&n.id?{id:n.id}:r.ok?{later:!0}:{}}export function keepDuel(e){let t=[...i(),{...e,at:Date.now()}].slice(-20),a;for(;t.length&&(a=JSON.stringify(t)).length>15e5;)t=t.slice(1);return t.length>0&&u(t)}export const unsent=e=>i().
+some(t=>!t.uid||t.uid===e);let s=null;export function resend(e,t,a){return s||(s=(async()=>{await null;for(const r of i()){if(r.uid&&r.uid!==t)continue;const n=await sendDuel(e,r.body,!1);if(n.later)break;if(u(i().filter(l=>l.at!==r.at||JSON.stringify(l.body)!==JSON.stringify(r.body))),n.id)try{await a(r,n.id)}catch(l){console.error("unsent duel",l)}}})().finally(()=>{s=null}))}

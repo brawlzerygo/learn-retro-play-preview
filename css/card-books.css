@@ -1,210 +1,49 @@
-#stage :is(#lrCards,.lrTrade) :is(.leather){display:flex;position:relative;isolation:isolate;touch-action:pan-y;box-shadow:0 15px 24px #0904009e,0 5px 0 #36180c,0 3px 0 #b16637 inset;background:linear-gradient(110deg,#bd6939,#743313 38%,#873b19);padding:12px 12px 14px 28px;border-radius:7px 19px 19px 7px}
-#stage :is(#lrCards,.lrTrade) .leather:before{content:'';position:absolute;inset:5px;border:1px dashed #edaf71aa;border-radius:inherit;pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.leaf){flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(130deg,#49413a,#241f1d 35%,#3d3732 58%,#211b17);padding:7px 7px 7px 13px;box-shadow:0 2px 0 #ac967c,0 5px 0 #3b2c22,0 7px 0 #897463,0 8px 8px #130904;border-radius:5px;gap:3px;align-content:center}
-#stage :is(#lrCards,.lrTrade) :is(.leaf.left){display:none}
-#stage :is(#lrCards,.lrTrade) :is(.pocket){min-width:0;position:relative;border-radius:3px;background:#0e0e0ebe;padding:4px;box-shadow:inset 0 2px 6px #0009;display:grid;place-items:center;border:1px solid #ffffff20;border-top-color:#000;aspect-ratio: .71}
-#stage :is(#lrCards,.lrTrade) .pocket:after{content:'';position:absolute;inset:2px 0 0;background:linear-gradient(121deg,#ffffff06 48%,#ffffff1f 54%,#fff0 68%),linear-gradient(175deg,#ffffff2c,transparent 13%);border:1px solid #ffffff23;border-radius:2px;pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.pocket .card){display:block;width:100%;aspect-ratio:421/614;border-radius:4%;box-shadow:0 3px 7px #000a}
-#stage :is(#lrCards,.lrTrade) :is(.pocket em){position:absolute;right:2px;bottom:3px;border:1px solid #d1a56e;border-radius:6px;padding:1px 4px;font:700 11px 'Space Mono';background:#180c04ed;color:#ffe0ab}
-#stage :is(#lrCards,.lrTrade) :is(.rings){position:absolute;left:2px;top:13%;height:74%;flex-direction:column;z-index:2}
-#stage :is(#lrCards,.lrTrade) :is(.rings i){width:36px;height:9px;border-radius:6px;box-shadow:0 4px 4px #000b;background:linear-gradient(#514238,#fffbea 27%,#a39c96 46%,#433e39 75%,#c5b6a8);position:relative}
-#stage :is(#lrCards,.lrTrade) .rings i:before{content:'';position:absolute;right:-3px;top:-3px;background:#120e0b;width:15px;height:15px;border-radius:50%;z-index:-1;box-shadow:0 0 0 1px #aa968c}
-#stage #lrCards :is(.album){display:grid;align-items:center;gap:10px}
-#stage #lrCards :is(.albumHead){text-shadow:0 2px 6px #000}
-#stage #lrCards :is(.albumHead small){color:#ffcf8d}
-#stage #lrCards .albumHead small:after{content:'  ✦';color:#ffe6ab}
-#stage #lrCards :is(.album .tools,.pagebar){display:flex;align-items:center;gap:7px}
-#stage #lrCards :is(.album :is(input,select,button:not(.pocket))){font-size:14px;padding:7px 10px;margin:0;min-height:40px}
-#stage #lrCards :is(.album .tools select){width:108px}
-#stage #lrCards :is(.album input){flex:1}
-#stage :is(#lrCards,.lrTrade) :is(.spread){position:relative;perspective:1400px;display:flex;flex:1;gap:18px;min-width:0;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-#stage :is(#lrCards,.lrTrade) :is(.leather){background:linear-gradient(120deg,#cc7945,#712e14 36%,#9e4523);padding:12px 12px 15px 28px;width:min(100%,55vh);justify-self:center}
-#stage :is(#lrCards,.lrTrade) :is(.leaf){position:relative;min-width:0;background:radial-gradient(ellipse at top right,#59475a,#27202a 45%,#413438);box-shadow:0 2px #d7ab63,0 4px #473328,0 5px #d4b998,0 8px 10px #120806}
-#stage :is(#lrCards,.lrTrade) :is(.leaf.turning){position:absolute;top:0;bottom:0;width:100%;z-index:3;pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.rings){display:flex;justify-content:space-between;pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.rings i){background:linear-gradient(#74461c,#fff8cf 26%,#c98e43 55%,#744420 77%,#fddc8a)}
-#stage :is(#lrCards,.lrTrade) :is(.pocket){width:100%;min-height:0;overflow:visible;transition:outline-color .16s}
-#stage :is(#lrCards,.lrTrade) :is(.pocket>*){pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.pocket em){z-index:1;font-style:normal}
-#stage :is(#lrCards,.lrTrade) .pocket:after{border:1px solid #dfbb783e;background:linear-gradient(125deg,transparent 44%,#fffbec13 56%,transparent 63%)}
-#stage :is(#lrCards,.lrTrade) .pocket:before{content:'';position:absolute;inset:0;z-index:1;border:1px solid #efc47d;clip-path:polygon(0 0,10% 0,10% 8%,90% 8%,90% 0,100% 0,100% 8%,92% 8%,92% 92%,100% 92%,100% 100%,90% 100%,90% 92%,10% 92%,10% 100%,0 100%,0 92%,8% 92%,8% 8%,0 8%);pointer-events:none}
-#stage :is(#lrCards,.lrTrade) :is(.pocket.chosen,.pocket.target){outline:3px solid #ff9c41;z-index:2}
-#stage :is(#lrCards,.lrTrade) :is(.pocket.lift .card){opacity:.28}
-.lifted:has(.lc-scan){position:fixed;top:0;left:0;pointer-events:none;z-index:100;box-shadow:0 14px 26px #000b,0 0 14px #ffbd5880}
-#stage :is(#lrCards,.lrTrade) :is(.pagebar){justify-content:center;gap:20px}
-#stage :is(#lrCards,.lrTrade) :is(.album .pagebar button){font-size:28px;line-height:24px;width:46px}
-#stage :is(#lrCards,.lrTrade) :is(.pagebar b,.hint){font:700 12px 'Space Mono',monospace;color:#ffe7c3;text-shadow:0 1px 4px black;text-align:center}
-#stage #lrCards :is(.hint){font:600 14px 'Space Grotesk',sans-serif}
-@container(min-width:724px){
-#stage #lrCards :is(.album){grid-template-columns:26% minmax(0,1fr);gap:16px 22px;padding:12px}
-#stage #lrCards :is(.albumHead h2){font-size:36px}
-#stage #lrCards :is(.album .tools){flex-wrap:wrap}
-#stage #lrCards :is(.album .tools input){flex:0 0 100%}
-#stage #lrCards :is(.album .tools select){flex:1}
-#stage :is(#lrCards,.lrTrade) :is(.leather){grid-column:2;grid-row:1/6;padding:14px;border-radius:16px;width:min(100%,103vh)}
-#stage :is(#lrCards,.lrTrade) :is(.leaf.turning){width:calc(50% - 9px)}
-#stage :is(#lrCards,.lrTrade) :is(.leaf:first-child){padding-left:7px;padding-right:13px}
-#stage :is(#lrCards,.lrTrade) :is(.rings){left:50%;transform:translateX(-50%)}
-#stage :is(#lrCards,.lrTrade) :is(.rings i){width:44px}
-}
-#stage #lrCards :is(.shelf>input::placeholder){color:#d4b99e}
-#stage #lrCards :is(.volumes){display:flex;gap:16px;padding:10px 18px 0;overflow:auto;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-color:#c88449 #321909;scrollbar-width:thin}
-#stage #lrCards :is(.volumes>div){flex:0 0 clamp(128px,35cqw,212px);text-align:center;scroll-snap-align:start;position:relative}
-#stage #lrCards :is(.volumes button[data-lib=open]){background:none;border:0;padding:0;width:100%;font-size:13px;color:#ffeac8;text-shadow:0 2px 4px black}
-#stage #lrCards :is(.volumes button[data-lib=edit]){background:#26160dee;border:1px solid #a87744;color:#ffdfb2;padding:4px 11px;min-height:34px;font-size:13px;margin:6px auto 8px}
-#stage #lrCards :is(.cover){display:block;aspect-ratio:.735;position:relative;overflow:hidden;border:1px solid #cca265;background:var(--dye);border-radius:5px 12px 12px 5px;box-shadow:inset 3px 1px 2px #fff6,0 2px #e9c89b,0 5px var(--dye),0 10px 10px #120804a6;isolation:isolate;margin:0 0 14px;transition:transform .32s}
-#stage #lrCards :is(.cover .scan){position:absolute;width:149%;height:192%;top:-35%;left:-21%;z-index:-2;object-fit:fill}
-#stage #lrCards .cover:before,#stage #lrCards .cover:after{content:'';position:absolute;pointer-events:none}
-#stage #lrCards .cover:before{inset:0;background:linear-gradient(90deg,#08020380,var(--dye) 5%,#180905aa 8%,#fff5 9%,transparent 12%),linear-gradient(var(--dye),transparent 38%,transparent 51%,var(--dye) 79%,var(--dye));z-index:-1}
-#stage #lrCards .cover:after{inset:4% 5% 4% 13%;border:3px double #ffe3a6ba;border-radius:3px 7px 7px 3px;background:linear-gradient(115deg,transparent 42%,#fff9d74d 50%,transparent 59%) 100% 0/300% 100%;animation:gild 8s ease infinite}
-#stage #lrCards .volumes>div:nth-child(2n) .cover:after{animation-delay:-1.3s}
-@keyframes gild{0%,25%{background-position:100% 0}56%,100%{background-position:0 0}}
-#stage #lrCards :is(.cover b,.cover small){position:absolute;left:18%;width:72%;text-align:center;text-shadow:0 2px 4px #170c06}
-#stage #lrCards :is(.cover small){top:8%;color:#ffe4a8;font-size:clamp(9px,2.4cqw,12px);letter-spacing:.045em}
-#stage #lrCards :is(.cover b){bottom:10%;font-size:clamp(15px,4cqw,22px);line-height:1.06;overflow-wrap:anywhere;color:#fff2ce;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-#stage #lrCards :is(.wood){height:17px;background:linear-gradient(#ffc278,#a66131 22%,#512811 27%,#843e19 78%,#321809 83%);box-shadow:0 9px 16px #0d0404bb}
-#stage #lrCards :is(.found){flex-direction:column;max-height:330px;gap:6px;padding-bottom:12px}
-#stage #lrCards :is(.dest,.found button){display:flex;gap:14px;align-items:center;text-align:left;overflow-wrap:anywhere}
-#stage #lrCards :is(.dest small,.found small){display:block;margin-top:5px}
-#stage #lrCards :is(.found img,.dest .cover){width:42px;flex-shrink:0;margin:0}
-#stage #lrCards :is(.dest .cover>*:not(img)){display:none}
-#stage #lrCards :is(.coverForm){display:grid;gap:11px}
-#stage #lrCards :is(.sample){width:clamp(100px,21vh,164px);margin:auto}
-#stage #lrCards :is(.sample .cover b){font-size:15px}
-#stage #lrCards :is(.swatches){display:flex;gap:5px}
-#stage #lrCards :is(.swatches button){flex:1;padding:0;min-height:40px}
-#stage #lrCards :is(.swatches button[aria-pressed=true]){outline:2px solid #ffcb6a;outline-offset:1px}
-#stage #lrCards :is(.albumHead){display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap}
-#stage #lrCards :is(.albumHead h2){order:3;width:100%;overflow-wrap:anywhere}
-#stage #lrCards :is(.album .albumHead button){font-size:13px;min-height:34px;padding:4px 10px}
-#stage :is(#lrCards,.lrTrade) :is(.album .leather){background:linear-gradient(117deg,#fff3,transparent 30%,#0004),var(--dye)}
-#stage :is(#lrCards,.lrTrade) :is(.pocket.arrived){animation:located 2s ease-out}
-@keyframes located{0%,50%{outline:3px solid #ffbd58;box-shadow:0 0 21px #ffad52}100%{outline:3px solid transparent}}
-@media(hover:hover){button:hover .cover{transform:translateY(-4px) rotate(-2deg)}}
-#lrCards.landing,#lrCards.reading{background:linear-gradient(#120908bf,#160a05a6 40%,#0e0805eb),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover}
-.m #lrCards:is(.landing,.reading){background-image:linear-gradient(#120908b8,#140b08ae,#0e0805ed),url(../assets/gauntlet-art/interiors/in-card-shop-phone.webp)}
-#lrCards main{container-type:size}
-#lrCards .lc-hub{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:3%;align-items:center;min-height:100%;padding:2% 0 6%}
-#lrCards .shop{background:#22140df2;min-width:0;border:1px solid #69452b;border-radius:24px;padding:32px 24px 6px}
-#lrCards .balance,#lrCards .counter,#lrCards .row,#lrCards .lc-manage{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#lrCards .shelf input{width:100%;margin:10px 0}
-#lrCards .primary{background:#e8561c;color:white}
-#lrCards .lc-hub section{display:grid;gap:20px}
-#lrCards#lrCards .counter{justify-content:start;gap:30px;text-align:left;padding:32px;font-size:23px;font-weight:500;border-radius:22px;background:linear-gradient(115deg,#6e3519,#21120b 85%);min-height:225px}
-#lrCards .counter b{display:block;font-size:36px;color:#fff2df;margin-bottom:5px}
-#lrCards .counter>svg:last-child{margin-left:auto}
-#lrCards#lrCards .shop.counter{background:linear-gradient(125deg,#1a4840,#1c1511 80%)}
-#lrCards#lrCards .trade{background:#201711ee;min-height:125px;color:#c9b6a1}
-#lrCards .trade svg{width:132px;height:36px}
-#lrCards .foilpack,#lrCards .lc-fan{flex:none;width:132px;height:150px;position:relative}
-#lrCards .foilpack{width:102px;margin:0 15px;background:linear-gradient(#1c0b03a8,transparent,#110602),url(../assets/art/46986414.webp) center/cover;border:2px solid #ffc577;transform:rotate(-8deg);font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 6px;color:#fff0bb;box-shadow:0 5px 12px #0008}
-#lrCards .foilpack b{font-size:17px}
-#lrCards .foilpack:before,#lrCards .foilpack:after{content:'';position:absolute;inset:0 0 auto;height:9px;background:repeating-linear-gradient(90deg,#77381d,#ffbd7a 2px,#a6541f 3px)}
-#lrCards .foilpack:after{top:auto;bottom:0}
-#lrCards .lc-fan img{position:absolute;left:15%;top:7%;width:70%;transform:rotate(-15deg) translateX(-20%);box-shadow:0 5px 9px #0008}
-#lrCards .lc-fan img+img{transform:rotate(15deg) translateX(20%)}
-#lrCards .lc-fan img:last-child{transform:translateY(-6%)}
-#lrCards#lrCards .volumes:not(.found){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 4px;overflow:visible}
-#lrCards#lrCards .volumes>div{min-width:0}
-#lrCards#lrCards .volumes .cover{container-type:inline-size}
-#lrCards#lrCards .cover b{font-size:clamp(11px,9.5cqw,24px);width:78%;left:15%}
-#lrCards#lrCards .cover small{font-size:clamp(8px,7cqw,15px)}
-#lrCards#lrCards .lc-editor{flex:1;min-height:0;overflow:auto;width:min(100%,650px);align-self:center;padding:16px;background:#1f130ff7;border-radius:18px}
-#lrCards .lc-editor input,#lrCards .dest{width:100%;margin:7px 0}
-#lrCards .lc-editor .sample{container-type:inline-size}
-#lrCards .lc-editor .row button,#lrCards .lc-manage button{flex:1}
-#lrCards .lc-manage{margin-top:10px}
-#lrCards#lrCards .album{min-height:100%;align-content:center}
-#lrCards#lrCards .albumHead{flex-wrap:wrap}
-#lrCards#lrCards .albumHead h2{text-align:center}
-#lrCards#lrCards .pocket{padding:4px;min-height:0;border-radius:4px}
-.lc-scan{display:block;position:relative;width:100%;aspect-ratio:421/614;overflow:hidden;border-radius:4%}
-.lc-scan>img{width:100%;height:100%;display:block}
-#lrCards .album .tools{min-width:0}
-#lrCards .album .hint{min-height:36px}
-#lrCards .lc-hub,#lrCards .album,#lrCards .lc-editor{animation:lcIn .23s ease-out}
-#stage:not(.m) #lrCards#lrCards .album :is(input,select,button:not(.pocket)),#stage:not(.m) #lrCards#lrCards :is(.hint,.pagebar b){font-size:21px;min-height:52px}
-#stage:not(.m) #lrCards#lrCards .albumHead h2{font-size:42px}
-#stage.m #lrCards .lc-hub{display:block;padding:10px 0}
-#stage.m #lrCards .shelf h2{margin:0}
-#stage.m #lrCards .shop{padding:14px 9px 0;border-radius:15px}
-#stage.m #lrCards .volumes{gap:9px;padding:3px 2px}
-#stage.m #lrCards .lc-hub section{margin-top:14px;gap:9px}
-#stage.m #lrCards .counter{min-height:0;padding:13px 17px;gap:16px;font-size:15px;border-radius:14px}
-#stage.m #lrCards .counter b{font-size:21px}
-#stage.m #lrCards .foilpack b{font-size:16px}
-#stage.m #lrCards :is(.foilpack,.lc-fan,.trade svg){zoom:.52}
-#stage.m #lrCards .album{gap:7px}
-#stage.m #lrCards .leather{width:min(100%,calc((100cqh - 235px)*.72 + 25px));min-width:240px}
-#stage.m #lrCards .albumHead h2{margin:4px 0}
-#stage.m #lrCards .album .tools button{padding:6px}
-#stage.m #lrCards header strong{font-size:14px}
-#lrCards .lc-editor .swatches button{min-width:0;padding:0}
-#stage #lrCards .album .tools{position:static;scale:none;flex-direction:row;align-items:center}
-#stage #lrCards .album .tools input{width:0}
-#stage #lrCards .album .tools select{width:106px;min-width:0}
-#stage #lrCards.reading{background-image:linear-gradient(#120905df,#120905c7),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp)}
-#stage #lrCards.landing header{filter:drop-shadow(0 1px 4px #120603)}
-#stage.m #lrCards.landing .lc-hub{padding:3px 0}
-#stage.m #lrCards.landing .counter{padding:10px 16px}
-#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop){padding:7px 15px;gap:14px;font-size:14px}
-#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop)>span:not(.foilpack)>b{font-size:19px;margin-bottom:3px}
-#stage.m #lrCards.landing .counter :is(.foilpack,.lc-fan){zoom:.47}
-#stage.m #lrCards.landing .counter.owned>svg:first-child{width:62px;height:29px;flex:none}
-#stage.m #lrCards.landing .trade span{display:flex;align-items:center;gap:12px}
-#stage.m #lrCards.landing .trade b{font-size:16px;margin:0}
-#stage.m #lrCards.landing .shop:not(button){padding-top:8px}
-#stage.m #lrCards .shelf input{margin:6px 0}
-#stage.m #lrCards .albumHead h2{margin:0}
-#stage #lrCards .lc-editor .dest .cover{flex:none}
-#stage #lrCards .lc-editor .dest{min-width:0;overflow-wrap:anywhere}
-#stage #lrCards .coverForm .swatches button{min-width:0;padding:0}
-#stage #lrCards .album .hint{padding-top:2px}
-#stage #lrCards .lc-hub .volumes.found button{display:flex;align-items:center;text-align:left;width:100%;padding:6px}
-#stage :is(#lrCards,.lrTrade) .album .pagebar button{padding:5px}
-@media(prefers-reduced-motion:reduce){#stage #lrCards *,#stage #lrCards *:after{animation:none!important}}
-
-#lrCards .addPocket{display:grid;place-items:center;width:100%;height:100%;color:#f6ce9199;font-size:1.8em}
-#lrCards .lc-tile .filed{font-size:.8em;color:#cfb699;font-weight:500}
-#lrCards .destination{margin:0 0 10px;color:#ffc492;overflow-wrap:anywhere}
-#lrCards .counter.owned>svg:first-child{width:2em;height:2em;stroke:#ff9955;fill:none}
-
-#stage #lrCards .viewBooks{display:block;margin:10px auto 0;background:none;border:0;color:#ffbd85}
-#stage #lrCards .deleteBook{color:#ff9f84;border-color:#904636;margin-top:10px}
-#stage #lrCards .coverForm .deleteBook{width:100%}
-@container (min-width:724px){
- #stage:not(.m) #lrCards#lrCards .album .leather{width:min(100%,calc(126cqh - 170px))}
- #stage:not(.m) #lrCards .album .pagebar{grid-column:2;grid-row:6;justify-self:center;gap:22px}
- #stage:not(.m) #lrCards#lrCards .album .pagebar b{display:flex;align-items:center;justify-content:center;min-width:10em}
- #stage:not(.m) #lrCards#lrCards .album .pagebar button{width:54px;font-size:34px;line-height:1}
-}
-#stage #lrCards.directory .lc-hub{display:block;padding:8px 0 28px}
-#stage #lrCards.directory .volumes{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:24px}
-#stage.m #lrCards.directory .volumes{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px}
-#stage #lrCards.directory .volumes>div[hidden]{display:none}
-#stage #lrCards.directory .balance small{font-size:15px;color:#ffcd9a}
-#stage #lrCards.directory .shop{padding-bottom:20px}
-
-#stage #lrCards#lrCards .album .pagebar button.insertPage{width:auto;padding:6px 12px;font:700 1em 'Space Grotesk',sans-serif;white-space:nowrap;color:#ffbf87}
-#stage #lrCards .album .insertPage[aria-expanded=true]{border-color:#ff822d;background:#482210}
-
-#stage.m #lrCards#lrCards .album .pagebar{gap:8px;flex-wrap:wrap}
-#stage.m #lrCards#lrCards .album .pagebar button.insertPage{font-size:14px;min-height:40px}
-
-
-#stage #lrCards#lrCards .album .pagebar.pageAction > :not(.insertOptions){display:none}
-#stage #lrCards .insertOptions:empty{display:none}
-#stage #lrCards .insertOptions{display:flex;align-items:center;gap:7px;font-weight:700}
-#stage #lrCards#lrCards .album .pagebar .insertOptions button{width:auto;font:700 20px 'Space Grotesk',sans-serif;padding:6px 10px;white-space:nowrap}
-#stage.m #lrCards#lrCards .album .pagebar .insertOptions button{font-size:14px;min-height:40px}
-#stage #lrCards .album .pagebar .insertOptions [data-after]{border-color:#ff822d}
-
-/* Filling a binder: picked cards carry their order. */
-#lrCards .lc-tile[data-do^="pick:"]{position:relative}
-#lrCards .lc-tile[data-do^="pick:"]>em{position:absolute;right:4px;top:4px;z-index:3;padding:1px 6px;border-radius:5px;background:#170f0be0;color:#ffd6ae;font:700 12px 'Space Grotesk',sans-serif}
-#lrCards .lc-tile[data-n] .lc-face{outline:3px solid #ff7a2f;outline-offset:-2px}
-#lrCards .lc-tile[data-n]::before{content:attr(data-n);position:absolute;left:4px;top:4px;z-index:3;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:13px;background:#ff5b1f;color:#fff;font:700 14px/26px 'Space Grotesk',sans-serif;text-align:center;box-shadow:0 2px 5px #0009}
-#lrCards .destination small{display:block;margin-top:2px;color:#cfb699;font-size:.86em}
-#lrCards .tradeTools .pickCount{flex:1;text-align:right;color:#cfb699;font-size:14px}
-#lrCards .tradeTools:has(.pickCount){margin-bottom:10px}
-#lrCards .tradeTools:has(.pickCount) button{flex:0 0 auto}
+#stage :is(#lrCards,.lrTrade) :is(.leather){display:flex;position:relative;isolation:isolate;touch-action:pan-y;box-shadow:0 15px 24px #0904009e,0 5px 0 #36180c,0 3px 0 #b16637 inset;background:linear-gradient(110deg,#bd6939,#743313 38%,#873b19);padding:12px 12px 14px 28px;border-radius:7px 19px 19px 7px}#stage :is(#lrCards,.lrTrade) .leather:before{content:"";position:absolute;inset:5px;border:1px
+dashed #edaf71aa;border-radius:inherit;pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.leaf){flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(130deg,#49413a,#241f1d 35%,#3d3732 58%,#211b17);padding:7px 7px 7px 13px;box-shadow:0 2px 0 #ac967c,0 5px 0 #3b2c22,0 7px 0 #897463,0 8px 8px #130904;border-radius:5px;gap:3px;align-content:center}#stage :is(#lrCards,
+.lrTrade) :is(.leaf.left){display:none}#stage :is(#lrCards,.lrTrade) :is(.pocket){min-width:0;position:relative;border-radius:3px;background:#0e0e0ebe;padding:4px;box-shadow:inset 0 2px 6px #0009;display:grid;place-items:center;border:1px solid #ffffff20;border-top-color:#000;aspect-ratio:.71}#stage :is(#lrCards,.lrTrade) .pocket:after{content:"";position:absolute;inset:2px 0 0;background:linear-gradient(121deg,#ffffff06
+48%,#ffffff1f 54%,#fff0 68%),linear-gradient(175deg,#ffffff2c,transparent 13%);border:1px solid #ffffff23;border-radius:2px;pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.pocket .card){display:block;width:100%;aspect-ratio:421/614;border-radius:4%;box-shadow:0 3px 7px #000a}#stage :is(#lrCards,.lrTrade) :is(.pocket em){position:absolute;right:2px;bottom:3px;border:1px solid #d1a56e;border-radius:6px;
+padding:1px 4px;font:700 11px "Space Mono";background:#180c04ed;color:#ffe0ab}#stage :is(#lrCards,.lrTrade) :is(.rings){position:absolute;left:2px;top:13%;height:74%;flex-direction:column;z-index:2}#stage :is(#lrCards,.lrTrade) :is(.rings i){width:36px;height:9px;border-radius:6px;box-shadow:0 4px 4px #000b;background:linear-gradient(#514238,#fffbea 27%,#a39c96 46%,#433e39 75%,#c5b6a8);position:relative}
+#stage :is(#lrCards,.lrTrade) .rings i:before{content:"";position:absolute;right:-3px;top:-3px;background:#120e0b;width:15px;height:15px;border-radius:50%;z-index:-1;box-shadow:0 0 0 1px #aa968c}#stage #lrCards :is(.album){display:grid;align-items:center;gap:10px}#stage #lrCards :is(.albumHead){text-shadow:0 2px 6px #000}#stage #lrCards :is(.albumHead small){color:#ffcf8d}#stage #lrCards .albumHead
+small:after{content:"  ✦";color:#ffe6ab}#stage #lrCards :is(.album .tools,.pagebar){display:flex;align-items:center;gap:7px}#stage #lrCards :is(.album :is(input,select,button:not(.pocket))){font-size:14px;padding:7px 10px;margin:0;min-height:40px}#stage #lrCards :is(.album .tools select){width:108px}#stage #lrCards :is(.album input){flex:1}#stage :is(#lrCards,.lrTrade) :is(.spread){position:relative;
+perspective:1400px;display:flex;flex:1;gap:18px;min-width:0;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#stage :is(#lrCards,.lrTrade) :is(.leather){background:linear-gradient(120deg,#cc7945,#712e14 36%,#9e4523);padding:12px 12px 15px 28px;width:min(100%,55vh);justify-self:center}#stage :is(#lrCards,.lrTrade) :is(.leaf){position:relative;min-width:0;background:radial-gradient(ellipse
+at top right,#59475a,#27202a 45%,#413438);box-shadow:0 2px #d7ab63,0 4px #473328,0 5px #d4b998,0 8px 10px #120806}#stage :is(#lrCards,.lrTrade) :is(.leaf.turning){position:absolute;top:0;bottom:0;width:100%;z-index:3;pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.rings){display:flex;justify-content:space-between;pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.rings i){background:linear-gradient(#74461c,#fff8cf
+26%,#c98e43 55%,#744420 77%,#fddc8a)}#stage :is(#lrCards,.lrTrade) :is(.pocket){width:100%;min-height:0;overflow:visible;transition:outline-color .16s}#stage :is(#lrCards,.lrTrade) :is(.pocket>*){pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.pocket em){z-index:1;font-style:normal}#stage :is(#lrCards,.lrTrade) .pocket:after{border:1px solid #dfbb783e;background:linear-gradient(125deg,transparent
+44%,#fffbec13 56%,transparent 63%)}#stage :is(#lrCards,.lrTrade) .pocket:before{content:"";position:absolute;inset:0;z-index:1;border:1px solid #efc47d;clip-path:polygon(0 0,10% 0,10% 8%,90% 8%,90% 0,100% 0,100% 8%,92% 8%,92% 92%,100% 92%,100% 100%,90% 100%,90% 92%,10% 92%,10% 100%,0 100%,0 92%,8% 92%,8% 8%,0 8%);pointer-events:none}#stage :is(#lrCards,.lrTrade) :is(.pocket.chosen,.pocket.target){
+outline:3px solid #ff9c41;z-index:2}#stage :is(#lrCards,.lrTrade) :is(.pocket.lift .card){opacity:.28}.lifted:has(.lc-scan){position:fixed;top:0;left:0;pointer-events:none;z-index:100;box-shadow:0 14px 26px #000b,0 0 14px #ffbd5880}#stage :is(#lrCards,.lrTrade) :is(.pagebar){justify-content:center;gap:20px}#stage :is(#lrCards,.lrTrade) :is(.album .pagebar button){font-size:28px;line-height:24px;width:46px}
+#stage :is(#lrCards,.lrTrade) :is(.pagebar b,.hint){font:700 12px "Space Mono",monospace;color:#ffe7c3;text-shadow:0 1px 4px black;text-align:center}#stage #lrCards :is(.hint){font:600 14px "Space Grotesk",sans-serif}@container (min-width:724px){#stage #lrCards :is(.album){grid-template-columns:26% minmax(0,1fr);gap:16px 22px;padding:12px}#stage #lrCards :is(.albumHead h2){font-size:36px}#stage #lrCards
+:is(.album .tools){flex-wrap:wrap}#stage #lrCards :is(.album .tools input){flex:0 0 100%}#stage #lrCards :is(.album .tools select){flex:1}#stage :is(#lrCards,.lrTrade) :is(.leather){grid-column:2;grid-row:1/6;padding:14px;border-radius:16px;width:min(100%,103vh)}#stage :is(#lrCards,.lrTrade) :is(.leaf.turning){width:calc(50% - 9px)}#stage :is(#lrCards,.lrTrade) :is(.leaf:first-child){padding-left:7px;
+padding-right:13px}#stage :is(#lrCards,.lrTrade) :is(.rings){left:50%;transform:translateX(-50%)}#stage :is(#lrCards,.lrTrade) :is(.rings i){width:44px}}#stage #lrCards :is(.shelf>input::placeholder){color:#d4b99e}#stage #lrCards :is(.volumes){display:flex;gap:16px;padding:10px 18px 0;overflow:auto;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-color:#c88449 #321909;scrollbar-width:thin}
+#stage #lrCards :is(.volumes>div){flex:0 0 clamp(128px,35cqw,212px);text-align:center;scroll-snap-align:start;position:relative}#stage #lrCards :is(.volumes button[data-lib=open]){background:none;border:0;padding:0;width:100%;font-size:13px;color:#ffeac8;text-shadow:0 2px 4px black}#stage #lrCards :is(.volumes button[data-lib=edit]){background:#26160dee;border:1px solid #a87744;color:#ffdfb2;padding:4px
+11px;min-height:34px;font-size:13px;margin:6px auto 8px}#stage #lrCards :is(.cover){display:block;aspect-ratio:.735;position:relative;overflow:hidden;border:1px solid #cca265;background:var(--dye);border-radius:5px 12px 12px 5px;box-shadow:inset 3px 1px 2px #fff6,0 2px #e9c89b,0 5px var(--dye),0 10px 10px #120804a6;isolation:isolate;margin:0 0 14px;transition:transform .32s}#stage #lrCards :is(.cover
+.scan){position:absolute;width:149%;height:192%;top:-35%;left:-21%;z-index:-2;object-fit:fill}#stage #lrCards .cover:before,#stage #lrCards .cover:after{content:"";position:absolute;pointer-events:none}#stage #lrCards .cover:before{inset:0;background:linear-gradient(90deg,#08020380,var(--dye) 5%,#180905aa 8%,#fff5 9%,transparent 12%),linear-gradient(var(--dye),transparent 38%,transparent 51%,var(--dye)
+79%,var(--dye));z-index:-1}#stage #lrCards .cover:after{inset:4% 5% 4% 13%;border:3px double #ffe3a6ba;border-radius:3px 7px 7px 3px;background:linear-gradient(115deg,transparent 42%,#fff9d74d 50%,transparent 59%) 100% 0/300% 100%;animation:gild 8s ease infinite}#stage #lrCards .volumes>div:nth-child(2n) .cover:after{animation-delay:-1.3s}@keyframes gild{0%,25%{background-position:100% 0}56%,100%{
+background-position:0 0}}#stage #lrCards :is(.cover b,.cover small){position:absolute;left:18%;width:72%;text-align:center;text-shadow:0 2px 4px #170c06}#stage #lrCards :is(.cover small){top:8%;color:#ffe4a8;font-size:clamp(9px,2.4cqw,12px);letter-spacing:.045em}#stage #lrCards :is(.cover b){bottom:10%;font-size:clamp(15px,4cqw,22px);line-height:1.06;overflow-wrap:anywhere;color:#fff2ce;display:-webkit-box;
+-webkit-line-clamp:3;-webkit-box-orient:vertical}#stage #lrCards :is(.wood){height:17px;background:linear-gradient(#ffc278,#a66131 22%,#512811 27%,#843e19 78%,#321809 83%);box-shadow:0 9px 16px #0d0404bb}#stage #lrCards :is(.found){flex-direction:column;max-height:330px;gap:6px;padding-bottom:12px}#stage #lrCards :is(.dest,.found button){display:flex;gap:14px;align-items:center;text-align:left;overflow-wrap:anywhere}
+#stage #lrCards :is(.dest small,.found small){display:block;margin-top:5px}#stage #lrCards :is(.found img,.dest .cover){width:42px;flex-shrink:0;margin:0}#stage #lrCards :is(.dest .cover>*:not(img)){display:none}#stage #lrCards :is(.coverForm){display:grid;gap:11px}#stage #lrCards :is(.sample){width:clamp(100px,21vh,164px);margin:auto}#stage #lrCards :is(.sample .cover b){font-size:15px}#stage #lrCards
+:is(.swatches){display:flex;gap:5px}#stage #lrCards :is(.swatches button){flex:1;padding:0;min-height:40px}#stage #lrCards :is(.swatches button[aria-pressed=true]){outline:2px solid #ffcb6a;outline-offset:1px}#stage #lrCards :is(.albumHead){display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap}#stage #lrCards :is(.albumHead h2){order:3;width:100%;overflow-wrap:anywhere}
+#stage #lrCards :is(.album .albumHead button){font-size:13px;min-height:34px;padding:4px 10px}#stage :is(#lrCards,.lrTrade) :is(.album .leather){background:linear-gradient(117deg,#fff3,transparent 30%,#0004),var(--dye)}#stage :is(#lrCards,.lrTrade) :is(.pocket.arrived){animation:located 2s ease-out}@keyframes located{0%,50%{outline:3px solid #ffbd58;box-shadow:0 0 21px #ffad52}100%{outline:3px solid
+transparent}}@media(hover:hover){button:hover .cover{transform:translateY(-4px) rotate(-2deg)}}#lrCards.landing,#lrCards.reading{background:linear-gradient(#120908bf,#160a05a6 40%,#0e0805eb),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp) center/cover}.m #lrCards:is(.landing,.reading){background-image:linear-gradient(#120908b8,#140b08ae,#0e0805ed),url("../assets/gauntlet-art/interiors/\
+in-card-shop-phone.webp")}#lrCards main{container-type:size}#lrCards .lc-hub{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:3%;align-items:center;min-height:100%;padding:2% 0 6%}#lrCards .shop{background:#22140df2;min-width:0;border:1px solid #69452b;border-radius:24px;padding:32px 24px 6px}#lrCards .balance,#lrCards .counter,#lrCards .row,#lrCards .lc-manage{display:flex;align-items:center;
+justify-content:space-between;gap:10px}#lrCards .shelf input{width:100%;margin:10px 0}#lrCards .primary{background:#e8561c;color:white}#lrCards .lc-hub section{display:grid;gap:20px}#lrCards#lrCards .counter{justify-content:start;gap:30px;text-align:left;padding:32px;font-size:23px;font-weight:500;border-radius:22px;background:linear-gradient(115deg,#6e3519,#21120b 85%);min-height:225px}#lrCards .counter
+b{display:block;font-size:36px;color:#fff2df;margin-bottom:5px}#lrCards .counter>svg:last-child{margin-left:auto}#lrCards#lrCards .shop.counter{background:linear-gradient(125deg,#1a4840,#1c1511 80%)}#lrCards#lrCards .trade{background:#201711ee;min-height:125px;color:#c9b6a1}#lrCards .trade svg{width:132px;height:36px}#lrCards .foilpack,#lrCards .lc-fan{flex:none;width:132px;height:150px;position:relative}
+#lrCards .foilpack{width:102px;margin:0 15px;background:linear-gradient(#1c0b03a8,transparent,#110602),url(../assets/art/46986414.webp) center/cover;border:2px solid #ffc577;transform:rotate(-8deg);font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0 6px;color:#fff0bb;box-shadow:0 5px 12px #0008}#lrCards .foilpack b{font-size:17px}#lrCards
+.foilpack:before,#lrCards .foilpack:after{content:"";position:absolute;inset:0 0 auto;height:9px;background:repeating-linear-gradient(90deg,#77381d,#ffbd7a 2px,#a6541f 3px)}#lrCards .foilpack:after{top:auto;bottom:0}#lrCards .lc-fan img{position:absolute;left:15%;top:7%;width:70%;transform:rotate(-15deg) translateX(-20%);box-shadow:0 5px 9px #0008}#lrCards .lc-fan img+img{transform:rotate(15deg) translateX(20%)}
+#lrCards .lc-fan img:last-child{transform:translateY(-6%)}#lrCards#lrCards .volumes:not(.found){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 4px;overflow:visible}#lrCards#lrCards .volumes>div{min-width:0}#lrCards#lrCards .volumes .cover{container-type:inline-size}#lrCards#lrCards .cover b{font-size:clamp(11px,9.5cqw,24px);width:78%;left:15%}#lrCards#lrCards .cover small{
+font-size:clamp(8px,7cqw,15px)}#lrCards#lrCards .lc-editor{flex:1;min-height:0;overflow:auto;width:min(100%,650px);align-self:center;padding:16px;background:#1f130ff7;border-radius:18px}#lrCards .lc-editor input,#lrCards .dest{width:100%;margin:7px 0}#lrCards .lc-editor .sample{container-type:inline-size}#lrCards .lc-editor .row button,#lrCards .lc-manage button{flex:1}#lrCards .lc-manage{margin-top:10px}
+#lrCards#lrCards .album{min-height:100%;align-content:center}#lrCards#lrCards .albumHead{flex-wrap:wrap}#lrCards#lrCards .albumHead h2{text-align:center}#lrCards#lrCards .pocket{padding:4px;min-height:0;border-radius:4px}.lc-scan{display:block;position:relative;width:100%;aspect-ratio:421/614;overflow:hidden;border-radius:4%}.lc-scan>img{width:100%;height:100%;display:block}#lrCards .album .tools{
+min-width:0}#lrCards .album .hint{min-height:36px}#lrCards .lc-hub,#lrCards .album,#lrCards .lc-editor{animation:lcIn .23s ease-out}#stage:not(.m) #lrCards#lrCards .album :is(input,select,button:not(.pocket)),#stage:not(.m) #lrCards#lrCards :is(.hint,.pagebar b){font-size:21px;min-height:52px}#stage:not(.m) #lrCards#lrCards .albumHead h2{font-size:42px}#stage.m #lrCards .lc-hub{display:block;padding:10px
+0}#stage.m #lrCards .shelf h2{margin:0}#stage.m #lrCards .shop{padding:14px 9px 0;border-radius:15px}#stage.m #lrCards .volumes{gap:9px;padding:3px 2px}#stage.m #lrCards .lc-hub section{margin-top:14px;gap:9px}#stage.m #lrCards .counter{min-height:0;padding:13px 17px;gap:16px;font-size:15px;border-radius:14px}#stage.m #lrCards .counter b{font-size:21px}#stage.m #lrCards .foilpack b{font-size:16px}
+#stage.m #lrCards :is(.foilpack,.lc-fan,.trade svg){zoom:.52}#stage.m #lrCards .album{gap:7px}#stage.m #lrCards .leather{width:min(100%,calc((100cqh - 235px)*.72 + 25px));min-width:240px}#stage.m #lrCards .albumHead h2{margin:4px 0}#stage.m #lrCards .album .tools button{padding:6px}#stage.m #lrCards header strong{font-size:14px}#lrCards .lc-editor .swatches button{min-width:0;padding:0}#stage #lrCards
+.album .tools{position:static;scale:none;flex-direction:row;align-items:center}#stage #lrCards .album .tools input{width:0}#stage #lrCards .album .tools select{width:106px;min-width:0}#stage #lrCards.reading{background-image:linear-gradient(#120905df,#120905c7),url(../assets/gauntlet-art/interiors/in-card-shop-web.webp)}#stage #lrCards.landing header{filter:drop-shadow(0 1px 4px #120603)}#stage.m #lrCards.landing
+.lc-hub{padding:3px 0}#stage.m #lrCards.landing .counter{padding:10px 16px}#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop){padding:7px 15px;gap:14px;font-size:14px}#stage.m #lrCards.landing .counter:is(.owned,.packs,.shop)>span:not(.foilpack)>b{font-size:19px;margin-bottom:3px}#stage.m #lrCards.landing .counter :is(.foilpack,.lc-fan){zoom:.47}#stage.m #lrCards.landing .counter.owned>svg:first-child{
+width:62px;height:29px;flex:none}#stage.m #lrCards.landing .trade span{display:flex;align-items:center;gap:12px}#stage.m #lrCards.landing .trade b{font-size:16px;margin:0}#stage.m #lrCards.landing .shop:not(button){padding-top:8px}#stage.m #lrCards .shelf input{margin:6px 0}#stage.m #lrCards .albumHead h2{margin:0}#stage #lrCards .lc-editor .dest .cover{flex:none}#stage #lrCards .lc-editor .dest{min-width:0;
+overflow-wrap:anywhere}#stage #lrCards .coverForm .swatches button{min-width:0;padding:0}#stage #lrCards .album .hint{padding-top:2px}#stage #lrCards .lc-hub .volumes.found button{display:flex;align-items:center;text-align:left;width:100%;padding:6px}#stage :is(#lrCards,.lrTrade) .album .pagebar button{padding:5px}@media(prefers-reduced-motion:reduce){#stage #lrCards *,#stage #lrCards *:after{animation:none!important}}
+#lrCards .addPocket{display:grid;place-items:center;width:100%;height:100%;color:#f6ce9199;font-size:1.8em}#lrCards .lc-tile .filed{font-size:.8em;color:#cfb699;font-weight:500}#lrCards .destination{margin:0 0 10px;color:#ffc492;overflow-wrap:anywhere}#lrCards .counter.owned>svg:first-child{width:2em;height:2em;stroke:#ff9955;fill:none}#stage #lrCards .viewBooks{display:block;margin:10px auto 0;background:none;
+border:0;color:#ffbd85}#stage #lrCards .deleteBook{color:#ff9f84;border-color:#904636;margin-top:10px}#stage #lrCards .coverForm .deleteBook{width:100%}@container (min-width:724px){#stage:not(.m) #lrCards#lrCards .album .leather{width:min(100%,calc(126cqh - 170px))}#stage:not(.m) #lrCards .album .pagebar{grid-column:2;grid-row:6;justify-self:center;gap:22px}#stage:not(.m) #lrCards#lrCards .album .pagebar
+b{display:flex;align-items:center;justify-content:center;min-width:10em}#stage:not(.m) #lrCards#lrCards .album .pagebar button{width:54px;font-size:34px;line-height:1}}#stage #lrCards.directory .lc-hub{display:block;padding:8px 0 28px}#stage #lrCards.directory .volumes{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:24px}#stage.m #lrCards.directory .volumes{grid-template-columns:repeat(3,minmax(0,1fr));
+row-gap:18px}#stage #lrCards.directory .volumes>div[hidden]{display:none}#stage #lrCards.directory .balance small{font-size:15px;color:#ffcd9a}#stage #lrCards.directory .shop{padding-bottom:20px}#stage #lrCards#lrCards .album .pagebar button.insertPage{width:auto;padding:6px 12px;font:700 1em "Space Grotesk",sans-serif;white-space:nowrap;color:#ffbf87}#stage #lrCards .album .insertPage[aria-expanded=true]{
+border-color:#ff822d;background:#482210}#stage.m #lrCards#lrCards .album .pagebar{gap:8px;flex-wrap:wrap}#stage.m #lrCards#lrCards .album .pagebar button.insertPage{font-size:14px;min-height:40px}#stage #lrCards#lrCards .album .pagebar.pageAction>:not(.insertOptions){display:none}#stage #lrCards .insertOptions:empty{display:none}#stage #lrCards .insertOptions{display:flex;align-items:center;gap:7px;
+font-weight:700}#stage #lrCards#lrCards .album .pagebar .insertOptions button{width:auto;font:700 20px "Space Grotesk",sans-serif;padding:6px 10px;white-space:nowrap}#stage.m #lrCards#lrCards .album .pagebar .insertOptions button{font-size:14px;min-height:40px}#stage #lrCards .album .pagebar .insertOptions [data-after]{border-color:#ff822d}#lrCards .lc-tile[data-do^="pick:"]{position:relative}#lrCards
+.lc-tile[data-do^="pick:"]>em{position:absolute;right:4px;top:4px;z-index:3;padding:1px 6px;border-radius:5px;background:#170f0be0;color:#ffd6ae;font:700 12px "Space Grotesk",sans-serif}#lrCards .lc-tile[data-n] .lc-face{outline:3px solid #ff7a2f;outline-offset:-2px}#lrCards .lc-tile[data-n]::before{content:attr(data-n);position:absolute;left:4px;top:4px;z-index:3;min-width:26px;height:26px;padding:0
+6px;box-sizing:border-box;border-radius:13px;background:#ff5b1f;color:#fff;font:700 14px/26px "Space Grotesk",sans-serif;text-align:center;box-shadow:0 2px 5px #0009}#lrCards .destination small{display:block;margin-top:2px;color:#cfb699;font-size:.86em}#lrCards .tradeTools .pickCount{flex:1;text-align:right;color:#cfb699;font-size:14px}#lrCards .tradeTools:has(.pickCount){margin-bottom:10px}#lrCards
+.tradeTools:has(.pickCount) button{flex:0 0 auto}

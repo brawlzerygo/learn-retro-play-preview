@@ -1,259 +1,36 @@
-// Your own open binder (Zack, 2026-12-25): the book, with your cards beside it. On a computer they are a panel; on a phone, a strip under the page and a sheet.
-// Click a card to fill the next empty pocket, or drag it in. Press a card in the book to move, replace, use as the cover or take it out.
-// Moving shows every page small: pick a page, then a pocket. A full pocket swaps the two cards.
-// js/prints/album.js turns the pages and holds the pockets; a friend's binders and trading use it without this file.
-import {ranks} from './prints/pool.js?v=1277&b=1798868486';
-import {finishGrid} from './prints/finish.js?v=1277&b=1798868486';
-const ic={edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',sort:'<path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/>',plus:'<path d="M12 5v14M5 12h14"/>',
- back:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',move:'<path d="M4 12h16m0 0-5-5m5 5-5 5"/>',out:'<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',image:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m4 16 5-5 5 5 2-2 4 4"/>',swap:'<path d="M4 8h14m0 0-3-3m3 3-3 3M20 16H6m0 0 3-3m-3 3 3 3"/>'};
-export const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ic[k]+'</svg>';
-const PER=40;
-export function binderDesk({s,page,info,esc,phone,field,filter,thumb,sorts,kept,keep,shelf,persist,current,full,colors}){
- let book,root,side,sheet,mode='cards',tab='loose',key=null,target=null,term='',shown=PER,keys=[],release,shut,said='',held=null,suppress=false;
- const retained=new Map();
- const $=q=>root?.querySelector(q),panel=()=>sheet||side;
- const cards=()=>shelf.active().cards,pageOf=i=>Math.floor(i/9)+1,binderOf=k=>s.volumes.find(v=>v.cards.includes(k));
- const press=phone?'Tap':'Click',btn=(a,t,cls='lcKey',aria='')=>'<button type="button" class="'+cls+'" data-dk="'+a+'"'+(aria?' aria-label="'+esc(aria)+'"':'')+'>'+t+'</button>';
- const scan=k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>';
- const rank=k=>'<i style="color:'+colors[info(k).r]+'">'+ranks[info(k).r]+'</i>';
- const loose=()=>{const f=new Set(s.volumes.flatMap(v=>v.cards));return Object.keys(s.owned).filter(k=>s.owned[k]>0&&!f.has(k))};
- const all=()=>Object.keys(s.owned).filter(k=>s.owned[k]>0);
- function list(){
-  const words=term.trim().toLowerCase(),r=kept.bookRank??-1,base=tab==='loose'?loose():all(),recent=new Map((s.recent||[]).map((k,i)=>[k,i]));
-  keys=base.filter(k=>(r<0||info(k).r===r)&&info(k).name.toLowerCase().includes(words));
-  keys.sort(sorts[kept.bookSort]||((a,b)=>(recent.get(a)??1e9)-(recent.get(b)??1e9)));
- }
- // ---- what the panel shows
- const tabs=()=>'<div class="dkTabs"><div data-lrtabs role="tablist">'+[['loose','Not in a binder',loose().length],['all','All my cards',all().length]].map(([k,t,n])=>'<button type="button" role="tab" data-dk="tab:'+k+'" aria-selected="'+(tab===k)+'">'+t+' <em>'+n.toLocaleString('en-US')+'</em></button>').join('')+'</div>'+(phone?btn('close',icon('x'),'dkX','Close'):'')+'</div>';
- const tile=k=>{const v=tab==='all'&&binderOf(k);return '<button type="button" class="dkCard" data-pick="'+k+'" aria-label="'+esc(info(k).name)+', '+ranks[info(k).r]+(v?', in '+esc(v.name):'')+'">'+thumb(info(k).id,info(k).r,info(k).scan)+'<b>'+esc(info(k).name)+'</b><small>'+rank(k)+(v?' · '+esc(v.name):'')+'</small></button>'};
- function hint(){
-  if(said)return said;
-  const old=target!=null&&cards()[target];
-  if(old)return press+' a card to take '+esc(info(old).name)+'’s place.';
-  if(target!=null)return press+' a card for page '+pageOf(target)+', pocket '+(target%9+1)+'.';
-  return phone?'Tap a card to fill the next empty pocket.':'Drag a card into a pocket, or click it to fill the next empty one.';
- }
- function cardsHTML(){
-  return tabs()+'<div class="dkTools">'+field(phone?'Search':'Search your cards',term,'Search your cards')+'<div class="finishFilter dkRank"></div><div class="finishFilter sortSelect dkSort"></div></div><div class="dkSay"><span role="status">'+hint()+'</span>'+
-   btn('all','Add all','dkAll')+'</div><div class="dkGrid lc-gridless"></div>';
- }
- function fill(more){
-  const grid=panel().querySelector('.dkGrid'),top=grid.scrollTop;
-  if(!more)list();
-  release?.();
-  if(more)grid.insertAdjacentHTML('beforeend',keys.slice(shown-PER,shown).map(tile).join(''));
-  else grid.innerHTML=keys.slice(0,shown).map(tile).join('')||'<p>'+(term||(kept.bookRank??-1)>=0?'No matching cards.':tab==='loose'?all().length?'Every card you own is in a binder.':'Open a pack to get cards.':'Open a pack to get cards.')+'</p>';
-  grid.scrollTop=top;release=finishGrid(grid,retained);
-  const add=panel().querySelector('.dkAll');
-  if(add){add.hidden=tab!=='loose'||keys.length<2||!!(target!=null&&cards()[target]);add.textContent='Add all '+keys.length}
- }
- function cardHTML(){
-  const c=info(key),i=cards().indexOf(key),n=s.owned[key];
-  const acts='<div class="dkActs">'+btn('move',icon('move')+'Move','lcCta')+btn('replace',icon('swap')+'Replace')+btn('cover',icon('image')+'Use as cover')+btn('out',icon('out')+'Take out')+'</div>';
-  const name='<b class="dkName">'+esc(c.name)+'</b><p>'+rank(key)+' · You own '+n+'</p>',big='<button type="button" class="dkBig" data-do="view:'+key+'" aria-label="Card details, '+esc(c.name)+'">'+scan(key)+'</button>',more='<button type="button" class="dkMore" data-do="view:'+key+'">Card details</button>';
-  return '<div class="dkOne"><div class="dkHead"><span class="lcLab" role="status">'+(said||'Page '+pageOf(i)+', pocket '+(i%9+1))+'</span>'+btn('close',icon('x'),'lcKey dkX','Close')+'</div>'+(phone?'<div class="dkRow">'+big+'<div>'+name+more+'</div></div>':big+'<div class="dkId">'+name+more+'</div>')+acts+'</div>';
- }
- // Every page, small. The last one is always an empty page to move onto.
- const pages=()=>Math.floor(cards().length/9)+1;
- const mini=n=>'<button type="button" class="dkPage" data-page="'+n+'" aria-label="Page '+(n+1)+'"><span>'+Array.from({length:9},(_,j)=>{const k=cards()[n*9+j];return '<s'+(k?k===key?' class="dkHeld"':'':' class="dkNone"')+'>'+(k?'<img loading="lazy" draggable="false" src="img/t/'+info(k).scan+'.webp" alt="">':'')+'</s>'}).join('')+'</span><b>Page '+(n+1)+'</b></button>';
- function moveHTML(){
-  const c=info(key),i=cards().indexOf(key),how=held?'Hold it over a page to open that page, then drop it in a pocket.':phone?'Pick a page, then tap a pocket. A full pocket swaps.':'Pick a page, then click a pocket. A full pocket swaps the two cards.';
-  return '<div class="dkMove"><div class="dkTop">'+thumb(c.id,c.r,c.scan)+'<div><span class="lcLab">Moving from page '+pageOf(i)+'</span><b class="dkName">'+esc(c.name)+'</b><p role="status">'+how+'</p></div>'+btn('stay',icon('x'),'lcKey dkX','Cancel move')+'</div><div class="dkPages">'+Array.from({length:pages()},(_,n)=>mini(n)).join('')+'</div>'+'<button type="button" class="lcKey dkOther" data-lib="move" data-key="'+key+'">Move to another binder</button>'+'</div>';
- }
- function strip(){
-  const l=loose();
-  return '<div class="dkStripTop"><b>Not in a binder <em>'+l.length+'</em></b>'+btn('see','See all','dkAll')+'</div><div class="dkStrip">'+(l.slice(0,24).map(k=>'<button type="button" data-pick="'+k+'" aria-label="'+esc(info(k).name)+'">'+thumb(info(k).id,info(k).r,info(k).scan)+'</button>').join('')||'<p>'+(all().length?'Every card you own is in a binder.':'Open a pack to get cards.')+'</p>')+'</div>';
- }
- function drawSide(){
-  release?.();release=null;shut?.();shut=null;
-  root.classList.toggle('dkMoving',mode==='move');
-  if(phone){
-   tab==='loose'&&mode==='cards'&&list();
-   side.innerHTML=strip();release=finishGrid(side,retained);
-   if(mode==='cards'){sheet?.remove();sheet=null;marks();return}
-   if(!sheet){
-    sheet=document.createElement('section');sheet.className='dkSheet';
-    const inner=page.querySelector('.lc-inner'),main=page.querySelector('main'),a=inner.getBoundingClientRect(),b=main.getBoundingClientRect(),z=a.width/inner.offsetWidth||1;
-    sheet.style.bottom=Math.max(0,(a.bottom-b.bottom)/z)+'px';inner.append(sheet);events(sheet);
-   }
-   sheet.dataset.mode=mode;
-  }
-  const el=panel();
-  el.innerHTML=mode==='card'?cardHTML():mode==='move'?moveHTML():cardsHTML();
-  if(mode==='card')book.paint(el);
-  else if(mode==='move'){release=finishGrid(el,retained);marks();el.querySelector('.dkPage.on')?.scrollIntoView({block:'nearest',inline:'nearest'});return}
-  else{
-   const re=()=>{shown=PER;keep();fill();panel().querySelector('.dkGrid').scrollTop=0};
-   if(phone)for(const f of el.querySelectorAll('.finishFilter'))f.dataset.short='';
-   const a=filter(el.querySelector('.dkRank'),'bookFinish','Filter by rarity',[[-1,'All rarities','Rarity'],...ranks.map((r,i)=>[i,r])],kept.bookRank??-1,v=>{kept.bookRank=v;re()});
-   const b=filter(el.querySelector('.dkSort'),'bookSort','Sort cards',[['recent','Newest'],['rare','Rarest first','Rarest'],['common','Common first','Common'],['name','Name A–Z','Name'],['copies','Most copies','Copies']],kept.bookSort||'recent',v=>{kept.bookSort=v;re()});
-   shut=()=>[a,b].some(f=>f());
-   el.querySelector('.dkTools input').oninput=e=>{term=e.target.value;shown=PER;fill();panel().querySelector('.dkGrid').scrollTop=0};
-   const grid=el.querySelector('.dkGrid');
-   grid.onscroll=()=>{if(shown<keys.length&&grid.scrollHeight-grid.scrollTop-grid.clientHeight<400){shown+=PER;fill(true)}};
-   fill();
-  }
-  marks();
- }
- // ---- the book's pockets
- function marks(){
-  if(!root)return;
-  for(const el of root.querySelectorAll('.spread [data-slot]')){
-   const i=+el.dataset.slot,k=el.querySelector('[data-card]')?.dataset.card;
-   el.classList.toggle('sel',!!k&&k===key&&mode==='card');el.classList.toggle('from',!!k&&k===key&&mode==='move');el.classList.toggle('next',mode!=='card'&&target===i&&mode!=='move');
-  }
-  for(const b of panel()?.querySelectorAll('.dkPage')||[])b.classList.toggle('on',book.shows(+b.dataset.page*9));
- }
- function save(change){
-  if(!current()){location.reload();return false}
-  const before=JSON.stringify(s.volumes);
-  change();
-  if(full()){restore(before);say('Binder storage is full. Nothing changed.');return false}
-  if(persist()===false){restore(before);return false}
-  return true;
- }
- function restore(before){JSON.parse(before).forEach((v,i)=>{s.volumes[i].cards=v.cards;s.volumes[i].art=v.art})}
- function say(t){said=t;const el=panel()?.querySelector('[role=status]');if(el&&mode==='cards'||el&&mode==='see')el.textContent=t}
- const pad=(c,i)=>{while(c.length<i)c.push(null)};
- function nextEmpty(){let i=book.at();while(cards()[i])i++;return i}
- // One card from the panel goes into a pocket. What was there goes back to your cards.
- function put(k,i){
-  const from=binderOf(k),here=cards().indexOf(k);
-  if(here>=0&&here===i)return;
-  if(here>=0)return trade(here,i,true);
-  const old=cards()[i];
-  if(!save(()=>{if(from)from.cards[from.cards.indexOf(k)]=null;const c=cards();pad(c,i);c[i]=k}))return;
-  target=null;
-  said=esc(info(k).name)+' is on page '+pageOf(i)+(old?'. '+esc(info(old).name)+' is not in a binder now.':from?', moved from '+esc(from.name)+'.':'.');
-  book.go(i,k);settle();
- }
- function settle(){
-  const grid=panel()?.querySelector('.dkGrid'),top=grid?.scrollTop||0;
-  drawSide();const now=panel()?.querySelector('.dkGrid');if(now)now.scrollTop=top;said='';
- }
- function pick(k){
-  const here=cards().indexOf(k);
-  if(here>=0&&target==null){book.go(here,k);key=k;mode='card';return drawSide()}   // already in this binder: show where
-  put(k,target??nextEmpty());
- }
- function addAll(){
-  const some=keys.slice(),first=target??nextEmpty();let i=first;
-  if(!some.length||!save(()=>{const c=cards();pad(c,i);for(const k of some){while(c[i])i++;c[i]=k}}))return;
-  target=null;said=some.length+(some.length===1?' card added.':' cards added.');book.go(first,some[0]);settle();
- }
- // Two pockets of this binder trade places; an empty one just takes the card.
- function trade(i,j,stay){
-  const a=cards()[i],b=cards()[j];
-  if(i===j||!a)return false;
-  if(!save(()=>{const c=cards();pad(c,j);c[j]=a;c[i]=b||null}))return false;
-  target=null;key=a;mode=stay&&!phone?'cards':'card';
-  said=b?'Swapped with '+esc(info(b).name):'Now on page '+pageOf(j)+', pocket '+(j%9+1);
-  book.go(j,a);settle();return true;
- }
- function tap(i,k){   // a pocket in the book
-  said='';
-  if(mode==='move'){const from=cards().indexOf(key);if(from===i){mode='card';return drawSide()}return trade(from,i)}
-  if(k){key=k;target=null;mode='card'}
-  else{target=i;key=null;mode=phone?'see':'cards'}
-  drawSide();
- }
- function carry(){book.plain();mode='move';drawSide();const f=cards().indexOf(key);if(!book.shows(f))book.go(f)}
- // ---- dragging. The book lifts its own cards; the panel's cards are lifted here. Both can be held over a small page to open it.
- let over=null,timer;
- function hover(x,y){
-  const p=document.elementFromPoint(x,y)?.closest('.dkPage'),n=p?+p.dataset.page:null;
-  if(n===over)return;
-  clearTimeout(timer);over=n;
-  for(const b of panel()?.querySelectorAll('.dkPage')||[])b.classList.toggle('aim',b===p);
-  if(n!=null)timer=setTimeout(()=>book.turnTo(n*9),420);
- }
- function lifted(k){held=k;key=k;mode='move';drawSide()}
- function dropped(k,x,y,slot){
-  clearTimeout(timer);const n=over;over=null;held=null;
-  const from=cards().indexOf(k);
-  if(slot!=null&&slot!==from)return trade(from,slot);
-  if(n!=null){   // let go on a small page: its first empty pocket, or open it to choose a card to swap with
-   let i=n*9;while(i<n*9+9&&cards()[i])i++;
-   if(i<n*9+9)return trade(from,i);
-   mode='move';book.turnTo(n*9);return drawSide();
-  }
-  mode=phone?'cards':'card';drawSide();
- }
- function events(el){
-  el.addEventListener('click',e=>{
-   if(suppress&&e.detail){suppress=false;e.stopPropagation();return}
-   const p=e.target.closest('[data-pick]'),g=e.target.closest('[data-page]'),b=e.target.closest('[data-dk]');
-   if(p){said='';return pick(p.dataset.pick)}
-   if(g)return book.turnTo(+g.dataset.page*9);
-   if(!b)return;
-   const [a,v]=b.dataset.dk.split(':');said='';
-   if(a==='tab'){tab=v;shown=PER;drawSide()}
-   else if(a==='close'){mode='cards';key=target=null;drawSide()}
-   else if(a==='see'){mode='see';target=null;drawSide()}
-   else if(a==='all')addAll();
-   else if(a==='stay'){mode='card';drawSide()}
-   else if(a==='move')carry();
-   else if(a==='replace'){book.plain();target=cards().indexOf(key);if(!book.shows(target))book.go(target);mode=phone?'see':'cards';key=null;drawSide()}
-   else if(a==='out'){const k=key,i=cards().indexOf(k);if(save(()=>{cards()[i]=null})){said=esc(info(k).name)+' is not in a binder now.';mode='cards';key=null;tab='loose';book.go(i);settle()}}
-   else if(a==='cover'){const k=key;if(save(()=>{shelf.active().art=info(k).scan})){said='Cover updated';drawSide();said=''}}
-  });
-  let d=null;
-  const end=()=>{if(!d)return;clearTimeout(d.t);d.ghost?.remove();book.unaim();d=null};
-  const lift=()=>{
-   if(!d||d.ghost)return;
-   const g=document.createElement('div'),face=d.el.querySelector('.lc-face').getBoundingClientRect();
-   g.className='lifted';g.style.width=Math.max(face.width,phone?84:120)+'px';g.innerHTML=scan(d.k);document.body.append(g);book.paint(g);
-   d.ghost=g;d.el.classList.add('dkHeld');try{el.setPointerCapture(d.id)}catch{}
-   place(d.x,d.y);
-  };
-  const place=(x,y)=>{d.ghost.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-55%) rotate(6deg)';book.aim(x,y)};
-  el.addEventListener('pointerdown',e=>{
-   const p=e.target.closest('[data-pick]');suppress=false;
-   if(!p||e.button||!e.isPrimary)return;
-   d={el:p,k:p.dataset.pick,x:e.clientX,y:e.clientY,id:e.pointerId,mouse:e.pointerType==='mouse'};
-   if(!d.mouse)d.t=setTimeout(()=>{book.plain();lift()},290);
-  });
-  el.addEventListener('pointermove',e=>{
-   if(!d||e.pointerId!==d.id)return;
-   if(!d.ghost&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>7){if(d.mouse){book.plain();lift()}else return end()}
-   if(d.ghost)place(e.clientX,e.clientY);
-  });
-  el.addEventListener('pointerup',e=>{
-   if(!d||e.pointerId!==d.id)return;
-   const {ghost,k,el:p}=d,i=ghost?book.slotAt(e.clientX,e.clientY):null;
-   end();p.classList.remove('dkHeld');
-   if(!ghost)return;
-   suppress=true;setTimeout(()=>{suppress=false},60);said='';
-   if(i!=null)put(k,i);
-  });
-  el.addEventListener('pointercancel',()=>{d?.el.classList.remove('dkHeld');end()});
-  el.addEventListener('touchmove',e=>{if(d?.ghost)e.preventDefault()},{passive:false});
-  el.addEventListener('dragstart',e=>e.preventDefault());
-  el.addEventListener('contextmenu',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
- }
- // ---- the book asks for these
- function html(sortBy,words){
-  const label=['Sort','Rarity','A – Z','Copies'][sortBy];
-  return '<div class="album desk"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div>'+
-   '<div class="pagebar"><button class="lcKey dkE" data-lib="edit" data-i="'+shelf.index()+'" aria-label="Edit binder">'+icon('edit')+'<span>Edit binder</span></button><button type="button" class="lcKey dkF" aria-label="Find a card">'+icon('find')+'<span>Find a card</span></button>'+
-   '<div class="dkFind">'+field('Find a card in this binder',words,'Find a card')+'<button type="button" class="lcKey dkX" data-nofind aria-label="Close search">'+icon('x')+'</button></div>'+
-   '<button class="lcKey dkT" aria-label="Previous page" data-turn="-1">'+icon('back')+'</button><b aria-live="polite"></b><button class="lcKey dkT" aria-label="Next page" data-turn="1">'+icon('next')+'</button>'+
-   '<label class="lcKey dkS'+(sortBy?' on':'')+'">'+icon('sort')+'<span>'+label+'</span><select aria-label="Sort binder">'+['My order','Rarity','A – Z','Copies'].map((v,i)=>'<option'+(sortBy===i?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
-   '<button type="button" class="lcKey insertPage" aria-expanded="false" aria-label="Insert a blank page">'+icon('plus')+'<span>Page</span></button><span class="insertOptions"></span></div><aside class="dkSide" aria-label="Your cards"></aside></div>';
- }
- function mount(el){
-  root=el;side=$('.dkSide');sheet=null;events(side);
-  if(key&&!cards().includes(key)){key=null;mode='cards'}
-  if(target!=null&&mode!=='see'&&phone)target=null;
-  drawSide();
- }
- function dispose(){release?.();release=null;shut?.();shut=null;clearTimeout(timer);over=held=null;sheet?.remove();sheet=null;root=null}
- function reset(open){mode=open&&phone?'see':'cards';tab='loose';key=target=null;term='';shown=PER;said=''}
- function back(){   // Back and Esc put the panel away first
-  if(shut?.())return true;
-  if(mode==='move'){mode='card';drawSide();return true}
-  if(mode==='cards'&&target==null||!phone&&mode==='card')return false;
-  mode='cards';key=target=null;drawSide();return true;
- }
- return {html,mount,dispose,marks,tap,lifted,hover,dropped,reset,back,loose,set book(b){book=b}};
-}
+import{ranks as W}from"./prints/pool.js?v=1278";import{finishGrid as $}from"./prints/finish.js?v=1278";const De={edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',sort:'<path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m15 5-7 7 7 7"/>',next:'<path d="m9 5 7 7-7 7"/>',x:'<pa\
+th d="M6 6l12 12M18 6 6 18"/>',move:'<path d="M4 12h16m0 0-5-5m5 5-5 5"/>',out:'<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',image:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m4 16 5-5 5 5 2-2 4 4"/>',swap:'<path d="M4 8h14m0 0-3-3m3 3-3 3M20 16H6m0 0 3-3m-3 3 3 3"/>'};export const icon=v=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+De[v]+"</svg>";const C=40;export function binderDesk({
+s:v,page:Q,info:c,esc:g,phone:m,field:ee,filter:te,thumb:J,sorts:fe,kept:L,keep:me,shelf:U,persist:be,current:ge,full:ve,colors:ke}){let u,A,q,k,s="cards",S="loose",r=null,i=null,P="",w=C,M=[],T,O,b="",F=null,E=!1;const V=new Map,he=e=>A?.querySelector(e),y=()=>k||q,p=()=>U.active().cards,H=e=>Math.floor(e/9)+1,ae=e=>v.volumes.find(t=>t.cards.includes(e)),ne=m?"Tap":"Click",x=(e,t,n="lcKey",l="")=>'\
+<button type="button" class="'+n+'" data-dk="'+e+'"'+(l?' aria-label="'+g(l)+'"':"")+">"+t+"</button>",le=e=>'<span class="lc-scan" data-card="'+e+'"><img draggable="false" src="img/'+c(e).scan+'.webp" alt=""></span>',oe=e=>'<i style="color:'+ke[c(e).r]+'">'+W[c(e).r]+"</i>",K=()=>{const e=new Set(v.volumes.flatMap(t=>t.cards));return Object.keys(v.owned).filter(t=>v.owned[t]>0&&!e.has(t))},G=()=>Object.
+keys(v.owned).filter(e=>v.owned[e]>0);function se(){const e=P.trim().toLowerCase(),t=L.bookRank??-1,n=S==="loose"?K():G(),l=new Map((v.recent||[]).map((o,a)=>[o,a]));M=n.filter(o=>(t<0||c(o).r===t)&&c(o).name.toLowerCase().includes(e)),M.sort(fe[L.bookSort]||((o,a)=>(l.get(o)??1e9)-(l.get(a)??1e9)))}const ye=()=>'<div class="dkTabs"><div data-lrtabs role="tablist">'+[["loose","Not in a binder",K().
+length],["all","All my cards",G().length]].map(([e,t,n])=>'<button type="button" role="tab" data-dk="tab:'+e+'" aria-selected="'+(S===e)+'">'+t+" <em>"+n.toLocaleString("en-US")+"</em></button>").join("")+"</div>"+(m?x("close",icon("x"),"dkX","Close"):"")+"</div>",re=e=>{const t=S==="all"&&ae(e);return'<button type="button" class="dkCard" data-pick="'+e+'" aria-label="'+g(c(e).name)+", "+W[c(e).r]+
+(t?", in "+g(t.name):"")+'">'+J(c(e).id,c(e).r,c(e).scan)+"<b>"+g(c(e).name)+"</b><small>"+oe(e)+(t?" · "+g(t.name):"")+"</small></button>"};function Se(){if(b)return b;const e=i!=null&&p()[i];return e?ne+" a card to take "+g(c(e).name)+"’s place.":i!=null?ne+" a card for page "+H(i)+", pocket "+(i%9+1)+".":m?"Tap a card to fill the next empty pocket.":"Drag a card into a pocket, or click it to\
+ fill the next empty one."}function we(){return ye()+'<div class="dkTools">'+ee(m?"Search":"Search your cards",P,"Search your cards")+'<div class="finishFilter dkRank"></div><div class="finishFilter sortSelect dkSort"></div></div><div class="dkSay"><span role="status">'+Se()+"</span>"+x("all","Add all","dkAll")+'</div><div class="dkGrid lc-gridless"></div>'}function X(e){const t=y().querySelector(
+".dkGrid"),n=t.scrollTop;e||se(),T?.(),e?t.insertAdjacentHTML("beforeend",M.slice(w-C,w).map(re).join("")):t.innerHTML=M.slice(0,w).map(re).join("")||"<p>"+(P||(L.bookRank??-1)>=0?"No matching cards.":S==="loose"&&G().length?"Every card you own is in a binder.":"Open a pack to get cards.")+"</p>",t.scrollTop=n,T=$(t,V);const l=y().querySelector(".dkAll");l&&(l.hidden=S!=="loose"||M.length<2||!!(i!=
+null&&p()[i]),l.textContent="Add all "+M.length)}function xe(){const e=c(r),t=p().indexOf(r),n=v.owned[r],l='<div class="dkActs">'+x("move",icon("move")+"Move","lcCta")+x("replace",icon("swap")+"Replace")+x("cover",icon("image")+"Use as cover")+x("out",icon("out")+"Take out")+"</div>",o='<b class="dkName">'+g(e.name)+"</b><p>"+oe(r)+" · You own "+n+"</p>",a='<button type="button" class="dkBig" da\
+ta-do="view:'+r+'" aria-label="Card details, '+g(e.name)+'">'+le(r)+"</button>",d='<button type="button" class="dkMore" data-do="view:'+r+'">Card details</button>';return'<div class="dkOne"><div class="dkHead"><span class="lcLab" role="status">'+(b||"Page "+H(t)+", pocket "+(t%9+1))+"</span>"+x("close",icon("x"),"lcKey dkX","Close")+"</div>"+(m?'<div class="dkRow">'+a+"<div>"+o+d+"</div></div>":a+
+'<div class="dkId">'+o+d+"</div>")+l+"</div>"}const Me=()=>Math.floor(p().length/9)+1,Te=e=>'<button type="button" class="dkPage" data-page="'+e+'" aria-label="Page '+(e+1)+'"><span>'+Array.from({length:9},(t,n)=>{const l=p()[e*9+n];return"<s"+(l?l===r?' class="dkHeld"':"":' class="dkNone"')+">"+(l?'<img loading="lazy" draggable="false" src="img/t/'+c(l).scan+'.webp" alt="">':"")+"</s>"}).join("")+
+"</span><b>Page "+(e+1)+"</b></button>";function Le(){const e=c(r),t=p().indexOf(r),n=F?"Hold it over a page to open that page, then drop it in a pocket.":m?"Pick a page, then tap a pocket. A full pocket swaps.":"Pick a page, then click a pocket. A full pocket swaps the two cards.";return'<div class="dkMove"><div class="dkTop">'+J(e.id,e.r,e.scan)+'<div><span class="lcLab">Moving from page '+H(t)+
+'</span><b class="dkName">'+g(e.name)+'</b><p role="status">'+n+"</p></div>"+x("stay",icon("x"),"lcKey dkX","Cancel move")+'</div><div class="dkPages">'+Array.from({length:Me()},(l,o)=>Te(o)).join("")+'</div><button type="button" class="lcKey dkOther" data-lib="move" data-key="'+r+'">Move to another binder</button></div>'}function Ce(){const e=K();return'<div class="dkStripTop"><b>Not in a binder \
+<em>'+e.length+"</em></b>"+x("see","See all","dkAll")+'</div><div class="dkStrip">'+(e.slice(0,24).map(t=>'<button type="button" data-pick="'+t+'" aria-label="'+g(c(t).name)+'">'+J(c(t).id,c(t).r,c(t).scan)+"</button>").join("")||"<p>"+(G().length?"Every card you own is in a binder.":"Open a pack to get cards.")+"</p>")+"</div>"}function f(){if(T?.(),T=null,O?.(),O=null,A.classList.toggle("dkMovin\
+g",s==="move"),m){if(S==="loose"&&s==="cards"&&se(),q.innerHTML=Ce(),T=$(q,V),s==="cards"){k?.remove(),k=null,I();return}if(!k){k=document.createElement("section"),k.className="dkSheet";const t=Q.querySelector(".lc-inner"),n=Q.querySelector("main"),l=t.getBoundingClientRect(),o=n.getBoundingClientRect(),a=l.width/t.offsetWidth||1;k.style.bottom=Math.max(0,(l.bottom-o.bottom)/a)+"px",t.append(k),ue(
+k)}k.dataset.mode=s}const e=y();if(e.innerHTML=s==="card"?xe():s==="move"?Le():we(),s==="card")u.paint(e);else if(s==="move"){T=$(e,V),I(),e.querySelector(".dkPage.on")?.scrollIntoView({block:"nearest",inline:"nearest"});return}else{const t=()=>{w=C,me(),X(),y().querySelector(".dkGrid").scrollTop=0};if(m)for(const a of e.querySelectorAll(".finishFilter"))a.dataset.short="";const n=te(e.querySelector(
+".dkRank"),"bookFinish","Filter by rarity",[[-1,"All rarities","Rarity"],...W.map((a,d)=>[d,a])],L.bookRank??-1,a=>{L.bookRank=a,t()}),l=te(e.querySelector(".dkSort"),"bookSort","Sort cards",[["recent","Newest"],["rare","Rarest first","Rarest"],["common","Common first","Common"],["name","Name A–Z","Name"],["copies","Most copies","Copies"]],L.bookSort||"recent",a=>{L.bookSort=a,t()});O=()=>[n,l].
+some(a=>a()),e.querySelector(".dkTools input").oninput=a=>{P=a.target.value,w=C,X(),y().querySelector(".dkGrid").scrollTop=0};const o=e.querySelector(".dkGrid");o.onscroll=()=>{w<M.length&&o.scrollHeight-o.scrollTop-o.clientHeight<400&&(w+=C,X(!0))},X()}I()}function I(){if(A){for(const e of A.querySelectorAll(".spread [data-slot]")){const t=+e.dataset.slot,n=e.querySelector("[data-card]")?.dataset.
+card;e.classList.toggle("sel",!!n&&n===r&&s==="card"),e.classList.toggle("from",!!n&&n===r&&s==="move"),e.classList.toggle("next",s!=="card"&&i===t&&s!=="move")}for(const e of y()?.querySelectorAll(".dkPage")||[])e.classList.toggle("on",u.shows(+e.dataset.page*9))}}function R(e){if(!ge())return location.reload(),!1;const t=JSON.stringify(v.volumes);return e(),ve()?(ie(t),Ae("Binder storage is full\
+. Nothing changed."),!1):be()===!1?(ie(t),!1):!0}function ie(e){JSON.parse(e).forEach((t,n)=>{v.volumes[n].cards=t.cards,v.volumes[n].art=t.art})}function Ae(e){b=e;const t=y()?.querySelector("[role=status]");(t&&s==="cards"||t&&s==="see")&&(t.textContent=e)}const _=(e,t)=>{for(;e.length<t;)e.push(null)};function de(){let e=u.at();for(;p()[e];)e++;return e}function ce(e,t){const n=ae(e),l=p().indexOf(
+e);if(l>=0&&l===t)return;if(l>=0)return D(l,t,!0);const o=p()[t];R(()=>{n&&(n.cards[n.cards.indexOf(e)]=null);const a=p();_(a,t),a[t]=e})&&(i=null,b=g(c(e).name)+" is on page "+H(t)+(o?". "+g(c(o).name)+" is not in a binder now.":n?", moved from "+g(n.name)+".":"."),u.go(t,e),Y())}function Y(){const e=y()?.querySelector(".dkGrid"),t=e?.scrollTop||0;f();const n=y()?.querySelector(".dkGrid");n&&(n.scrollTop=
+t),b=""}function Oe(e){const t=p().indexOf(e);if(t>=0&&i==null)return u.go(t,e),r=e,s="card",f();ce(e,i??de())}function qe(){const e=M.slice(),t=i??de();let n=t;!e.length||!R(()=>{const l=p();_(l,n);for(const o of e){for(;l[n];)n++;l[n]=o}})||(i=null,b=e.length+(e.length===1?" card added.":" cards added."),u.go(t,e[0]),Y())}function D(e,t,n){const l=p()[e],o=p()[t];return e===t||!l||!R(()=>{const a=p();
+_(a,t),a[t]=l,a[e]=o||null})?!1:(i=null,r=l,s=n&&!m?"cards":"card",b=o?"Swapped with "+g(c(o).name):"Now on page "+H(t)+", pocket "+(t%9+1),u.go(t,l),Y(),!0)}function Pe(e,t){if(b="",s==="move"){const n=p().indexOf(r);return n===e?(s="card",f()):D(n,e)}t?(r=t,i=null,s="card"):(i=e,r=null,s=m?"see":"cards"),f()}function Ee(){u.plain(),s="move",f();const e=p().indexOf(r);u.shows(e)||u.go(e)}let N=null,
+j;function He(e,t){const n=document.elementFromPoint(e,t)?.closest(".dkPage"),l=n?+n.dataset.page:null;if(l!==N){clearTimeout(j),N=l;for(const o of y()?.querySelectorAll(".dkPage")||[])o.classList.toggle("aim",o===n);l!=null&&(j=setTimeout(()=>u.turnTo(l*9),420))}}function Re(e){F=e,r=e,s="move",f()}function Ne(e,t,n,l){clearTimeout(j);const o=N;N=null,F=null;const a=p().indexOf(e);if(l!=null&&l!==
+a)return D(a,l);if(o!=null){let d=o*9;for(;d<o*9+9&&p()[d];)d++;return d<o*9+9?D(a,d):(s="move",u.turnTo(o*9),f())}s=m?"cards":"card",f()}function ue(e){e.addEventListener("click",a=>{if(E&&a.detail){E=!1,a.stopPropagation();return}const d=a.target.closest("[data-pick]"),B=a.target.closest("[data-page]"),z=a.target.closest("[data-dk]");if(d)return b="",Oe(d.dataset.pick);if(B)return u.turnTo(+B.dataset.
+page*9);if(!z)return;const[h,Ye]=z.dataset.dk.split(":");if(b="",h==="tab")S=Ye,w=C,f();else if(h==="close")s="cards",r=i=null,f();else if(h==="see")s="see",i=null,f();else if(h==="all")qe();else if(h==="stay")s="card",f();else if(h==="move")Ee();else if(h==="replace")u.plain(),i=p().indexOf(r),u.shows(i)||u.go(i),s=m?"see":"cards",r=null,f();else if(h==="out"){const Z=r,pe=p().indexOf(Z);R(()=>{p()[pe]=
+null})&&(b=g(c(Z).name)+" is not in a binder now.",s="cards",r=null,S="loose",u.go(pe),Y())}else if(h==="cover"){const Z=r;R(()=>{U.active().art=c(Z).scan})&&(b="Cover updated",f(),b="")}});let t=null;const n=()=>{t&&(clearTimeout(t.t),t.ghost?.remove(),u.unaim(),t=null)},l=()=>{if(!t||t.ghost)return;const a=document.createElement("div"),d=t.el.querySelector(".lc-face").getBoundingClientRect();a.className=
+"lifted",a.style.width=Math.max(d.width,m?84:120)+"px",a.innerHTML=le(t.k),document.body.append(a),u.paint(a),t.ghost=a,t.el.classList.add("dkHeld");try{e.setPointerCapture(t.id)}catch{}o(t.x,t.y)},o=(a,d)=>{t.ghost.style.transform="translate3d("+a+"px,"+d+"px,0) translate(-50%,-55%) rotate(6deg)",u.aim(a,d)};e.addEventListener("pointerdown",a=>{const d=a.target.closest("[data-pick]");E=!1,!(!d||a.
+button||!a.isPrimary)&&(t={el:d,k:d.dataset.pick,x:a.clientX,y:a.clientY,id:a.pointerId,mouse:a.pointerType==="mouse"},t.mouse||(t.t=setTimeout(()=>{u.plain(),l()},290)))}),e.addEventListener("pointermove",a=>{if(!(!t||a.pointerId!==t.id)){if(!t.ghost&&Math.hypot(a.clientX-t.x,a.clientY-t.y)>7)if(t.mouse)u.plain(),l();else return n();t.ghost&&o(a.clientX,a.clientY)}}),e.addEventListener("pointerup",
+a=>{if(!t||a.pointerId!==t.id)return;const{ghost:d,k:B,el:z}=t,h=d?u.slotAt(a.clientX,a.clientY):null;n(),z.classList.remove("dkHeld"),d&&(E=!0,setTimeout(()=>{E=!1},60),b="",h!=null&&ce(B,h))}),e.addEventListener("pointercancel",()=>{t?.el.classList.remove("dkHeld"),n()}),e.addEventListener("touchmove",a=>{t?.ghost&&a.preventDefault()},{passive:!1}),e.addEventListener("dragstart",a=>a.preventDefault()),
+e.addEventListener("contextmenu",a=>{a.target.closest("[data-pick]")&&a.preventDefault()})}function Fe(e,t){const n=["Sort","Rarity","A – Z","Copies"][e];return'<div class="album desk"><div class="leather"><div class="spread"></div><div class="rings"><i></i><i></i><i></i></div></div><div class="pagebar"><button class="lcKey dkE" data-lib="edit" data-i="'+U.index()+'" aria-label="Edit binder">'+icon(
+"edit")+'<span>Edit binder</span></button><button type="button" class="lcKey dkF" aria-label="Find a card">'+icon("find")+'<span>Find a card</span></button><div class="dkFind">'+ee("Find a card in this binder",t,"Find a card")+'<button type="button" class="lcKey dkX" data-nofind aria-label="Close search">'+icon("x")+'</button></div><button class="lcKey dkT" aria-label="Previous page" data-turn="-1\
+">'+icon("back")+'</button><b aria-live="polite"></b><button class="lcKey dkT" aria-label="Next page" data-turn="1">'+icon("next")+'</button><label class="lcKey dkS'+(e?" on":"")+'">'+icon("sort")+"<span>"+n+'</span><select aria-label="Sort binder">'+["My order","Rarity","A – Z","Copies"].map((l,o)=>"<option"+(e===o?" selected":"")+">"+l+"</option>").join("")+'</select></label><button type="butt\
+on" class="lcKey insertPage" aria-expanded="false" aria-label="Insert a blank page">'+icon("plus")+'<span>Page</span></button><span class="insertOptions"></span></div><aside class="dkSide" aria-label="Your cards"></aside></div>'}function Ke(e){A=e,q=he(".dkSide"),k=null,ue(q),r&&!p().includes(r)&&(r=null,s="cards"),i!=null&&s!=="see"&&m&&(i=null),f()}function Ge(){T?.(),T=null,O?.(),O=null,clearTimeout(
+j),N=F=null,k?.remove(),k=null,A=null}function Xe(e){s=e&&m?"see":"cards",S="loose",r=i=null,P="",w=C,b=""}function Ie(){return O?.()?!0:s==="move"?(s="card",f(),!0):s==="cards"&&i==null||!m&&s==="card"?!1:(s="cards",r=i=null,f(),!0)}return{html:Fe,mount:Ke,dispose:Ge,marks:I,tap:Pe,lifted:Re,hover:He,dropped:Ne,reset:Xe,back:Ie,loose:K,set book(e){u=e}}}

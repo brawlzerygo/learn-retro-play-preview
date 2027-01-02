@@ -1,76 +1,13 @@
-/* The Road to Nationals' drawing kit: wooden frames, buttons, keys, tiles and glows as small pixel pictures, and one way to set text.
-   Sizes are in art pixels. A picture is drawn once, kept, and shown enlarged with square pixels (3 times on a computer, once on a phone). */
-import { say as tr, pieces } from './i18n.js?v=1277&b=1798868486'; export { tr, pieces };
-export const foreign = () => document.documentElement.lang !== 'en';   // another language's words go in before a line is measured or broken
-const INK = [36, 20, 48], WD = [196, 128, 60], WDL = [244, 184, 92], WDD = [132, 78, 48], IN = [38, 28, 58], RED = [200, 34, 50], REDL = [244, 98, 96], REDD = [134, 18, 40];
-export const COL = { cream: '#fff3df', gold: '#ffcb5c', gold2: '#ffd66e', dim: '#c4b4cc', rose: '#ff9688', lose: '#f69684', won: '#96dea4', off: '#a498ac', normal: '#348054', hard: '#c82232' };
-const kept = new Map(), css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-function pic(key, w, h, draw) {
-  if (kept.has(key)) return kept.get(key);
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  draw((x, y, x1, y1, col, a) => { if (x1 >= x && y1 >= y) { g.fillStyle = css(col, a); g.fillRect(x, y, x1 - x + 1, y1 - y + 1); } }, g);
-  const u = c.toDataURL(); kept.set(key, u); return u;
-}
-const corners = (g, w, h) => { for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) g.clearRect(x, y, 1, 1); };
-function wood(R, g, w, h, thin) {
-  const rings = thin ? [INK, WD] : [INK, WD, WD, INK], q = rings.length;
-  rings.forEach((c, i) => R(i, i, w - 1 - i, h - 1 - i, c)); R(q, q, w - 1 - q, h - 1 - q, IN);
-  R(2, 1, w - 3, 1, WDL); R(1, 2, 1, h - 3, WDL); R(2, h - 2, w - 3, h - 2, WDD); R(w - 2, 2, w - 2, h - 3, WDD);
-  for (const [x, y] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]]) R(x, y, x, y, INK);
-  corners(g, w, h);
-}
-export const frame = (w, h, thin = 0) => pic(`f${w},${h},${thin}`, w, h, (R, g) => wood(R, g, w, h, thin));
-/* red: the main choice. 2: the same button in the Shadow Realm's purple (Zack, 2027-01-01). off: nothing to press yet */
-export const button = (w, h, red = 1, off = 0) => pic(`b${w},${h},${red},${off}`, w, h, (R, g) => {
-  wood(R, g, w, h, 0);
-  if (red || off) { R(4, 4, w - 5, h - 5, off ? [74, 64, 84] : red === 2 ? [110, 52, 176] : RED); if (!off) { R(4, 4, w - 5, 4, red === 2 ? [160, 98, 226] : REDL); R(4, h - 5, w - 5, h - 5, red === 2 ? [70, 30, 120] : REDD); } }
-  if (off) { const d = g.getImageData(0, 0, w, h), p = d.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (x > 3 && y > 3 && x < w - 4 && y < h - 4) continue; const i = (y * w + x) * 4, m = (p[i] + p[i + 1] + p[i + 2]) / 3; [40, 32, 50].forEach((v, k) => { p[i + k] = m * .42 + v; }); } g.putImageData(d, 0, 0); }
-});
-export const key = (w, h) => pic(`k${w},${h}`, w, h, (R, g) => { R(0, 0, w - 1, h - 1, INK); R(1, 1, w - 2, h - 2, RED); R(1, 1, w - 2, 1, REDL); R(1, h - 2, w - 2, h - 2, REDD); corners(g, w, h); });
-export const tile = (w, h, on = 0) => pic(`t${w},${h},${on}`, w, h, (R, g) => {
-  R(0, 0, w - 1, h - 1, INK); R(1, 1, w - 2, h - 2, on ? [255, 226, 130] : WD); R(2, 2, w - 3, h - 3, on ? [255, 190, 60] : WDD);
-  if (!on) { R(1, 1, w - 2, 1, WDL); R(1, 1, 1, h - 2, WDL); R(2, 2, w - 3, 2, WD); R(2, 2, 2, h - 3, WD); }
-  R(3, 3, w - 4, h - 4, on ? [74, 46, 66] : IN); corners(g, w, h);
-});
-/* the glow round something picked: 5 art pixels wider on every side */
-export const halo = (w, h) => pic(`h${w},${h}`, w + 10, h + 10, (R, g) => [.13, .2, .3, .42, .58].forEach((a, i) => { g.clearRect(i, i, w + 10 - 2 * i, h + 10 - 2 * i); R(i, i, w + 9 - i, h + 9 - i, [255, 196, 70], a); }));
-const HUE = [[92, 122, 150], [138, 108, 160], [92, 136, 120], [168, 122, 92], [150, 100, 112], [112, 118, 164]];
-export const hue = name => css(HUE[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 6]);
-
-export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-let ruler = null; export const remeasure = () => { ruler = null; };   // a canvas keeps measuring with the stand-in font it started with, so it starts over once the real one is in
-const fam = () => `700 100px "Space Grotesk", sans-serif`;
-export function wide(text, size, medium = 0) { if (!ruler) { ruler = document.createElement('canvas').getContext('2d'); ruler.lrRaw = 1; } /* lrRaw: js/i18n.js leaves the words alone, they are translated before they get here */ ruler.font = fam(medium); return ruler.measureText(text).width * size / 100; }
-/* the biggest size up to `size` that keeps the text inside `max` */
-export function fit(text, size, max, medium = 0) { while (max && size > 8 && wide(text, size, medium) > max) size--; return size; }
-/* Space Grotesk draws a straight quote mark as a closing one, so the opening ones are set here */
-export const curly = s => String(s).replace(/(^|[\s(\[\u2014])"/g, '$1\u201c').replace(/"/g, '\u201d');
-export function wrap(text, size, max, medium = 0) {
-  const out = []; let line = '';
-  for (const w of curly(tr(text)).split(' ')) { const t = line ? line + ' ' + w : w; if (line && wide(t, size, medium) > max) { out.push(line); line = w; } else line = t; }
-  if (line) out.push(line); return out.length > 1 ? pieces(out) : out;
-}
-/* on a phone where everything is drawn smaller, the smallest letters give back up to 10% so they stay readable */
-let LOW = 0; export const small = s => { LOW = s < 1 ? 9.5 / s : 0; };
-/* one line of text. at: 'l', 'm' or 'r' for where x is, with 'm' added when y is the line's middle and not its top */
-export function T(x, y, text, size, o = {}) {
-  text = curly(tr(text)); const { col = COL.cream, at = 'l', max = 0, medium = 0, shadow = 1, cls = '', attr = '' } = o, s = fit(text, LOW > size ? Math.round(Math.min(LOW, size * 1.1) * 2) / 2 : size, max, medium), lh = s * 1.276;
-  const tx = at[0] === 'm' ? '-50%' : at[0] === 'r' ? '-100%' : '0', top = at[1] === 'm' ? y - lh / 2 : y;
-  return `<span class="rt${cls ? ' ' + cls : ''}" ${attr} style="left:${x}px;top:${top}px;font-size:${s}px;font-weight:700;color:${col};transform:translateX(${tx});${shadow ? `text-shadow:${Math.floor(s / 22) + 1}px ${Math.floor(s / 18) + 1}px #08050c` : ''}">${esc(text)}</span>`;
-}
-/* a kit picture at x, y, `z` screen pixels for each art pixel */
-export const P = (src, x, y, w, h, z, cls = '', attr = '') => `<i class="rp${cls ? ' ' + cls : ''}" ${attr} style="left:${x}px;top:${y}px;width:${w * z}px;height:${h * z}px;background-image:url(${src})"></i>`;
-/* a button that can be pressed: v is what it does, w and h in art pixels */
-export function B(v, label, x, y, w, h, z, size, o = {}) {
-  const { red = 1, off = 0, small = 0 } = o, W = w * z, H = h * z;
-  return `<button type="button" class="rb"${off ? ' disabled' : ` data-v="${esc(v)}"`} style="left:${x}px;top:${y}px;width:${W}px;height:${H}px;background-image:url(${small ? key(w, h) : button(w, h, red, off)})">${T(W / 2, H / 2, label, size, { at: 'mm', max: W - 10 * z, col: off ? COL.off : COL.cream })}</button>`;
-}
-/* a picture without its empty edges. The original shows until it is ready */
-const cut = new Map();
-export function trimmed(src) { return cut.get(src) || src; }
-export const trim = srcs => Promise.all(srcs.filter(s => !cut.has(s)).map(async s => {
-  const i = new Image(); i.src = s; try { await i.decode(); } catch { return; } const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  if (x1 < x0) return; const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0); cut.set(s, o.toDataURL());
-  if (s.includes('heart')) { const q = o.getContext('2d'), p = q.getImageData(0, 0, o.width, o.height), e = p.data; for (let j = 0; j < e.length; j += 4) { const v = (e[j] + e[j + 1] + e[j + 2]) * .1; e[j] = v + 34; e[j + 1] = v + 30; e[j + 2] = v + 42; } q.putImageData(p, 0, 0); cut.set(s + ':lost', o.toDataURL()); }   // a life that is gone
-}));
+import{say as y,pieces as v}from"./i18n.js?v=1278";export{y as tr,v as pieces};export const foreign=()=>document.documentElement.lang!=="en";const g=[36,20,48],x=[196,128,60],b=[244,184,92],I=[132,78,48],W=[38,28,58],k=[200,34,50],q=[244,98,96],S=[134,18,40];export const COL={cream:"#fff3df",gold:"#ffcb5c",gold2:"#ffd66e",dim:"#c4b4cc",rose:"#ff9688",lose:"#f69684",won:"#96dea4",off:"#a498ac",normal:"\
+#348054",hard:"#c82232"};const M=new Map,U=(t,e=1)=>`rgba(${t[0]},${t[1]},${t[2]},${e})`;function D(t,e,o,a){if(M.has(t))return M.get(t);const r=document.createElement("canvas");r.width=e,r.height=o;const n=r.getContext("2d");a((s,l,f,i,u,p)=>{f>=s&&i>=l&&(n.fillStyle=U(u,p),n.fillRect(s,l,f-s+1,i-l+1))},n);const c=r.toDataURL();return M.set(t,c),c}const C=(t,e,o)=>{for(const[a,r]of[[0,0],[e-1,0],
+[0,o-1],[e-1,o-1]])t.clearRect(a,r,1,1)};function H(t,e,o,a,r){const n=r?[g,x]:[g,x,x,g],c=n.length;n.forEach((s,l)=>t(l,l,o-1-l,a-1-l,s)),t(c,c,o-1-c,a-1-c,W),t(2,1,o-3,1,b),t(1,2,1,a-3,b),t(2,a-2,o-3,a-2,I),t(o-2,2,o-2,a-3,I);for(const[s,l]of[[1,1],[o-2,1],[1,a-2],[o-2,a-2]])t(s,l,s,l,g);C(e,o,a)}export const frame=(t,e,o=0)=>D(`f${t},${e},${o}`,t,e,(a,r)=>H(a,r,t,e,o)),button=(t,e,o=1,a=0)=>D(`\
+b${t},${e},${o},${a}`,t,e,(r,n)=>{if(H(r,n,t,e,0),(o||a)&&(r(4,4,t-5,e-5,a?[74,64,84]:o===2?[110,52,176]:k),a||(r(4,4,t-5,4,o===2?[160,98,226]:q),r(4,e-5,t-5,e-5,o===2?[70,30,120]:S))),a){const c=n.getImageData(0,0,t,e),s=c.data;for(let l=0;l<e;l++)for(let f=0;f<t;f++){if(f>3&&l>3&&f<t-4&&l<e-4)continue;const i=(l*t+f)*4,u=(s[i]+s[i+1]+s[i+2])/3;[40,32,50].forEach((p,m)=>{s[i+m]=u*.42+p})}n.putImageData(
+c,0,0)}}),key=(t,e)=>D(`k${t},${e}`,t,e,(o,a)=>{o(0,0,t-1,e-1,g),o(1,1,t-2,e-2,k),o(1,1,t-2,1,q),o(1,e-2,t-2,e-2,S),C(a,t,e)}),tile=(t,e,o=0)=>D(`t${t},${e},${o}`,t,e,(a,r)=>{a(0,0,t-1,e-1,g),a(1,1,t-2,e-2,o?[255,226,130]:x),a(2,2,t-3,e-3,o?[255,190,60]:I),o||(a(1,1,t-2,1,b),a(1,1,1,e-2,b),a(2,2,t-3,2,x),a(2,2,2,e-3,x)),a(3,3,t-4,e-4,o?[74,46,66]:W),C(r,t,e)}),halo=(t,e)=>D(`h${t},${e}`,t+10,e+10,
+(o,a)=>[.13,.2,.3,.42,.58].forEach((r,n)=>{a.clearRect(n,n,t+10-2*n,e+10-2*n),o(n,n,t+9-n,e+9-n,[255,196,70],r)}));const N=[[92,122,150],[138,108,160],[92,136,120],[168,122,92],[150,100,112],[112,118,164]];export const hue=t=>U(N[[...t].reduce((e,o)=>e+o.charCodeAt(0),0)%6]),esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");let $=null;export const remeasure=()=>{$=
+null};const O=()=>'700 100px "Space Grotesk", sans-serif';export function wide(t,e,o=0){return $||($=document.createElement("canvas").getContext("2d"),$.lrRaw=1),$.font=O(o),$.measureText(t).width*e/100}export function fit(t,e,o,a=0){for(;o&&e>8&&wide(t,e,a)>o;)e--;return e}export const curly=t=>String(t).replace(/(^|[\s(\[\u2014])"/g,"$1“").replace(/"/g,"”");export function wrap(t,e,o,a=0){const r=[];
+let n="";for(const c of curly(y(t)).split(" ")){const s=n?n+" "+c:c;n&&wide(s,e,a)>o?(r.push(n),n=c):n=s}return n&&r.push(n),r.length>1?v(r):r}let L=0;export const small=t=>{L=t<1?9.5/t:0};export function T(t,e,o,a,r={}){o=curly(y(o));const{col:n=COL.cream,at:c="l",max:s=0,medium:l=0,shadow:f=1,cls:i="",attr:u=""}=r,p=fit(o,L>a?Math.round(Math.min(L,a*1.1)*2)/2:a,s,l),m=p*1.276,d=c[0]==="m"?"-50%":
+c[0]==="r"?"-100%":"0",h=c[1]==="m"?e-m/2:e;return`<span class="rt${i?" "+i:""}" ${u} style="left:${t}px;top:${h}px;font-size:${p}px;font-weight:700;color:${n};transform:translateX(${d});${f?`text-shadow:${Math.floor(p/22)+1}px ${Math.floor(p/18)+1}px #08050c`:""}">${esc(o)}</span>`}export const P=(t,e,o,a,r,n,c="",s="")=>`<i class="rp${c?" "+c:""}" ${s} style="left:${e}px;top:${o}px;width:${a*n}p\
+x;height:${r*n}px;background-image:url(${t})"></i>`;export function B(t,e,o,a,r,n,c,s,l={}){const{red:f=1,off:i=0,small:u=0}=l,p=r*c,m=n*c;return`<button type="button" class="rb"${i?" disabled":` data-v="${esc(t)}"`} style="left:${o}px;top:${a}px;width:${p}px;height:${m}px;background-image:url(${u?key(r,n):button(r,n,f,i)})">${T(p/2,m/2,e,s,{at:"mm",max:p-10*c,col:i?COL.off:COL.cream})}</button>`}
+const E=new Map;export function trimmed(t){return E.get(t)||t}export const trim=t=>Promise.all(t.filter(e=>!E.has(e)).map(async e=>{const o=new Image;o.src=e;try{await o.decode()}catch{return}const a=document.createElement("canvas");a.width=o.naturalWidth,a.height=o.naturalHeight;const r=a.getContext("2d",{willReadFrequently:!0});r.drawImage(o,0,0);const n=r.getImageData(0,0,a.width,a.height).data;
+let c=a.width,s=a.height,l=-1,f=-1;for(let u=0;u<a.height;u++)for(let p=0;p<a.width;p++)n[(u*a.width+p)*4+3]>20&&(c=Math.min(c,p),l=Math.max(l,p),s=Math.min(s,u),f=Math.max(f,u));if(l<c)return;const i=document.createElement("canvas");if(i.width=l-c+1,i.height=f-s+1,i.getContext("2d").drawImage(a,-c,-s),E.set(e,i.toDataURL()),e.includes("heart")){const u=i.getContext("2d"),p=u.getImageData(0,0,i.width,
+i.height),m=p.data;for(let d=0;d<m.length;d+=4){const h=(m[d]+m[d+1]+m[d+2])*.1;m[d]=h+34,m[d+1]=h+30,m[d+2]=h+42}u.putImageData(p,0,0),E.set(e+":lost",i.toDataURL())}}));
