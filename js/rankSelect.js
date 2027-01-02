@@ -1,14 +1,89 @@
-const m=n=>String(n).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");export function filterKey(n,a,d,r){const o=r.find(([e])=>String(e)===String(d))||r[0];return`<button type="button" class="rankSelect" data-filter-key="${n}" aria-haspopup="listbox" aria-expanded="false" aria-label="${m(a)}, ${m(o[1])}" role="combobox"><span>${m(o[1])}</span><svg viewBox="0 0 16 16" aria-hi\
-dden="true"><path d="m3 6 5 5 5-5"/></svg><template>${r.map(([e,p,g])=>`<div role="option" data-choice="${m(e)}" aria-selected="${e===o[0]}" aria-disabled="${!!g}">${m(p)}${g?"<small>Soon</small>":""}</div>`).join("")}</template></button>`}export const ddKey=(n,a,d,r)=>filterKey(n,a,d,r).replace('class="rankSelect"','class="dd pz-dd"').replace("<span>",`<small class="pz-ddl">${m(a)}</small><b>`).replace(
-'</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>','</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');let c;export function dismissRanks(){if(!c)return;const{anchor:n,popup:a,events:d,shield:r}=c;c=null,d.abort(),n.setAttribute("aria-expanded","false"),n.removeAttribute("aria-controls"),n.removeAttribute("aria-activedescendant"),r.remove(),
-a.inert=!0,a.removeAttribute("id");for(const e of a.children)e.removeAttribute("id");const o=()=>a.remove();if(matchMedia("(prefers-reduced-motion:reduce)").matches||!a.animate)return o();a.animate([{opacity:getComputedStyle(a).opacity,transform:getComputedStyle(a).transform},{opacity:0,transform:"translateY(-6px) scaleY(.95)"}],{duration:145,easing:"ease-out"}).onfinish=o}export function bindRanks(n,a){
-const d=o=>o.target.closest("[data-filter-key]");function r(o){if(c?.anchor===o)return c;dismissRanks();const e=document.createElement("div"),p=document.createElement("div"),g=new AbortController,$=o.dataset.filterKey,s=(t,i,u,b=!1)=>t.addEventListener(i,u,{signal:g.signal,capture:b});e.className="rankOptions",e.id="rankOptions",e.setAttribute("role","listbox"),e.setAttribute("aria-label",o.getAttribute(
-"aria-label").split(",")[0]),e.append(o.querySelector("template").content.cloneNode(!0));const l=[...e.children].filter(t=>t.getAttribute("aria-disabled")!=="true");l.forEach((t,i)=>t.id="rank-option-"+i);const f=o.getBoundingClientRect(),x=document.querySelector("#stage"),T=x.getBoundingClientRect().width/x.offsetWidth,A=!x.classList.contains("m"),k=Math.min(innerHeight,document.querySelector("#m\
-Tabs")?.getBoundingClientRect().top||innerHeight)-f.bottom-12,y=k<Math.min(180,l.length*44)&&f.top>k,S=Math.min(innerWidth-16,Math.max(f.width,A?176:152));if(e.style.cssText=`width:${S}px;left:${Math.max(8,Math.min(innerWidth-S-8,f.left))}px;${y?"bottom":"top"}:${(y?innerHeight-f.top:f.bottom)+5}px;max-height:${Math.max(80,y?f.top-13:k)}px;font-size:${n.closest("dialog")?15:A?Math.max(14,Math.min(
-20,20*T)):14}px;transform-origin:${y?"bottom":"top"}`,p.className="rankShield",(n.closest("dialog[open]")||document.body).append(p,e),n.closest("dialog[open]"))for(const t of[p,e])for(const i of["touchstart","touchmove","touchend"])t.addEventListener(i,u=>u.stopPropagation(),{passive:!0});const C=[...n.querySelectorAll("[data-filter-key],[data-rksw],[data-side]")].map(t=>t.getBoundingClientRect());
-p.style.clipPath="polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,"+C.map(t=>`${t.left}px ${t.top}px,${t.right}px ${t.top}px,${t.right}px ${t.bottom}px,${t.left}px ${t.bottom}px,${t.left}px ${t.top}px,0 0`).join(",")+")",o.setAttribute("aria-expanded","true"),o.setAttribute("aria-controls",e.id),o.focus({preventScroll:!0});let h=0,w="",E=0;function v(t){h=Math.max(0,Math.min(l.length-1,t)),l.forEach(
-(u,b)=>u.classList.toggle("pointed",h===b));const i=l[h];o.setAttribute("aria-activedescendant",i.id),i.offsetTop<e.scrollTop?e.scrollTop=i.offsetTop:i.offsetTop+i.offsetHeight>e.scrollTop+e.clientHeight&&(e.scrollTop=i.offsetTop+i.offsetHeight-e.clientHeight+4)}function M(t){l.includes(t)&&(dismissRanks(),t.getAttribute("aria-selected")!=="true"&&a($,t.dataset.choice),n.querySelector('[data-filte\
-r-key="'+$+'"]')?.focus({preventScroll:!0}))}function H(t){if(t.key==="Enter"||t.key===" ")return M(l[h]);if(t.key==="Home"||t.key==="End")return v(t.key==="Home"?0:l.length-1);if(t.key==="ArrowUp"||t.key==="ArrowDown")return v(h+(t.key==="ArrowDown"?1:-1));const i=performance.now();w=(i-E<700?w:"")+t.key.toLowerCase(),E=i;const u=l.findIndex(b=>b.textContent.toLowerCase().startsWith(w));u>=0&&v(u)}
-return c={anchor:o,popup:e,shield:p,events:g,move:H},v(l.findIndex(t=>t.getAttribute("aria-selected")==="true")),s(e,"click",t=>M(t.target.closest("[data-choice]"))),s(e,"mousedown",t=>t.preventDefault()),s(o,"mousedown",t=>t.preventDefault()),s(p,"click",dismissRanks),s(window,"resize",dismissRanks),s(window,"blur",dismissRanks),s(window,"lr:show",dismissRanks),s(document,"keydown",t=>{t.key==="E\
-scape"?(t.preventDefault(),t.stopImmediatePropagation(),dismissRanks()):t.key==="Tab"&&dismissRanks()},!0),s(document,"focusin",t=>{t.target!==o&&!e.contains(t.target)&&dismissRanks()},!0),s(document,"scroll",t=>{t.target!==e&&dismissRanks()},!0),c}n.addEventListener("click",o=>{const e=d(o);e&&(o.stopImmediatePropagation(),c?.anchor===e?dismissRanks():r(e))},!0),n.addEventListener("keydown",o=>{const e=d(
-o);!e||o.ctrlKey||o.metaKey||o.altKey||!["ArrowDown","ArrowUp","Home","End","Enter"," "].includes(o.key)&&o.key.length!==1||(o.preventDefault(),o.stopPropagation(),!c&&["Enter"," "].includes(o.key)?r(e):r(e).move(o))},!0)}
+// Both layouts share one popup outside the report's nested scroll areas.
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+export function filterKey(key,label,value,items){
+ const active=items.find(([v])=>String(v)===String(value))||items[0];
+ return `<button type="button" class="rankSelect" data-filter-key="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${escape(label)}, ${escape(active[1])}" role="combobox"><span>${escape(active[1])}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg><template>${items.map(([v,text,disabled])=>`<div role="option" data-choice="${escape(v)}" aria-selected="${v===active[0]}" aria-disabled="${!!disabled}">${escape(text)}${disabled?'<small>Soon</small>':''}</div>`).join('')}</template></button>`
+}
+// the same picker in the dark pane look (css/panes.css): its name above the choice
+export const ddKey=(key,label,value,items)=>filterKey(key,label,value,items).replace('class="rankSelect"','class="dd pz-dd"').replace('<span>',`<small class="pz-ddl">${escape(label)}</small><b>`).replace('</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>','</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+let opened;
+export function dismissRanks(){
+ if(!opened)return;
+ const {anchor,popup,events,shield}=opened;
+ opened=null;events.abort();
+ anchor.setAttribute('aria-expanded','false');anchor.removeAttribute('aria-controls');anchor.removeAttribute('aria-activedescendant');
+ shield.remove();popup.inert=true;popup.removeAttribute('id');
+ for(const r of popup.children)r.removeAttribute('id');
+ const remove=()=>popup.remove();
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches||!popup.animate)return remove();
+ popup.animate([{opacity:getComputedStyle(popup).opacity,transform:getComputedStyle(popup).transform},{opacity:0,transform:'translateY(-6px) scaleY(.95)'}],{duration:145,easing:'ease-out'}).onfinish=remove
+}
+export function bindRanks(host,commit){
+ const trigger=e=>e.target.closest('[data-filter-key]');
+ function open(anchor){
+  if(opened?.anchor===anchor)return opened;
+  dismissRanks();
+  const popup=document.createElement('div'),shield=document.createElement('div'),events=new AbortController();
+  const key=anchor.dataset.filterKey;
+  const listen=(target,type,fn,capture=false)=>target.addEventListener(type,fn,{signal:events.signal,capture});
+  popup.className='rankOptions';popup.id='rankOptions';popup.setAttribute('role','listbox');
+  popup.setAttribute('aria-label',anchor.getAttribute('aria-label').split(',')[0]);
+  popup.append(anchor.querySelector('template').content.cloneNode(true));
+  const rows=[...popup.children].filter(x=>x.getAttribute('aria-disabled')!=='true');
+  rows.forEach((x,i)=>x.id='rank-option-'+i);
+  const rect=anchor.getBoundingClientRect(),stage=document.querySelector('#stage'),scale=stage.getBoundingClientRect().width/stage.offsetWidth;
+  const desktop=!stage.classList.contains('m');
+  const bottom=Math.min(innerHeight,document.querySelector('#mTabs')?.getBoundingClientRect().top||innerHeight);
+  const available=bottom-rect.bottom-12,up=available<Math.min(180,rows.length*44)&&rect.top>available;
+  const width=Math.min(innerWidth-16,Math.max(rect.width,desktop?176:152));
+  popup.style.cssText=`width:${width}px;left:${Math.max(8,Math.min(innerWidth-width-8,rect.left))}px;${up?'bottom':'top'}:${(up?innerHeight-rect.top:rect.bottom)+5}px;max-height:${Math.max(80,up?rect.top-13:available)}px;font-size:${host.closest('dialog')?15:desktop?Math.max(14,Math.min(20,20*scale)):14}px;transform-origin:${up?'bottom':'top'}`;
+  shield.className='rankShield';
+  (host.closest('dialog[open]')||document.body).append(shield,popup);   // an open dialog covers the page, so its list goes inside it
+  if(host.closest('dialog[open]'))for(const e of [shield,popup])for(const t of ['touchstart','touchmove','touchend'])e.addEventListener(t,x=>x.stopPropagation(),{passive:true});
+  // Leave the other filters and header tabs directly tappable.
+  const holes=[...host.querySelectorAll('[data-filter-key],[data-rksw],[data-side]')].map(x=>x.getBoundingClientRect());
+  shield.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+holes.map(r=>`${r.left}px ${r.top}px,${r.right}px ${r.top}px,${r.right}px ${r.bottom}px,${r.left}px ${r.bottom}px,${r.left}px ${r.top}px,0 0`).join(',')+')';
+  anchor.setAttribute('aria-expanded','true');anchor.setAttribute('aria-controls',popup.id);anchor.focus({preventScroll:true});
+  let index=0,letters='',last=0;
+  function point(i){
+   index=Math.max(0,Math.min(rows.length-1,i));
+   rows.forEach((r,j)=>r.classList.toggle('pointed',index===j));
+   const r=rows[index];anchor.setAttribute('aria-activedescendant',r.id);
+   if(r.offsetTop<popup.scrollTop)popup.scrollTop=r.offsetTop;
+   else if(r.offsetTop+r.offsetHeight>popup.scrollTop+popup.clientHeight)popup.scrollTop=r.offsetTop+r.offsetHeight-popup.clientHeight+4
+  }
+  function choose(row){
+   if(!rows.includes(row))return;
+   dismissRanks();
+   if(row.getAttribute('aria-selected')!=='true')commit(key,row.dataset.choice);
+   host.querySelector('[data-filter-key="'+key+'"]')?.focus({preventScroll:true})
+  }
+  function move(e){
+   if(e.key==='Enter'||e.key===' ')return choose(rows[index]);
+   if(e.key==='Home'||e.key==='End')return point(e.key==='Home'?0:rows.length-1);
+   if(e.key==='ArrowUp'||e.key==='ArrowDown')return point(index+(e.key==='ArrowDown'?1:-1));
+   const now=performance.now();letters=(now-last<700?letters:'')+e.key.toLowerCase();last=now;
+   const i=rows.findIndex(r=>r.textContent.toLowerCase().startsWith(letters));if(i>=0)point(i)
+  }
+  opened={anchor,popup,shield,events,move};point(rows.findIndex(r=>r.getAttribute('aria-selected')==='true'));
+  listen(popup,'click',e=>choose(e.target.closest('[data-choice]')));
+  listen(popup,'mousedown',e=>e.preventDefault());   // in a dialog the press would move focus and close the list before the click
+  listen(anchor,'mousedown',e=>e.preventDefault());   // Safari moves focus off a pressed button: the list closed, then the same tap opened it again (2026-12-23)
+  listen(shield,'click',dismissRanks);
+  listen(window,'resize',dismissRanks);listen(window,'blur',dismissRanks);listen(window,'lr:show',dismissRanks);
+  listen(document,'keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dismissRanks()}else if(e.key==='Tab')dismissRanks()},true);
+  listen(document,'focusin',e=>{if(e.target!==anchor&&!popup.contains(e.target))dismissRanks()},true);
+  listen(document,'scroll',e=>{if(e.target!==popup)dismissRanks()},true);
+  return opened
+ }
+ host.addEventListener('click',e=>{
+  const b=trigger(e);if(!b)return;
+  e.stopImmediatePropagation();if(opened?.anchor===b)dismissRanks();else open(b)
+ },true);
+ host.addEventListener('keydown',e=>{
+  const b=trigger(e);if(!b||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!['ArrowDown','ArrowUp','Home','End','Enter',' '].includes(e.key)&&e.key.length!==1)return;
+  e.preventDefault();e.stopPropagation();
+  if(!opened&&['Enter',' '].includes(e.key))open(b);else open(b).move(e)
+ },true)
+}

@@ -1,40 +1,480 @@
-import{dropSleeve as D,dropBoard as P}from"./sleeve-set.js?v=1274&b=1798866967";import{choices as T,awardArt as R,bonusOptions as j,artPool as A,artBase as h,rankCount as b,artScan as v,hasArt as I,grantArt as O,artTop as C}from"./card-art.js";import{retroIcons as z,goatIcons as B,pcIcons as E,edisonIcons as L,tenguIcons as U,reduIcons as X,hatIcons as G}from"./prints/icon-sets.js?v=1274&b=1798866967";import{fmtOn as _}from"./formats.js?v=1274&b=1798866967";
-import{canonical as d,marketRank as S,offerRank as M,price as H}from"./prints/pool.js?v=1274&b=1798866967";export const launchGift=Object.freeze({tickets:500,packs:3}),initial=(e=!1)=>({tickets:0,packs:1,...e===!0?launchGift:{},owned:{},wear:{},recent:[],seen:[],day:""}),cost=e=>e===4?2e3:H[e],tradeValue=e=>[5,10,25,60,150][e];export function copyRanks(e,t,r,n){const o=[0,0,0,0,0];return Array.from({length:n},
-(c,i)=>{const a=Array.isArray(r)?r[i]:r;return a>0&&a<=4&&++o[a]<=b(e,t,a)?a:0})}export function bestRanks(e,t,r){const n=[];for(let o=4;o>0;o--){const c=Math.min(r-n.length,b(e,t,o)||0);for(let i=0;i<c;i++)n.push(o)}for(;n.length<r;)n.push(0);return n}export const inDeck=(e,t)=>[...e.main||[],...e.extra||[],...e.side||[]].filter(r=>d(r)===t).length,wornRanks=(e,t,r,n)=>copyRanks(e,r,e.byDeck?.[t.
-id]?.[r]??e.wear[r],n);export function deckBest(e,t,r=!1){const n={};let o=0;for(const c of new Set([...t.main||[],...t.extra||[],...t.side||[]].map(i=>d(i)))){const i=Math.min(3,inDeck(t,c));if(r){const f=$(e,t,c,i);f.up&&(o+=f.up,n[c]=f.ranks);continue}const a=wornRanks(e,t,c,i).sort((f,u)=>u-f),s=bestRanks(e,c,i),l=s.filter((f,u)=>f>a[u]).length;l&&(o+=l,n[c]=s)}return{next:n,up:o}}function $(e,t,r,n){
-const o=wornRanks(e,t,r,n),c=o.map((f,u)=>u).filter(f=>{const u=v(e,r,t,f,o[f],o);return h(u)===d(u)}),i=[];for(let f=4;f>0;f--)for(let u=e.owned[r+"."+f]||0;u>0&&i.length<c.length;u--)i.push(f);for(;i.length<c.length;)i.push(0);const a=c.map(f=>o[f]).sort((f,u)=>u-f),s=i.filter((f,u)=>f>a[u]).length,l=o.slice();return c.forEach((f,u)=>{l[f]=i[u]}),{up:s,ranks:l}}export function newRanks(e,t,r,n,o,c,i=!1){
-const a=r.slice();a.splice(n,0,...Array(o).fill(0));for(let s=n;s<n+o;s++)for(let l=c==="best"?4:+c||0;l>0;l--){const f=(i&&c==="best"?e.owned[t+"."+l]:b(e,t,l))||0;if(a.filter(u=>u===l).length<f){a[s]=l;break}}return a}export function wearPull(e,t,r){const[n,o]=r.split(".").map(Number),c=h(n),i=Math.min(3,inDeck(t,c));if(!i||!o)return null;const a=wornRanks(e,t,c,i),s=a.indexOf(Math.min(...a));return a[s]>=
-o||a.filter(l=>l===o).length>=b(e,c,o)?null:(a[s]=o,{id:c,ranks:a})}export function assignRank(e,t,r,n,o){if(!Number.isInteger(n)||n<0||n>=r.length||!Number.isInteger(o)||o<0||o>4)return null;const c=r.slice();if(o&&c[n]!==o){const i=b(e,t,o)||0;if(!i)return null;c.filter(a=>a===o).length>=i&&(c[c.lastIndexOf(o)]=c[n])}return c[n]=o,c}export function validPreference(e,t,r){const n=Array.isArray(r)?
-r:[r];if(!n.length||n.length>3)return!1;const o=[0,0,0,0,0];return n.every(c=>Number.isInteger(c)&&c>=0&&c<=4&&(!c||++o[c]<=b(e,t,c)))}const x=(e,t)=>(e.real||e.owned)[t];export function tradeBlock(e,t,r=[],n=x(e,t)){const[o,c]=t.split(".").map(Number),i=h(o);if(!Number.isSafeInteger(n)||n<1||!tradeValue(c)||c>C(o)||t!==d(o)+"."+c)return"Unavailable";if(n<=keptCopies(e,t))return"Protected";if(!c&&
-o===i)return"";if(n===1&&e.wear[i]===c&&!r.some(a=>inDeck(a,i))&&d(v(e,i,null,0,c))===o)return"Unequip this rarity first";for(const a of r){const s=e.byDeck?.[a.id]?.[i]??e.wear[i];if(!Array.isArray(s)&&s!==c)continue;const l=[...a.main||[],...a.extra||[],...a.side||[]].filter(u=>d(u)===i).length;if((Array.isArray(s)?s.slice(0,l).filter(u=>u===c).length:l)>=n&&(!T(i)||copyRanks(e,i,s,l).filter((u,p,g)=>u===
-c&&d(v(e,i,a,p,c,g))===o).length>=n))return"In use in "+a.name}return""}export function tradeLimit(e,t,r){const n=x(e,t);if(tradeBlock(e,t,r,n))return 0;let o=0,c=n;for(;c-o>1;){const i=o+Math.floor((c-o)/2);tradeBlock(e,t,r,i)?o=i:c=i}return n-o}export function tradeBatch(e,t,r){if(!(t instanceof Map)||!t.size)return!1;let n=0;for(const[o,c]of t){if(typeof o!="string"||!Number.isInteger(c)||c<1||
-c>tradeLimit(e,o,r))return!1;n+=tradeValue(Number(o.split(".")[1]))*c}if(e.bound)for(const[o,c]of t){const i=Math.min(c,e.bound.owned[o]||0);i&&(e.bound.tickets+=i*tradeValue(+o.split(".")[1]),(e.bound.owned[o]-=i)||delete e.bound.owned[o])}return removeCopies(e,t),e.tickets+=n,!0}export function legacyCard(e){const[t,r]=e.split(".").map(Number);return(r===2||r===3)&&r>S(h(t))&&e===t+"."+r}export function snapshotLegacy(e){
-e.legacy1981||(e.legacy1981=Object.fromEntries(Object.entries(e.owned).filter(([t,r])=>r>0&&legacyCard(t))))}export function exchangeLegacy(e,t,r,n){if(typeof t!="string"||!legacyCard(t)||!Number.isSafeInteger(r)||!(e.legacy1981?.[t]>0)||!(tradeLimit(e,t,n)>0))return!1;const o=+t.split(".")[1],c=h(r),i=r+"."+o;return d(r)!==r||S(c)<o||e.owned[i]>=3?!1:(e.bound?.owned[t]>0&&(--e.bound.owned[t]||delete e.
-bound.owned[t],e.bound.owned[i]=(e.bound.owned[i]||0)+1),removeCopies(e,new Map([[t,1]])),c!==r?O(e,r,o):(k(e,i),e.recent=[i,...(e.recent||[]).filter(a=>a!==i)].slice(0,30)),!0)}export function removeCopies(e,t){const r=new Set;for(const[n,o]of t){const[c,i]=n.split(".").map(Number),a=h(c),s=e.owned[n]-=o;e.real&&!(e.real[n]-=o)&&delete e.real[n],e.legacy1981?.[n]&&(e.legacy1981[n]-=o)<=0&&delete e.
-legacy1981[n];for(const l of Object.values(e.byDeck||{}))Array.isArray(l[a])?l[a]=copyRanks(e,a,l[a],l[a].length):!b(e,a,i)&&i&&l[a]===i&&delete l[a];if(!s&&(delete e.owned[n],e.protect&&delete e.protect[n],r.add(n),c!==a&&!I(e,c))){e.artDefault?.[a]===c&&delete e.artDefault[a];for(const l of Object.values(e.artSlots||{}))l[a]&&(l[a]=l[a].map(f=>f===c?null:f))}}if(r.size){e.recent=(e.recent||[]).filter(
-n=>!r.has(n));for(const n of e.volumes||[])n.cards=n.cards.map(o=>r.has(o)?null:o),h(n.art)!==n.art&&!I(e,n.art)&&(n.art=h(n.art))}}export const tradeCopy=(e,t,r)=>tradeBatch(e,new Map([[t,1]]),r),keptCopies=(e,t)=>{const r=e.protect?.[t];return r===1?1/0:r>1?r-1:0};export function protectCard(e,t,r,n){return typeof t!="string"||!/^\d{1,10}\.[0-4]$/.test(t)||typeof r!="boolean"?!1:r?!(x(e,t)>0)||n!==
-void 0&&(!Number.isSafeInteger(n)||n<1||n>x(e,t))?!1:((e.protect??={})[t]=n?1+n:1,!0):(e.protect&&(delete e.protect[t],Object.keys(e.protect).length||delete e.protect),!0)}export const PROTECT_MAX=5e3;export function protectCards(e,t,r){return!Array.isArray(t)||!t.length||t.length>PROTECT_MAX||typeof r!="boolean"||new Set(t).size!==t.length||!t.every(n=>typeof n=="string"&&/^\d{1,10}\.[0-4]$/.test(
-n)&&(!r||x(e,n)>0))?!1:t.every(n=>r&&e.protect?.[n]===1||protectCard(e,n,r,r?x(e,n):void 0))}export const packPulls=e=>[...e.pending||[],...e.pending&&e.pendingArt?[{...e.pendingArt,k:e.pendingArt.scan+".1"}]:[]];export function tradePulls(e,t,r){if(!e.pending||!Array.isArray(t)||!t.length||t.length>60||new Set(t).size!==t.length)return!1;const n=packPulls(e),o=new Map;for(const c of t){const i=Number.
-isInteger(c)&&n[c];if(!i||i.t||i.extra)return!1;o.set(i.k,(o.get(i.k)||0)+1)}return tradeBatch(e,o,r)?(e.pending=e.pending.map((c,i)=>t.includes(i)?{...c,t:1}:c),t.includes(e.pending.length)&&(e.pendingArt={...e.pendingArt,t:1}),e.revealStep=6,!0):!1}export const packXP=500;export function syncPackXP(e,t){if(!Number.isSafeInteger(t)||t<0)return 0;const r=Math.floor(t/packXP),n=Math.max(0,r-(e.packMilestone??
-r));return e.packMilestone=Math.max(r,e.packMilestone??0),e.freeChoices=(e.freeChoices||0)+n,delete e.points,n}export const bonusRate=.15,dropOdds={m:1/1e3,l:1/100,e:1/75,r:1/50,board:1/150,card3:1/150,card2:1/40},dropBosses=[89631139,46986414,38033121,74677422,77585513,72989439,63519819,70095154,65192027,27346636,57774843,69031175,9748752,44508094,73580471,50321796,78193831,23995346,40737112,82301904,
-9596126,5405694,64631466,81480461,1546123,83104731,79856792,70902743,7391448,88643579,44330098,98777036,47297616,26205777,51945556,73125233,18036057,70780151];export function dropCard(e,t,r){const n=[A.map(o=>o.scan),dropBosses];r()<.5&&n.reverse();for(const o of[1,3])for(const c of n){const i=c.filter(l=>M(h(l))>=t&&C(l)>=t&&(e.owned[l+"."+t]||0)<o);if(!i.length)continue;const a=i[Math.floor(r()*
-i.length)],s=a+"."+t;return h(a)!==a?O(e,a,t):(k(e,s),e.recent=[s,...(e.recent||[]).filter(l=>l!==s)].slice(0,30)),s}return null}export function specialDrop(e,t,r){if(String(r||"").toLowerCase()==="beginner")return null;let n=t()*bonusRate;for(const[o,c]of Object.entries(dropOdds)){if((n-=c)>=0)continue;const[i,a]=o==="board"?["board",P(e,t)]:o.startsWith("card")?["card",dropCard(e,+o[4],t)]:["sle\
-eve",D(e,o,t)];return a?{[i]:a}:null}return null}export const winTickets={beginner:5,intermediate:10,advanced:15,tournament:20,online:20},lossTickets={beginner:2,intermediate:3,advanced:5,tournament:7,online:7},duelTickets=(e,t)=>{const r=String(t||"").toLowerCase(),n=e?winTickets:lossTickets;return n[r]??n.intermediate};export function award(e,{key:t,win:r,turns:n,day:o,boss:c,level:i},a=Math.random,s=bonusRate,l=!1){
-if(!t||e.seen.includes(t)||!r&&!(n>=5))return;e.seen=[t,...e.seen.slice(0,199)];const f=r&&e.day!==o;f&&(e.day=o);const u=duelTickets(r,i)+(f?15:0);e.tickets+=u;const p=Number(f)+Number(!!c&&r);e.packs+=p;const g={win:!!r,level:String(i||"").toLowerCase(),first:f,boss:!!c&&r};if(a()>=s)return{tickets:u,packs:p,why:[g]};const y=l&&specialDrop(e,a,i);if(y)return{tickets:u,packs:p,...y,why:[g]};const m=dropPack(
-e,a);return{tickets:u,packs:p+1,bonus:m,why:[g]}}export const XMAS=Object.freeze({from:Date.UTC(2026,11,25,5),to:Date.UTC(2027,0,2,6),tickets:1e3,sleeve:"gift-snowman"}),xmasOpen=(e,t=!1)=>e<XMAS.to&&(t||e>=XMAS.from);export function xmasGift(e,t,r,n=!1){if(e.xmas||!xmasOpen(r,n))return!1;const o=dropCard(e,3,t);return e.tickets+=XMAS.tickets,e.sleeves=[...new Set([...e.sleeves||[],XMAS.sleeve])],
-e.bound??={tickets:0,packs:{},owned:{},sleeves:[]},e.bound.owned??={},e.bound.sleeves??=[],e.bound.tickets=(e.bound.tickets||0)+XMAS.tickets,e.bound.sleeves=[...new Set([...e.bound.sleeves,XMAS.sleeve])],o&&(e.bound.owned[o]=(e.bound.owned[o]||0)+1),e.xmas={card:o||null},!0}function k(e,t){e.owned[t]=(e.owned[t]||0)+1}export const boosters=[{name:"Retro Icons",art:46986414,col:"#bc5420",price:100,
-desc:"Classics across eras",ids:z},{name:"Dragon’s Den",art:89631139,col:"#20548d",price:125,desc:"Dragon monsters",match:e=>e.r==="Dragon"},{name:"Synchro Surge",art:44508094,col:"#624391",price:125,desc:"Synchro monsters",match:e=>e.k==="synchro"},{name:"GOAT Icons",art:72989439,col:"#207750",price:125,desc:"GOAT favorites",ids:B},{name:"PC Icons",art:40044918,col:"#ad343a",price:125,desc:"Per\
-fect Circle favorites",ids:E},{name:"Edison Icons",art:65192027,col:"#80518f",price:125,desc:"Edison favorites",ids:L},{name:"Alternate Archives",art:46986415,col:"#654590",price:200,desc:"One guaranteed alternate art",ids:new Set(A.map(e=>e.id)),archives:!0},{name:"Tengu Icons",art:52687916,col:"#5d4bb0",price:125,desc:"Tengu favorites",ids:U,fmts:["tengu"]},{name:"REDU Icons",art:56840427,col:"#\
-a32c52",price:125,desc:"REDU favorites",ids:X,fmts:["redu"]},{name:"HAT Icons",art:48739166,col:"#0e6f7f",price:125,desc:"HAT favorites",ids:G,fmts:["hat"]},{name:"Xyz Rising",art:84013237,col:"#8a6416",price:125,desc:"Xyz monsters",match:e=>e.k==="xyz",fmts:["tengu","redu","hat"]},{name:"Token Pack",art:73915051,col:"#4b7fb8",price:125,desc:"Tokens to use in your duels",tokens:!0}],packOn=e=>!!boosters[e]&&
-(!boosters[e].fmts||boosters[e].fmts.some(_)),packsOn=()=>[...boosters.keys()].filter(packOn),countPacks=(e,t)=>t===0?e.packs:e.boosters?.[t]||0,totalPacks=e=>packsOn().reduce((t,r)=>t+countPacks(e,r),0);export function dropPack(e,t){const r=packsOn(),n=r[Math.floor(t()*r.length)];return w(e,n,countPacks(e,n)+1),n}function w(e,t,r){t===0?e.packs=r:(e.boosters??={})[t]=r}export const archiveOdds={rare:65,
-epic:30,legendary:5},foilOdds={rare:50,epic:40,legendary:9.25,mythic:.75},packOdds=e=>e?.archives?archiveOdds:e?.tokens?{rare:foilOdds.rare,epic:foilOdds.epic,legendary:foilOdds.legendary+foilOdds.mythic}:foilOdds;export function wildcard(e){const t=e*100;return t<foilOdds.mythic?4:t<foilOdds.mythic+foilOdds.legendary?3:t<100-foilOdds.rare?2:1}export function claimPack(e,t){return!Number.isInteger(
-t)||!packOn(t)||!Number.isSafeInteger(e.freeChoices)||e.freeChoices<1?!1:(e.freeChoices--,w(e,t,countPacks(e,t)+1),!0)}export function claimMix(e,t){if(!Array.isArray(t)||!t.length||t.length>boosters.length||!Number.isSafeInteger(e.freeChoices)||!t.every(r=>Array.isArray(r)&&r.length===2&&Number.isInteger(r[0])&&packOn(r[0])&&Number.isSafeInteger(r[1])&&r[1]>0)||new Set(t.map(r=>r[0])).size!==t.length||
-t.reduce((r,n)=>r+n[1],0)>e.freeChoices)return!1;for(const[r,n]of t)e.freeChoices-=n,w(e,r,countPacks(e,r)+n);return!0}export function buyPack(e,t,r=1){return!Number.isInteger(t)||!packOn(t)||!Number.isSafeInteger(r)||r<1||!(e.tickets>=boosters[t].price*r)?!1:(e.tickets-=boosters[t].price*r,w(e,t,countPacks(e,t)+r),!0)}export function boundPacks(e,t,r,n=1){let o=e?.tickets||0,c=0;for(let i=1;i<=n&&
-o;i++){const a=t-r*i;!e.first&&a>=o||(o=e.first?Math.max(0,o-r):a,c++)}return{packs:c,left:o}}export function inTheme(e,t){const{ids:r,match:n,tokens:o}=boosters[e];return o||t?.token?!!o&&!!t?.token:r?r.has(t?.id):Object.values(t?.formats||{}).some(n)}export function openPack(e,t,r=Math.random,n=0,o){if(!boosters[n]||!countPacks(e,n)||e.pending)return!1;const c=boosters[n].ids,i=[...new Set(t.map(
-d))].filter(a=>c?c.has(a):inTheme(n,o?.get(a)));return drawPack(e,i,r,n)}export const packsOpened=e=>e.opened??Math.floor(Object.values(e.owned||{}).reduce((t,r)=>t+r,0)/5);export function drawPack(e,t,r,n){if(!packOn(n)||!countPacks(e,n)||e.pending||t.length<5)return!1;const o=boosters[n].archives,c=o?[]:j(e,t,n),i=r(),a=o?i<archiveOdds.rare/100?1:i<1-archiveOdds.legendary/100?2:3:Math.min(boosters[n].
-tokens?3:4,wildcard(i));let s,l;const f=[];for(const p of[a,1,0,0,0]){if(o&&!f.length){const m=A.filter(N=>M(N.id)>=a&&t.includes(N.id));if(!m.length)return!1;s=m[Math.floor(r()*m.length)],l=!e.seenArt?.[s.scan]&&!I(e,s.scan),f.unshift(s.scan+"."+a),t.splice(t.indexOf(s.id),1);continue}const g=t.filter(m=>M(m)>=p);if(!g.length)return!1;const y=g[Math.floor(r()*g.length)];f.unshift(y+"."+p),t.splice(
-t.indexOf(y),1)}const u=countPacks(e,n)<=(e.bound?.packs[n]||0);e.opened=packsOpened(e)+1,w(e,n,countPacks(e,n)-1),e.pendingPack=n,R(e,c,r),s&&O(e,s.scan,a);for(const p of f.slice(0,s?4:5))k(e,p);if(u){e.bound.packs[n]--;for(const p of e.pendingArt?[...f,e.pendingArt.scan+".1"]:f)e.bound.owned[p]=(e.bound.owned[p]||0)+1}return e.pending=f.map((p,g)=>g===4&&l?{k:p,newArt:!0}:{k:p}),e.recent=[...f.slice().
-reverse(),...(e.recent||[]).filter(p=>!f.includes(p))].slice(0,30),!0}export function buy(e,t,r){if(!Number.isInteger(r)||r<1||r>S(t)||e.tickets<cost(r))return!1;const n=d(t)+"."+r;return(e.owned[n]||0)>=3?!1:(e.tickets-=cost(r),k(e,n),e.recent=[n,...(e.recent||[]).filter(o=>o!==n)].slice(0,30),!0)}export function unlockCopy(e,t,r,{deck:n,index:o,total:c}={}){if(typeof n!="string"||!n||n.length>128||
-Object.hasOwn(Object.prototype,n)||!Number.isInteger(c)||c<1||c>3||!Number.isInteger(o)||o<0||o>=c)return!1;t=d(t);const i=copyRanks(e,t,e.byDeck?.[n]?.[t]??e.wear[t],c);return buy(e,t,r)?(i[o]=r,e.byDeck??={},e.byDeck[n]??={},e.byDeck[n][t]=i,!0):!1}export function equip(e,t,r){const n=d(t);!r||e.wear[n]===r?(delete e.wear[n],e.artDefault&&delete e.artDefault[n]):e.owned[n+"."+r]&&(e.wear[n]=r,e.
-artDefault&&delete e.artDefault[n])}export const maxBulk=10;export function drawBatch(e,t,r,n,o){if(!Number.isInteger(n)||!boosters[n]||e.pending||!Number.isInteger(o)||o<2||o>maxBulk||o>countPacks(e,n)||t.length<5)return!1;const c=[];for(let i=0;i<o;i++){if(!drawPack(e,t.slice(),r,n))return!1;c.push(...e.pending),e.pendingArt&&c.push({k:e.pendingArt.scan+".1",bonus:!0,newArt:!0}),delete e.pendingArt,
-delete e.pending}return e.pending=c,e.pendingQuantity=o,e.revealStep=6,!0}
+import {dropSleeve,dropBoard} from './sleeve-set.js?v=1277'
+import {choices,awardArt,bonusOptions,artPool,artBase,rankCount,artScan,hasArt,grantArt,artTop} from './card-art.js';
+import {retroIcons,goatIcons,pcIcons,edisonIcons,tenguIcons,reduIcons,hatIcons} from './prints/icon-sets.js?v=1277';
+// Preview economy. Pure operations also used by the seeded QA harness.
+// A card identity and finish stay separate from every engine and deck id.
+import {fmtOn} from './formats.js?v=1277';
+import {canonical,marketRank,offerRank,price} from './prints/pool.js?v=1277';
+export const launchGift=Object.freeze({tickets:500,packs:3});
+export const initial=(existing=false)=>({tickets:0,packs:1,...(existing===true?launchGift:{}),owned:{},wear:{},recent:[],seen:[],day:''});
+// Local Cards pilot. Keep the older design lab's price list separate.
+export const cost=r=>r===4?2000:price[r];
+export const tradeValue=r=>[5,10,25,60,150][r];   // Common to Mythic (Zack, 2026-12-24)
+// The nth occurrence in Main / Extra / Side is one cosmetic slot. Legacy
+// numeric preferences still fill as many slots as the player owns.
+export function copyRanks(s,id,pref,total){
+  const used=[0,0,0,0,0];
+  return Array.from({length:total},(_,i)=>{
+    const r=Array.isArray(pref)?pref[i]:pref;
+    return r>0&&r<=4&&++used[r]<=rankCount(s,id,r)?r:0;
+  });
+}
+export function bestRanks(s,id,total){
+  const result=[];
+  for(let r=4;r>0;r--){
+    const n=Math.min(total-result.length,rankCount(s,id,r)||0);
+    for(let i=0;i<n;i++)result.push(r);
+  }
+  while(result.length<total)result.push(0);
+  return result;
+}
+export const inDeck=(d,id)=>[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
+export const wornRanks=(s,d,id,n)=>copyRanks(s,id,s.byDeck?.[d.id]?.[id]??s.wear[id],n);
+/* Deck look: the best rarities a deck could wear. up: how many copies would rise. Cards already at their best keep the player's own order. */
+export function deckBest(s,d,noAlt=false){
+  const next={};let up=0;
+  for(const id of new Set([...d.main||[],...d.extra||[],...d.side||[]].map(x=>canonical(x)))){
+    const n=Math.min(3,inDeck(d,id));
+    if(noAlt){const got=originalBest(s,d,id,n);if(got.up){up+=got.up;next[id]=got.ranks}continue}
+    const now=wornRanks(s,d,id,n).sort((a,b)=>b-a),best=bestRanks(s,id,n);
+    const more=best.filter((r,i)=>r>now[i]).length;
+    if(more){up+=more;next[id]=best}
+  }
+  return {next,up};
+}
+/* Skip alternate art (a player's Discord ask, 2026-12-23): only copies of the original artwork count, and a copy showing alternate art keeps its place,
+   its artwork and its rarity. */
+function originalBest(s,d,id,n){
+  const now=wornRanks(s,d,id,n),free=now.map((_,i)=>i).filter(i=>{const v=artScan(s,id,d,i,now[i],now);return artBase(v)===canonical(v)});
+  const best=[];for(let r=4;r>0;r--)for(let k=s.owned[id+'.'+r]||0;k>0&&best.length<free.length;k--)best.push(r);
+  while(best.length<free.length)best.push(0);
+  const was=free.map(i=>now[i]).sort((a,b)=>b-a),up=best.filter((r,i)=>r>was[i]).length,ranks=now.slice();
+  free.forEach((i,k)=>{ranks[i]=best[k]});
+  return {up,ranks};
+}
+/* New cards go in as (a player's ask, 2026-12-25): the rarities of a card's copies after `count` new ones go in at `index`. Each new copy takes the rarity the
+   player picked, or the next one down they own a spare of. 'best' starts at Mythic. The copies already there never change. */
+export function newRanks(s,id,ranks,index,count,want,noAlt=false){
+  const next=ranks.slice();next.splice(index,0,...Array(count).fill(0));
+  for(let i=index;i<index+count;i++)for(let r=want==='best'?4:+want||0;r>0;r--){
+    const have=(noAlt&&want==='best'?s.owned[id+'.'+r]:rankCount(s,id,r))||0;
+    if(next.filter(x=>x===r).length<have){next[i]=r;break}
+  }
+  return next;
+}
+// A card pulled from a pack goes on the lowest copy that wears less. Never lowers one.
+export function wearPull(s,d,k){
+  const [face,r]=k.split('.').map(Number),id=artBase(face),n=Math.min(3,inDeck(d,id));
+  if(!n||!r)return null;
+  const now=wornRanks(s,d,id,n),low=now.indexOf(Math.min(...now));
+  if(now[low]>=r||now.filter(x=>x===r).length>=rankCount(s,id,r))return null;
+  now[low]=r;return {id,ranks:now};
+}
+export function assignRank(s,id,ranks,index,r){
+  if(!Number.isInteger(index)||index<0||index>=ranks.length||!Number.isInteger(r)||r<0||r>4)return null;
+  const next=ranks.slice();
+  if(r&&next[index]!==r){
+    const owned=rankCount(s,id,r)||0;
+    if(!owned)return null;
+    if(next.filter(x=>x===r).length>=owned)next[next.lastIndexOf(r)]=next[index];
+  }
+  next[index]=r;
+  return next;
+}
+export function validPreference(s,id,pref){
+  const list=Array.isArray(pref)?pref:[pref];
+  if(!list.length||list.length>3)return false;
+  const used=[0,0,0,0,0];
+  return list.every(r=>Number.isInteger(r)&&r>=0&&r<=4&&(!r||++used[r]<=rankCount(s,id,r)));
+}
+// Copies the account really has. The Founder's unlocked copies (js/founder.js) can't be traded or traded in.
+const really=(s,k)=>(s.real||s.owned)[k];
+export function tradeBlock(s,k,decks=[],n=really(s,k)){
+  const [face,r]=k.split('.').map(Number),id=artBase(face);
+  if(!Number.isSafeInteger(n)||n<1||!tradeValue(r)||r>artTop(face)||k!==canonical(face)+'.'+r)return 'Unavailable';
+  if(n<=keptCopies(s,k))return 'Protected';
+  if(!r&&face===id)return '';
+  // The default rarity only matters where a deck has no picks of its own, and the loop below checks those. It blocked a spare
+  // copy when every deck used another one (R-2653, 2026-12-26). With the card in no deck, it still guards the one you equipped.
+  if(n===1&&s.wear[id]===r&&!decks.some(d=>inDeck(d,id))&&canonical(artScan(s,id,null,0,r))===face)return 'Unequip this rarity first';
+  for(const d of decks){
+    const pref=s.byDeck?.[d.id]?.[id]??s.wear[id];
+    if(!Array.isArray(pref)&&pref!==r)continue;
+    const copies=[...d.main||[],...d.extra||[],...d.side||[]].filter(x=>canonical(x)===id).length;
+    const equipped=Array.isArray(pref)?pref.slice(0,copies).filter(x=>x===r).length:copies;
+    if(equipped>=n&&(!choices(id)||copyRanks(s,id,pref,copies).filter((v,i,all)=>v===r&&canonical(artScan(s,id,d,i,r,all))===face).length>=n))return 'In use in '+d.name;
+  }
+  return '';
+}
+export function tradeLimit(s,k,decks){
+  const n=really(s,k);
+  if(tradeBlock(s,k,decks,n))return 0;
+  // Find the protected quantity without scanning a large stack one copy at a time.
+  let low=0,high=n;
+  while(high-low>1){
+    const mid=low+Math.floor((high-low)/2);
+    if(tradeBlock(s,k,decks,mid))low=mid;else high=mid;
+  }
+  return n-low;
+}
+export function tradeBatch(s,items,decks){
+  if(!(items instanceof Map)||!items.size)return false;
+  let gain=0;
+  for(const [k,n] of items){
+    if(typeof k!=='string'||!Number.isInteger(n)||n<1||n>tradeLimit(s,k,decks))return false;
+    gain+=tradeValue(Number(k.split('.')[1]))*n;
+  }
+  // Redeem bound copies first. Their ticket value remains on this account.
+  if(s.bound)for(const [k,n] of items){
+    const used=Math.min(n,s.bound.owned[k]||0);
+    if(!used)continue;
+    s.bound.tickets+=used*tradeValue(+k.split('.')[1]);
+    if(!(s.bound.owned[k]-=used))delete s.bound.owned[k];
+  }
+  removeCopies(s,items);
+  s.tickets+=gain;
+  return true;
+}
+// Snapshot before the first post-update mutation, including incoming trades.
+// Eligibility belongs to the account. Nothing acquired later adds a claim.
+export function legacyCard(k){
+  const [face,r]=k.split('.').map(Number);
+  return (r===2||r===3)&&r>marketRank(artBase(face))&&k===face+'.'+r;
+}
+export function snapshotLegacy(s){
+  if(s.legacy1981)return;
+  s.legacy1981=Object.fromEntries(Object.entries(s.owned).filter(([k,n])=>n>0&&legacyCard(k)));
+}
+export function exchangeLegacy(s,from,scan,decks){
+  if(typeof from!=='string'||!legacyCard(from)||!Number.isSafeInteger(scan)||
+     !(s.legacy1981?.[from]>0)||!(tradeLimit(s,from,decks)>0))return false;
+  const r=+from.split('.')[1],id=artBase(scan),to=scan+'.'+r;
+  if(canonical(scan)!==scan||marketRank(id)<r||s.owned[to]>=3)return false;
+  if(s.bound?.owned[from]>0){
+    if(!--s.bound.owned[from])delete s.bound.owned[from];
+    s.bound.owned[to]=(s.bound.owned[to]||0)+1;
+  }
+  removeCopies(s,new Map([[from,1]]));
+  if(id!==scan)grantArt(s,scan,r);
+  else{give(s,to);s.recent=[to,...(s.recent||[]).filter(k=>k!==to)].slice(0,30)}
+  return true;
+}
+// Internal inventory operation. Call only after checking the entire outgoing offer.
+export function removeCopies(s,items){
+  const removed=new Set();
+  for(const [k,n] of items){
+    const [face,r]=k.split('.').map(Number),id=artBase(face);
+    const left=s.owned[k]-=n;
+    if(s.real&&!(s.real[k]-=n))delete s.real[k];
+    if(s.legacy1981?.[k]&&(s.legacy1981[k]-=n)<=0)delete s.legacy1981[k];
+    // Decks removed from cloud saves can still have stale preferences.
+    for(const prefs of Object.values(s.byDeck||{})){
+      if(Array.isArray(prefs[id]))prefs[id]=copyRanks(s,id,prefs[id],prefs[id].length);
+      else if(!rankCount(s,id,r)&&r&&prefs[id]===r)delete prefs[id];
+    }
+    if(left)continue;
+    delete s.owned[k];
+    if(s.protect)delete s.protect[k];
+    removed.add(k);
+    if(face!==id&&!hasArt(s,face)){
+      if(s.artDefault?.[id]===face)delete s.artDefault[id];
+      for(const slots of Object.values(s.artSlots||{}))if(slots[id])slots[id]=slots[id].map(v=>v===face?null:v);
+    }
+  }
+  if(removed.size){
+    s.recent=(s.recent||[]).filter(x=>!removed.has(x));
+    for(const book of s.volumes||[]){
+      book.cards=book.cards.map(x=>removed.has(x)?null:x);
+      if(artBase(book.art)!==book.art&&!hasArt(s,book.art))book.art=artBase(book.art);
+    }
+  }
+}
+export const tradeCopy=(s,k,decks)=>tradeBatch(s,new Map([[k,1]]),decks);
+/* Protect this card (a player's idea, 2026-12-23): copies of one card in one rarity and art that can't be traded in or offered to a friend
+   (tradeBlock). Only this changes the list, so a save from an older copy of the game leaves it alone. s.protect[k] is 1 when every copy is
+   safe, also later ones (locks made before 2026-12-26, or by an older copy of the game), and 1+n when n copies are (a player's idea, I-2625). */
+export const keptCopies=(s,k)=>{const v=s.protect?.[k];return v===1?Infinity:v>1?v-1:0};
+export function protectCard(s,k,on,n){
+  if(typeof k!=='string'||!/^\d{1,10}\.[0-4]$/.test(k)||typeof on!=='boolean')return false;
+  if(!on){if(s.protect){delete s.protect[k];if(!Object.keys(s.protect).length)delete s.protect}return true}
+  if(!(really(s,k)>0)||n!==undefined&&(!Number.isSafeInteger(n)||n<1||n>really(s,k)))return false;
+  (s.protect??={})[k]=n?1+n:1;
+  return true;
+}
+/* Protect several cards at once (a player's idea, I-2842, 2026-12-28): all of them or none. On keeps the copies you have now, as the key on one
+   card's page does; a card whose every copy, also later ones, is already safe stays that way. */
+export const PROTECT_MAX=5000;
+export function protectCards(s,keys,on){
+  if(!Array.isArray(keys)||!keys.length||keys.length>PROTECT_MAX||typeof on!=='boolean'||new Set(keys).size!==keys.length)return false;
+  if(!keys.every(k=>typeof k==='string'&&/^\d{1,10}\.[0-4]$/.test(k)&&(!on||really(s,k)>0)))return false;
+  return keys.every(k=>on&&s.protect?.[k]===1||protectCard(s,k,on,on?really(s,k):undefined));
+}
+/* Trade in from the pack results (a player's idea, 2026-12-23). A pull is named by its place in the pack; the bonus artwork of a single
+   pack comes last. Each one is marked once it is paid, and the mark is saved with the pack, so no pull pays twice. */
+export const packPulls=s=>[...s.pending||[],...(s.pending&&s.pendingArt?[{...s.pendingArt,k:s.pendingArt.scan+'.1'}]:[])];
+export function tradePulls(s,picks,decks){
+  if(!s.pending||!Array.isArray(picks)||!picks.length||picks.length>60||new Set(picks).size!==picks.length)return false;
+  const pulls=packPulls(s),items=new Map();
+  for(const i of picks){
+    const p=Number.isInteger(i)&&pulls[i];
+    if(!p||p.t||p.extra)return false;
+    items.set(p.k,(items.get(p.k)||0)+1);
+  }
+  if(!tradeBatch(s,items,decks))return false;
+  s.pending=s.pending.map((p,i)=>picks.includes(i)?{...p,t:1}:p);
+  if(picks.includes(s.pending.length))s.pendingArt={...s.pendingArt,t:1};   // a copy: the list of artworks is shared
+  s.revealStep=6;
+  return true;
+}
+export const packXP=500;
+// Start at the current milestone. Reopening or a stale XP response cannot pay it twice.
+export function syncPackXP(s,total){
+  if(!Number.isSafeInteger(total)||total<0)return 0;
+  const milestone=Math.floor(total/packXP);
+  const earned=Math.max(0,milestone-(s.packMilestone??milestone));
+  s.packMilestone=Math.max(milestone,s.packMilestone??0);
+  s.freeChoices=(s.freeChoices||0)+earned;
+  delete s.points;
+  return earned;
+}
+export const bonusRate=.15;
+/* What a random drop can be instead of a pack, as its share of ALL rewarded duels outside Beginner (1.98; Rare and Epic sleeves and boards since
+   1.98.1, Zack, 2026-12-22). One roll picks the kind, so no kind changes another's odds, and a kind the player has finished stays a pack. */
+export const dropOdds={m:1/1000,l:1/100,e:1/75,r:1/50,board:1/150,card3:1/150,card2:1/40};
+/* Boss monsters and alternate arts, Epic or Legendary (Zack, 2026-12-22: "mix some boss monsters and alt arts (epic and legendary) into the random
+   drop pool"). A copy you don't have comes first, and nobody gets a fourth. */
+export const dropBosses=[89631139,46986414,38033121,74677422,77585513,72989439,63519819,70095154,65192027,27346636,57774843,69031175,9748752,
+  44508094,73580471,50321796,78193831,23995346,40737112,82301904,9596126,5405694,64631466,81480461,1546123,83104731,79856792,70902743,7391448,
+  88643579,44330098,98777036,47297616,26205777,51945556,73125233,18036057,70780151];
+export function dropCard(s,r,random){
+  const kinds=[artPool.map(a=>a.scan),dropBosses];
+  if(random()<.5)kinds.reverse();
+  for(const most of [1,3])for(const list of kinds){
+    const pool=list.filter(id=>offerRank(artBase(id))>=r&&artTop(id)>=r&&(s.owned[id+'.'+r]||0)<most);
+    if(!pool.length)continue;
+    const id=pool[Math.floor(random()*pool.length)],k=id+'.'+r;
+    if(artBase(id)!==id)grantArt(s,id,r);
+    else{give(s,k);s.recent=[k,...(s.recent||[]).filter(x=>x!==k)].slice(0,30)}
+    return k;
+  }
+  return null;
+}
+// {sleeve}, {board}, {card}, or null for a pack
+export function specialDrop(s,random,level){
+  if(String(level||'').toLowerCase()==='beginner')return null;
+  let x=random()*bonusRate;
+  for(const [kind,share] of Object.entries(dropOdds)){
+    if((x-=share)>=0)continue;
+    const [key,id]=kind==='board'?['board',dropBoard(s,random)]:kind.startsWith('card')?['card',dropCard(s,+kind[4],random)]:['sleeve',dropSleeve(s,kind,random)];
+    return id?{[key]:id}:null;
+  }
+  return null;
+}
+// Tickets per duel scale with the computer level; online duels pay like Tournament (Zack, 2026-12-20: "scale ticket earning based on difficulty").
+export const winTickets={beginner:5,intermediate:10,advanced:15,tournament:20,online:20};
+export const lossTickets={beginner:2,intermediate:3,advanced:5,tournament:7,online:7};
+export const duelTickets=(win,level)=>{const k=String(level||'').toLowerCase(),t=win?winTickets:lossTickets;return t[k]??t.intermediate};
+export function award(s,{key,win,turns,day,boss,level},random=Math.random,rate=bonusRate,sleeves=false){   // sleeves: 1.98 is on, so a drop can be a sleeve, a board or a card
+  if(!key||s.seen.includes(key)||(!win&&!(turns>=5)))return;
+  s.seen=[key,...s.seen.slice(0,199)];
+  const first=win&&s.day!==day;
+  if(first)s.day=day;
+  const tickets=duelTickets(win,level)+(first?15:0);
+  s.tickets+=tickets;
+  const guaranteed=Number(first)+Number(!!boss&&win);
+  s.packs+=guaranteed;
+  const why={win:!!win,level:String(level||'').toLowerCase(),first,boss:!!boss&&win};   // what the rewards screen spells out
+  if(random()>=rate)return {tickets,packs:guaranteed,why:[why]};
+  const got=sleeves&&specialDrop(s,random,level);
+  if(got)return {tickets,packs:guaranteed,...got,why:[why]};
+  const bonus=dropPack(s,random);
+  return {tickets,packs:guaranteed+1,bonus,why:[why]};
+}
+/* The Christmas 2026 gift (Zack, 2026-12-24: "a Christmas gift / drop for everybody. Maybe get them like 500 tickets and a random drop", and
+   "a Christmas themed sleeve as well"): 1,000 tickets ("lets actually do 1000 tickets for christmas"), the snowman sleeve and one Legendary card ("let's make the card a guaranteed legendary"), once per player, Christmas Day
+   through New Year's Day in Chicago. All of it stays on the account, like the starting tickets, so spare accounts can't feed the Market. */
+export const XMAS=Object.freeze({from:Date.UTC(2026,11,25,5),to:Date.UTC(2027,0,2,6),tickets:1000,sleeve:'gift-snowman'});
+export const xmasOpen=(now,early=false)=>now<XMAS.to&&(early||now>=XMAS.from);
+export function xmasGift(s,random,now,early=false){
+  if(s.xmas||!xmasOpen(now,early))return false;
+  const card=dropCard(s,3,random);
+  s.tickets+=XMAS.tickets;
+  s.sleeves=[...new Set([...(s.sleeves||[]),XMAS.sleeve])];
+  // an account from before account-only marks has none yet: what it already holds stays free to trade
+  s.bound??={tickets:0,packs:{},owned:{},sleeves:[]};
+  s.bound.owned??={};s.bound.sleeves??=[];
+  s.bound.tickets=(s.bound.tickets||0)+XMAS.tickets;
+  s.bound.sleeves=[...new Set([...s.bound.sleeves,XMAS.sleeve])];
+  if(card)s.bound.owned[card]=(s.bound.owned[card]||0)+1;
+  s.xmas={card:card||null};
+  return true;
+}
+function give(s,k){
+  s.owned[k]=(s.owned[k]||0)+1;
+}
+export const boosters=[
+  {name:'Retro Icons',art:46986414,col:'#bc5420',price:100,desc:'Classics across eras',ids:retroIcons},
+  {name:'Dragon’s Den',art:89631139,col:'#20548d',price:125,desc:'Dragon monsters',match:c=>c.r==='Dragon'},
+  {name:'Synchro Surge',art:44508094,col:'#624391',price:125,desc:'Synchro monsters',match:c=>c.k==='synchro'},
+  {name:'GOAT Icons',art:72989439,col:'#207750',price:125,desc:'GOAT favorites',ids:goatIcons},
+  {name:'PC Icons',art:40044918,col:'#ad343a',price:125,desc:'Perfect Circle favorites',ids:pcIcons},
+  {name:'Edison Icons',art:65192027,col:'#80518f',price:125,desc:'Edison favorites',ids:edisonIcons},
+  {name:'Alternate Archives',art:46986415,col:'#654590',price:200,desc:'One guaranteed alternate art',ids:new Set(artPool.map(a=>a.id)),archives:true},
+  // Saved packs are counted by their place in this list: add new ones at the end, never reorder. `fmts`: the pack exists only while one of
+  // these formats is on (js/formats.js). Every pack needs a Mythic, or a Mythic pull has nothing to give.
+  {name:'Tengu Icons',art:52687916,col:'#5d4bb0',price:125,desc:'Tengu favorites',ids:tenguIcons,fmts:['tengu']},
+  {name:'REDU Icons',art:56840427,col:'#a32c52',price:125,desc:'REDU favorites',ids:reduIcons,fmts:['redu']},
+  {name:'HAT Icons',art:48739166,col:'#0e6f7f',price:125,desc:'HAT favorites',ids:hatIcons,fmts:['hat']},
+  {name:'Xyz Rising',art:84013237,col:'#8a6416',price:125,desc:'Xyz monsters',match:c=>c.k==='xyz',fmts:['tengu','redu','hat']},
+  // Tokens stop at Legendary, so its last card rolls Legendary where the others roll Mythic
+  {name:'Token Pack',art:73915051,col:'#4b7fb8',price:125,desc:'Tokens to use in your duels',tokens:true}
+];
+export const packOn=i=>!!boosters[i]&&(!boosters[i].fmts||boosters[i].fmts.some(fmtOn));
+export const packsOn=()=>[...boosters.keys()].filter(packOn);
+export const countPacks=(s,i)=>i===0?s.packs:s.boosters?.[i]||0;
+export const totalPacks=s=>packsOn().reduce((n,i)=>n+countPacks(s,i),0);
+export function dropPack(s,random){
+  const on=packsOn(),i=on[Math.floor(random()*on.length)];   // never a pack of a format that is still off
+  setCount(s,i,countPacks(s,i)+1);
+  return i;
+}
+function setCount(s,i,n){
+  if(i===0)s.packs=n;
+  else (s.boosters??={})[i]=n;
+}
+export const archiveOdds={rare:65,epic:30,legendary:5};
+export const foilOdds={rare:72,epic:23,legendary:4.5,mythic:.5};
+// A pack's odds for its last card, Rare first
+export const packOdds=b=>b?.archives?archiveOdds:b?.tokens?{rare:foilOdds.rare,epic:foilOdds.epic,legendary:foilOdds.legendary+foilOdds.mythic}:foilOdds;
+export function wildcard(roll){
+  const pct=roll*100;
+  return pct<foilOdds.mythic?4:pct<foilOdds.mythic+foilOdds.legendary?3:pct<100-foilOdds.rare?2:1;
+}
+export function claimPack(s,i){
+  if(!Number.isInteger(i)||!packOn(i)||!Number.isSafeInteger(s.freeChoices)||s.freeChoices<1)return false;
+  s.freeChoices--;
+  setCount(s,i,countPacks(s,i)+1);
+  return true;
+}
+// Several free packs in one claim: picks is [[set, how many], ...]. All of them or none (I-1985, 2026-12-22).
+export function claimMix(s,picks){
+  if(!Array.isArray(picks)||!picks.length||picks.length>boosters.length||!Number.isSafeInteger(s.freeChoices))return false;
+  if(!picks.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&packOn(p[0])&&Number.isSafeInteger(p[1])&&p[1]>0))return false;
+  if(new Set(picks.map(p=>p[0])).size!==picks.length||picks.reduce((n,p)=>n+p[1],0)>s.freeChoices)return false;
+  for(const [i,n] of picks){s.freeChoices-=n;setCount(s,i,countPacks(s,i)+n)}
+  return true;
+}
+// n packs of one set in one purchase: all of them or none (I-2361, 2026-12-23)
+export function buyPack(s,i,n=1){
+  if(!Number.isInteger(i)||!packOn(i)||!Number.isSafeInteger(n)||n<1||!(s.tickets>=boosters[i].price*n))return false;
+  s.tickets-=boosters[i].price*n;
+  setCount(s,i,countPacks(s,i)+n);
+  return true;
+}
+// How many of n packs are account only, and the account-only tickets left: the same answer as buying them one at a time.
+export function boundPacks(bound,tickets,price,n=1){
+  let left=bound?.tickets||0,packs=0;
+  for(let k=1;k<=n&&left;k++){
+    const after=tickets-price*k;
+    if(!bound.first&&after>=left)continue;
+    left=bound.first?Math.max(0,left-price):after;packs++;
+  }
+  return {packs,left};
+}
+export function inTheme(i,card){
+  const {ids,match,tokens}=boosters[i];
+  if(tokens||card?.token)return !!tokens&&!!card?.token;
+  return ids?ids.has(card?.id):Object.values(card?.formats||{}).some(match);
+}
+export function openPack(s,ids,random=Math.random,i=0,catalog){
+  if(!boosters[i]||!countPacks(s,i)||s.pending)return false;
+  const set=boosters[i].ids;
+  const pool=[...new Set(ids.map(canonical))].filter(id=>set?set.has(id):inTheme(i,catalog?.get(id)));
+  return drawPack(s,pool,random,i);
+}
+/* packs opened, for coins and deck boxes. Kept from 2026-12-31; before that, what your cards add up to at five a pack */
+export const packsOpened=s=>s.opened??Math.floor(Object.values(s.owned||{}).reduce((n,x)=>n+x,0)/5);
+export function drawPack(s,pool,random,i){
+  if(!packOn(i)||!countPacks(s,i)||s.pending||pool.length<5)return false;
+  const archives=boosters[i].archives;
+  const eligible=archives?[]:bonusOptions(s,pool,i);
+  const roll=random();
+  const rare=archives?(roll<archiveOdds.rare/100?1:roll<1-archiveOdds.legendary/100?2:3):Math.min(boosters[i].tokens?3:4,wildcard(roll));
+  let alt,newArt;
+  const pulls=[];
+  for(const r of [rare,1,0,0,0]){
+    if(archives&&!pulls.length){
+      const options=artPool.filter(a=>offerRank(a.id)>=rare&&pool.includes(a.id));
+      if(!options.length)return false;
+      alt=options[Math.floor(random()*options.length)];
+      newArt=!s.seenArt?.[alt.scan]&&!hasArt(s,alt.scan);
+      pulls.unshift(alt.scan+'.'+rare);
+      pool.splice(pool.indexOf(alt.id),1);
+      continue;
+    }
+    const allowed=pool.filter(id=>offerRank(id)>=r);
+    if(!allowed.length)return false;
+    const id=allowed[Math.floor(random()*allowed.length)];
+    pulls.unshift(id+'.'+r);
+    pool.splice(pool.indexOf(id),1);
+  }
+  const bound=countPacks(s,i)<=(s.bound?.packs[i]||0);
+  s.opened=packsOpened(s)+1;
+  setCount(s,i,countPacks(s,i)-1);
+  s.pendingPack=i;
+  awardArt(s,eligible,random);
+  if(alt)grantArt(s,alt.scan,rare);
+  for(const k of pulls.slice(0,alt?4:5))give(s,k);
+  if(bound){
+    s.bound.packs[i]--;
+    for(const key of s.pendingArt?[...pulls,s.pendingArt.scan+'.1']:pulls)
+      s.bound.owned[key]=(s.bound.owned[key]||0)+1;
+  }
+  s.pending=pulls.map((k,j)=>j===4&&newArt?{k,newArt:true}:{k});
+  s.recent=[...pulls.slice().reverse(),...(s.recent||[]).filter(k=>!pulls.includes(k))].slice(0,30);
+  return true;
+}
+export function buy(s,id,r){
+  if(!Number.isInteger(r)||r<1||r>marketRank(id)||s.tickets<cost(r))return false;
+  const key=canonical(id)+'.'+r;
+  if((s.owned[key]||0)>=3)return false;
+  s.tickets-=cost(r);give(s,key);
+  s.recent=[key,...(s.recent||[]).filter(k=>k!==key)].slice(0,30);
+  return true;
+}
+// A single revision commits both ticket redemption and the requested deck slot.
+export function unlockCopy(s,id,r,{deck,index,total}={}){
+  if(typeof deck!=='string'||!deck||deck.length>128||Object.hasOwn(Object.prototype,deck)||
+    !Number.isInteger(total)||total<1||total>3||!Number.isInteger(index)||index<0||index>=total)return false;
+  id=canonical(id);
+  const next=copyRanks(s,id,s.byDeck?.[deck]?.[id]??s.wear[id],total);
+  if(!buy(s,id,r))return false;
+  next[index]=r;
+  s.byDeck??={};s.byDeck[deck]??={};
+  s.byDeck[deck][id]=next;
+  return true;
+}
+export function equip(s,id,r){
+  const key=canonical(id);
+  if(!r||s.wear[key]===r){delete s.wear[key];if(s.artDefault)delete s.artDefault[key]}
+  else if(s.owned[key+'.'+r]){s.wear[key]=r;if(s.artDefault)delete s.artDefault[key]}
+}
+
+// The caller commits one inventory revision for the whole pull. Each pack
+// rolls independently against the same set, with prior bonus wins excluded.
+export const maxBulk=10;
+export function drawBatch(s,pool,random,index,quantity){
+  if(!Number.isInteger(index)||!boosters[index]||s.pending||!Number.isInteger(quantity)||
+     quantity<2||quantity>maxBulk||quantity>countPacks(s,index)||pool.length<5)return false;
+  const results=[];
+  for(let i=0;i<quantity;i++){
+    if(!drawPack(s,pool.slice(),random,index))return false;
+    results.push(...s.pending);
+    if(s.pendingArt)results.push({k:s.pendingArt.scan+'.1',bonus:true,newArt:true});
+    delete s.pendingArt;delete s.pending;
+  }
+  s.pending=results;
+  s.pendingQuantity=quantity;
+  s.revealStep=6;
+  return true;
+}

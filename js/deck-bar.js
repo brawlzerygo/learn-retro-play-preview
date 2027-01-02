@@ -1,19 +1,74 @@
-import{ddKey as x,bindRanks as C,dismissRanks as A}from"./rankSelect.js?v=1274&b=1798866967";const c=a=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${a}"/></svg>`,g='<svg class="dkv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',D=[["build","Build"],["mine","My decks","bMine"],["favs","Favorites","bFav"],["lists","Deck lists"]];export const tabsHtml=a=>D.map(([r,d,n])=>`\
-<button type="button"${n?` id="${n}"`:""} data-bv="${r}" class="${a===r?"on":""}">${d}</button>`).join("")+`<button type="button" class="new" data-newdeck>${c("plus")}New deck</button>`,GROUPS={deck:()=>[["dup","copy","Duplicate"],["ren","pencil","Rename"],["desc","info","Description"],["pic","image","Deck picture"],null,["clr","eraser","Clear all cards"],["del","trash","Delete deck",1]],practice:a=>[
-["hand","hand","Test hand"],["odds","chart","Hand odds"],["stats","chart","Deck stats"],["plan","copy","Side practice"],["consider","list",`Considering · ${a.ideas}`]],run:()=>[["stats","chart","Deck stats"],["odds","chart","Hand odds"],["hand","hand","Test hand"]],history:()=>[["changes","list","Changes since save"],["history","undo","Revisions"],["compare","copy","Compare decks"]],share:a=>[["s\
-hare","share2","Share deck"],["imp","upload","Import a list"],["exp","download","Export text or .ydk"],...a.buy]},barHtml=({undo:a,redo:r,saved:d})=>{const n=(s,b,m,t)=>`<button type="button" ${s}${t?' aria-haspopup="menu" aria-expanded="false"':""}>${c(b)}<span>${m}</span>${t?g:""}</button>`;return n('data-tool="add"',"plus","Add card")+n('data-tool="sort" title="Sort the deck and the card search\
-"',"sort","Sort")+n('data-dm="deck" id="bMenu"',"list","Deck",1)+n('data-tool="look"',"sparkle","Look")+n('data-dm="practice"',"chart","Practice",1)+n('data-dm="history"',"undo","History",1)+n('data-dm="share"',"share2","Share",1)+`<button type="button" class="i" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${a?"":"disabled"}>${c("undo")}</button><button type="button" class="i" id="bRedo" ti\
-tle="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${r?"":"disabled"}>${c("redo2")}</button><button type="button" class="sv" id="bSave">${d?"Saved":"Save"}</button>`},gxBarHtml=({undo:a,redo:r,ok:d})=>`<button type="button" data-tool="sort" title="Sort the deck and the Binder">${c("sort")}<span>Sort</span></button><button type="button" data-dm="practice" aria-haspopup="menu" aria-expanded="false">${c("ch\
-art")}<span>Stats</span>${g}</button><button type="button" class="i" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${a?"":"disabled"}>${c("undo")}</button><button type="button" class="i" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${r?"":"disabled"}>${c("redo2")}</button><button type="button" class="sv${d?"":" wait"}" id="bSave">Done</button>`,dropHtml=(a,r,d)=>`<button type="but\
-ton" class="dkdd" data-dd="${a}" aria-haspopup="menu" aria-expanded="false"><small>${r}</small><span>${d}</span>${g}</button>`;let $=null;export function closeDrop(a){if(!$)return;const{m:r,b:d,key:n,off:s}=$;$=null,document.removeEventListener("keydown",n,!0),document.removeEventListener("pointerdown",s,!0),r.remove(),d.classList.remove("dopen"),d.setAttribute("aria-expanded","false"),a&&d.isConnected&&
-d.focus({preventScroll:!0})}export function openDrop({host:a,stage:r,scale:d,b:n,rows:s,on:b,pick:m}){if($&&$.b===n){closeDrop();return}closeDrop();const t=document.createElement("div");t.id="dkMenu",t.className="dkdrop",t.setAttribute("role","menu"),t.innerHTML=s.map(e=>e?`<button type="button" role="${b===void 0?"menuitem":"menuitemradio"}"${b===void 0?"":` aria-checked="${e[0]===b}"`} data-a="${e[0]}\
-" class="${e[3]?"red":""}${e[0]===b?" sel":""}">${e[1]?c(e[1]):""}<span>${e[2]}</span>${e[0]===b?c("check"):""}</button>`:"<hr>").join(""),a.appendChild(t);const k=a.getBoundingClientRect(),f=n.getBoundingClientRect(),h=d();b!==void 0&&Object.assign(t.style,{minWidth:f.width/h+"px",width:"max-content"}),t.style.left=Math.max(8,Math.min((f.left-k.left)/h,k.width/h-t.offsetWidth-8))+"px",t.style.top=
-(f.bottom-k.top)/h+7+"px",n.classList.add("dopen"),n.setAttribute("aria-expanded","true");const i=[...t.querySelectorAll("button")],y=e=>{if(e.key==="Escape")return e.preventDefault(),e.stopImmediatePropagation(),closeDrop(!0);if(e.key==="Tab")return closeDrop();if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault(),e.stopImmediatePropagation();const u=i.indexOf(document.activeElement),
-v=i.length;i[e.key==="ArrowDown"?(u+1)%v:u<0?v-1:(u-1+v)%v].focus({preventScroll:!0})},S=e=>{!t.contains(e.target)&&!n.contains(e.target)&&closeDrop()};document.addEventListener("keydown",y,!0),document.addEventListener("pointerdown",S,!0),$={m:t,b:n,key:y,off:S},t.onclick=e=>{const u=e.target.closest("[data-a]");u&&(closeDrop(),m(u.dataset.a))}}export function newDeckPrompt({stage:a,formats:r,phone:d,
-phoneSheet:n,into:s}){return new Promise(b=>{const m=document.createElement("div");m.className="veil ndv";const t=document.createElement("div");t.className="ndp"+(d?" mob":""),t.setAttribute("role","dialog"),t.setAttribute("aria-modal","true"),t.setAttribute("aria-label","New deck");const k=(o,l,p,w)=>`<button type="button" class="t" data-n="${o}" disabled><em>${c(l)}</em><b>${p}</b><p>${w}</p></b\
-utton>`;t.innerHTML=`<div class="hd"><h3>New deck</h3><button type="button" data-n="" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="pz ndd${d?" pzm":""}"></div>${s?`<button type="button" class="ndi" role="switch" aria-checked="true" data-into>${c("folder")}<span><b></b><small></small></span><i></i></button>`:""}<div class="two">${k("sc\
-ratch","plus","Start from scratch","An empty deck.")}${k("copy","copy","Start from a deck","Copy one of yours or a prebuilt one, then change it.")}</div>`;const f=document.activeElement;a.append(m,t);let h=!1,i=null,y=!1;const S=t.querySelector(".ndd"),e=()=>{S.innerHTML=x("ndfmt","Format",i||"",[...i?[]:[["","Choose a format"]],...r])+x("ndnb","Banlist",y?"nb":"std",[["std","Standard"],["nb","No \
-banlist"]]),i||S.querySelector("template").content.firstElementChild.remove()};e();const u=o=>{h||(h=!0,A(),document.removeEventListener("keydown",v,!0),m.remove(),t.remove(),!o&&f&&f.isConnected&&f.focus({preventScroll:!0}),b(typeof o=="string"&&o&&i?{how:o,fmt:i,nb:y,folder:s&&s.root===i&&t.querySelector("[data-into]").getAttribute("aria-checked")==="true"?s.folder:void 0}:null))};s&&(t.querySelector(
-".ndi b").textContent=`Put it in ${s.folder}`,t.querySelector(".ndi small").textContent=`${(r.find(o=>o[0]===s.root)||[])[1]} folder`);const v=o=>{if(!document.querySelector("#rankOptions")){if(o.key==="Escape")o.preventDefault(),o.stopImmediatePropagation(),u();else if(o.key==="Tab"){const l=[...t.querySelectorAll("button:not(:disabled)")],p=l.indexOf(document.activeElement);o.preventDefault(),l[(p+
-(o.shiftKey?-1:1)+l.length)%l.length].focus()}}};document.addEventListener("keydown",v,!0),m.onclick=()=>u(),d&&n(t,()=>u()),t.addEventListener("click",o=>{const l=o.target.closest("[data-n]"),p=o.target.closest("[data-into]");if(l)return u(l.dataset.n);p&&p.setAttribute("aria-checked",String(p.getAttribute("aria-checked")!=="true"))}),C(t,(o,l)=>{o==="ndnb"?y=l==="nb":i=l,e(),i&&(t.querySelectorAll(
-".t").forEach(p=>{p.disabled=!1}),s&&(t.querySelector("[data-into]").disabled=i!==s.root),t.querySelector("[data-n=scratch] p").textContent=`An empty ${r.find(p=>p[0]===i)[1]} deck${y?" with no banlist":""}.`)}),d||t.querySelector("[data-filter-key]").focus({preventScroll:!0})})}
+/* The Deck Builder's tabs, deck bar, dropdowns and New deck prompt on computers and tablets (approved picture play/mockups/deck-bar, "A: Outlined",
+   2026-12-22). The prompt is also the phone's. game.js owns every action; this file only draws and says which one was picked. */
+import { ddKey, bindRanks, dismissRanks } from './rankSelect.js?v=1277';
+const use = i => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${i}"/></svg>`;
+const DOWN = '<svg class="dkv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const TABS = [['build', 'Build'], ['mine', 'My decks', 'bMine'], ['favs', 'Favorites', 'bFav'], ['lists', 'Deck lists']];   // the order Zack asked for (2027-01-01)
+
+export const tabsHtml = view => TABS.map(([k, l, id]) => `<button type="button"${id ? ` id="${id}"` : ''} data-bv="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')
+  + `<button type="button" class="new" data-newdeck>${use('plus')}New deck</button>`;
+
+// what each dropdown on the deck bar holds; null is a line
+export const GROUPS = {
+  deck: () => [['dup', 'copy', 'Duplicate'], ['ren', 'pencil', 'Rename'], ['desc', 'info', 'Description'], ['pic', 'image', 'Deck picture'], null, ['clr', 'eraser', 'Clear all cards'], ['del', 'trash', 'Delete deck', 1]],
+  practice: c => [['hand', 'hand', 'Test hand'], ['odds', 'chart', 'Hand odds'], ['stats', 'chart', 'Deck stats'], ['plan', 'copy', 'Side practice'], ['consider', 'list', `Considering · ${c.ideas}`]],
+  run: () => [['stats', 'chart', 'Deck stats'], ['odds', 'chart', 'Hand odds'], ['hand', 'hand', 'Test hand']],   // the Gauntlet's own
+  history: () => [['changes', 'list', 'Changes since save'], ['history', 'undo', 'Revisions'], ['compare', 'copy', 'Compare decks']],
+  share: c => [['share', 'share2', 'Share deck'], ['imp', 'upload', 'Import a list'], ['exp', 'download', 'Export text or .ydk'], ...c.buy],
+};
+export const barHtml = ({ undo, redo, saved }) => {
+  const b = (at, i, l, dd) => `<button type="button" ${at}${dd ? ' aria-haspopup="menu" aria-expanded="false"' : ''}>${use(i)}<span>${l}</span>${dd ? DOWN : ''}</button>`;
+  return b('data-tool="add"', 'plus', 'Add card') + b('data-tool="sort" title="Sort the deck and the card search"', 'sort', 'Sort')
+    + b('data-dm="deck" id="bMenu"', 'list', 'Deck', 1) + b('data-tool="look"', 'sparkle', 'Look') + b('data-dm="practice"', 'chart', 'Practice', 1) + b('data-dm="history"', 'undo', 'History', 1) + b('data-dm="share"', 'share2', 'Share', 1)
+    + `<button type="button" class="i" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${undo ? '' : 'disabled'}>${use('undo')}</button><button type="button" class="i" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${redo ? '' : 'disabled'}>${use('redo2')}</button>`
+    + `<button type="button" class="sv" id="bSave">${saved ? 'Saved' : 'Save'}</button>`;
+};
+// the Gauntlet's own bar: only what a run's deck needs
+export const gxBarHtml = ({ undo, redo, ok }) => `<button type="button" data-tool="sort" title="Sort the deck and the Binder">${use('sort')}<span>Sort</span></button><button type="button" data-dm="practice" aria-haspopup="menu" aria-expanded="false">${use('chart')}<span>Stats</span>${DOWN}</button>`
+  + `<button type="button" class="i" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" ${undo ? '' : 'disabled'}>${use('undo')}</button><button type="button" class="i" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" ${redo ? '' : 'disabled'}>${use('redo2')}</button>`
+  + `<button type="button" class="sv${ok ? '' : ' wait'}" id="bSave">Done</button>`;
+export const dropHtml = (which, label, value) => `<button type="button" class="dkdd" data-dd="${which}" aria-haspopup="menu" aria-expanded="false"><small>${label}</small><span>${value}</span>${DOWN}</button>`;
+
+/* one dropdown at a time, under the button that opened it. rows: [key, icon, label, red] or null, or [key, null, label] with `on` for a pick list */
+let open = null;
+export function closeDrop(focus) { if (!open) return; const { m, b, key, off } = open; open = null; document.removeEventListener('keydown', key, true); document.removeEventListener('pointerdown', off, true); m.remove(); b.classList.remove('dopen'); b.setAttribute('aria-expanded', 'false'); if (focus && b.isConnected) b.focus({ preventScroll: true }); }
+export function openDrop({ host, stage, scale, b, rows, on, pick }) {
+  if (open && open.b === b) { closeDrop(); return; } closeDrop();
+  const m = document.createElement('div'); m.id = 'dkMenu'; m.className = 'dkdrop'; m.setAttribute('role', 'menu');
+  m.innerHTML = rows.map(r => !r ? '<hr>' : `<button type="button" role="${on === undefined ? 'menuitem' : 'menuitemradio'}"${on === undefined ? '' : ` aria-checked="${r[0] === on}"`} data-a="${r[0]}" class="${r[3] ? 'red' : ''}${r[0] === on ? ' sel' : ''}">${r[1] ? use(r[1]) : ''}<span>${r[2]}</span>${r[0] === on ? use('check') : ''}</button>`).join('');
+  host.appendChild(m); const s = host.getBoundingClientRect(), r = b.getBoundingClientRect(), k = scale();   // from the screen it sits in: on wide windows that starts left of the stage
+  if (on !== undefined) Object.assign(m.style, { minWidth: r.width / k + 'px', width: 'max-content' });
+  m.style.left = Math.max(8, Math.min((r.left - s.left) / k, s.width / k - m.offsetWidth - 8)) + 'px'; m.style.top = ((r.bottom - s.top) / k + 7) + 'px';
+  b.classList.add('dopen'); b.setAttribute('aria-expanded', 'true');
+  const items = [...m.querySelectorAll('button')];
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return closeDrop(true); } if (e.key === 'Tab') return closeDrop();
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); e.stopImmediatePropagation(); const i = items.indexOf(document.activeElement), n = items.length; items[e.key === 'ArrowDown' ? (i + 1) % n : i < 0 ? n - 1 : (i - 1 + n) % n].focus({ preventScroll: true }); };
+  const off = e => { if (!m.contains(e.target) && !b.contains(e.target)) closeDrop(); };
+  document.addEventListener('keydown', key, true); document.addEventListener('pointerdown', off, true); open = { m, b, key, off };
+  m.onclick = e => { const x = e.target.closest('[data-a]'); if (!x) return; closeDrop(); pick(x.dataset.a); };
+}
+
+/* New deck: a Format and a Banlist drop-down, then from scratch or from a deck. No format is picked for you, so the two ways to start stay dimmed
+   until one is (Zack, 2026-12-22). A window on computers, a sheet from the bottom on phones. Resolves to { how: 'scratch' | 'copy', fmt, nb } or null */
+/* `into` is the folder open in My decks on phones ({ root, folder }): one more row, on by default, that puts the new deck in it. A folder belongs to
+   one format, so the row turns off when another format is picked. */
+export function newDeckPrompt({ stage, formats, phone, phoneSheet, into }) {
+  return new Promise(res => {
+    const v = document.createElement('div'); v.className = 'veil ndv'; const p = document.createElement('div'); p.className = 'ndp' + (phone ? ' mob' : ''); p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', 'New deck');
+    const t = (a, i, h, d) => `<button type="button" class="t" data-n="${a}" disabled><em>${use(i)}</em><b>${h}</b><p>${d}</p></button>`;
+    p.innerHTML = `<div class="hd"><h3>New deck</h3><button type="button" data-n="" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="pz ndd${phone ? ' pzm' : ''}"></div>${into ? `<button type="button" class="ndi" role="switch" aria-checked="true" data-into>${use('folder')}<span><b></b><small></small></span><i></i></button>` : ''}<div class="two">${t('scratch', 'plus', 'Start from scratch', 'An empty deck.')}${t('copy', 'copy', 'Start from a deck', 'Copy one of yours or a prebuilt one, then change it.')}</div>`;
+    const back = document.activeElement; stage.append(v, p); let out = false, fmt = null, nb = false;
+    const dds = p.querySelector('.ndd'), paint = () => { dds.innerHTML = ddKey('ndfmt', 'Format', fmt || '', [...(fmt ? [] : [['', 'Choose a format']]), ...formats]) + ddKey('ndnb', 'Banlist', nb ? 'nb' : 'std', [['std', 'Standard'], ['nb', 'No banlist']]);
+      if (!fmt) dds.querySelector('template').content.firstElementChild.remove(); };   // "Choose a format" is only the empty state, never a choice
+    paint();
+    const done = a => { if (out) return; out = true; dismissRanks(); document.removeEventListener('keydown', key, true); v.remove(); p.remove(); if (!a && back && back.isConnected) back.focus({ preventScroll: true }); res(typeof a === 'string' && a && fmt ? { how: a, fmt, nb, folder: into && into.root === fmt && p.querySelector('[data-into]').getAttribute('aria-checked') === 'true' ? into.folder : undefined } : null); };
+    if (into) { p.querySelector('.ndi b').textContent = `Put it in ${into.folder}`; p.querySelector('.ndi small').textContent = `${(formats.find(x => x[0] === into.root) || [])[1]} folder`; }
+    const key = e => { if (document.querySelector('#rankOptions')) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(); } else if (e.key === 'Tab') { const f = [...p.querySelectorAll('button:not(:disabled)')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } };
+    document.addEventListener('keydown', key, true); v.onclick = () => done(); if (phone) phoneSheet(p, () => done());
+    p.addEventListener('click', e => { const b = e.target.closest('[data-n]'), i = e.target.closest('[data-into]'); if (b) return done(b.dataset.n); if (i) i.setAttribute('aria-checked', String(i.getAttribute('aria-checked') !== 'true')); });
+    bindRanks(p, (k, val) => { if (k === 'ndnb') nb = val === 'nb'; else fmt = val; paint(); if (!fmt) return;
+      p.querySelectorAll('.t').forEach(o => { o.disabled = false; }); if (into) p.querySelector('[data-into]').disabled = fmt !== into.root;
+      p.querySelector('[data-n=scratch] p').textContent = `An empty ${formats.find(x => x[0] === fmt)[1]} deck${nb ? ' with no banlist' : ''}.`; });
+    if (!phone) p.querySelector('[data-filter-key]').focus({ preventScroll: true });
+  });
+}

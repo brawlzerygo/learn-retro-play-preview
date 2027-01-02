@@ -1,38 +1,270 @@
-import*as f from"../vendor/three.module.min.js";import{boss as at,isBig as st,setCuts as it}from"./boss.js?v=1274&b=1798866967";import{cropUrl as ct}from"./alternate-art.js?v=1274&b=1798866967";export const STYLE=(()=>{const t=new URLSearchParams(location.search).get("fx");return t==="off"?null:["a","b","c"].includes(t)?t:"b"})();let s=null,U=null,k=null,Y=null,H=()=>"goat",B=!1,N=!1,h=t=>new Promise(e=>setTimeout(e,t)),S=null;
-export function init(t){({table:s,layer:U,artUrl:k,rec:Y,MOBILE:B,REDUCED:N}=t),H=t.fmt,h=t.sleep||h,S=t.board||null,STYLE&&(document.getElementById("s-duel").dataset.fx=STYLE),xt()}export const on=()=>!!STYLE&&!N;const _=()=>STYLE==="b"&&!!S&&S.on(),Q=new URLSearchParams(location.search),J=(t,e)=>["0","1","2","3"].includes(Q.get(t))?+Q.get(t):e;export const VAR={shat:J("shat",1),line:J("aline",1)};
-self.__fxv=VAR;let j=null;function lt(){if(j)return j;const t=document.createElement("canvas");t.width=t.height=64;const e=t.getContext("2d"),o=e.createRadialGradient(32,32,0,32,32,32);return o.addColorStop(0,"rgba(255,255,255,1)"),o.addColorStop(.35,"rgba(255,255,255,.55)"),o.addColorStop(1,"rgba(255,255,255,0)"),e.fillStyle=o,e.fillRect(0,0,64,64),j=new f.CanvasTexture(t),j}function P(t,e,o,n=!0,r=1){
-const l=new f.Sprite(new f.SpriteMaterial({map:lt(),color:e,transparent:!0,opacity:r,depthWrite:!1,blending:n?f.AdditiveBlending:f.NormalBlending}));return l.position.copy(t),l.scale.setScalar(o),s.scene.add(l),l}function ft(t,e,o,n){const r=t.up!==!1?t.m.material[2]:s.backMat,l=r&&r.map,p=s.CW,v=s.CH,$=t.g.position.clone(),b=t.g.rotation.y+(t.def?Math.PI/2:0),c=[];for(let a=0;a<=o;a++){c.push([]);
-for(let m=0;m<=e;m++){const x=m===0||a===0||m===e||a===o;c[a].push([(m+(x?0:(Math.random()-.5)*n))/e,(a+(x?0:(Math.random()-.5)*n))/o])}}const i=[],u=new f.Vector3(0,1,0);for(let a=0;a<o;a++)for(let m=0;m<e;m++){const x=c[a][m],T=c[a][m+1],C=c[a+1][m+1],w=c[a+1][m];for(const E of(m+a)%2?[[x,T,C],[x,C,w]]:[[x,T,w],[T,C,w]]){const M=E.map(([V,L])=>[(V-.5)*p,-(L-.5)*v]),D=(M[0][0]+M[1][0]+M[2][0])/3,
-F=(M[0][1]+M[1][1]+M[2][1])/3,z=new f.BufferGeometry;z.setAttribute("position",new f.Float32BufferAttribute(M.flatMap(([V,L])=>[V-D,0,L-F]),3)),z.setAttribute("uv",new f.Float32BufferAttribute(E.flatMap(([V,L])=>[V,L]),2));const A=new f.Mesh(z,new f.MeshBasicMaterial({map:l||null,color:l?16777215:3355443,transparent:!0,side:f.DoubleSide})),R=new f.Group;R.add(A),R.rotation.y=b;const K=new f.Vector3(
-D,0,F).applyAxisAngle(u,b);R.position.copy($).add(K),R.position.y=$.y+.012,s.scene.add(R),i.push({grp:R,m:A,off:K})}}return{list:i,p0:$}}const d=(t,e)=>t+Math.random()*(e-t);async function pt(t,e){const o=s.cards.get(t);if(!o)return!1;const n=VAR.shat,{list:r,p0:l}=e?{list:[],p0:o.g.position.clone()}:ft(o,n===2?4:6,n===2?5:8,n===2?.5:.8);s.cards.delete(t),s.unglow(t),e?setTimeout(()=>s.scene.remove(
-o.g),190*(s.speed||1)):s.scene.remove(o.g);const p=[],v=n===2?-7:-6;for(const c of r){const i=c.off.clone().setY(0);i.lengthSq()<1e-6&&i.set(d(-1,1),0,d(-1,1)),i.normalize();const u=n===1?d(1.6,3.2):n===3?d(2.6,4.6):d(.25,.8),a=n===1?d(1,2.2):n===3?d(.6,1.6):d(.2,.7);c.v=i.multiplyScalar(u).setY(a),c.spin=new f.Vector3(d(-1,1),d(-1,1),d(-1,1)).multiplyScalar(n===2?3:9),c.rest=!1}if(n===1){const c=P(
-l.clone().setY(.25),16773596,.4),i=new f.PointLight(16773336,5,3.2);i.position.copy(l).setY(.6),s.scene.add(i),s.tween(380,u=>{c.scale.setScalar(.4+u*2.6),c.material.opacity=1-u,i.intensity=5*(1-u)}).then(()=>s.scene.remove(c,i));for(let u=0;u<(B?14:26);u++){const a=d(0,Math.PI*2),m=d(2.5,5);p.push({m:P(l.clone().setY(.2),16767400,d(.05,.1)),v:new f.Vector3(Math.cos(a)*m,d(1,3),Math.sin(a)*m),life:d(
-.35,.6)})}s.shakeCam(.035)}else if(n===2){const c=r.map(i=>i.grp.position.clone());await s.tween(220,i=>r.forEach((u,a)=>{u.grp.position.copy(c[a]).addScaledVector(u.off,.06*i),u.grp.position.x+=(Math.random()-.5)*.012}),i=>i);for(let i=0;i<(B?5:9);i++){const u=P(l.clone().add(new f.Vector3(d(-.3,.3),.08,d(-.4,.4))),12166540,d(.25,.45),!1,.55);p.push({m:u,v:new f.Vector3(d(-.4,.4),d(.15,.4),d(-.4,
-.4)),life:d(.8,1.1),grow:1.6,dust:!0})}}else{const c=P(l.clone().setY(.2),16777215,1.2);s.tween(200,a=>{c.material.opacity=1-a,c.scale.setScalar(1.2+a)}).then(()=>s.scene.remove(c));const i=new f.Mesh(new f.RingGeometry(.2,.26,64),new f.MeshBasicMaterial({color:16050388,transparent:!0,depthWrite:!1,blending:f.AdditiveBlending,side:f.DoubleSide}));i.rotation.x=-Math.PI/2,i.position.copy(l).setY(.02),
-s.scene.add(i),s.tween(520,a=>{i.scale.setScalar(1+a*7),i.material.opacity=.8*(1-a)}).then(()=>{s.scene.remove(i),i.geometry.dispose(),i.material.dispose()});const u=new f.Color(Z(o.id!=null?o.id:-1));for(let a=0;a<(B?10:18);a++)p.push({m:P(l.clone().add(new f.Vector3(d(-.3,.3),.1,d(-.4,.4))),u,d(.06,.12)),v:new f.Vector3(d(-.5,.5),d(.8,1.8),d(-.5,.5)),life:d(.6,.95),ember:!0});s.shakeCam(.05)}const $=n===
-2?1e3:n===3?650:800;let b=0;await s.tween($,c=>{const i=c*$/1e3,u=i-b;b=i;for(const a of r)a.rest||(a.v.y+=v*u,a.grp.position.addScaledVector(a.v,u),a.grp.rotation.x+=a.spin.x*u,a.grp.rotation.z+=a.spin.z*u,n===2&&a.grp.position.y<.012&&(a.grp.position.y=.012,Math.abs(a.v.y)<.6?a.rest=!0:(a.v.y*=-.3,a.v.x*=.5,a.v.z*=.5,a.spin.multiplyScalar(.4)))),a.m.material.opacity=n===2?c<.6?1:1-(c-.6)/.4:1-c*
-c;for(const a of p){const m=Math.min(1,i/a.life);a.m.position.addScaledVector(a.v,u),!a.dust&&!a.ember&&(a.v.y+=v*u),a.m.material.opacity=(a.dust?.55:1)*(1-m),a.grow&&a.m.scale.multiplyScalar(1+u*a.grow)}});for(const c of r)s.scene.remove(c.grp),c.m.geometry.dispose(),c.m.material.dispose();for(const c of p)s.scene.remove(c.m),c.m.material.dispose();return!0}function ut(t,e,o){const n=I(t),r=e!=null?
-I(e):s.project(s.directAt(t)||s.screenToWorld(960+(s.sx||0),o===0?90:1e3,.3));if(!n||!r)return;const l=r.x-n.x,p=r.y-n.y,v=Math.hypot(l,p),$=Math.atan2(p,l)*180/Math.PI;VAR.line===2&&g(y("vguide","<i></i><b></b>",`left:${n.x}px;top:${n.y}px;width:${v}px;transform:rotate(${$}deg)`),900),VAR.line===3&&g(y("vbrk","<i></i><i></i><i></i><i></i>",`left:${r.x}px;top:${r.y}px`),900)}const tt={DARK:"#9b5de\
-5",LIGHT:"#ffd86a",EARTH:"#c98a4a",WATER:"#3aa8ff",FIRE:"#ff5a2a",WIND:"#47d47a",DIVINE:"#ffe27a"},Z=t=>{const e=Y(H(),t);return e&&tt[e.a]?tt[e.a]:e&&e.k==="spell"?"#2fbf8f":e&&e.k==="trap"?"#d04fa0":"#ff8a3d"},et=t=>{const e=Y(H(),t);return e?e.n:""};function dt(t){if(!t)return;const e=parseFloat(getComputedStyle(t).fontSize);t.style.fontSize="";for(let o=1;o>=.6;o-=.04){t.style.fontSize=(e*o).toFixed(
-1)+"px";const n=parseFloat(getComputedStyle(t).lineHeight)||e*o*.9;if(t.scrollWidth<=t.clientWidth+1&&t.offsetHeight<=n*2+2)return}}const y=(t,e="",o="")=>{const n=document.createElement("div");return n.className="fx "+t,n.innerHTML=e,o&&(n.style.cssText=o),U.appendChild(n),n},g=(t,e)=>setTimeout(()=>t.remove(),e),I=t=>s.cardScreen(t)||null;let W=0,nt=0,ot="big";export function setCutins(t){ot=t||
-"big",it(ot)}let q=!0;export function setZoom(t){if(q=t!==!1,!q){const e=document.getElementById("s-duel");e&&e.classList.remove("lbox")}}const mt=()=>["#scene","#ov"].map(t=>document.querySelector(t)).filter(Boolean);function rt(){!s||s.onZoom||(s.onZoom=(t,e)=>{const o=Math.abs(t-1)>1e-4;for(const n of mt())n.style.transition="",n.style.transformOrigin=e?`${e.x}px ${e.y}px`:"",n.style.transform=
-o?`scale(${t})`:"";S&&S.camSync(o?`scale(${t})`:"",e?`${e.x}px ${e.y}px`:"")})}async function G(t,e=1.12,o=520){STYLE!=="b"||!t||!q||(rt(),s&&s.zoom&&s.zoom(t,e,o,"out"))}function X(t=600){STYLE==="b"&&(rt(),s&&s.zoom&&s.zoom(null,1,t,"inOut"))}function O(t){STYLE!=="b"||t&&!q||document.getElementById("s-duel").classList.toggle("lbox",t)}function xt(){if(!STYLE||N)return;const t=document.getElementById(
-"s-duel");if(STYLE==="b"&&!t.querySelector(".fx-amb")){const e=document.createElement("div");e.className="fx-amb",e.innerHTML='<i class="lampglow"></i><i class="vign"></i>'+(B?"":Array.from({length:14},(o,n)=>`<b style="left:${8+n*61%84}%;top:${10+n*37%70}%;animation-delay:${-n*1.3}s;animation-duration:${9+n%5*2}s"></b>`).join("")),t.insertBefore(e,document.getElementById("ov"))}if(STYLE==="c"&&!t.
-querySelector(".fx-amb")){const e=document.createElement("div");e.className="fx-amb arc",e.innerHTML='<i class="vign"></i>',t.insertBefore(e,document.getElementById("ov"))}}export async function summon(t,e,o,n){if(!on())return;const r=I(t),l=et(e),p=Z(e),v=Y(H(),e)||{},$=st(o,v),b={normal:"Normal Summon",tribute:"Tribute Summon",special:"Special Summon",xyz:"Xyz Summon",synchro:"Synchro Summon",fusion:"\
-Fusion Summon",ritual:"Ritual Summon",flip:"Flip Summon",gemini:"Gemini Summon"}[o]||"Summon";if(STYLE==="a"){const c=y(`l3 ${n?"op":""}`,`<div class="l3-art" style="background-image:url(${k(e)})"></div><div class="l3-t"><span>${b}</span><b>${l}</b></div>`,`--c:${p}`);return g(c,2200),r&&g(y("ring","",`left:${r.x}px;top:${r.y}px;--c:${p}`),900),h($?520:200)}if(!($&&await at(t,e,v,(n?(self.__lrOpp||
-"Computer")+" · ":"")+b))){if(_()){if($)return G(r,1.14,600),S.big(e,(n?(self.__lrOpp||"Computer")+" · ":"")+b,t),await h(1450),X(700),h(250);if(S.land(t),S.name(r,b,l),o==="flip")return h(120);await h(700);return}if(STYLE==="b"){if($){O(!0),G(r,1.14,600);const i=Y(H(),e)||{},a=self.TILE_ART&&self.TILE_ART.includes(+e)||self.CUT_ART&&self.CUT_ART.includes(+e)?`background:none;background-image:ur\
-l(${ct(e)});background-size:cover;background-position:50% 30%;background-repeat:no-repeat`:`background:url(${k(e)}) 50% 37.7%/132.8% auto no-repeat`,m=i.atk!=null?`ATK ${i.atk} · DEF ${i.def??"?"}${i.lv?` · ${i.k==="xyz"?"Rank":"Level"} ${i.lv}`:""}`:"",x=y(`cutin2 ${n?"op":""}`,`<div class="c2"><div class="c2a" style="${a}"></div><i class="c2s"></i><div class="c2t"><span>${n?(self.__lrOpp||"Com\
-puter")+" · ":""}${b}</span><b>${l}</b>${m?`<small>${m}</small>`:""}</div></div>`);return g(x,1900),dt(x.querySelector(".c2t b")),await h(1450),X(700),O(!1),h(250)}for(const i of U.querySelectorAll(".fx.namecard"))i.remove();const c=y("namecard",`<span>${b}</span><b>${l}</b>`,`left:${r?r.x:960}px;top:${r?r.y-150:400}px`);if(g(c,1500),o==="flip")return h(120);await h(700);return}return r&&(g(y("li\
-nes","",`left:${r.x}px;top:${r.y}px;--c:${p}`),700),g(y("stamp",`${$?b.split(" ")[0]+" summon!":"Summon!"}`,`left:${r.x}px;top:${r.y-40}px;--c:${p}`),1300)),(o==="xyz"||o==="synchro"||o==="fusion")&&yt(r,p),h($?420:160)}}export async function activate(t,e,o,n){if(!on()||e==null)return;if(_())return S.activate(t,e,o,n);const r=I(t),l=et(e),p=Z(e);if(STYLE==="a"){g(y(`l3 sm ${o?"op":""}`,`<div class\
-="l3-art" style="background-image:url(${k(e)})"></div><div class="l3-t"><span>${n>1?"Chain Link "+n:"Activate"}</span><b>${l}</b></div>`,`--c:${p}`),1800);return}if(STYLE==="b"){const v=y("showcard",`<div class="sc-card" style="background-image:url(${k(e)})"></div>`,`--c:${p};--x:${r?r.x:960}px;--y:${r?r.y:540}px`);g(v,1500),await h(900);return}r&&g(y("stamp sm",n>1?`Chain ${n}!`:"Activate!",`left\
-:${r.x}px;top:${r.y-40}px;--c:${p}`),1100)}export async function attackStart(t,e,o){if(!on())return;const n=I(t),r=e!=null?I(e):s.project(s.directAt(t)||s.screenToWorld(960+(s.sx||0),o===0?90:1e3,.3));if(!n)return;if(_())return G({x:(n.x+r.x)/2,y:(n.y+r.y)/2},1.1,420),S.attack(t,e,o);if(STYLE==="b"&&G({x:(n.x+r.x)/2,y:(n.y+r.y)/2},1.1,420),VAR.line){ut(t,e,o);return}const l=r.x-n.x,p=r.y-n.y,v=Math.
-hypot(l,p),$=Math.atan2(p,l)*180/Math.PI;g(y(`streak s${STYLE}`,"",`left:${n.x}px;top:${n.y}px;width:${v}px;transform:rotate(${$}deg);--c:${o===0?"#ff8a3d":"#7fb8ff"}`),900)}export async function attackHit(t,e,o,n){if(!on())return;const r=e!=null?I(e):s.project(s.directAt(t)||s.screenToWorld(960+(s.sx||0),o===0?90:1e3,.3));if(!r)return;if(_())return S.hit(t,e,o),h(140);if(S.isBare())return;const l=o===
-0?"#ffb070":"#9fd0ff";if(g(y("impact","<i></i><i></i>",`left:${r.x}px;top:${r.y}px;--c:${l}`),800),STYLE==="b"){const p=y("flash");g(p,260),await h(140)}if(STYLE==="c"){const p=performance.now();W=p-nt<6e3?W+1:1,nt=p,g(y("stamp big",n?"Direct hit!":"Bam!",`left:${r.x}px;top:${r.y-30}px;--c:${l}`),1100),g(y("lines","",`left:${r.x}px;top:${r.y}px;--c:${l}`),700),W>=2&&g(y("combo",`<b>${W}</b> hit co\
-mbo`),1400)}}export function attackEnd(){_()&&S.attackEnd(),STYLE==="b"&&(X(520),O(!1))}export function damage(t,e,o){if(!on()||!o)return;const n=o.getBoundingClientRect(),r=document.getElementById("stage").getBoundingClientRect(),l=r.width/(B?390:1920),p=(n.left+n.width/2-r.left)/l,v=(n.top+n.height/2-r.top)/l;STYLE==="c"&&g(y("bignum",`-${e}`,`left:${p}px;top:${v+(t===0?-140:140)}px`),1300),STYLE===
-"b"&&e>=1e3&&!_()&&g(y("flash red"),380),o.classList.remove("fxhit"),o.offsetWidth,o.classList.add("fxhit")}export async function shatter(t,e){if(on()&&_()){if(!s.cards.has(t))return!1;const x=s.tween(800,()=>{});return await S.destroy(t),await x,!0}if(VAR.shat&&on())return pt(t,e);const o=s.cards.get(t);if(!o||!on())return!1;const n=o.up!==!1?o.m.material[2]:s.backMat,r=n&&n.map,l=o.g.position.clone(),
-p=o.g.rotation.y,v=!!o.def,$=4,b=5,c=s.CW,i=s.CH,u=[];s.burst(l,16738876,.9);for(let x=0;x<$;x++)for(let T=0;T<b;T++){const C=new f.PlaneGeometry(c/$,i/b),w=C.attributes.uv;for(let A=0;A<w.count;A++)w.setXY(A,(x+w.getX(A))/$,(T+w.getY(A))/b);const E=new f.Mesh(C,new f.MeshBasicMaterial({map:r||null,color:r?16777215:3355443,transparent:!0,side:f.DoubleSide}));E.rotation.x=-Math.PI/2;const M=new f.Group;
-M.add(E),M.rotation.y=p+(v?Math.PI/2:0);const D=(x+.5)/$*c-c/2,F=-((T+.5)/b*i-i/2),z=new f.Vector3(D,0,F).applyAxisAngle(new f.Vector3(0,1,0),M.rotation.y);M.position.copy(l).add(z),M.position.y=l.y+.01,s.scene.add(M),u.push({grp:M,m:E,v:z.clone().normalize().multiplyScalar(.9+Math.random()*1.1).setY(1.2+Math.random()*1.4),spin:new f.Vector3(Math.random()*6-3,Math.random()*6-3,Math.random()*6-3)})}
-s.cards.delete(t),s.unglow(t),s.scene.remove(o.g);const a=-5.5;let m=0;await s.tween(STYLE==="b"?900:700,x=>{const T=x*(STYLE==="b"?.9:.7),C=T-m;m=T;for(const w of u)w.v.y+=a*C,w.grp.position.addScaledVector(w.v,C),w.grp.rotation.x+=w.spin.x*C,w.grp.rotation.z+=w.spin.z*C,w.m.material.opacity=1-x*x});for(const x of u)s.scene.remove(x.grp),x.m.geometry.dispose(),x.m.material.dispose();return STYLE===
-"c"&&g(y("stamp","Destroyed!",`left:${s.project(l).x}px;top:${s.project(l).y-30}px;--c:#ff5a3c`),1100),!0}export async function turn(t,e){if(!on())return!1;if(_())return S.turn(t,e),await h(1250),!0;if(STYLE==="a"){const n=y(`rewind ${t?"":"op"}`,`<i><svg class="uiIcon ui-rewind" aria-hidden="true"><use href="#i-rewind"/></svg></i><b>${t?self.__lrMe?self.__lrMe+"'s turn":"Your turn":(self.__lrOpp||
-"Computer")+"'s turn"}</b><span>Turn ${e}</span>`);return g(n,1500),await h(950),!0}if(STYLE==="b"){B||O(!0);const n=y(`turnc ${t?"":"op"}`,`<span>Turn ${e}</span><b>${t?self.__lrMe?self.__lrMe+"'s turn":"Your turn":(self.__lrOpp||"Computer")+"'s turn"}</b>`);return g(n,1700),await h(1250),O(!1),!0}const o=y(`turnarc ${t?"":"op"}`,`<b>${t?"Your turn!":"Their turn!"}</b><span>Turn ${e}</span>`);return g(
-o,1300),await h(850),W=0,!0}function yt(t,e){if(t)for(let o=0;o<(B?12:22);o++){const n=Math.random()*Math.PI*2,r=120+Math.random()*160;g(y("cf","",`left:${t.x}px;top:${t.y}px;--x:${Math.cos(n)*r}px;--y:${Math.sin(n)*r-60}px;--r:${Math.random()*720-360}deg;background:${o%3?e:"#fff"}`),1300)}}export function setReduced(t){N=t}
+/* Learn Retro Play: duel effect styles (Zack, 2026-11-25: "the dueling experience absolutely needs to deliver").
+   Three styles to compare, picked with ?fx=a|b|c (no ?fx is today's look):
+     a  Broadcast Pro: today's Broadcast look sharpened into a TV tournament: lower-third callouts with the card art, a light streak on
+        every attack, a shatter for every destroy, a rewind sweep between turns. Fast and clean.
+     b  Cinematic: the camera pushes in on the action, letterbox bars on big moments, a full-width art cut-in for big summons,
+        a brief hit-stop and flash on impact, a warm lamp and drifting dust around the table.
+     c  Arcade: punchy comic stamps (SUMMON!, DIRECT HIT!, DESTROYED!), speed-line bursts in the card's color, bouncing damage
+        numbers and a combo counter for attacks in a row.
+   Every style shares the same core: the shatter (the card's own art breaks into pieces), the attack streak and impact, the summon callout.
+   Performance rule (play/CLAUDE.md): only transform and opacity animate; nothing loops while off screen. */
+import * as THREE from '../vendor/three.module.min.js';
+import { boss, isBig, setCuts } from './boss.js?v=1277';
+import { cropUrl } from './alternate-art.js?v=1277';
+
+export const STYLE = (() => { const v = new URLSearchParams(location.search).get('fx'); return v === 'off' ? null : ['a', 'b', 'c'].includes(v) ? v : 'b'; })();   // Cinematic by default (Zack, 2026-11-26: "B duel"); ?fx=off is the old look
+let T = null, L = null, artUrl = null, rec = null, fmt = () => 'goat', MOBILE = false, REDUCED = false, sleep = ms => new Promise(r => setTimeout(r, ms)), B = null;   // B: the board's own effects (boardfx.js)
+export function init(o) { ({ table: T, layer: L, artUrl, rec, MOBILE, REDUCED } = o); fmt = o.fmt; sleep = o.sleep || sleep; B = o.board || null; if (STYLE) document.getElementById('s-duel').dataset.fx = STYLE; ambient(); }
+export const on = () => !!STYLE && !REDUCED;
+/* the duel is on a board: its own material draws this moment. Only the look changes: every wait below is the same as the old effect's, so plays
+   keep their pace (Zack, 2026-12-15: "actions happen way too fast", "QOL changes should just be visual and performance") */
+const bd = () => STYLE === 'b' && !!B && B.on();
+
+/* ---------- mock-up options (Zack, 2026-11-30: "mock up some other variations of the card being shattered effect, so not the red digital
+   look but more of the card exploding, and same with that red line that goes over the field... more subtle and match the ui").
+   ?shat=1|2|3 picks a destroy effect, ?aline=1|2|3 an attack line. ---------- */
+const QV = new URLSearchParams(location.search);
+// Zack picked option 1 (2026-11-30: "option 1 burst"): the Burst destroy and no attack line or damage sweep are the default; ?shat=0&aline=0
+// brings back the old look, and the other options stay reachable by number for comparison
+const pick = (k, d) => ['0', '1', '2', '3'].includes(QV.get(k)) ? +QV.get(k) : d;
+export const VAR = { shat: pick('shat', 1), line: pick('aline', 1) };
+self.__fxv = VAR;
+let softTex = null;
+function soft() {   // a soft round dot for sparks, dust and flashes
+  if (softTex) return softTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); softTex = new THREE.CanvasTexture(c); return softTex;
+}
+function sprite(pos, color, size, additive = true, opacity = 1) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft(), color, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  m.position.copy(pos); m.scale.setScalar(size); T.scene.add(m); return m;
+}
+// the card's face cut into uneven triangles, each its own mesh centred on itself so it spins in place
+function shards(c, cols, rows, jit) {
+  const face = c.up !== false ? c.m.material[2] : T.backMat, map = face && face.map, W = T.CW, H = T.CH, p0 = c.g.position.clone(), rotY = c.g.rotation.y + (c.def ? Math.PI / 2 : 0);
+  const P = []; for (let j = 0; j <= rows; j++) { P.push([]); for (let i = 0; i <= cols; i++) { const edge = i === 0 || j === 0 || i === cols || j === rows;
+    P[j].push([(i + (edge ? 0 : (Math.random() - 0.5) * jit)) / cols, (j + (edge ? 0 : (Math.random() - 0.5) * jit)) / rows]); } }
+  const out = [], ax = new THREE.Vector3(0, 1, 0);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const a = P[j][i], b = P[j][i + 1], cc = P[j + 1][i + 1], d = P[j + 1][i];
+    for (const tri of ((i + j) % 2 ? [[a, b, cc], [a, cc, d]] : [[a, b, d], [b, cc, d]])) {
+      const xz = tri.map(([u, v]) => [(u - 0.5) * W, -(v - 0.5) * H]), cx = (xz[0][0] + xz[1][0] + xz[2][0]) / 3, cz = (xz[0][1] + xz[1][1] + xz[2][1]) / 3;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(xz.flatMap(([x, z]) => [x - cx, 0, z - cz]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tri.flatMap(([u, v]) => [u, v]), 2));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: map || null, color: map ? 0xffffff : 0x333333, transparent: true, side: THREE.DoubleSide }));
+      const grp = new THREE.Group(); grp.add(m); grp.rotation.y = rotY; const off = new THREE.Vector3(cx, 0, cz).applyAxisAngle(ax, rotY);
+      grp.position.copy(p0).add(off); grp.position.y = p0.y + 0.012; T.scene.add(grp); out.push({ grp, m, off });
+    }
+  }
+  return { list: out, p0 };
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+async function shatterVar(u, drawn) {
+  const c = T.cards.get(u); if (!c) return false; const n = VAR.shat;
+  const { list, p0 } = drawn ? { list: [], p0: c.g.position.clone() } : shards(c, n === 2 ? 4 : 6, n === 2 ? 5 : 8, n === 2 ? 0.5 : 0.8);
+  T.cards.delete(u); T.unglow(u); if (drawn) setTimeout(() => T.scene.remove(c.g), 190 * (T.speed || 1)); else T.scene.remove(c.g);
+  const parts = [], g = n === 2 ? -7 : -6;
+  for (const s of list) {
+    const dir = s.off.clone().setY(0); if (dir.lengthSq() < 1e-6) dir.set(rnd(-1, 1), 0, rnd(-1, 1)); dir.normalize();
+    const sp = n === 1 ? rnd(1.6, 3.2) : n === 3 ? rnd(2.6, 4.6) : rnd(0.25, 0.8), up = n === 1 ? rnd(1.0, 2.2) : n === 3 ? rnd(0.6, 1.6) : rnd(0.2, 0.7);
+    s.v = dir.multiplyScalar(sp).setY(up); s.spin = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(n === 2 ? 3 : 9); s.rest = false;
+  }
+  if (n === 1) {   // Burst: a warm white flash, the card blows apart in shards, a spray of sparks
+    const f = sprite(p0.clone().setY(0.25), 0xfff1dc, 0.4); const L2 = new THREE.PointLight(0xfff0d8, 5, 3.2); L2.position.copy(p0).setY(0.6); T.scene.add(L2);
+    T.tween(380, k => { f.scale.setScalar(0.4 + k * 2.6); f.material.opacity = 1 - k; L2.intensity = 5 * (1 - k); }).then(() => T.scene.remove(f, L2));
+    for (let i = 0; i < (MOBILE ? 14 : 26); i++) { const a = rnd(0, Math.PI * 2), sp = rnd(2.5, 5); parts.push({ m: sprite(p0.clone().setY(0.2), 0xffd9a8, rnd(0.05, 0.1)), v: new THREE.Vector3(Math.cos(a) * sp, rnd(1, 3), Math.sin(a) * sp), life: rnd(0.35, 0.6) }); }
+    T.shakeCam(0.035);
+  } else if (n === 2) {   // Crumble: the card cracks and shakes for a beat, then breaks into chunks that drop onto the mat, with a dust puff
+    const base = list.map(s => s.grp.position.clone());
+    await T.tween(220, k => list.forEach((s, i) => { s.grp.position.copy(base[i]).addScaledVector(s.off, 0.06 * k); s.grp.position.x += (Math.random() - 0.5) * 0.012; }), x => x);
+    for (let i = 0; i < (MOBILE ? 5 : 9); i++) { const d = sprite(p0.clone().add(new THREE.Vector3(rnd(-0.3, 0.3), 0.08, rnd(-0.4, 0.4))), 0xb9a58c, rnd(0.25, 0.45), false, 0.55);
+      parts.push({ m: d, v: new THREE.Vector3(rnd(-0.4, 0.4), rnd(0.15, 0.4), rnd(-0.4, 0.4)), life: rnd(0.8, 1.1), grow: 1.6, dust: true }); }
+  } else {   // Shockwave: a bright flash on the card, a cream ring across the mat, fast shards and embers in the card's color
+    const f = sprite(p0.clone().setY(0.2), 0xffffff, 1.2); T.tween(200, k => { f.material.opacity = 1 - k; f.scale.setScalar(1.2 + k); }).then(() => T.scene.remove(f));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.26, 64), new THREE.MeshBasicMaterial({ color: 0xf4e8d4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.copy(p0).setY(0.02); T.scene.add(ring);
+    T.tween(520, k => { ring.scale.setScalar(1 + k * 7); ring.material.opacity = 0.8 * (1 - k); }).then(() => { T.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); });
+    const col = new THREE.Color(colorOf(c.id != null ? c.id : -1));
+    for (let i = 0; i < (MOBILE ? 10 : 18); i++) parts.push({ m: sprite(p0.clone().add(new THREE.Vector3(rnd(-0.3, 0.3), 0.1, rnd(-0.4, 0.4))), col, rnd(0.06, 0.12)), v: new THREE.Vector3(rnd(-0.5, 0.5), rnd(0.8, 1.8), rnd(-0.5, 0.5)), life: rnd(0.6, 0.95), ember: true });
+    T.shakeCam(0.05);
+  }
+  const dur = n === 2 ? 1000 : n === 3 ? 650 : 800; let last = 0;
+  await T.tween(dur, k => { const t = k * dur / 1000, dt = t - last; last = t;
+    for (const s of list) { if (!s.rest) { s.v.y += g * dt; s.grp.position.addScaledVector(s.v, dt); s.grp.rotation.x += s.spin.x * dt; s.grp.rotation.z += s.spin.z * dt;
+      if (n === 2 && s.grp.position.y < 0.012) { s.grp.position.y = 0.012; if (Math.abs(s.v.y) < 0.6) { s.rest = true; } else { s.v.y *= -0.3; s.v.x *= 0.5; s.v.z *= 0.5; s.spin.multiplyScalar(0.4); } } }
+      s.m.material.opacity = n === 2 ? (k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4) : 1 - k * k; }
+    for (const q of parts) { const a = Math.min(1, t / q.life); q.m.position.addScaledVector(q.v, dt); if (!q.dust && !q.ember) q.v.y += g * dt;
+      q.m.material.opacity = (q.dust ? 0.55 : 1) * (1 - a); if (q.grow) q.m.scale.multiplyScalar(1 + dt * q.grow); } });
+  for (const s of list) { T.scene.remove(s.grp); s.m.geometry.dispose(); s.m.material.dispose(); }
+  for (const q of parts) { T.scene.remove(q.m); q.m.material.dispose(); }
+  return true;
+}
+// attack line options, drawn in screen space over the table
+function lineVar(a, t, p) {
+  const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960 + (T.sx || 0), p === 0 ? 90 : 1000, 0.3)); if (!pa || !pt) return;
+  const dx = pt.x - pa.x, dy = pt.y - pa.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (VAR.line === 2) kill(el('vguide', '<i></i><b></b>', `left:${pa.x}px;top:${pa.y}px;width:${len}px;transform:rotate(${ang}deg)`), 900);
+  if (VAR.line === 3) kill(el('vbrk', '<i></i><i></i><i></i><i></i>', `left:${pt.x}px;top:${pt.y}px`), 900);
+}
+
+const ATTR = { DARK: '#9b5de5', LIGHT: '#ffd86a', EARTH: '#c98a4a', WATER: '#3aa8ff', FIRE: '#ff5a2a', WIND: '#47d47a', DIVINE: '#ffe27a' };
+const colorOf = id => { const r = rec(fmt(), id); return r && ATTR[r.a] ? ATTR[r.a] : r && r.k === 'spell' ? '#2fbf8f' : r && r.k === 'trap' ? '#d04fa0' : '#ff8a3d'; };
+const nameOf = id => { const r = rec(fmt(), id); return r ? r.n : ''; };
+/* a long name in the summon cut-in fits its band (game-design's duel batch 2a, 2026-12-02): at most 2 lines, stepping the size down from
+   the normal one to a floor of 60%, the same way fitBtn fits button text */
+function fitName(b) {
+  if (!b) return; const base = parseFloat(getComputedStyle(b).fontSize); b.style.fontSize = '';
+  for (let k = 1; k >= 0.6; k -= 0.04) { b.style.fontSize = (base * k).toFixed(1) + 'px'; const lh = parseFloat(getComputedStyle(b).lineHeight) || base * k * 0.9;
+    if (b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight <= lh * 2 + 2) return; }
+}
+const el = (cls, html = '', style = '') => { const d = document.createElement('div'); d.className = 'fx ' + cls; d.innerHTML = html; if (style) d.style.cssText = style; L.appendChild(d); return d; };
+const kill = (d, ms) => setTimeout(() => d.remove(), ms);
+const scr = u => T.cardScreen(u) || null;
+let comboN = 0, comboT = 0, CUT = 'big';
+export function setCutins(v) { CUT = v || 'big'; setCuts(CUT); }
+let ZOOM = true; export function setZoom(v) { ZOOM = v !== false; if (!ZOOM) { const d = document.getElementById('s-duel'); if (d) d.classList.remove('lbox'); } }   // Settings > Battle zoom (a player's ask, 2026-12-09: the bars covered card info)   // Settings > Summon cut-ins: big | all | off
+
+/* ---------- the camera push (Cinematic): the backdrop, the 3D table and the badges scale together, so cards stay on the painted mat ---------- */
+// the 3D table zooms inside its own renderer (table.zoom): a CSS scale on the WebGL canvas broke the board in Chrome (R-1155, 2026-12-04)
+const CAM = () => ['#scene', '#ov'].map(s => document.querySelector(s)).filter(Boolean);
+// the overlays follow the table's own zoom tween, set in the same frame the table draws: a separate CSS transition on these big layers
+// left Chrome showing half-drawn frames as missing strips across the board (seen in a Practice demo, 2026-12-05)
+function camHook() { if (!T || T.onZoom) return; T.onZoom = (k, p) => { const on = Math.abs(k - 1) > 1e-4; for (const e of CAM()) { e.style.transition = ''; e.style.transformOrigin = p ? `${p.x}px ${p.y}px` : ''; e.style.transform = on ? `scale(${k})` : ''; } if (B) B.camSync(on ? `scale(${k})` : '', p ? `${p.x}px ${p.y}px` : ''); }; }
+async function push(pt, k = 1.12, ms = 520) {
+  if (STYLE !== 'b' || !pt || !ZOOM) return;
+  camHook(); if (T && T.zoom) T.zoom(pt, k, ms, 'out');
+}
+function release(ms = 600) { if (STYLE !== 'b') return; camHook(); if (T && T.zoom) T.zoom(null, 1, ms, 'inOut'); }
+function letterbox(onn) { if (STYLE !== 'b' || (onn && !ZOOM)) return; document.getElementById('s-duel').classList.toggle('lbox', onn); }
+
+/* ---------- ambient life around the table ---------- */
+function ambient() {
+  if (!STYLE || REDUCED) return; const s = document.getElementById('s-duel');
+  if (STYLE === 'b' && !s.querySelector('.fx-amb')) { const a = document.createElement('div'); a.className = 'fx-amb'; a.innerHTML = '<i class="lampglow"></i><i class="vign"></i>' + (MOBILE ? '' : Array.from({ length: 14 }, (_, i) => `<b style="left:${8 + (i * 61) % 84}%;top:${10 + (i * 37) % 70}%;animation-delay:${-i * 1.3}s;animation-duration:${9 + (i % 5) * 2}s"></b>`).join('')); s.insertBefore(a, document.getElementById('ov')); }
+  if (STYLE === 'c' && !s.querySelector('.fx-amb')) { const a = document.createElement('div'); a.className = 'fx-amb arc'; a.innerHTML = '<i class="vign"></i>'; s.insertBefore(a, document.getElementById('ov')); }
+}
+
+/* ---------- summons ---------- */
+export async function summon(u, id, how, p) {
+  if (!on()) return; const pt = scr(u), name = nameOf(id), col = colorOf(id), r0 = rec(fmt(), id) || {};
+  /* the big cut-in (a player's report, 2026-12-03: it covered the board on phones for a Level 3 Test Tiger): by default only the boss
+     monsters listed in js/boss.js (Zack, 2026-12-24); Settings > Summon cut-ins can show every summon or none */
+  const big = isBig(how, r0);
+  const label = { normal: 'Normal Summon', tribute: 'Tribute Summon', special: 'Special Summon', xyz: 'Xyz Summon', synchro: 'Synchro Summon', fusion: 'Fusion Summon', ritual: 'Ritual Summon', flip: 'Flip Summon', gemini: 'Gemini Summon' }[how] || 'Summon';
+  if (STYLE === 'a') {   // a lower-third with the card art, and a ring on the card
+    const d = el(`l3 ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${label}</span><b>${name}</b></div>`, `--c:${col}`); kill(d, 2200);
+    if (pt) kill(el('ring', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 900);
+    return sleep(big ? 520 : 200);
+  }
+  if (big && await boss(u, id, r0, (p ? (self.__lrOpp || 'Computer') + ' · ' : '') + label)) return;   // its art out of the smack (js/boss.js); below: Basic effects, reduced motion, a picture that didn't load
+  if (bd()) {   // the board's own art: a plate over the card, or the full-width plate for a big summon
+    if (big) { push(pt, 1.14, 600); B.big(id, (p ? (self.__lrOpp || 'Computer') + ' · ' : '') + label, u); await sleep(1450); release(700); return sleep(250); }
+    B.land(u); B.name(pt, label, name);   // no camera push on a plain summon (flicker on phones, Zack 2026-12-15)
+    if (how === 'flip') return sleep(120);   // no wait after a Flip Summon
+    await sleep(700); return;
+  }
+  if (STYLE === 'b') {   // big: letterbox, push in, a full-width art cut-in with the name; normal: a gentle push and a name card
+    if (big) {
+      letterbox(true); push(pt, 1.14, 600);
+      /* the cream cut-in (Zack, 2026-12-03: "I love the special summon UI"; play/mockups/duel-2b/BUILD_SPEC.md): stripes, the kind of summon,
+         the name and stats, and the monster's art-only crop filling the right side (top of the plate on phones) and fading into the cream */
+      const r = rec(fmt(), id) || {}, crop = (self.TILE_ART && self.TILE_ART.includes(+id)) || (self.CUT_ART && self.CUT_ART.includes(+id));
+      const art = crop ? `background:none;background-image:url(${cropUrl(id)});background-size:cover;background-position:50% 30%;background-repeat:no-repeat` : `background:url(${artUrl(id)}) 50% 37.7%/132.8% auto no-repeat`;
+      const stats = r.atk != null ? `ATK ${r.atk} · DEF ${r.def ?? '?'}${r.lv ? ` · ${r.k === 'xyz' ? 'Rank' : 'Level'} ${r.lv}` : ''}` : '';
+      const d = el(`cutin2 ${p ? 'op' : ''}`, `<div class="c2"><div class="c2a" style="${art}"></div><i class="c2s"></i><div class="c2t"><span>${p ? (self.__lrOpp || 'Computer') + ' · ' : ''}${label}</span><b>${name}</b>${stats ? `<small>${stats}</small>` : ''}</div></div>`); kill(d, 1900); fitName(d.querySelector('.c2t b'));
+      await sleep(1450); release(700); letterbox(false); return sleep(250);
+    }
+    /* no camera push on a plain summon: the whole board zoomed in and out on every one, which read as flicker on phones (Zack, 2026-12-15:
+       "the screen flickers a lot during duels - when summoning, flip, zooming"); big summons and attacks keep theirs (Settings, Battle zoom) */
+    for (const o of L.querySelectorAll('.fx.namecard')) o.remove();   // one name card at a time (Zack's fit rule, 2026-12-03)
+    const d = el('namecard', `<span>${label}</span><b>${name}</b>`, `left:${pt ? pt.x : 960}px;top:${pt ? pt.y - 150 : 400}px`); kill(d, 1500);
+    if (how === 'flip') return sleep(120);   // the card has already turned over: its name shows while you go on (Zack, 2026-12-15: "the flip summon delay is still there")
+    await sleep(700); return;
+  }
+  // Arcade: a stamp and a speed-line burst in the card's color
+  if (pt) { kill(el('lines', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 700); kill(el('stamp', `${big ? label.split(' ')[0] + ' summon!' : 'Summon!'}`, `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1300); }
+  if (how === 'xyz' || how === 'synchro' || how === 'fusion') confetti(pt, col);
+  return sleep(big ? 420 : 160);
+}
+
+/* ---------- spell, trap and effect activations ---------- */
+export async function activate(u, id, p, link) {
+  if (!on() || id == null) return; if (bd()) return B.activate(u, id, p, link); const pt = scr(u), name = nameOf(id), col = colorOf(id);
+  if (STYLE === 'a') { kill(el(`l3 sm ${p ? 'op' : ''}`, `<div class="l3-art" style="background-image:url(${artUrl(id)})"></div><div class="l3-t"><span>${link > 1 ? 'Chain Link ' + link : 'Activate'}</span><b>${name}</b></div>`, `--c:${col}`), 1800); return; }
+  if (STYLE === 'b') { const d = el('showcard', `<div class="sc-card" style="background-image:url(${artUrl(id)})"></div>`, `--c:${col};--x:${pt ? pt.x : 960}px;--y:${pt ? pt.y : 540}px`); kill(d, 1500); await sleep(900); return; }
+  if (pt) kill(el('stamp sm', link > 1 ? `Chain ${link}!` : 'Activate!', `left:${pt.x}px;top:${pt.y - 40}px;--c:${col}`), 1100);
+}
+
+/* ---------- attacks: before the lunge (wind-up) and at the hit ---------- */
+export async function attackStart(a, t, p) {
+  if (!on()) return; const pa = scr(a), pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960 + (T.sx || 0), p === 0 ? 90 : 1000, 0.3)); if (!pa) return;
+  if (bd()) { push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420); return B.attack(a, t, p); }
+  /* no cinema bars here: an attack can wait on your response, and the bars covered both players' Life Points until you answered. Only boards
+     without their own attack drawing had them, the Gauntlet's three (a player's report, 2026-12-23). Guard: tools/test_pick_reading.mjs */
+  if (STYLE === 'b') push({ x: (pa.x + pt.x) / 2, y: (pa.y + pt.y) / 2 }, 1.1, 420);
+  if (VAR.line) { lineVar(a, t, p); return; }
+  // the streak: a beam of light from attacker to target, drawn on, then gone
+  const dx = pt.x - pa.x, dy = pt.y - pa.y, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  kill(el(`streak s${STYLE}`, '', `left:${pa.x}px;top:${pa.y}px;width:${len}px;transform:rotate(${ang}deg);--c:${p === 0 ? '#ff8a3d' : '#7fb8ff'}`), 900);
+}
+export async function attackHit(a, t, p, direct) {
+  if (!on()) return; const pt = t != null ? scr(t) : T.project(T.directAt(a) || T.screenToWorld(960 + (T.sx || 0), p === 0 ? 90 : 1000, 0.3)); if (!pt) return;
+  if (bd()) { B.hit(a, t, p); return sleep(140); } if (B.isBare()) return;   // js/strike.js has drawn the hit
+  const col = p === 0 ? '#ffb070' : '#9fd0ff';
+  kill(el('impact', '<i></i><i></i>', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 800);
+  if (STYLE === 'b') { const f = el('flash'); kill(f, 260); await sleep(140); }   // hit-stop
+  if (STYLE === 'c') {
+    const now = performance.now(); comboN = now - comboT < 6000 ? comboN + 1 : 1; comboT = now;
+    kill(el('stamp big', direct ? 'Direct hit!' : 'Bam!', `left:${pt.x}px;top:${pt.y - 30}px;--c:${col}`), 1100); kill(el('lines', '', `left:${pt.x}px;top:${pt.y}px;--c:${col}`), 700);
+    if (comboN >= 2) kill(el('combo', `<b>${comboN}</b> hit combo`), 1400);
+  }
+}
+export function attackEnd() { if (bd()) B.attackEnd(); if (STYLE === 'b') { release(520); letterbox(false); } }
+
+/* ---------- damage ---------- */
+export function damage(p, n, lpEl) {
+  if (!on() || !lpEl) return; const r = lpEl.getBoundingClientRect(), sr = document.getElementById('stage').getBoundingClientRect(), k = sr.width / (MOBILE ? 390 : 1920);
+  const x = (r.left + r.width / 2 - sr.left) / k, y = (r.top + r.height / 2 - sr.top) / k;
+  if (STYLE === 'c') kill(el('bignum', `-${n}`, `left:${x}px;top:${y + (p === 0 ? -140 : 140)}px`), 1300);
+  if (STYLE === 'b' && n >= 1000 && !bd()) kill(el('flash red'), 380);
+  lpEl.classList.remove('fxhit'); void lpEl.offsetWidth; lpEl.classList.add('fxhit');
+}
+
+/* ---------- destroy: the card's own art breaks into pieces that fly apart and fall ---------- */
+// drawn: the break itself is already being drawn (js/duel-motion.js, the same on every board), so only the board's flash and sparks are added here
+export async function shatter(u, drawn) {
+  if (on() && bd()) { if (!T.cards.has(u)) return false; const w = T.tween(800, () => {}); await B.destroy(u); await w; return true; }   // each board's own color and extras around the break
+  if (VAR.shat && on()) return shatterVar(u, drawn);   // reduced motion keeps the plain fade
+  const c = T.cards.get(u); if (!c) return false; if (!on()) return false;
+  const face = c.up !== false ? c.m.material[2] : T.backMat, map = face && face.map;
+  const p0 = c.g.position.clone(), rotY = c.g.rotation.y, def = !!c.def, cols = 4, rows = 5, W = T.CW, H = T.CH, pieces = [];
+  T.burst(p0, 0xff6a3c, 0.9);
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const g = new THREE.PlaneGeometry(W / cols, H / rows), uv = g.attributes.uv;
+    for (let v = 0; v < uv.count; v++) uv.setXY(v, (i + uv.getX(v)) / cols, (j + uv.getY(v)) / rows);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: map || null, color: map ? 0xffffff : 0x333333, transparent: true, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; const grp = new THREE.Group(); grp.add(m); grp.rotation.y = rotY + (def ? Math.PI / 2 : 0);
+    const lx = (i + 0.5) / cols * W - W / 2, lz = -((j + 0.5) / rows * H - H / 2); const off = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), grp.rotation.y);
+    grp.position.copy(p0).add(off); grp.position.y = p0.y + 0.01; T.scene.add(grp);
+    pieces.push({ grp, m, v: off.clone().normalize().multiplyScalar(0.9 + Math.random() * 1.1).setY(1.2 + Math.random() * 1.4), spin: new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3) });
+  }
+  T.cards.delete(u); T.unglow(u); T.scene.remove(c.g);
+  const g = -5.5; let last = 0;
+  await T.tween(STYLE === 'b' ? 900 : 700, k => { const t = k * (STYLE === 'b' ? 0.9 : 0.7), dt = t - last; last = t;
+    for (const s of pieces) { s.v.y += g * dt; s.grp.position.addScaledVector(s.v, dt); s.grp.rotation.x += s.spin.x * dt; s.grp.rotation.z += s.spin.z * dt; s.m.material.opacity = 1 - k * k; } });
+  for (const s of pieces) { T.scene.remove(s.grp); s.m.geometry.dispose(); s.m.material.dispose(); }
+  if (STYLE === 'c') kill(el('stamp', 'Destroyed!', `left:${T.project(p0).x}px;top:${T.project(p0).y - 30}px;--c:#ff5a3c`), 1100);
+  return true;
+}
+
+/* ---------- turn change: no cinema bars on phones, where the bottom one covered your Life Points (Zack, 2026-12-28) ---------- */
+export async function turn(mine, n) {
+  if (!on()) return false;
+  if (bd()) { B.turn(mine, n); await sleep(1250); return true; }
+  if (STYLE === 'a') { const d = el(`rewind ${mine ? '' : 'op'}`, `<i><svg class="uiIcon ui-rewind" aria-hidden="true"><use href="#i-rewind"/></svg></i><b>${mine ? (self.__lrMe ? self.__lrMe + "'s turn" : 'Your turn') : (self.__lrOpp || 'Computer') + "'s turn"}</b><span>Turn ${n}</span>`); kill(d, 1500); await sleep(950); return true; }
+  if (STYLE === 'b') { if (!MOBILE) letterbox(true); const d = el(`turnc ${mine ? '' : 'op'}`, `<span>Turn ${n}</span><b>${mine ? (self.__lrMe ? self.__lrMe + "'s turn" : 'Your turn') : (self.__lrOpp || 'Computer') + "'s turn"}</b>`); kill(d, 1700); await sleep(1250); letterbox(false); return true; }
+  const d = el(`turnarc ${mine ? '' : 'op'}`, `<b>${mine ? 'Your turn!' : 'Their turn!'}</b><span>Turn ${n}</span>`); kill(d, 1300); await sleep(850); comboN = 0; return true;
+}
+
+function confetti(pt, col) { if (!pt) return; for (let i = 0; i < (MOBILE ? 12 : 22); i++) { const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 160; kill(el('cf', '', `left:${pt.x}px;top:${pt.y}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 60}px;--r:${Math.random() * 720 - 360}deg;background:${i % 3 ? col : '#fff'}`), 1300); } }
+
+export function setReduced(value) { REDUCED = value; }

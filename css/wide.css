@@ -1,7 +1,33 @@
-html.wide #stage{overflow:visible}html.wide #stage .menubg.menubg{left:calc(-1*var(--side));right:calc(-1*var(--side));width:auto}html.wide #stage #gl{left:calc(-1*var(--side));right:auto;width:calc(1920px + 2*var(--side))}html.wide #stage #scene{left:calc(-1*var(--side));right:calc(-1*var(--side))}html.wide #stage #skFoot .fcon{margin-left:calc(-1*var(--side));margin-right:calc(-1*var(--side));padding-left:var(--side);
-padding-right:var(--side);width:auto}html.wide #stage :is(.dk3v,.f-dim,.f-wdim,.frqbg,.o-dim,.em-dim,.sp-dim,.pz-dim,.veil,.addv,.po-dim,.g-jdim,.g-r3dim,.rollpop,.bigprev){left:calc(-1*var(--side));right:calc(-1*var(--side))}html.wide #stage#stage #s-gauntlet .gx .g-bg{left:calc(-1*var(--side));right:calc(-1*var(--side))}html.wide #stage :is(#pdVeil,#pd .pd-fill){left:calc(-1*var(--side));right:calc(-1*var(--side))}
-html.wide #stage #kari.dim{box-shadow:0 0 0 var(--side) rgba(12,8,6,.74)}html.wide #stage #pd{overflow:visible}html.wide #stage#stage #s-gauntlet>.gx{overflow:visible}html.wide #stage #s-duel #ov{clip-path:inset(0)}html.wide #stage .tbar:not(.tbph):not(#s-gauntlet *)::before{left:calc(-1*var(--side));right:calc(-1*var(--side))}html.wide #stage #s-coll .cxHome{left:calc(-1*var(--side));right:calc(-1*var(--side));
-width:auto;padding-left:calc(40px + var(--side));padding-right:calc(40px + var(--side));overflow-x:clip}html.wide #stage #s-coll .cxHome>.tbar{left:var(--side);right:var(--side)}html.wide #stage #s-skills .sx-pg{left:calc(-1*var(--side));right:calc(-1*var(--side));padding-left:var(--side);padding-right:var(--side);overflow:clip}html.wide #stage #s-skills .sx-pg>.tbar{left:var(--side);right:var(--side)}
-html.wide #stage #s-skills .sx-pg>.sx-in{margin-left:var(--side);margin-right:var(--side)}html.wide #stage :is(#lrCards,#s-trade .lrTrade){overflow-x:visible;overflow-y:clip}html.wide #stage #bpick{box-shadow:var(--side) 0 var(--bpbg,#100c0a),calc(-1*var(--side)) 0 var(--bpbg,#100c0a)}html.wide #stage #s-duel .vign.vign{left:calc(-1*var(--side));right:calc(-1*var(--side));width:auto}html.wide #stage:not(.m)
-#s-duel#s-duel :is(#cpane,#rpPanel,#inspect,#chainp,#tMenu,#tSpeed,#tPause,#tSound,#tFull,#miniLog,#muteChip,.mscore,.cukey,.cupan,.mintab.l),html.wide #stage.dgon:not(.m) #s-duel#s-duel #tEmote{margin-left:calc(-1*var(--side))!important}html.wide #stage:not(.m) #s-duel#s-duel :is(#lpOp,#dgrid),html.wide #stage:not(.m) .onx.onhud .o-olp.o-op{margin-left:var(--side)!important}html.wide #stage:not(.m)
-:is(#s-duel .mintab.r,.emx .em-bub.them,.emx .em-chip){margin-right:calc(-1*var(--side))!important}html.wide #stage:not(.m) #s-duel :is(.tapeworld,.tws,.twr,.twl){visibility:hidden}
+/* Screens wider than 16:9 (a player's ask, 2026-12-24). js/game.js fitWide sets html.wide and --side, the spare width on each side.
+   The buttons and panels stay on the 1920 stage; only what sits behind them reaches the edges. */
+html.wide #stage{overflow:visible}
+html.wide #stage .menubg.menubg{left:calc(-1*var(--side));right:calc(-1*var(--side));width:auto}
+html.wide #stage #gl{left:calc(-1*var(--side));right:auto;width:calc(1920px + 2*var(--side))}
+html.wide #stage #scene{left:calc(-1*var(--side));right:calc(-1*var(--side))}
+/* the bar at the foot of the menus, and the shade behind a pop-up, reach both edges too */
+html.wide #stage #skFoot .fcon{margin-left:calc(-1*var(--side));margin-right:calc(-1*var(--side));padding-left:var(--side);padding-right:var(--side);width:auto}
+html.wide #stage :is(.dk3v,.f-dim,.f-wdim,.frqbg,.o-dim,.em-dim,.sp-dim,.pz-dim,.veil,.addv,.po-dim,.g-jdim,.g-r3dim,.rollpop,.bigprev){left:calc(-1*var(--side));right:calc(-1*var(--side))}
+html.wide #stage#stage #s-gauntlet .gx .g-bg{left:calc(-1*var(--side));right:calc(-1*var(--side))}
+html.wide #stage :is(#pdVeil,#pd .pd-fill){left:calc(-1*var(--side));right:calc(-1*var(--side))}
+html.wide #stage #kari.dim{box-shadow:0 0 0 var(--side) rgba(12,8,6,.74)}
+html.wide #stage #pd{overflow:visible}
+html.wide #stage#stage #s-gauntlet>.gx{overflow:visible}
+html.wide #stage #s-duel #ov{clip-path:inset(0)}   /* card counters wait parked in its corner */
+/* the menus' top bar (css/topbar.css): it stopped at the 1920 stage, with the background showing on both sides (Zack, 2026-12-31). Guard: tools/test_notices.mjs at W=2000 and 2560 */
+html.wide #stage .tbar:not(.tbph):not(#s-gauntlet *)::before{left:calc(-1*var(--side));right:calc(-1*var(--side))}
+/* Collection scrolls, so it cut the bar off: the scroller is as wide as the window and its content stays on the 1920 stage */
+html.wide #stage #s-coll .cxHome{left:calc(-1*var(--side));right:calc(-1*var(--side));width:auto;padding-left:calc(40px + var(--side));padding-right:calc(40px + var(--side));overflow-x:clip}
+html.wide #stage #s-coll .cxHome>.tbar{left:var(--side);right:var(--side)}   /* its keys line up with the page under them */
+html.wide #stage #s-skills .sx-pg{left:calc(-1*var(--side));right:calc(-1*var(--side));padding-left:var(--side);padding-right:var(--side);overflow:clip}
+html.wide #stage #s-skills .sx-pg>.tbar{left:var(--side);right:var(--side)}html.wide #stage #s-skills .sx-pg>.sx-in{margin-left:var(--side);margin-right:var(--side)}   /* Skills, the same as Collection */
+/* My cards, Packs, Market, binders and trading cut everything at the 1920 stage: now only above and below */
+html.wide #stage :is(#lrCards,#s-trade .lrTrade){overflow-x:visible;overflow-y:clip}
+html.wide #stage #bpick{box-shadow:var(--side) 0 var(--bpbg,#100c0a),calc(-1*var(--side)) 0 var(--bpbg,#100c0a)}   /* the table picker covers the whole window */
+/* the soft dark edge over a duel, or it ends in a hard line where the 1920 stage stops */
+html.wide #stage #s-duel .vign.vign{left:calc(-1*var(--side));right:calc(-1*var(--side));width:auto}
+/* A duel on a wide window (Zack's pick B, 2027-01-01): the card panel and its keys sit on the window's left edge, the opponent's Life Points and the duel keys on its
+   right edge. The board, hand and your Life Points stay. Margins, because a hit animates translate on the Life Points box. Guard: tools/test_wide_sides.mjs */
+html.wide #stage:not(.m) #s-duel#s-duel :is(#cpane,#rpPanel,#inspect,#chainp,#tMenu,#tSpeed,#tPause,#tSound,#tFull,#miniLog,#muteChip,.mscore,.cukey,.cupan,.mintab.l),html.wide #stage.dgon:not(.m) #s-duel#s-duel #tEmote{margin-left:calc(-1*var(--side))!important}
+html.wide #stage:not(.m) #s-duel#s-duel :is(#lpOp,#dgrid),html.wide #stage:not(.m) .onx.onhud .o-olp.o-op{margin-left:var(--side)!important}
+html.wide #stage:not(.m) :is(#s-duel .mintab.r,.emx .em-bub.them,.emx .em-chip){margin-right:calc(-1*var(--side))!important}
+html.wide #stage:not(.m) #s-duel :is(.tapeworld,.tws,.twr,.twl){visibility:hidden}   /* made to sit behind the panel: a cut-off reel and stripe once it moves */

@@ -1,43 +1,189 @@
-import*as v from"./adventure.js?v=1274&b=1798866967";import{rollOnce as E,rnd as nt,shuffle as j,levelOf as Dt}from"./gauntlet-run.js?v=1274&b=1798866967";import{poolOf as L}from"./adventure-pools.js?v=1274&b=1798866967";import{deckOf as Rt,summonable as _,tierOf as G,TUNERS as Ot,ANY_TUNERS as Tt}from"./adventure-decks.js?v=1274&b=1798866967";let n=null;export const setCards=t=>{n=t};const D=t=>(+t.lv||0)<=4,d=String,q=t=>[...new Set(t.map(d))],A=(t,e)=>{
-const o=n.rec(t,e)||{};return n.mon(o)?"m":o.k==="trap"?"t":"s"},st=t=>{const e=new Map;for(const o of t)e.set(d(o),(e.get(d(o))||0)+1);return e},J=(t,e)=>Math.min(L(t).rare.has(d(e))?1:3,n.G.LIMIT(n.rec(t,e))||0),H=t=>{const e="q:"+t;if(F.has(e))return F.get(e);const o=L(t).all,a=U(t).filter(i=>o.has(d(i.id)));return n.G.cardsReady()&&F.set(e,a),a},U=t=>{const e="p:"+t;if(F.has(e))return F.get(e);
-const o=n.G.FM[t].cards.filter(a=>a&&!a.cl&&a.k!=="token"&&!n.isRit(a)&&!n.G.isExtraK(a)&&n.G.LIMIT(a)>0&&n.G.playable(t,a.id));return n.G.cardsReady()&&F.set(e,o),o},F=new Map,at=(t,e)=>{const o=U(t),a=o.find(i=>i.n===e)||o.find(i=>i.n===e+" (Archfiend)");return a?d(a.id):null},ct=(t,e)=>at(t,e)||(o=>o?d(o.id):null)(n.G.FM[t].cards.find(o=>o&&o.n===e&&!o.cl&&n.G.LIMIT(o)>0&&n.G.playable(t,o.id))),
-P=(t,e)=>t.map(o=>[o,Math.pow(nt(),1/Math.max(.05,e(o)))]).sort((o,a)=>a[1]-o[1]).map(o=>o[0]),Et=t=>H(t).filter(e=>!n.mon(e)&&n.anyDeck(e)&&!L(t).rare.has(d(e.id))&&!n.isLock(t,e.id)&&n.useOf(t).has(d(e.id))),Lt=[.92,1.02,1.15],It=[.1,.22,.3,.3],ft={sogen:-.35,sky:.15,pande:.25,dragon:.12};export function opponent(t,e){const o=t.road[e],a=v.monsters[o.d];return a?.deck?E(t,`opp:${e}:${o.d}`,()=>{
-const i=t.fmt,c=v.realms[o.realm],r=[],s=h=>r.filter(x=>x===h).length,f=h=>/^(Harpie Lady( [123])?|Cyber Harpie Lady)$/.test(n.rec(i,h)?.n||""),u=h=>!!n.mon(n.rec(i,h)||{})&&!D(n.rec(i,h)),p=h=>s(h)<J(i,h)&&!(u(h)&&h!==d(a.id)&&r.filter(u).length>=Math.round(v.sizeOf(t)/5))&&!(f(h)&&r.filter(f).length>=3),l=h=>r.filter(x=>A(i,x)===h).length,k=Rt(o.d,a.deck,o.realm,i,Math.min(3,t.adventure.leg||0),
-o.boss),S=k.names.map(h=>ct(i,h)).filter(Boolean),g=h=>!!n.rec(i,h)?.tu,w=h=>n.G.isExtraK(n.rec(i,h)),R=S.filter(h=>!w(h)),N=new Set(R),$=new Set(R.slice(0,7)),m=v.sizeOf(t),y=m===40?{m:20,s:11,t:9}:m===30?{m:16,s:8,t:6}:{m:12,s:5,t:3};R.forEach((h,x)=>{const O=Math.min(J(i,h),d(a.id)===h?m<40?2:3:m<30?1:x<5||g(h)?2:A(i,h)==="m"?1:2);for(let C=0;C<O&&p(h)&&l(A(i,h))<y[A(i,h)];C++)r.push(h)});const T=h=>n.
-useOf(i).get(d(h.id))||0,z=P(H(i).filter(h=>n.mon(h)&&!L(i).loose.has(d(h.id))&&(c.fill||c.cards)(h)),h=>(D(h)?2:.4)*(1+T(h))*(.5+(+h.atk||0)/1500)),I=P(Et(i),h=>1+T(h)),b=(h,x)=>{for(let O=0;O<3&&l(x)<y[x];O++)for(const C of h){const M=d(C.id);if(l(x)>=y[x])break;A(i,M)===x&&s(M)<=O&&p(M)&&r.push(M)}};b(z,"m"),b(I,"s"),b(I,"t");for(const h of["s","t","m"])for(const x of I.concat(z)){if(r.length>=
-m)break;const O=d(x.id);A(i,O)===h&&p(O)&&r.push(O)}t.p0==null&&(t.p0=(dt(i,t.deck.main)||30)/(t.deck.main.length||20));const rt=t.p0*m*(1+.25*(t.adventure.leg||0))*(Lt[o.stage]+(o.elite?It[Math.min(3,t.adventure.leg||0)]:0)+(ft[o.realm]||0)+(t.mode==="hardcore"?.08:0)),St=I.concat(z);for(let h=0;h<60;h++){const x=rt-dt(i,r);if(Math.abs(x)<rt*.03)break;const O=r.filter(M=>!N.has(M)||(m<40&&x<0||ft[o.
-realm])&&!$.has(M)&&!g(M)&&M!==d(a.id)).sort((M,W)=>N.has(M)-N.has(W)||(n.cardPow(i,M)-n.cardPow(i,W))*(x>0?1:-1));let C=0;for(const M of O){const W=St.find(bt=>{const K=d(bt.id);return A(i,K)===A(i,M)&&p(K)&&s(K)<2&&(x>0?n.cardPow(i,K)>n.cardPow(i,M):n.cardPow(i,K)<n.cardPow(i,M))});if(W){r[r.indexOf(M)]=d(W.id),C=1;break}}if(!C)break}const Mt=r.slice(0,m).map(h=>n.rec(i,h)),wt=[...S.filter(w).flatMap(
-h=>[h,h]),...k.extra.map(h=>ct(i,h)).filter(h=>h&&_(n.rec(i,h),Mt)).slice(0,k.size)];return{name:a.name,main:r.slice(0,m),extra:wt}}):null}const dt=(t,e)=>e.reduce((o,a)=>o+n.cardPow(t,a),0);export const level=(t,e)=>Dt(t,e);const Gt=t=>st([...t.deck.main,...t.side,...t.binder]);export const limitOf=(t,e)=>J(t.fmt,e)+(t.adventure?.limit===d(e)?1:0);const Q=(t,e)=>{const o=B(t.fmt,t.theme);return!o||
-o.own.has(d(e.id))||o.more.has(d(e.id))},mt=(t,e)=>Q(t,e)||L(t.fmt).any.has(d(e.id))&&(!n.mon(e)||D(e));function Z(t,e,o){const a=t.fmt,i=Gt(t);return H(a).filter(c=>{const r=d(c.id);return!o.includes(r)&&!n.isLock(a,r)&&n.RORD[n.rarityOf(a,r)]<=e&&(i.get(r)||0)<limitOf(t,r)})}const V=(t,e)=>n.cardPow(t,e.id)*2+Math.min(8,n.useOf(t).get(d(e.id))||0)+(n.mon(e)?(+e.atk||0)/900:0)-(n.mon(e)&&(+e.lv||
-0)>6?3:0),tt=(t,e)=>{const o=e.slice().sort((i,c)=>V(t,c)-V(t,i)).slice(0,Math.max(6,Math.ceil(e.length/2))),a=P(o,i=>Math.max(.2,V(t,i)))[0];return a?d(a.id):null},At=/\b(WATER|FIRE|WIND|EARTH|DARK|LIGHT)\b/g;export function works(t,e){if(!e||n.mon(e)||B(t.fmt,t.theme)?.own.has(d(e.id)))return!0;const o=t.deck.main.map(s=>n.rec(t.fmt,s)).filter(Boolean),a=o.filter(s=>n.mon(s)),i=Math.max(0,...st(
-a.map(s=>s.r)).values());if(e.n==="Terraforming")return o.some(s=>s.sub==="Field");if(e.n==="Solidarity")return i>=a.length*.8;if(e.n==="One for One")return a.some(s=>+s.lv==1);if(e.n==="Future Fusion"||e.n==="Burial from a Different Dimension")return!1;const c=[...(e.tx||"").matchAll(/"([^"]+)"/g)].map(s=>s[1]).filter(s=>s!==e.n);if(c.length&&o.filter(s=>c.some(f=>s.n.includes(f))).length<2)return!1;
-const r=(e.tx||"").match(At);return!r||a.filter(s=>r.includes(s.a)).length>=5}function X(t,e,o,a=[]){const i=t.fmt,c=[],r=["m","st","m"];for(let s=0;s<e;s++){const f=Z(t,o,[...a,...c]).filter(k=>mt(t,k)&&!ot.has(k.n)&&works(t,k)),u=f.filter(k=>n.mon(k)&&Q(t,k)),p=f.filter(k=>!n.mon(k)),l=tt(i,r[s%3]==="m"&&u.length?u:p.length?p:f);l&&c.push(l)}return c}const it=(t,e)=>t.words.test(e.tx||"")&&[...(e.
-tx||"").matchAll(/"([^"]+)"/g)].map(o=>o[1]).filter(o=>o!==e.n).every(o=>t.words.test(o));function ht(t,e,o,a){const i=t.fmt,c=t.road[e],r=v.realms[c.realm],s=c.d&&v.monsters[c.d]?.deck?opponent(t,e):null,f=s?q(s.main):[],u=Z(t,3,a),p=g=>n.mon(g)?r.cards(g):it(r,g),l=c.d&&u.find(g=>d(g.id)===d(v.monsters[c.d].id));if(l&&(c.boss||nt()<.5))return d(l.id);const k=u.filter(g=>f.includes(d(g.id))&&p(g)),
-S=u.filter(g=>p(g)&&n.RORD[n.rarityOf(i,g.id)]<=o);return tt(i,k.length?k:S.length?S:u)}const pt=t=>t.boss?3:t.stage+1,Y=(t,e,o)=>({id:e,r:n.rarityOf(t,e),from:o}),Pt=new Set(["Metamorphosis","Tsukuyomi"]),Ct=new Set(["Black Luster Soldier - Envoy of the Beginning","Chaos Emperor Dragon - Envoy of the End"]);export const finds=t=>{const e=t.fmt,o=L(e);return n.G.FM[e].cards.filter(a=>a&&!a.cl&&o.rare.
-has(d(a.id))&&n.G.LIMIT(a)===0&&!n.G.isExtraK(a)&&!Pt.has(a.n)&&n.G.playable(e,a.id)&&(Ct.has(a.n)?t.theme==="Chaos":!n.mon(a)||D(a)&&!/HERO/.test(a.n)||Q(t,a)))};function Ht(t,e){if(!e.boss)return null;const o=E(t,"once",()=>Math.floor(nt()*3));return t.adventure.leg!==o?null:E(t,"once:card",()=>{const a=j(finds(t))[0];return a?d(a.id):null})}export const prizes=t=>{const e=t.stop,o=t.road[e],a=t.
-fmt;return E(t,`prize:${e}:${v.atOf(t)}`,()=>{const i=X(t,2+(v.has(t,"eye")?1:0),pt(o)),c=ht(t,e,pt(o),i),r=Ht(t,o);return r&&i.shift(),[...r?[Y(a,r,"once")]:[],...i.map(s=>Y(a,s,"deck")),...c?[Y(a,c,v.monsters[o.d]?.deck&&q(opponent(t,e).main).includes(c)?"them":"realm")]:[]]})},shop=t=>{const e=t.stop,o=t.fmt;return E(t,"shop:"+e,()=>{const a=t.road[e].rest?3:2,i=X(t,2,a),c=ht(t,e,a,i);return[...i.
-map(r=>Y(o,r,"deck")),...c?[Y(o,c,"realm")]:[]].map(r=>({...r,cost:v.costOf(t,r.r)})).concat(t.road[e].rest?[]:j(kt(t,Math.min(3,t.adventure.leg+1))).slice(0,1).map(r=>({id:d(r.id),from:"extra",ex:1,cost:v.exCost(t,G(o,r.n))})))})};const Ft=t=>!(t.tu&&/used as a Synchro Material|Synchro Material Monsters must/i.test(t.tx||"")),ut=t=>t.deck.main.map(e=>n.rec(t.fmt,e)).filter(e=>n.mon(e)&&Ft(e)),Bt=(t,e)=>{
-let o=0;for(const a of t)if(a.tu)for(const i of t)!i.tu&&+a.lv+ +i.lv==+e.lv&&_(e,[a,i])&&o++;return o},kt=(t,e)=>{const o=t.fmt,a=ut(t),i=new Set(t.deck.extra.map(d)),c=n.G.FM[o].cards.filter(l=>l&&!l.cl&&!i.has(d(l.id))&&G(o,l.n)>0&&G(o,l.n)<=e&&n.G.LIMIT(l)>0&&n.G.playable(o,l.id)&&_(l,a));if(o!=="edison")return c;const r=new Map(c.map(l=>[l,Bt(a,l)])),s=l=>Math.max(0,...c.filter(k=>!l||G(o,k.n)===
-l).map(k=>r.get(k))),f=s(0),u=[0,1,2,3].map(l=>l&&s(l)),p=c.filter(l=>r.get(l)>=Math.max(u[G(o,l.n)]/2,f/4));return p.length>2?p:c};export const extras=t=>{const e=t.adventure,o=t.fmt,a=e.realm?Math.min(3,e.leg+2):1;return E(t,`extra:${e.realm?t.stop:"first"}`,()=>{const i=j(kt(t,a)),c=[],r=f=>!c.some(u=>u.lv===f.lv&&u.k==="synchro"),s=f=>{const u=f.find(p=>!c.includes(p)&&r(p))||f.find(p=>!c.includes(
-p));u&&c.push(u)};for(const f of[a,a,Math.max(1,a-1)])s(i.filter(u=>G(o,u.n)===f));for(;c.length<3&&c.length<i.length;)s([...i].sort((f,u)=>G(o,u.n)-G(o,f.n)));return c.map(f=>d(f.id))})},howTo=(t,e)=>{const o=t.fmt,a=n.rec(o,e);if(a.k==="xyz")return(a.tx||"").split(/\r?\n/)[0];const i=ut(t);let c=null;for(const r of i.filter(s=>s.tu))for(const s of i)if(!s.tu&&+r.lv+ +s.lv==+a.lv&&_(a,[r,s])){const f=i.
-filter(u=>!u.tu&&+u.lv==+s.lv).length;(!c||f>c[2])&&(c=[r.lv,s.lv,f])}return c?`Level ${c[0]} Tuner + a Level ${c[1]} monster`:(a.tx||"").split(/\r?\n/)[0]};export function found(t){const e=v.placeOf(t)?.hot,o=t.fmt,a=t.road[t.stop],i=v.realms[a.realm];return!e||["perk","hand","lp"].includes(e.kind)?null:E(t,`hot:${t.stop}:${v.atOf(t)}`,()=>{const c=Z(t,3,[]),r=s=>s.length?tt(o,s):null;return e.kind===
-"equip"?r(c.filter(s=>s.k==="spell"&&(/equip/i.test(s.sub||s.st||"")||/^Equip only|equipped monster/i.test(s.tx||""))))||X(t,1,2)[0]:e.kind==="realm"?r(c.filter(s=>n.mon(s)&&i.cards(s))):e.kind==="rare"?r(c.filter(s=>n.RORD[n.rarityOf(o,s.id)]>=2&&mt(t,s)))||X(t,1,3)[0]:X(t,1,2)[0]})}export function weakest(t,e){const o=t.fmt,a=t.adventure,i=n.mon(n.rec(o,e)||{}),c=f=>{const u=n.rec(o,f)||{};return V(
-o,u)+(Q(t,u)?1.5:0)},r=q(t.deck.main).filter(f=>f!==d(e)&&f!==d(a.sig)),s=r.filter(f=>n.mon(n.rec(o,f)||{})===i);return(s.length>=3?s:r).sort((f,u)=>c(f)-c(u)).slice(0,3)}export const perkCards=(t,e)=>q(t.deck.main).filter(o=>{const a=n.G.LIMIT(n.rec(t.fmt,o));return e==="limit"?a>0&&a<3:a===3}),types=t=>L(t).types;const B=(t,e)=>L(t).types.find(o=>o.name===e),Nt=["Trap Hole","Reinforcements","Cas\
-tle Walls","Jar of Greed","Shadow Spell","Raigeki Break"],$t=(t,e)=>{const o=U(t).filter(r=>n.mon(r)&&e.own.has(d(r.id))),a=r=>{const s=new Map;for(const p of o)s.set(p[r],(s.get(p[r])||0)+1);const[f,u]=[...s].sort((p,l)=>l[1]-p[1])[0]||[];return u>=o.length*.6?f:null},i=a("r"),c=a("a");return r=>i?r.r===i:c?r.a===c:e.name==="Chaos"?r.a==="LIGHT"||r.a==="DARK":!1},zt=t=>t.k==="normal",Wt=(t,e)=>[...(Ot[e]||
-"").split("; "),...Tt].map(o=>o&&at(t,o)).filter(Boolean).slice(0,2);export const isTuner=(t,e)=>!!n.rec(t,e)?.tu,tunersIn=t=>t.deck.main.filter(e=>isTuner(t.fmt,e)).length;const Kt=t=>t.fmt==="edison"&&tunersIn(t)<Math.round((t.deck.main.length+9)/10);export function core(t,e){const o=B(t,e),a=$t(t,o),i=U(t).filter(p=>n.mon(p)&&!p.tu&&zt(p)&&D(p)&&n.G.LIMIT(p)===3&&+p.atk>=1200&&+p.atk<=1800),c=P(
-i.filter(p=>o.own.has(d(p.id))||a(p)),p=>(+p.atk||0)/400),r=P(i.filter(p=>!o.own.has(d(p.id))&&!a(p)),p=>(+p.atk||0)/400),s=[];for(const p of[c,r])for(let l=0;l<2;l++)for(const k of p)s.length<6&&s.filter(S=>S===d(k.id)).length<=l&&s.push(d(k.id));const f=j(Nt.map(p=>at(t,p)).filter(Boolean)),u=t==="edison"?Wt(t,e):[];return u.length&&(s.length=6-u.length),[...s.sort(),...u,...f.slice(0,2)]}const et=/declares an attack|attacking monster|attack is declared|negate the attack|Battle Damage.{0,40}(?:0|zero)|not destroyed by battle|cannot be destroyed|(?:Normal|Flip|Special) Summon(?:s|ed).{0,80}destroy/i;
-export const job=(t,e)=>{const o=n.rec(t,e)||{};return n.mon(o)?(+o.def||0)>=1500&&(+o.def||0)>(+o.atk||0)||/not destroyed by battle|cannot be destroyed by battle/i.test(o.tx||"")?"Defender":(+o.atk||0)>=1400?"Attacker":"Helper":o.sub!=="Equip"&&et.test(o.tx||"")?"Protection":"Trick"};const lt=/Fusion|Synchro|Xyz|Ritual|Extra Deck|cannot be Normal Summoned/i,gt=/destroy all|destroys all/i,ot=new Set(
-["Reasoning","Monster Gate","Spell Reproduction","Spell Economics","Return from the Different Dimension","Return of the Different Dimension","A Feather of the Phoenix","Magician's Circle","Cold Wave","Tsukuyomi","Bazoo the Soul-Eater","Skull Servant","Amazoness Archer","Blast Held by a Tribute","Peten the Dark Clown","Iron Blacksmith Kotetsu","Magical Stone Excavation","Dimension Fusion","Poison F\
-angs","Primal Seed","Emergency Provisions","Archlord Kristya","Light of Intervention","Sogen","Last Turn","Monster Egg","Reload","Lightning Blade","Gemini Spark","Magic Planter","Trade-In","Mausoleum of the Emperor","Accumulated Fortune","Symbols of Duty","Fiend Comedian","Hidden Armory","Scrubbed Raid","Future Visions","Summoner's Art","Hand Destruction","Magical Mallet","Super Rejuvenation","Her\
-o Spirit","Toon World","Archfiend's Oath","Reversal Quiz","Self-Destruct Button","Convulsion of Nature","Heavy Slump","Serial Spell","Soul Release","Share the Pain","Smoke Grenade of the Thief","Gravekeeper's Servant","Skull Lair","Card of Safe Return","Fake Trap","Miraculous Rebirth","Desert Sunlight","Mass Driver","The Regulation of Tribe","Magical Labyrinth","System Down"]),yt={Skyscraper:"HERO\
-s","Miracle Fertilizer":"Plants",Necrovalley:"Gravekeepers"},xt=new Set(["Sakuretsu Armor","Widespread Ruin","Trap Hole","Raigeki Break","Smashing Ground","Fissure","Hammer Shot","Soul Taker","Shield Crush","Tribute to the Doomed","Offerings to the Doomed","Enemy Controller","Dust Tornado","Compulsory Evacuation Device"]),jt=new Set(["Scrap-Iron Scarecrow","Defense Draw","Dimension Wall","Waboku"]),
-vt=/(?:named|called) "|include[sd]? "|"[A-Z][^"]+" (?:monster|card)/;function qt(t){const e=t.fmt,o=B(e,t.theme),a=L(e),i=st(t.deck.main),c=U(e).filter(s=>xt.has(s.n)&&n.G.LIMIT(s)===3&&n.RORD[n.rarityOf(e,s.id)]<=1).map(s=>d(s.id)),r=H(e).filter(s=>(o.own.has(d(s.id))||o.more.has(d(s.id))||a.any.has(d(s.id)))&&!a.rare.has(d(s.id))&&n.G.LIMIT(s)===3&&n.RORD[n.rarityOf(e,s.id)]<=1).map(s=>d(s.id));
-return q([...r,...c]).map(s=>n.rec(e,s)).filter(s=>s&&!(yt[s.n]&&yt[s.n]!==t.theme)&&!lt.test(s.tx||"")&&!gt.test(s.tx||"")&&!ot.has(s.n)&&(n.mon(s)||!vt.test(s.tx||"")||o.word&&(s.tx||"").includes(o.word))&&!n.isLock(e,s.id)&&works(t,s)&&(i.get(d(s.id))||0)<Math.min(2,J(e,s.id)))}export const NEED=10,picks=t=>E(t,"draft:"+t.adventure.picks+(t.adventure.turn?"."+t.adventure.turn:""),()=>{const e=t.
-fmt,o=B(e,t.theme).own,a=qt(t),i=t.deck.main,c=i.filter(m=>n.mon(n.rec(e,m))).length,r=i.filter(m=>(+n.rec(e,m)?.lv||0)>4).length,s=v.PICKS-t.adventure.picks,f=i.map(m=>n.rec(e,m)).filter(m=>n.mon(m)),u=f.filter(m=>m.tu).map(m=>+m.lv),p=e==="hat"?[3,4].sort((m,y)=>f.filter(T=>+T.lv===y).length-f.filter(T=>+T.lv===m).length)[0]:0,l=m=>n.mon(m)?e==="edison"?m.tu?u.length>2?-99:0:3*u.filter(y=>y+ +m.
-lv>=5&&y+ +m.lv<=8).length:e==="hat"&&+m.lv===p?6:0:0,k=m=>l(m)+1+(xt.has(m.n)?5:jt.has(m.n)?1:Math.min(6,n.useOf(e).get(d(m.id))||0))+(o.has(d(m.id))?10:0)+(n.mon(m)&&D(m)?(+m.atk||0)/600:0),S=m=>a.filter(y=>job(e,y.id)===m&&(!n.mon(y)||D(y)||r<3)),g=[],w=m=>{const y=P(m.filter(T=>!g.includes(d(T.id))),k)[0];return y&&g.push(d(y.id)),!!y},R=()=>a.filter(m=>n.mon(m)&&(D(m)||r<3));if(NEED-c>=s)for(const m of[
-"Attacker","Defender","Helper"])w(S(m).filter(y=>o.has(d(y.id))))||w(S(m))||w(R());else{const m=[...S("Attacker"),...S("Defender"),...S("Helper")];w(m.filter(y=>o.has(d(y.id))))||w(m),w(S("Protection"))||w(R()),w(S("Trick"))||w(R())}const N=v.drafts(t),$=t.adventure.turn?Object.entries(t.pend).filter(([m])=>m.startsWith("draft:"+t.adventure.picks)).flatMap(([,m])=>m):[];for(;g.length<N&&w(NEED-c>=
-s?R():a););return $.length?g.map(m=>{if(!$.includes(m))return m;const y=job(e,m),T=n.mon(n.rec(e,m)),z=a.filter(b=>!$.includes(d(b.id))&&!g.includes(d(b.id))&&(!n.mon(b)||D(b)||r<3)),I=[b=>job(e,b.id)===y,b=>n.mon(b)===T,b=>NEED-c<s||n.mon(b)].map(b=>P(z.filter(b),k)[0]).find(Boolean);return I?(g[g.indexOf(m)]=d(I.id),d(I.id)):m}):g});export function rareFor(t,e,o){const a=B(t,e),i=f=>f&&n.RORD[n.
-rarityOf(t,f.id)]>=2&&!n.isLock(t,f.id)&&n.G.LIMIT(f)>0&&!lt.test(f.tx||"")&&!gt.test(f.tx||"")&&!ot.has(f.n),c=H(t).filter(f=>a.own.has(d(f.id))&&i(f)&&n.mon(f)&&D(f)&&(+f.atk||0)>=1e3),r=H(t).filter(f=>i(f)&&n.mon(f)&&D(f)&&(+f.atk||0)>=1500&&!vt.test(f.tx||"")),s=P(c.length?c:r,f=>Math.max(.2,V(t,f)))[0];return s?{id:d(s.id),at:Math.max(0,o.map(f=>n.mon(n.rec(t,f)||{})&&!isTuner(t,f)).lastIndexOf(
-!0))}:null}export const sets=t=>{const e=t.stop;return E(t,`sets:${e}:${t.adventure.sets}`,()=>{const o=t.fmt,a=t.road[e],i=v.realms[a.realm],c=[],r=()=>Z(t,2,c).filter(l=>!lt.test(l.tx||"")&&!ot.has(l.n)&&(works(t,l)||it(i,l))),s=l=>{const k=l.length?tt(o,l):null;return k&&c.push(k),k},f=Kt(t)?l=>!!l.tu&&D(l):null,u=l=>n.mon(l)&&D(l)&&Q(t,l),p=(l,k,...S)=>({n:l,line:k,ids:S.map(g=>{const w=r();return s(
-w.filter(g))||s(w.filter(R=>n.anyDeck(R)&&n.useOf(o).has(d(R.id))))}).filter(Boolean)});return[p("Hit harder","Big attackers and a push.",l=>u(l)&&+l.atk>=1600,f||(l=>u(l)&&+l.atk>=1500),l=>l.k==="spell"&&n.anyDeck(l)&&/ATK|attack/.test(l.tx||"")&&!et.test(l.tx||"")),p("Hold the line","Protect what you have.",f||(l=>u(l)&&job(o,l.id)==="Defender"),l=>l.k==="trap"&&et.test(l.tx||"")&&n.anyDeck(l),l=>!n.
-mon(l)&&et.test(l.tx||"")&&n.anyDeck(l)),p(i.from||"From the realm",`${i.win} cards and their support.`,l=>n.mon(l)&&D(l)&&i.cards(l),l=>n.mon(l)&&i.cards(l),l=>!n.mon(l)&&it(i,l))]})};export{j as shuffle};
+/* The Shadow Realm's cards: the core and the draft, the monsters' decks, the cards you win, buy and find, and which cards to trade out. Every roll happens once and is saved
+   on the run under the place it belongs to (rollOnce), so going back and forth or reloading never changes it. C: the Gauntlet's own card helpers. */
+import * as A from './adventure.js?v=1277';
+import { rollOnce, rnd, shuffle, levelOf } from './gauntlet-run.js?v=1277';
+import { poolOf } from './adventure-pools.js?v=1277';
+import { deckOf, summonable, tierOf, TUNERS, ANY_TUNERS } from './adventure-decks.js?v=1277';
+
+let C = null; export const setCards = c => { C = c; };
+const low = r => (+r.lv || 0) <= 4;
+const S = String, uniq = a => [...new Set(a.map(S))];
+const kind = (f, id) => { const r = C.rec(f, id) || {}; return C.mon(r) ? 'm' : r.k === 'trap' ? 't' : 's'; };
+const counts = a => { const m = new Map(); for (const id of a) m.set(S(id), (m.get(S(id)) || 0) + 1); return m; };
+const limit = (f, id) => Math.min(poolOf(f).rare.has(S(id)) ? 1 : 3, C.G.LIMIT(C.rec(f, id)) || 0);
+/* whole: every Main Deck card of the pool's format that our engine plays. plain: the ones in the card pool */
+const plain = f => { const k = 'q:' + f; if (CACHE.has(k)) return CACHE.get(k); const a = poolOf(f).all, l = whole(f).filter(r => a.has(S(r.id))); if (C.G.cardsReady()) CACHE.set(k, l); return l; };
+const whole = f => { const k = 'p:' + f; if (CACHE.has(k)) return CACHE.get(k); const l = C.G.FM[f].cards.filter(r => r && !r.cl && r.k !== 'token' && !C.isRit(r) && !C.G.isExtraK(r) && C.G.LIMIT(r) > 0 && C.G.playable(f, r.id)); if (C.G.cardsReady()) CACHE.set(k, l); return l; };
+const CACHE = new Map();
+const byName = (f, n) => { const l = whole(f), r = l.find(r => r.n === n) || l.find(r => r.n === n + ' (Archfiend)'); return r ? S(r.id) : null; };
+/* a monster's own list may hold a Ritual Monster and its Ritual Spell, or a Fusion Monster (which goes to the Extra Deck): nothing else in this file deals them */
+const ownCard = (f, n) => byName(f, n) || (r => r ? S(r.id) : null)(C.G.FM[f].cards.find(r => r && r.n === n && !r.cl && C.G.LIMIT(r) > 0 && C.G.playable(f, r.id)));
+const weigh = (list, w) => list.map(x => [x, Math.pow(rnd(), 1 / Math.max(.05, w(x)))]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+/* the Spells and Traps real decks of the format play that fit any deck, never the ones that lock a player out */
+const staples = f => plain(f).filter(r => !C.mon(r) && C.anyDeck(r) && !poolOf(f).rare.has(S(r.id)) && !C.isLock(f, r.id) && C.useOf(f).has(S(r.id)));
+
+/* Harpie Lady 1, 2, 3 and Cyber Harpie Lady all count as Harpie Lady, so a deck holds 3 of them between them */
+/* ---------- a monster's deck: as many cards as the realm plays with (20, 30, 40), built around its own, matched to the strength of the deck you drafted ---------- */
+const POWER = [.92, 1.02, 1.15];   // by realm stage; Hardcore adds .08
+const HARD_UP = [.1, .22, .3, .3];   // what a Hard house adds, by realm of the run (2026-12-27: a new deck won only 3 in 10 against an early Hard house at .3)
+const TILT = { sogen: -.35, sky: .15, pande: .25, dragon: .12 };   // realms whose own cards make a deck better or worse than its strength says (781 measured duels, 2026-12-27: Sogen 32% won, Sanctuary 75%, Pandemonium 72%, Dragon Ravine 67%, all realms 56%; after: 57, 62, 65 and 68%)
+export function opponent(run, stop) {
+  const st = run.road[stop], m = A.monsters[st.d]; if (!m?.deck) return null;
+  return rollOnce(run, `opp:${stop}:${st.d}`, () => {
+    const f = run.fmt, R = A.realms[st.realm], main = [], n = id => main.filter(x => x === id).length, lady = id => /^(Harpie Lady( [123])?|Cyber Harpie Lady)$/.test(C.rec(f, id)?.n || ''), high = id => !!C.mon(C.rec(f, id) || {}) && !low(C.rec(f, id)), room = id => n(id) < limit(f, id) && !(high(id) && id !== S(m.id) && main.filter(high).length >= Math.round(A.sizeOf(run) / 5)) && !(lady(id) && main.filter(lady).length >= 3), cnt = k => main.filter(id => kind(f, id) === k).length;
+    const D = deckOf(st.d, m.deck, st.realm, f, Math.min(3, run.adventure.leg || 0), st.boss), all0 = D.names.map(x => ownCard(f, x)).filter(Boolean), tuner = id => !!C.rec(f, id)?.tu, isX = id => C.G.isExtraK(C.rec(f, id)),  own = all0.filter(id => !isX(id)), keep = new Set(own), heart = new Set(own.slice(0, 7)), N = A.sizeOf(run), GOAL = N === 40 ? { m: 20, s: 11, t: 9 } : N === 30 ? { m: 16, s: 8, t: 6 } : { m: 12, s: 5, t: 3 };
+    own.forEach((id, i) => { const c = Math.min(limit(f, id), S(m.id) === id ? (N < 40 ? 2 : 3) : N < 30 ? 1 : i < 5 || tuner(id) ? 2 : kind(f, id) === 'm' ? 1 : 2); for (let k = 0; k < c && room(id) && cnt(kind(f, id)) < GOAL[kind(f, id)]; k++) main.push(id); });
+    const use = r => C.useOf(f).get(S(r.id)) || 0, mons = weigh(plain(f).filter(r => C.mon(r) && !poolOf(f).loose.has(S(r.id)) && (R.fill || R.cards)(r)), r => (low(r) ? 2 : .4) * (1 + use(r)) * (.5 + (+r.atk || 0) / 1500)), st1 = weigh(staples(f), r => 1 + use(r));
+    const add = (list, k) => { for (let pass = 0; pass < 3 && cnt(k) < GOAL[k]; pass++) for (const r of list) { const id = S(r.id); if (cnt(k) >= GOAL[k]) break; if (kind(f, id) === k && n(id) <= pass && room(id)) main.push(id); } };
+    add(mons, 'm'); add(st1, 's'); add(st1, 't'); for (const k of ['s', 't', 'm']) for (const r of st1.concat(mons)) { if (main.length >= N) break; const id = S(r.id); if (kind(f, id) === k && room(id)) main.push(id); }
+    /* the filler moves toward the power target first; in a small deck the strongest of its own cards can go too, never the monster itself */
+    if (run.p0 == null) run.p0 = (pow(f, run.deck.main) || 30) / (run.deck.main.length || 20);   // the strength of one card of the deck you drafted
+    const tgt = run.p0 * N * (1 + .25 * (run.adventure.leg || 0)) * (POWER[st.stage] + (st.elite ? HARD_UP[Math.min(3, run.adventure.leg || 0)] : 0) + (TILT[st.realm] || 0) + (run.mode === 'hardcore' ? .08 : 0)), all = st1.concat(mons);
+    for (let g = 0; g < 60; g++) { const d = tgt - pow(f, main); if (Math.abs(d) < tgt * .03) break;
+      const out = main.filter(id => !keep.has(id) || (N < 40 && d < 0 || TILT[st.realm]) && !heart.has(id) && !tuner(id) && id !== S(m.id)).sort((a, b) => keep.has(a) - keep.has(b) || (C.cardPow(f, a) - C.cardPow(f, b)) * (d > 0 ? 1 : -1)); let done = 0;
+      for (const o of out) { const to = all.find(r => { const id = S(r.id); return kind(f, id) === kind(f, o) && room(id) && n(id) < 2 && (d > 0 ? C.cardPow(f, id) > C.cardPow(f, o) : C.cardPow(f, id) < C.cardPow(f, o)); }); if (to) { main[main.indexOf(o)] = S(to.id); done = 1; break; } }
+      if (!done) break; }
+    /* only what this deck can really summon goes in the Extra Deck */
+    const recs = main.slice(0, N).map(id => C.rec(f, id)), extra = [...all0.filter(isX).flatMap(id => [id, id]), ...D.extra.map(x => ownCard(f, x)).filter(id => id && summonable(C.rec(f, id), recs)).slice(0, D.size)];
+    return { name: m.name, main: main.slice(0, N), extra };
+  });
+}
+const pow = (f, main) => main.reduce((a, id) => a + C.cardPow(f, id), 0);
+export const level = (run, stop) => levelOf(run, stop);
+
+/* ---------- cards you can win: two that fit your deck and one from the realm ---------- */
+const have = run => counts([...run.deck.main, ...run.side, ...run.binder]);
+export const limitOf = (run, id) => limit(run.fmt, id) + (run.adventure?.limit === S(id) ? 1 : 0);
+/* what this run can offer: the cards of the deck type you chose, a second type's where yours is small, and the ones any deck plays */
+const mine = (run, r) => { const t = typeOf(run.fmt, run.theme); return !t || t.own.has(S(r.id)) || t.more.has(S(r.id)); }, offered = (run, r) => mine(run, r) || poolOf(run.fmt).any.has(S(r.id)) && (!C.mon(r) || low(r));
+function pool(run, cap, skip) { const f = run.fmt, h = have(run); return plain(f).filter(r => { const id = S(r.id); return !skip.includes(id) && !C.isLock(f, id) && C.RORD[C.rarityOf(f, id)] <= cap && (h.get(id) || 0) < limitOf(run, id); }); }
+const better = (f, r) => C.cardPow(f, r.id) * 2 + Math.min(8, C.useOf(f).get(S(r.id)) || 0) + (C.mon(r) ? (+r.atk || 0) / 900 : 0) - (C.mon(r) && (+r.lv || 0) > 6 ? 3 : 0);
+const draw = (f, list) => { const top = list.slice().sort((a, b) => better(f, b) - better(f, a)).slice(0, Math.max(6, Math.ceil(list.length / 2))), r = weigh(top, r => Math.max(.2, better(f, r)))[0]; return r ? S(r.id) : null; };
+/* a Spell or Trap is only offered to a deck it does something in: one that names an Attribute needs 5 monsters of it, Terraforming a Field Spell, and so on.
+   Cards of the deck type you chose are left alone (2026-12-27: Salvage, Solidarity and Terraforming filled decks that couldn't use them) */
+const ATTR = /\b(WATER|FIRE|WIND|EARTH|DARK|LIGHT)\b/g;
+export function works(run, r) {
+  if (!r || C.mon(r) || typeOf(run.fmt, run.theme)?.own.has(S(r.id))) return true;
+  const l = run.deck.main.map(id => C.rec(run.fmt, id)).filter(Boolean), ms = l.filter(q => C.mon(q)), most = Math.max(0, ...counts(ms.map(q => q.r)).values());
+  if (r.n === 'Terraforming') return l.some(q => q.sub === 'Field');
+  if (r.n === 'Solidarity') return most >= ms.length * .8;
+  if (r.n === 'One for One') return ms.some(q => +q.lv === 1);
+  if (r.n === 'Future Fusion' || r.n === 'Burial from a Different Dimension') return false;
+  const said = [...(r.tx || '').matchAll(/"([^"]+)"/g)].map(m => m[1]).filter(q => q !== r.n); if (said.length && l.filter(q => said.some(w => q.n.includes(w))).length < 2) return false;   // it works with named cards, and this deck has none
+  const at = (r.tx || '').match(ATTR); return !at || ms.filter(q => at.includes(q.a)).length >= 5;
+}
+function fits(run, n, cap, skip = []) {
+  const f = run.fmt, out = [], want = ['m', 'st', 'm'];
+  for (let i = 0; i < n; i++) { const p = pool(run, cap, [...skip, ...out]).filter(r => offered(run, r) && !DULL.has(r.n) && works(run, r)), ms = p.filter(r => C.mon(r) && mine(run, r)), sp = p.filter(r => !C.mon(r)), id = draw(f, want[i % 3] === 'm' && ms.length ? ms : sp.length ? sp : p); if (id) out.push(id); }
+  return out;
+}
+/* a realm's Spell or Trap: about the realm's monsters, and any card it names belongs to the realm too (Madolche Ticket says Fairy, but it isn't a Sanctuary card) */
+const ofRealm = (R, r) => R.words.test(r.tx || '') && ([...(r.tx || '').matchAll(/"([^"]+)"/g)].map(m => m[1]).filter(q => q !== r.n).every(q => R.words.test(q)));
+function realmCard(run, stop, cap, skip) {
+  const f = run.fmt, st = run.road[stop], R = A.realms[st.realm], d = st.d && A.monsters[st.d]?.deck ? opponent(run, stop) : null, own = d ? uniq(d.main) : [], p = pool(run, 3, skip), of = r => C.mon(r) ? R.cards(r) : ofRealm(R, r);
+  const mine = st.d && p.find(r => S(r.id) === S(A.monsters[st.d].id)); if (mine && (st.boss || rnd() < .5)) return S(mine.id);   // now and then, and always for a boss: the monster itself
+  const deck = p.filter(r => own.includes(S(r.id)) && of(r)), any = p.filter(r => of(r) && C.RORD[C.rarityOf(f, r.id)] <= cap); return draw(f, deck.length ? deck : any.length ? any : p);
+}
+const cap = st => st.boss ? 3 : st.stage + 1;
+const item = (f, id, from) => ({ id, r: C.rarityOf(f, id), from });
+/* the famous cards the format bans: one is found in each run, among what the boss of the first, second or third realm holds. Only one that works in your deck */
+const NEVER = new Set(['Metamorphosis', 'Tsukuyomi']), LD = new Set(['Black Luster Soldier - Envoy of the Beginning', 'Chaos Emperor Dragon - Envoy of the End']);
+export const finds = run => { const f = run.fmt, P = poolOf(f); return C.G.FM[f].cards.filter(r => r && !r.cl && P.rare.has(S(r.id)) && C.G.LIMIT(r) === 0 && !C.G.isExtraK(r) && !NEVER.has(r.n) && C.G.playable(f, r.id) && (LD.has(r.n) ? run.theme === 'Chaos' : !C.mon(r) || low(r) && !/HERO/.test(r.n) || mine(run, r))); };
+function once(run, st) { if (!st.boss) return null; const leg = rollOnce(run, 'once', () => Math.floor(rnd() * 3)); if (run.adventure.leg !== leg) return null; return rollOnce(run, 'once:card', () => { const r = shuffle(finds(run))[0]; return r ? S(r.id) : null; }); }
+export const prizes = run => { const stop = run.stop, st = run.road[stop], f = run.fmt; return rollOnce(run, `prize:${stop}:${A.atOf(run)}`, () => {
+  const a = fits(run, 2 + (A.has(run, 'eye') ? 1 : 0), cap(st)), b = realmCard(run, stop, cap(st), a), x = once(run, st); if (x) a.shift(); return [...(x ? [item(f, x, 'once')] : []), ...a.map(id => item(f, id, 'deck')), ...(b ? [item(f, b, A.monsters[st.d]?.deck && uniq(opponent(run, stop).main).includes(b) ? 'them' : 'realm')] : [])]; }); };
+/* the shop, and the one at the stop before a boss, which has better cards */
+export const shop = run => { const stop = run.stop, f = run.fmt; return rollOnce(run, 'shop:' + stop, () => { const c = run.road[stop].rest ? 3 : 2, a = fits(run, 2, c), b = realmCard(run, stop, c, a); return [...a.map(id => item(f, id, 'deck')), ...(b ? [item(f, b, 'realm')] : [])].map(x => ({ ...x, cost: A.costOf(run, x.r) })).concat(run.road[stop].rest ? [] : shuffle(extraFor(run, Math.min(3, run.adventure.leg + 1))).slice(0, 1).map(r => ({ id: S(r.id), from: 'extra', ex: 1, cost: A.exCost(run, tierOf(f, r.n)) }))); }); };
+/* ---------- your Extra Deck: one of three after the draft and after each boss, and one in every shop. Only cards your deck can Summon as it is, never one you have, and none stronger than the run allows (see TIERS) ---------- */
+/* a Tuner that only works for some Synchro Monsters doesn't count */
+const free = r => !(r.tu && /used as a Synchro Material|Synchro Material Monsters must/i.test(r.tx || '')), bodies = run => run.deck.main.map(id => C.rec(run.fmt, id)).filter(r => C.mon(r) && free(r));
+/* how many pairs of cards in this deck make it: the offers lean to the ones that come up often */
+const ways = (main, e) => { let n = 0; for (const t of main) if (t.tu) for (const r of main) if (!r.tu && +t.lv + +r.lv === +e.lv && summonable(e, [t, r])) n++; return n; };
+const extraFor = (run, cap) => { const f = run.fmt, main = bodies(run), got = new Set(run.deck.extra.map(S)); const l = C.G.FM[f].cards.filter(r => r && !r.cl && !got.has(S(r.id)) && tierOf(f, r.n) > 0 && tierOf(f, r.n) <= cap && C.G.LIMIT(r) > 0 && C.G.playable(f, r.id) && summonable(r, main)); if (f !== 'edison') return l; const n = new Map(l.map(r => [r, ways(main, r)])), top = t => Math.max(0, ...l.filter(r => !t || tierOf(f, r.n) === t).map(r => n.get(r))), all = top(0), by = [0, 1, 2, 3].map(t => t && top(t)), good = l.filter(r => n.get(r) >= Math.max(by[tierOf(f, r.n)] / 2, all / 4));   // the ones that come up often, of each strength
+  return good.length > 2 ? good : l; };
+export const extras = run => { const a = run.adventure, f = run.fmt, cap = a.realm ? Math.min(3, a.leg + 2) : 1; return rollOnce(run, `extra:${a.realm ? run.stop : 'first'}`, () => {
+  const l = shuffle(extraFor(run, cap)), out = [], fresh = r => !out.some(q => q.lv === r.lv && q.k === 'synchro'), add = l => { const r = l.find(r => !out.includes(r) && fresh(r)) || l.find(r => !out.includes(r)); if (r) out.push(r); };
+  for (const t of [cap, cap, Math.max(1, cap - 1)]) add(l.filter(r => tierOf(f, r.n) === t)); while (out.length < 3 && out.length < l.length) add([...l].sort((x, y) => tierOf(f, y.n) - tierOf(f, x.n))); return out.map(r => S(r.id)); }); };
+/* how this deck Summons it, in one line: the pair you have most copies of */
+export const howTo = (run, id) => { const f = run.fmt, e = C.rec(f, id); if (e.k === 'xyz') return (e.tx || '').split(/\r?\n/)[0]; const ms = bodies(run); let best = null;
+  for (const t of ms.filter(r => r.tu)) for (const r of ms) if (!r.tu && +t.lv + +r.lv === +e.lv && summonable(e, [t, r])) { const n = ms.filter(q => !q.tu && +q.lv === +r.lv).length; if (!best || n > best[2]) best = [t.lv, r.lv, n]; }
+  return best ? `Level ${best[0]} Tuner + a Level ${best[1]} monster` : (e.tx || '').split(/\r?\n/)[0]; };
+/* what the object in the room holds */
+export function found(run) {
+  const h = A.placeOf(run)?.hot, f = run.fmt, st = run.road[run.stop], R = A.realms[st.realm]; if (!h || ['perk', 'hand', 'lp'].includes(h.kind)) return null;
+  return rollOnce(run, `hot:${run.stop}:${A.atOf(run)}`, () => { const p = pool(run, 3, []), pick = l => l.length ? draw(f, l) : null;
+    return h.kind === 'equip' ? pick(p.filter(r => r.k === 'spell' && (/equip/i.test(r.sub || r.st || '') || /^Equip only|equipped monster/i.test(r.tx || '')))) || fits(run, 1, 2)[0]
+      : h.kind === 'realm' ? pick(p.filter(r => C.mon(r) && R.cards(r))) : h.kind === 'rare' ? pick(p.filter(r => C.RORD[C.rarityOf(f, r.id)] >= 2 && offered(run, r))) || fits(run, 1, 3)[0] : fits(run, 1, 2)[0]; });
+}
+/* the three cards of your deck to trade first: same kind as the new one, weakest first, never your Signature card */
+export function weakest(run, card) {
+  const f = run.fmt, a = run.adventure, m = C.mon(C.rec(f, card) || {}), val = id => { const r = C.rec(f, id) || {}; return better(f, r) + (mine(run, r) ? 1.5 : 0); };
+  const l = uniq(run.deck.main).filter(id => id !== S(card) && id !== S(a.sig)), same = l.filter(id => C.mon(C.rec(f, id) || {}) === m); return (same.length >= 3 ? same : l).sort((x, y) => val(x) - val(y)).slice(0, 3);
+}
+export const perkCards = (run, k) => uniq(run.deck.main).filter(id => { const n = C.G.LIMIT(C.rec(run.fmt, id)); return k === 'limit' ? n > 0 && n < 3 : n === 3; });
+
+/* ---------- the deck you start with (Zack, 2026-12-25: "we don't want to give a strong core to start"): 6 plain monsters and 2 basic Traps of the type
+   you choose, then 12 picks of 1 out of 3. No Limited cards, no board wipes, no cards the draft can't support, Commons and Rares only ---------- */
+/* every deck type has its own modeled icon, never a card's art (Zack, 2026-12-25). The types, their lines and their cards come with the card pool */
+export const types = f => poolOf(f).types;
+const typeOf = (f, n) => poolOf(f).types.find(t => t.name === n), BASIC = ['Trap Hole', 'Reinforcements', 'Castle Walls', 'Jar of Greed', 'Shadow Spell', 'Raigeki Break'];
+/* the Type and Attribute most of a deck type's monsters share, so its plain starters look the part even when no real deck plays them */
+const look = (f, t) => { const l = whole(f).filter(r => C.mon(r) && t.own.has(S(r.id))), top = k => { const m = new Map(); for (const r of l) m.set(r[k], (m.get(r[k]) || 0) + 1); const [v, n] = [...m].sort((a, b) => b[1] - a[1])[0] || []; return n >= l.length * .6 ? v : null; }; const T = top('r'), Q = top('a'); return r => T ? r.r === T : Q ? r.a === Q : t.name === 'Chaos' ? r.a === 'LIGHT' || r.a === 'DARK' : false; };
+const vanilla = r => r.k === 'normal';
+const tuners = (f, name) => [...(TUNERS[name] || '').split('; '), ...ANY_TUNERS].map(n => n && byName(f, n)).filter(Boolean).slice(0, 2);
+export const isTuner = (f, id) => !!C.rec(f, id)?.tu, tunersIn = run => run.deck.main.filter(id => isTuner(run.fmt, id)).length;
+/* one Tuner in every ten cards keeps a Synchro deck working as it grows */
+const short = run => run.fmt === 'edison' && tunersIn(run) < Math.round((run.deck.main.length + 9) / 10);
+export function core(f, name) {
+  const t = typeOf(f, name), suits = look(f, t), all = whole(f).filter(r => C.mon(r) && !r.tu && vanilla(r) && low(r) && C.G.LIMIT(r) === 3 && +r.atk >= 1200 && +r.atk <= 1800);
+  const own = weigh(all.filter(r => t.own.has(S(r.id)) || suits(r)), r => (+r.atk || 0) / 400), rest = weigh(all.filter(r => !t.own.has(S(r.id)) && !suits(r)), r => (+r.atk || 0) / 400), out = [];
+  for (const l of [own, rest]) for (let c = 0; c < 2; c++) for (const r of l) if (out.length < 6 && out.filter(x => x === S(r.id)).length <= c) out.push(S(r.id));
+  const tr = shuffle(BASIC.map(n => byName(f, n)).filter(Boolean)), tu = f === 'edison' ? tuners(f, name) : []; if (tu.length) out.length = 6 - tu.length;   // in Synchro two of the six monsters are Tuners (Zack, 2026-12-27)
+  return [...out.sort(), ...tu, ...tr.slice(0, 2)];
+}
+/* what a card is for, the word under it in the draft. A monster attacks, holds the line or helps with its effect; the rest protects you or is a trick */
+const HOLD = /declares an attack|attacking monster|attack is declared|negate the attack|Battle Damage.{0,40}(?:0|zero)|not destroyed by battle|cannot be destroyed|(?:Normal|Flip|Special) Summon(?:s|ed).{0,80}destroy/i;
+export const job = (f, id) => { const r = C.rec(f, id) || {}; return C.mon(r) ? (+r.def || 0) >= 1500 && (+r.def || 0) > (+r.atk || 0) || /not destroyed by battle|cannot be destroyed by battle/i.test(r.tx || '') ? 'Defender' : (+r.atk || 0) >= 1400 ? 'Attacker' : 'Helper' : r.sub !== 'Equip' && HOLD.test(r.tx || '') ? 'Protection' : 'Trick'; };
+const NEEDS = /Fusion|Synchro|Xyz|Ritual|Extra Deck|cannot be Normal Summoned/i, WIPE = /destroy all|destroys all/i;
+/* cards that do nothing in a small drafted deck: they need a deck built around them */
+const DULL = new Set(['Reasoning', 'Monster Gate', 'Spell Reproduction', 'Spell Economics', 'Return from the Different Dimension', 'Return of the Different Dimension', 'A Feather of the Phoenix', 'Magician\'s Circle', 'Cold Wave', 'Tsukuyomi', 'Bazoo the Soul-Eater', 'Skull Servant', 'Amazoness Archer', 'Blast Held by a Tribute', 'Peten the Dark Clown', 'Iron Blacksmith Kotetsu', 'Magical Stone Excavation', 'Dimension Fusion', 'Poison Fangs', 'Primal Seed', 'Emergency Provisions', 'Archlord Kristya', 'Light of Intervention', 'Sogen', 'Last Turn', 'Monster Egg', 'Reload', 'Lightning Blade',
+  'Gemini Spark', 'Magic Planter', 'Trade-In', 'Mausoleum of the Emperor', 'Accumulated Fortune', 'Symbols of Duty', 'Fiend Comedian', 'Hidden Armory', 'Scrubbed Raid', 'Future Visions', 'Summoner\'s Art', 'Hand Destruction', 'Magical Mallet', 'Super Rejuvenation', 'Hero Spirit',
+  'Toon World', 'Archfiend\'s Oath', 'Reversal Quiz', 'Self-Destruct Button', 'Convulsion of Nature', 'Heavy Slump', 'Serial Spell', 'Soul Release', 'Share the Pain', 'Smoke Grenade of the Thief', 'Gravekeeper\'s Servant', 'Skull Lair', 'Card of Safe Return', 'Fake Trap', 'Miraculous Rebirth', 'Desert Sunlight', 'Mass Driver', 'The Regulation of Tribe', 'Magical Labyrinth', 'System Down']);
+/* cards that are only good in one deck type */
+const ONLY = { Skyscraper: 'HEROs', 'Miracle Fertilizer': 'Plants', Necrovalley: 'Gravekeepers' };
+/* simple removal any deck can use. Real Edison decks don't play most of it, so without this list Edison's draft offered almost nothing but cards that stall */
+const SIMPLE = new Set(['Sakuretsu Armor', 'Widespread Ruin', 'Trap Hole', 'Raigeki Break', 'Smashing Ground', 'Fissure', 'Hammer Shot', 'Soul Taker', 'Shield Crush', 'Tribute to the Doomed', 'Offerings to the Doomed', 'Enemy Controller', 'Dust Tornado', 'Compulsory Evacuation Device']);
+const STALL = new Set(['Scrap-Iron Scarecrow', 'Defense Draw', 'Dimension Wall', 'Waboku']);
+const NAMES = /(?:named|called) "|include[sd]? "|"[A-Z][^"]+" (?:monster|card)/;   // it only works with other named cards
+function draftable(run) { const f = run.fmt, t = typeOf(f, run.theme), P = poolOf(f), h = counts(run.deck.main), more = whole(f).filter(r => SIMPLE.has(r.n) && C.G.LIMIT(r) === 3 && C.RORD[C.rarityOf(f, r.id)] <= 1).map(r => S(r.id));
+  const ok = plain(f).filter(r => (t.own.has(S(r.id)) || t.more.has(S(r.id)) || P.any.has(S(r.id))) && !P.rare.has(S(r.id)) && C.G.LIMIT(r) === 3 && C.RORD[C.rarityOf(f, r.id)] <= 1).map(r => S(r.id));
+  return uniq([...ok, ...more]).map(id => C.rec(f, id)).filter(r => r && !(ONLY[r.n] && ONLY[r.n] !== run.theme) && !NEEDS.test(r.tx || '') && !WIPE.test(r.tx || '') && !DULL.has(r.n) && (C.mon(r) || !NAMES.test(r.tx || '') || t.word && (r.tx || '').includes(t.word)) && !C.isLock(f, r.id) && works(run, r) && (h.get(S(r.id)) || 0) < Math.min(2, limit(f, r.id))); }
+/* the three cards of this pick. At least 10 of the 20 cards are monsters: when the picks left are only just enough, all three are */
+export const NEED = 10;
+export const picks = run => rollOnce(run, 'draft:' + run.adventure.picks + (run.adventure.turn ? '.' + run.adventure.turn : ''), () => {
+  const f = run.fmt, firm = typeOf(f, run.theme).own, all = draftable(run), main = run.deck.main, m = main.filter(id => C.mon(C.rec(f, id))).length, big = main.filter(id => (+C.rec(f, id)?.lv || 0) > 4).length, left = A.PICKS - run.adventure.picks;
+  /* what the Extra Deck needs: Levels that go with your Tuners (or, in Xyz, with each other), and no more than one Tuner on top of the two you start with */
+  const lv = main.map(id => C.rec(f, id)).filter(r => C.mon(r)), tl = lv.filter(r => r.tu).map(r => +r.lv), top = f === 'hat' ? [3, 4].sort((x, y) => lv.filter(r => +r.lv === y).length - lv.filter(r => +r.lv === x).length)[0] : 0;
+  const goes = r => !C.mon(r) ? 0 : f === 'edison' ? r.tu ? (tl.length > 2 ? -99 : 0) : 3 * tl.filter(t => t + +r.lv >= 5 && t + +r.lv <= 8).length : f === 'hat' && +r.lv === top ? 6 : 0;
+  const w = r => goes(r) + 1 + (SIMPLE.has(r.n) ? 5 : STALL.has(r.n) ? 1 : Math.min(6, C.useOf(f).get(S(r.id)) || 0)) + (firm.has(S(r.id)) ? 10 : 0) + (C.mon(r) && low(r) ? (+r.atk || 0) / 600 : 0), of = j => all.filter(r => job(f, r.id) === j && (!C.mon(r) || low(r) || big < 3)), out = [];
+  const add = l => { const r = weigh(l.filter(r => !out.includes(S(r.id))), w)[0]; if (r) out.push(S(r.id)); return !!r; }, mons = () => all.filter(r => C.mon(r) && (low(r) || big < 3));
+  if (NEED - m >= left) { for (const j of ['Attacker', 'Defender', 'Helper']) add(of(j).filter(r => firm.has(S(r.id)))) || add(of(j)) || add(mons()); }
+  else { const ms = [...of('Attacker'), ...of('Defender'), ...of('Helper')]; add(ms.filter(r => firm.has(S(r.id)))) || add(ms); add(of('Protection')) || add(mons()); add(of('Trick')) || add(mons()); }
+  const n = A.drafts(run), seen = run.adventure.turn ? Object.entries(run.pend).filter(([k]) => k.startsWith('draft:' + run.adventure.picks)).flatMap(([, l]) => l) : [];
+  while (out.length < n && add(NEED - m >= left ? mons() : all)); return seen.length ? out.map(id => { if (!seen.includes(id)) return id; const j = job(f, id), m0 = C.mon(C.rec(f, id)), left2 = all.filter(r => !seen.includes(S(r.id)) && !out.includes(S(r.id)) && (!C.mon(r) || low(r) || big < 3)), r = [q => job(f, q.id) === j, q => C.mon(q) === m0, q => NEED - m < left || C.mon(q)].map(t => weigh(left2.filter(t), w)[0]).find(Boolean); if (r) { out[out.indexOf(id)] = S(r.id); return S(r.id); } return id; }) : out;
+});
+/* Rare find: a Super or Ultra Rare of the deck type you chose, one you can play from the start. It takes the place of a plain starter of its kind */
+export function rareFor(f, name, core) {
+  const t = typeOf(f, name), good = r => r && C.RORD[C.rarityOf(f, r.id)] >= 2 && !C.isLock(f, r.id) && C.G.LIMIT(r) > 0 && !NEEDS.test(r.tx || '') && !WIPE.test(r.tx || '') && !DULL.has(r.n);
+  const own = plain(f).filter(r => t.own.has(S(r.id)) && good(r) && C.mon(r) && low(r) && (+r.atk || 0) >= 1000), any = plain(f).filter(r => good(r) && C.mon(r) && low(r) && (+r.atk || 0) >= 1500 && !NAMES.test(r.tx || '')), r = weigh(own.length ? own : any, r => Math.max(.2, better(f, r)))[0];
+  return r ? { id: S(r.id), at: Math.max(0, core.map(id => C.mon(C.rec(f, id) || {}) && !isTuner(f, id)).lastIndexOf(true)) } : null;
+}
+/* what a boss leaves: three sets of three cards that belong together, and you take one. Rolled again for each of the three times */
+export const sets = run => { const stop = run.stop; return rollOnce(run, `sets:${stop}:${run.adventure.sets}`, () => {
+  const f = run.fmt, st = run.road[stop], R = A.realms[st.realm], used = [], p = () => pool(run, 2, used).filter(r => !NEEDS.test(r.tx || '') && !DULL.has(r.n) && (works(run, r) || ofRealm(R, r))), take = l => { const id = l.length ? draw(f, l) : null; if (id) used.push(id); return id; };
+  const tun = short(run) ? r => !!r.tu && low(r) : null, body = r => C.mon(r) && low(r) && mine(run, r), make = (n, line, ...want) => ({ n, line, ids: want.map(fn => { const l = p(); return take(l.filter(fn)) || take(l.filter(r => C.anyDeck(r) && C.useOf(f).has(S(r.id)))); }).filter(Boolean) });
+  return [make('Hit harder', 'Big attackers and a push.', r => body(r) && +r.atk >= 1600, tun || (r => body(r) && +r.atk >= 1500), r => r.k === 'spell' && C.anyDeck(r) && /ATK|attack/.test(r.tx || '') && !HOLD.test(r.tx || '')),
+    make('Hold the line', 'Protect what you have.', tun || (r => body(r) && job(f, r.id) === 'Defender'), r => r.k === 'trap' && HOLD.test(r.tx || '') && C.anyDeck(r), r => !C.mon(r) && HOLD.test(r.tx || '') && C.anyDeck(r)),
+    make(R.from || 'From the realm', `${R.win} cards and their support.`, r => C.mon(r) && low(r) && R.cards(r), r => C.mon(r) && R.cards(r), r => !C.mon(r) && ofRealm(R, r))];
+}); };
+export { shuffle };

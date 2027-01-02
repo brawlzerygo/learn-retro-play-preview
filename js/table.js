@@ -1,6 +1,23 @@
-import{scanId as A}from"./alternate-art.js?v=1274&b=1798866967";import*as c from"../vendor/three.module.min.js";import{FlatRenderer as I}from"./flat-board.js?v=1274&b=1798866967";function W(u,t){!Number.isInteger(t)||t<1||t>4||(u.userData.foil=t,u.customProgramCacheKey=()=>"lr-board-foil-1",u.onBeforeCompile=s=>{const e="#include <map_fragment>",i="#include <opaque_fragment>";!s.fragmentShader.includes(e)||!s.fragmentShader.
-includes(i)||(s.uniforms.lrRank={value:t},s.fragmentShader=`uniform float lrRank;
-`+s.fragmentShader.replace(e,`
+/* Learn Retro Play: the 3D table (three.js). The backdrop is a Blender render; this draws the cards on it with a camera that
+ matches the render exactly (assets/scenes/<scene>-camera.json), so a card here sits where the mat is in the picture.
+ Coordinates: board units as in Blender (x right, y away from you, z up), converted with B(). Side 1 is you, -1 the computer. */
+import { scanId } from './alternate-art.js?v=1277';
+import * as THREE from '../vendor/three.module.min.js';
+import { FlatRenderer } from './flat-board.js?v=1277';
+
+// Always upload the original decoded scan. Some browsers lose the scan when
+// transferring a painted 2D canvas into WebGL, leaving only the tint. Use one
+// shared shader for all ranks, no intermediate canvas, readback or extra pass.
+function boardFinish(material, rank) {
+  if (!Number.isInteger(rank) || rank < 1 || rank > 4) return;
+  material.userData.foil = rank;
+  material.customProgramCacheKey = () => 'lr-board-foil-1';
+  material.onBeforeCompile = shader => {
+    const slot = '#include <map_fragment>';
+    const output = '#include <opaque_fragment>';
+    if (!shader.fragmentShader.includes(slot) || !shader.fragmentShader.includes(output)) return;
+    shader.uniforms.lrRank = { value: rank };
+    shader.fragmentShader = 'uniform float lrRank;\n' + shader.fragmentShader.replace(slot, `
       #include <map_fragment>
       #ifdef USE_MAP
         vec2 lrUV = vec2(vMapUv.x, 1.0 - vMapUv.y);
@@ -42,7 +59,7 @@ includes(i)||(s.uniforms.lrRank={value:t},s.fragmentShader=`uniform float lrRank
           diffuseColor.rgb = mix(lrScan,ink,edge*neutral*.9);
         }
       #endif
-    `).replace(i,`
+    `).replace(output, `
       #ifdef USE_MAP
         // The warm board lights must not recolor the ghost artwork.
         if (lrRank > 3.5 && lrPx.x >= 49. && lrPx.x < 372. && lrPx.y >= 111. && lrPx.y < 434.) {
@@ -50,68 +67,489 @@ includes(i)||(s.uniforms.lrRank={value:t},s.fragmentShader=`uniform float lrRank
         }
       #endif
       #include <opaque_fragment>
-    `))})}const D=(u,t,s=0)=>new c.Vector3(u,s,-t),p={out:u=>1-Math.pow(1-u,3),inOut:u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,lin:u=>u,quint:u=>1-Math.pow(1-u,5),sine:u=>-(Math.cos(Math.PI*u)-1)/2,in:u=>u*u*u,back:u=>1+(1.4+1)*Math.pow(u-1,3)+1.4*Math.pow(u-1,2)};function H(){const u=document.createElement("canvas");u.width=u.height=256;const t=u.getContext("2d"),s=(i,a)=>{t.beginPath(),t.moveTo(i+a,
-i),t.arcTo(256-i,i,256-i,256-i,a),t.arcTo(256-i,256-i,i,256-i,a),t.arcTo(i,256-i,i,i,a),t.arcTo(i,i,256-i,i,a),t.closePath()};s(6,18),t.fillStyle="rgba(12,6,5,.74)",t.fill(),s(10,15),t.strokeStyle="rgba(214,70,48,.85)",t.lineWidth=7,t.stroke(),t.lineCap="round";for(const[i,a]of[[30,"rgba(12,6,5,.9)"],[18,"#d64630"]])t.lineWidth=i,t.strokeStyle=a,t.beginPath(),t.moveTo(82,82),t.lineTo(174,174),t.moveTo(
-174,82),t.lineTo(82,174),t.stroke();const e=new c.CanvasTexture(u);return e.colorSpace=c.SRGBColorSpace,e.anisotropy=4,e}function b(u,t){u.remove(t),t.geometry.dispose(),t.material.dispose()}const C=.009;export function cardGeometry(u,t,s,e=!1){const i=new c.BoxGeometry(u,t,s),a=i.index.array,r=a.slice(),o=i.groups.slice();if(!e){const d=i.attributes.uv,l=o[3];for(const f of new Set(r.subarray(l.start,
-l.start+l.count)))d.setXY(f,1-d.getX(f),1-d.getY(f))}i.clearGroups();let n=0;for(const d of e?[0,1,4,5,3,2]:[0,1,4,5,2,3]){const{start:l,count:f}=o[d];a.set(r.subarray(l,l+f),n),n+=f}const h=e?30:24;return i.addGroup(0,h,0),i.addGroup(h,6,2),e||i.addGroup(h+6,6,3),i}export class Table{constructor(t,s,e={}){this.cam=s,this.speed=1,this.tokenArt=e.tokenArt||{},this.tokenTile=e.tokenTile||null,this.nameTile=
-e.nameTile||null,this.layout=e.layout||null,this.V=Object.assign({w:1920,h:1080,ox:0,oy:0,dpr:Math.min(2,window.devicePixelRatio||1)},e.view||{}),this.sx=e.shift||0,this.still=!!e.still,this.lite=!!e.lite,this.lite&&(this.V.dpr=e.phone&&+e.lite!=2?Math.min(this.V.dpr,1.5):1);const i=s.board;Object.assign(this,{CW:i.CW,CH:i.CH,G:i.G,MID:i.MID}),this.GPAD=.16,this.DEF_S=1;const a=this.layout&&this.layout.
-metrics;this.PS=a?a.pile:e.phone?.62:1,this.SQZ=a?1:e.phone?.87:1.025,this.COLX=m=>(m-3)*(this.CW+this.G),this.ROW_M=-(this.MID/2+this.CH/2),this.ROW_S=this.ROW_M-(this.CH+this.G),this.phone=!!e.phone,this.phone&&!this.lite&&!this.V.fw&&this.V.w<600&&(this.V.dpr=Math.min(this.V.dpr,1.5));const r=!this.phone,o=r&&!e.flat?t.getContext("webgl2",{alpha:!1,antialias:!this.lite,depth:!0,stencil:!1,premultipliedAlpha:!0,
-preserveDrawingBuffer:!0,powerPreference:this.lite?"default":"high-performance"}):null;this.flat=!!e.flat;const n=this.renderer=e.flat?new I(t,r):new c.WebGLRenderer({canvas:t,context:o||void 0,antialias:!this.lite,alpha:!r,preserveDrawingBuffer:r,powerPreference:this.phone||this.lite?"default":"high-performance"});r&&n.setClearColor(329226,1),n.flat&&(n.again=()=>{this.dead||this.wake()}),!this.phone&&
-!e.view&&(!this.lite||this.flat&&+e.lite!=2)&&(this.fitDpr=()=>{const m=t.getBoundingClientRect().width;if(!m)return;const v=Math.max(1,Math.min(this.flat?1.5:2,m*(window.devicePixelRatio||1)/this.V.w));Math.abs(v-this.V.dpr)<.02||(this.V.dpr=v,this.renderer.setPixelRatio(v),this.renderer.setSize(this.V.w,this.V.h,!1),this.renderer.shadowMap.needsUpdate=!0,this.wake())},this.onResize=()=>{clearTimeout(
-this.rsT),this.rsT=setTimeout(()=>{this.dead||this.fitDpr()},150)},addEventListener("resize",this.onResize)),n.setPixelRatio(this.V.dpr),n.setSize(this.V.w,this.V.h,!1),n.outputColorSpace=c.SRGBColorSpace,n.shadowMap.enabled=!this.lite,n.shadowMap.type=c.PCFSoftShadowMap,n.shadowMap.autoUpdate=!1,this.scene=new c.Scene;const h=2*Math.atan(s.sensor/2/s.lens),d=2*Math.atan(Math.tan(h/2)*(this.V.fh||
-this.V.h)/(this.V.fw||this.V.w));this.camera=new c.PerspectiveCamera(c.MathUtils.radToDeg(d),this.V.w/(this.V.fh||this.V.h),.05,100);const[l,f,w]=s.loc,[g,y,M]=s.target;this.camera.position.copy(D(l,f,w)),this.camera.up.set(0,1,0),this.camera.lookAt(D(g,y,M)),this.camera.updateMatrixWorld(),this.scene.add(new c.HemisphereLight(16773600,3811872,1.55));const x=new c.DirectionalLight(16769730,1.35);x.
-position.copy(D(.6,-1.2,7)),x.target.position.copy(D(0,0,0)),x.castShadow=!0,x.shadow.mapSize.set(this.phone?512:2048,this.phone?512:2048);const P=x.shadow.camera;P.left=-4,P.right=4,P.top=4,P.bottom=-4,P.near=1,P.far=14,x.shadow.radius=5,x.shadow.bias=-8e-4,this.scene.add(x,x.target);const S=new c.Mesh(new c.PlaneGeometry(14,14),new c.ShadowMaterial({opacity:.42,depthWrite:!1}));S.rotation.x=-Math.
-PI/2,S.position.y=.001,S.receiveShadow=!0,this.scene.add(S),this.loader=new c.TextureLoader,this.tex=new Map,this.hot=0,this.wake=()=>{const m=performance.now();this.dirty=!0,this.hot=m,this.act=m,this.calm&&this.setCalm(!1),this.resume()},this.act=performance.now(),this.calm=!1,this.idleDelay=2500,this.glowTime=this.glowAt=this.act,this.onInput=()=>{this.act=performance.now(),this.calm&&(this.setCalm(
-!1),this.resume())};for(const m of["pointerdown","keydown","wheel","touchstart"])addEventListener(m,this.onInput,{passive:!0,capture:!0});t.addEventListener("webglcontextlost",m=>{m.preventDefault(),this.lost=!0,setTimeout(()=>{this.lost&&!this.dead&&dispatchEvent(new CustomEvent("lr:gllost"))},2500)},!1),t.addEventListener("webglcontextrestored",()=>{this.lost=!1,this.renderer.shadowMap.needsUpdate=
-!0,this.wake(),this.hot=performance.now()+1500},!1);{const m=this.scene.add.bind(this.scene),v=this.scene.remove.bind(this.scene);this.scene.add=(...k)=>(this.wake(),m(...k)),this.scene.remove=(...k)=>(this.wake(),v(...k))}{const m=this.loader.load.bind(this.loader);this.loader.load=(v,k,z,T)=>m(v,G=>{this.wake(),k&&k(G)},z,T)}const V=new Set(["constructor","url","slot","pileTop","screenToWorld","\
-ndc","project","cardScreen","where","has","loop","step","wait","bindPointer","dispose","canvasHidden","pose","resume","setCalm","draw"]);for(const m of Object.getOwnPropertyNames(Table.prototype))if(!V.has(m)&&typeof this[m]=="function"){const v=this[m];this[m]=function(...k){return this.wake(),v.apply(this,k)}}this.cardGeo=cardGeometry(this.CW,.008,this.CH),this.pileGeo=cardGeometry(this.CW,1,this.
-CH,!0),this.edgeMat=new c.MeshLambertMaterial({color:789001}),this.backMat=this.faceMat("back"),this.backMats=[this.backMat,this.backMat],this.sideMats=[null,null],this.xMats=[null,null],this.xSide=[null,null],this.cards=new Map,this.matHost=new Map,this.matLast=new Map,this.piles=new Map,this.zones=[],this.glows=new Map,this.pileGlows=new Map,this.rings=[],this.fx=[],this.tweens=[],this.ray=new c.
-Raycaster,this.ptr=new c.Vector2,this.onHover=()=>{},this.onClick=()=>{},this.onFrame=()=>{},this.buildZones(),this.loop=this.loop.bind(this),this.asleep=!1,requestAnimationFrame(this.loop),this.lastFrame=performance.now(),this.watch=()=>{if(this.dead)return;const m=performance.now();this.tweens.length&&m-this.lastFrame>250&&this.step(m),this.asleep&&!this.phone&&m-(this.lastDraw||0)>=999&&!this.canvasHidden()&&
-this.draw(m),this.fitDpr&&m-(this.fitAt||0)>2e3&&!this.canvasHidden()&&(this.fitAt=m,this.fitDpr()),!this.calm&&m-this.act>this.idleDelay&&m>=this.hot&&!this.tweens.length&&this.setCalm(!0),this.asleep&&this.calm&&!this.sleepClock&&(clearInterval(this.tick),this.sleepClock=!0,this.tick=this.phone?null:setInterval(this.watch,1e3))},this.tick=setInterval(this.watch,100),this.fitDpr&&this.fitDpr(),this.
-zoomView(1),this.onVis=()=>{if(document.hidden)for(const m of this.tweens.splice(0))m.fn(1),m.res()},document.addEventListener("visibilitychange",this.onVis)}url(t){return t==="back"?"img/back.webp":typeof t=="string"&&t.startsWith("sleeve:")?t.slice(7):typeof t=="string"&&this.tokenArt[t]?`img/${this.tokenArt[t][0]}.webp`:typeof t=="string"&&t.startsWith("tok-")&&self.TOKEN_IMG&&self.TOKEN_IMG.has(
-+t.slice(4))?`img/tok/${t.slice(4)}.webp`:typeof t=="string"&&t.startsWith("tok-")&&this.tokenTile?this.tokenTile(t):self.tenguFace?.(t)||`img/${t}.webp`}faceMat(t){if(t=A(t),this.tex.has(t))return this.tex.get(t);const s=t!=="back"&&this.backMat&&this.backMat.map,e=new c.MeshLambertMaterial(s?{map:s}:{color:2760987});this.tex.set(t,e),e.userData.ready=new Promise(l=>{e.userData.done=l});const i=window.
-lrPrints&&typeof t=="string"&&t.startsWith("foil/")?t.split("/"):null,a=this.url(i?+i[1]:t),r=(l,f)=>f&&!/^(data|blob):/.test(l)?l+(l.includes("?")?"&":"?")+"r="+f:l,o=()=>{let l=!1;return this.scene.traverse(f=>{(f.material===e||Array.isArray(f.material)&&f.material.includes(e))&&(l=!0)}),l},n=l=>{e.userData.done(),l<40&&o()?setTimeout(()=>{!e.userData.gone&&!e.userData.ok&&h(l+1)},12e3):this.tex.
-get(t)===e&&this.tex.delete(t)},h=l=>{let f=!1;const w=/^(data|blob):/.test(a)?0:setTimeout(()=>{f||e.userData.ok||e.userData.gone||(f=!0,l<3?h(l+1):n(l))},8e3);this.loader.load(r(a,l),g=>{if(clearTimeout(w),e.userData.gone||e.userData.ok){g.dispose();return}g.colorSpace=c.SRGBColorSpace,g.anisotropy=this.lite?1:this.renderer.capabilities.getMaxAnisotropy(),i&&W(e,+i[2]),s||e.color.set(16777215),e.
-userData.tile&&(e.userData.tile.dispose(),e.userData.tile=null),e.map=g,e.needsUpdate=!0,e.userData.ok=!0,this.wake();try{this.renderer.initTexture(g)}catch{}e.userData.done()},void 0,()=>{if(clearTimeout(w),!(f||e.userData.ok)){if(f=!0,e.userData.gone){e.userData.done();return}l<3&&!/^(data|blob):/.test(a)?setTimeout(()=>h(l+1),[900,2500,6e3][l]):/^(data|blob):/.test(a)?(e.userData.done(),this.tex.
-get(t)===e&&this.tex.delete(t)):n(l)}})},d=s&&this.nameTile&&!String(t).startsWith("sleeve:")&&!/^(data|blob):/.test(a)?i?i[1]:t:null;return d!=null&&setTimeout(()=>{if(e.userData.ok||e.userData.gone||this.dead)return;const l=this.nameTile(d);l&&this.loader.load(l,f=>{if(e.userData.ok||e.userData.gone){f.dispose();return}f.colorSpace=c.SRGBColorSpace,e.userData.tile=e.map=f,e.needsUpdate=!0})},500),
-h(0),e}pruneTex(){const t=new Set;this.scene.traverse(s=>{const e=Array.isArray(s.material)?s.material:s.material?[s.material]:[];for(const i of e)t.add(i)});for(const[s,e]of this.tex)!t.has(e)&&s!=="back"&&!this.backMats.includes(e)&&!this.sideMats.includes(e)&&!this.xMats.includes(e)&&!this.xSide.includes(e)&&(e.userData.gone=!0,e.map&&e.map!==(this.backMat&&this.backMat.map)&&e.map.dispose(),e.
-dispose(),this.tex.delete(s))}setSleeve(t,s=1,e=null){const i=s===1?0:1;this.backMats[i]=!t||t==="img/back.webp"?this.backMat:this.faceMat("sleeve:"+t),this.sideMats[i]=e?this.faceMat("sleeve:"+e):null;for(const a of this.cards.values())(a.oside||a.side)===s&&this.dressBack(a);for(const a of this.piles.values())a.m.userData.pile.side===s&&a.top==null&&(a.m.material[2]=this.pileBack(a.m.userData.pile))}setExtraSleeve(t,s=1,e=null){
-const i=s===1?0:1;this.xMats[i]=t?t==="img/back.webp"?this.backMat:this.faceMat("sleeve:"+t):null,this.xSide[i]=t&&e?this.faceMat("sleeve:"+e):null;for(const a of this.cards.values())a.x&&(a.oside||a.side)===s&&this.dressBack(a);for(const a of this.piles.values()){const r=a.m.userData.pile;r.side===s&&r.kind==="extra"&&a.top==null&&(a.m.material[2]=this.pileBack(r))}}pileBack({side:t,kind:s}){const e=t===
-1?0:1;return s==="extra"&&this.xMats[e]||this.backMats[e]}dressBack(t){const s=(t.oside||t.side)===1?0:1,e=t.x&&this.xMats[s],i=e?t.def&&this.xSide[s]||e:t.def&&this.sideMats[s]||this.backMats[s];t.m.material[3]=i,t.id==null&&(t.m.material[2]=i)}makeCard(t,s,e){const i=t!=null?this.faceMat(t):this.backMats?this.backMats[e===1?0:1]:this.backMat,a=new c.Mesh(this.cardGeo,[this.edgeMat,this.edgeMat,i,
-this.backMats[e===1?0:1]]);a.castShadow=!0,a.rotation.z=s?0:Math.PI;const r=new c.Group;return r.add(a),this.scene.add(r),{g:r,m:a}}setFace(t,s){s==null||t.id===s||(t.id=s,t.m.material[2]=this.faceMat(s))}slot(t,s,e){const i=t,a=this.COLX,r=this.ROW_M,o=this.ROW_S,n=this.layout?this.layout(s,e,i):{m:[a(e+1),r],st:[a(e+1),o],fz:[a(0),r],extra:[a(0),o],gy:[a(6),r],deck:[a(6),o],ban:[a(6)+this.CW+this.
-G+.08,r]}[s];return D(n[0]*i,n[1]*i,.006)}pileTop(t,s){const e=this.piles.get(t+":"+s),i=this.slot(t,s);return i.y=(e?e.h:0)+.008,i}screenToWorld(t,s,e=1.2){this.ndc(t,s),this.ray.setFromCamera(this.ptr,this.camera);const i=(e-this.ray.ray.origin.y)/this.ray.ray.direction.y;return this.ray.ray.origin.clone().add(this.ray.ray.direction.clone().multiplyScalar(i))}ndc(t,s){const e=this.V;this.ptr.set(
-(t-e.ox)/e.w*2-1,-((s-e.oy)/e.h)*2+1)}project(t){const s=t.clone().project(this.camera),e=this.V;return{x:e.ox+(s.x+1)/2*e.w,y:e.oy+(1-s.y)/2*e.h}}setView(t){const s=t.w&&t.w!==this.V.w||t.h&&t.h!==this.V.h;Object.assign(this.V,t,{dpr:this.V.dpr}),s&&(this.renderer.setSize(this.V.w,this.V.h,!1),this.camera.aspect=this.V.w/(this.V.fh||this.V.h),this.camera.updateProjectionMatrix()),this.zoomView(this.
-zv||1)}cardScreen(t,s=0){const e=this.cards.get(t);if(!e)return null;const i=e.g.position.clone();return s&&i.add(new c.Vector3(0,0,s*(e.def?this.CW:this.CH)/2)),this.project(i)}tween(t,s,e=p.out){return t=t*this.speed,new Promise(i=>{if(t<8||document.hidden||this.dead){s(1),i();return}this.tweens.push({t0:performance.now(),dur:t,fn:s,e,res:i})})}wait(t){return this.tween(t,()=>{})}async glide(t,s,e,i,a=420,r=.5,o={}){
-const n=t.g.position.clone(),h=t.g.rotation.y,d=t.m.rotation.z,l=i?0:Math.PI,f=t.g.scale.x,w=t.base||1;let g=e-h;for(;g>Math.PI;)g-=2*Math.PI;for(;g<-Math.PI;)g+=2*Math.PI;const y=o.peak||.42;await this.tween(a,M=>{const x=o.smooth?p.inOut(M):p.sine(M);t.g.position.lerpVectors(n,s,x);const P=M<y?Math.sin(Math.PI/2*M/y):Math.cos(Math.PI/2*(M-y)/(1-y));t.g.position.y+=P*r,t.g.rotation.y=h+g*p.inOut(
-Math.min(1,M*(o.smooth?1:1.15)));{const S=f+(w-f)*p.inOut(M);t.g.scale.set(S,1,S)}t.m.rotation.z=d+(l-d)*p.inOut(Math.min(1,Math.max(0,(M-.1)/.7))),o.tilt&&(t.g.rotation.x=Math.sin(Math.PI*M)*o.tilt)},p.lin),t.g.position.copy(s),t.g.rotation.y=e,t.m.rotation.z=l,t.g.rotation.x=0,o.settle!==!1&&await this.settle(t,o.settle||.06)}settle(t,s=.06){const e=t.g.position.y,i=t.base||1;return this.tween(170,
-a=>{const r=i*(1+s*(1-p.out(a)));t.g.scale.set(r,1,r),t.g.position.y=e+.03*(1-p.out(a))},p.lin).then(()=>{t.g.scale.set(i,1,i),t.g.position.y=e})}pose(t,s){return(t===1?0:Math.PI)+(s?Math.PI/2:0)}async place(t,s,e,i,a){const r=this.slot(s,e,i);r.y=.012;let o=this.cards.get(t);const n=!o,h=e==="m"&&(a.pos==="def"||a.pos==="set"&&!a.fdAtk),d=this.pose(s,h),l=window.lrPrints?.face?.(t,a.id,a.owner??(s===
-1?0:1))??a.id;if(!o){const w=a.owner===0?1:a.owner===1?-1:s,g=this.makeCard(l,!1,w);a.over&&(g.m.position.y=a.over*C),o={...g,id:a.id,up:!1,def:h,side:s,zone:e,i,oside:w},this.cards.set(t,o),this.setFace(o,a.id);const y=a.from||r.clone().add(new c.Vector3(0,.8,0));o.g.position.copy(y),o.g.rotation.y=a.fromRotY!=null?a.fromRotY:d,o.m.rotation.z=a.fromUp?0:Math.PI,a.fromUp==null&&(o.m.rotation.z=a.up?
-0:Math.PI)}a.id!=null&&(o.id!==a.id||a.up&&o.faceKey!==l)&&(o.id=a.id,o.m.material[2]=this.faceMat(l)),a.id!=null&&(o.faceKey=l),!o.x&&a.id!=null&&this.extraCard?.(a.id)&&(o.x=!0,this.dressBack(o));{const w=a.owner===0?1:a.owner===1?-1:o.oside||s;w!==o.oside&&(o.oside=w,this.dressBack(o))}Object.assign(o,{def:h,side:s,zone:e,i,up:!!a.up,base:e==="fz"?this.PS:h?this.DEF_S:1}),(this.sideMats[0]||this.
-sideMats[1]||this.xSide[0]||this.xSide[1])&&this.dressBack(o),typeof l=="string"&&l.startsWith("foil/")?window.lrPrints?.track?.(this):window.lrPrints?.material?.(this,o,t,a);const f=!a.up;if(n&&a.rise){const w=o.g.position.y;o.g.scale.setScalar(this.PS||1),await this.tween(260,g=>{o.g.position.y=w+g*.5},p.out)}await this.glide(o,r,d,!!a.up,a.dur||(f?380:480),a.lift!=null?a.lift:f?.3:.6,{peak:f?.4:
-.45,tilt:f?0:-.18,settle:f?.03:.06,smooth:!0})}async gather(t,s,e){const i=t.map(n=>this.cards.get(n)).filter(Boolean),a=this.slot(s,"m",2);for(let n=i.length-1;n>0;n--){const h=Math.floor(Math.random()*(n+1));[i[n],i[h]]=[i[h],i[n]]}const r=n=>{const h=a.clone();return h.y=.45+n*C,h};await Promise.all(i.map((n,h)=>(n.i=-1,n.up=!1,n.id=null,this.glide(n,r(h),this.pose(s,!0),!1,e,.1,{smooth:!0,settle:!1}))));
-const o=i.map(n=>n.g.position.y).sort(()=>Math.random()-.5);i.forEach((n,h)=>{n.g.position.y=o[h]})}matAt(t,s){const e=Math.min(.085,.22/s);return[(s-t)*e*this.CW,t*C,(s-t)*e*.5*this.CW]}async stackMat(t,s,e,i,a){const r=this.cards.get(t);if(!r)return;const o=this.matAt(i,a),n=this.slot(s,"m",e);n.y=.012+o[1],n.x+=o[0]*s,n.z+=o[2]*s,r.def=!1,r.base=1,await this.glide(r,n,this.pose(s,!1),!0,380,.25,
-{smooth:!0,settle:.02})}setMats(t,s){const e=this.cards.get(t);if(!e)return;const i=s.map(a=>a.u+":"+(a.face??a.id)).join();if((e.matKey||"")!==i){for(const a of e.mats||[])e.g.remove(a);e.matKey=i,e.mats=[],e.m.position.y=s.length*C;for(const[a,r]of this.matHost)r===t&&this.matHost.delete(a);s.forEach((a,r)=>{const o=this.cards.get(a.u);o&&(this.cards.delete(a.u),this.unglow(a.u),this.scene.remove(
-o.g));const n=a.face??a.id,h=new c.Mesh(this.cardGeo,[this.edgeMat,this.edgeMat,n!=null?this.faceMat(n):this.backMat,this.backMat]);h.position.set(...this.matAt(r,s.length)),h.castShadow=!0,h.userData.mat=a.u,e.g.add(h),e.mats.push(h),this.matHost.set(a.u,t),typeof n=="string"&&n.startsWith("foil/")&&window.lrPrints?.track?.(this)}),s.length&&this.matLast.set(t,this.slot(e.side,"m",e.i)),this.wake()}}takeMat(t){
-const s=this.matHost.get(t);if(s==null)return null;this.matHost.delete(t);const e=this.cards.get(s);if(!e)return this.matLast.get(s)?.clone()||null;const i=(e.mats||[]).findIndex(o=>o.userData.mat===t);if(i<0)return e.g.position.clone();const a=e.mats[i],r=a.getWorldPosition(new c.Vector3);return e.g.remove(a),e.mats.splice(i,1),e.matKey=null,r}async remove(t,s,e={}){const i=this.cards.get(t);i&&(this.
-cards.delete(t),this.unglow(t),s&&await this.glide(i,s,e.rotY!=null?e.rotY:i.g.rotation.y,e.up!=null?e.up:i.up,e.dur||420,.45,{settle:!1,peak:.4}),this.scene.remove(i.g))}async fly(t,s,e,i={}){const a=this.makeCard(t,i.up!==!1&&t!=null,i.side);a.g.position.copy(s),a.g.rotation.y=i.rotY||0;const r={...a,up:i.up!==!1&&t!=null};await this.glide(r,e,i.rotY||0,i.toUp!=null?i.toUp:r.up,i.dur||400,i.lift!=
-null?i.lift:.4,{settle:!1,peak:.45}),this.scene.remove(a.g)}async flip(t,s,e=!0,i=190){const a=this.cards.get(t);if(!a)return;const r=a.m.rotation.z,o=e?0:Math.PI,n=a.g.position.y,h=e&&s!=null?window.lrPrints?.face?.(t,s,a.oside===1?0:1)??s:null,d=h!=null&&a.faceKey!==h?this.faceMat(h):null,l=f=>{a.m.rotation.z=r+(o-r)*p.inOut(f),a.ride||(a.g.position.y=n+Math.sin(Math.PI*f)*.32)};if(await this.tween(
-i,f=>l(f/2),p.lin),d&&!d.userData.ok&&d.userData.ready&&!document.hidden&&!this.dead){let f=!0;this.tween(300,()=>{f&&l(.5)},p.lin),await Promise.race([d.userData.ready,new Promise(w=>setTimeout(w,300*this.speed))]),f=!1}typeof h=="string"&&h.startsWith("foil/")&&window.lrPrints?.track?.(this),d&&(a.id=s,a.faceKey=h,a.m.material[2]=d),await this.tween(i,f=>l(.5+f/2),p.lin),a.up=e,!a.ride&&(a.g.position.
-y=n,await this.settle(a,.03))}async turnTo(t,s){const e=this.cards.get(t);if(!e)return;const i=e.g.rotation.y,a=this.pose(e.side,s),r=e.g.scale.x,o=s?this.DEF_S:1;e.base=o;const n=e.g.position.y;await this.tween(320,h=>{e.g.rotation.y=i+(a-i)*p.inOut(h),e.g.position.y=n+Math.sin(Math.PI*h)*.08;const d=r+(o-r)*p.inOut(h);e.g.scale.set(d,1,d)},p.lin),e.g.position.y=n,e.g.scale.set(o,1,o),e.def=s,(this.
-sideMats[0]||this.sideMats[1]||this.xSide[0]||this.xSide[1])&&this.dressBack(e)}directAt(t){const s=this.cards.get(t);if(!s)return null;const e=this.slot(-s.side,"st",2).z;return new c.Vector3(s.g.position.x,.3,e)}async lunge(t,s,e={}){const i=this.cards.get(t);if(!i)return;const a=i.g.position.clone(),r=i.g.rotation.order,o=i.g.rotation.y;i.g.rotation.order="YXZ";const n=s.clone().sub(a);n.y=0;const h=a.
-clone().sub(n.clone().normalize().multiplyScalar(.18));h.y=.45;const d=a.clone().add(n.clone().multiplyScalar(.82));d.y=.25;let l=Math.atan2(-n.x,-n.z)-o;for(;l>Math.PI;)l-=2*Math.PI;for(;l<-Math.PI;)l+=2*Math.PI;i.def&&(l=0),await this.tween(240,f=>{i.g.position.lerpVectors(a,h,f),i.g.rotation.y=o+l*f,i.g.rotation.x=-.35*f},p.out),e.strike&&e.strike(170*this.speed),await this.tween(170,f=>{i.g.position.
-lerpVectors(h,d,f),i.g.rotation.x=-.35+.55*f},p.in),this.burst(s,16769208,1.1),this.board&&this.board.hit(s),this.shakeCam(.06),await this.tween(320,f=>{i.g.position.lerpVectors(d,a,f),i.g.rotation.x=.2*(1-f),i.g.rotation.y=o+l*(1-f)},p.quint),i.g.position.copy(a),i.g.rotation.x=0,i.g.rotation.z=0,i.g.rotation.y=o,i.g.rotation.order=r}lift(t){const s=this.cards.get(t);s&&(this.cards.delete(t),this.
-unglow(t),this.scene.remove(s.g))}async vanish(t){const s=this.cards.get(t);if(!s)return;this.cards.delete(t),this.unglow(t);const e=s.g.position.clone(),i=s.g.scale.x,a=[].concat(s.m.material).map(r=>{const o=r.clone();return o.transparent=!0,o});s.m.material=a,await this.tween(200,r=>{s.g.position.y=e.y+r*.12,s.g.scale.setScalar(i*(1-.15*r));for(const o of a)o.opacity=1-r},p.out),a.forEach(r=>r.
-dispose()),this.scene.remove(s.g)}softTex(t){const s=this.soft||={};if(s[t])return s[t];const e=document.createElement("canvas");e.width=e.height=256;const i=e.getContext("2d"),a=i.createRadialGradient(128,128,0,128,128,126);for(const[o,n]of t==="rift"?[[0,"rgba(6,3,14,1)"],[.56,"rgba(14,7,34,.96)"],[.68,"rgba(110,80,255,.8)"],[.73,"rgba(200,186,255,.7)"],[.8,"rgba(110,80,255,.32)"],[1,"rgba(90,60\
-,220,0)"]]:[[0,"rgba(240,222,190,0)"],[.62,"rgba(240,222,190,0)"],[.8,"rgba(240,222,190,.75)"],[1,"rgba(240,222,190,0)"]])a.addColorStop(o,n);i.fillStyle=a,i.fillRect(0,0,256,256);const r=new c.CanvasTexture(e);return r.colorSpace=c.SRGBColorSpace,s[t]=r}disc(t,s,e,i){const a=new c.Mesh(new c.PlaneGeometry(e,e),new c.MeshBasicMaterial({map:this.softTex(t),transparent:!0,depthWrite:!1}));return a.rotation.
-x=-Math.PI/2,a.position.set(s.x,i,s.z),this.scene.add(a),a}async rift(t){const s=this.cards.get(t);if(!s)return;this.cards.delete(t),this.unglow(t);const e=s.g.position.clone(),i=s.g.rotation.y,a=s.g.scale.x,r=this.disc("rift",e,this.CH*1.55,.009);await this.tween(600,o=>{const n=o<.3?p.out(o/.3):o>.78?1-p.in((o-.78)/.22):1,h=p.in(Math.min(1,Math.max(0,(o-.14)/.62))),d=Math.sin(Math.PI*Math.min(1,
-o/.5))*.12;r.scale.set(Math.max(.001,n),Math.max(.001,n*.86),1),r.rotation.z=o*1.2,s.g.position.y=e.y+d*(1-h)+.004,s.g.rotation.y=i+h*1.5,s.g.scale.setScalar(Math.max(.001,a*(1-h)))},p.lin),this.scene.remove(s.g),b(this.scene,r)}thud(t){const s=this.disc("dust",t,this.CH*1.5,.007);return this.shakeCam(.05),this.tween(420,e=>{const i=.7+p.out(e)*1.15;s.scale.set(i,i,1),s.material.opacity=1-e},p.lin).
-then(()=>b(this.scene,s))}where(t){const s=this.cards.get(t);return s?s.g.position.clone():null}has(t){return this.cards.has(t)}clearField(t){t.size||this.blockZones([]);for(const[s,e]of this.cards)t.has(s)||(this.scene.remove(e.g),this.cards.delete(s),this.unglow(s))}setPile(t,s,e,i){const a=t+":"+s;let r=this.piles.get(a);if(!r){const h=new c.Mesh(this.pileGeo,[this.edgeMat,this.edgeMat,this.pileBack(
-{side:t,kind:s})]);h.scale.x=h.scale.z=this.PS,h.castShadow=!0,h.rotation.y=t===1?0:Math.PI,h.userData.pile={side:t,kind:s},this.scene.add(h),r={m:h,n:-1,top:void 0,h:0},this.piles.set(a,r)}const o=e?Math.max(.006,Math.min(e,60)*.0036):0;r.m.visible=e>0,r.m.scale.y=Math.max(o,1e-4);const n=this.slot(t,s);r.m.position.set(n.x,o/2+.002,n.z),r.h=o,typeof i=="string"&&i.startsWith("foil/")&&window.lrPrints?.
-track?.(this),r.top!==i&&(r.top=i,r.m.material[2]=i!=null?this.faceMat(i):this.pileBack({side:t,kind:s})),r.n=e}buildZones(){this.GPAD=this.GPAD||.16;const t=new c.PlaneGeometry(this.CH+2*this.GPAD,this.CH+2*this.GPAD);for(const s of[1,-1])for(const e of["m","st"])for(let i=0;i<5;i++){const a=this.glowMat(7536609,.2);a.uniforms.uHalf.value.x=this.CH/2;const r=new c.Mesh(t,a);r.rotation.x=-Math.PI/
-2,r.position.copy(this.slot(s,e,i)),r.position.y=.004,r.userData.zone={side:s,zone:e,i},r.visible=!1,this.scene.add(r),this.zones.push(r)}}lightZones(t){for(const s of this.zones){const e=s.userData.zone;s.visible=!!t.find(i=>i.side===e.side&&i.zone===e.zone&&i.i===e.i)}}blockZones(t){const s=new Set(t.map(e=>e.side+":"+e.zone+":"+e.i));this.blocks=this.blocks||new Map;for(const[e,i]of this.blocks)
-s.has(e)||(b(this.scene,i),this.blocks.delete(e),this.wake());for(const e of t){const i=e.side+":"+e.zone+":"+e.i;if(this.blocks.has(i))continue;const a=new c.Mesh(new c.PlaneGeometry(Math.min(this.CH,Math.abs(this.slot(e.side,e.zone,1).x-this.slot(e.side,e.zone,0).x)*.97),this.CH),new c.MeshBasicMaterial({map:this.blockTex||(this.blockTex=H()),transparent:!0,depthWrite:!1}));a.rotation.x=-Math.PI/
-2,a.position.copy(this.slot(e.side,e.zone,e.i)),a.position.y=.0035,this.scene.add(a),this.blocks.set(i,a),this.wake()}}glowMat(t,s=0){const e=new c.Color(t);return new c.ShaderMaterial({transparent:!0,depthWrite:!1,blending:c.AdditiveBlending,uniforms:{uTime:{value:0},uColor:{value:e},uHalf:{value:new c.Vector2(this.CW/2,this.CH/2)},uPad:{value:this.GPAD},uFill:{value:s},uAmp:{value:1}},vertexShader:"\
-varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:`
+    `);
+  };
+}
+
+const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
+const ease = { out: k => 1 - Math.pow(1 - k, 3), inOut: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, lin: k => k,
+  quint: k => 1 - Math.pow(1 - k, 5), sine: k => -(Math.cos(Math.PI * k) - 1) / 2, in: k => k * k * k,
+  back: k => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); } };
+
+// Only for effects that own both resources. Cards and zone planes share theirs.
+function blockTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const box = (a, r) => { x.beginPath(); x.moveTo(a + r, a); x.arcTo(256 - a, a, 256 - a, 256 - a, r); x.arcTo(256 - a, 256 - a, a, 256 - a, r); x.arcTo(a, 256 - a, a, a, r); x.arcTo(a, a, 256 - a, a, r); x.closePath(); };
+  box(6, 18); x.fillStyle = 'rgba(12,6,5,.74)'; x.fill(); box(10, 15); x.strokeStyle = 'rgba(214,70,48,.85)'; x.lineWidth = 7; x.stroke();
+  x.lineCap = 'round'; for (const [w, col] of [[30, 'rgba(12,6,5,.9)'], [18, '#d64630']]) { x.lineWidth = w; x.strokeStyle = col; x.beginPath(); x.moveTo(82, 82); x.lineTo(174, 174); x.moveTo(174, 82); x.lineTo(82, 174); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function releaseEffect(scene, mesh) {
+  scene.remove(mesh);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+}
+
+// Keep BoxGeometry's normals and winding. All edges share one material,
+// so submit them together. Slots 2 and 3 stay compatible with flips and FX.
+const MAT_H = 0.009;   // one Xyz Material's thickness in the stack
+export function cardGeometry(width, height, depth, pile = false) {
+  const geo = new THREE.BoxGeometry(width, height, depth);
+  const index = geo.index.array, original = index.slice();
+  const groups = geo.groups.slice();
+  // Rotate only the underside UVs so the pile and face-down cards can
+  // use the same texture (including custom sleeves) without a second upload.
+  if (!pile) {
+    const uv = geo.attributes.uv;
+    const bottom = groups[3];
+    for (const i of new Set(original.subarray(bottom.start, bottom.start + bottom.count)))
+      uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i));
+  }
+  geo.clearGroups();
+  let cursor = 0;
+  for (const face of (pile ? [0, 1, 4, 5, 3, 2] : [0, 1, 4, 5, 2, 3])) {
+    const { start, count } = groups[face];
+    index.set(original.subarray(start, start + count), cursor);
+    cursor += count;
+  }
+  const edges = pile ? 30 : 24;
+  geo.addGroup(0, edges, 0);
+  geo.addGroup(edges, 6, 2);
+  if (!pile) geo.addGroup(edges + 6, 6, 3);
+  return geo;
+}
+
+export class Table {
+  constructor(canvas, cam, opts = {}) {
+    this.cam = cam; this.speed = 1; this.tokenArt = opts.tokenArt || {}; this.tokenTile = opts.tokenTile || null; this.nameTile = opts.nameTile || null; this.layout = opts.layout || null;   // a board's own zone layout (boards.js)
+    // the view: the canvas's size on the stage and where it sits (desktop 1920x1080 at 0,0; the phone layout draws the upright
+    // render at the phone's width and moves it up on short phones). project() and pointer picks work in stage pixels.
+    this.V = Object.assign({ w: 1920, h: 1080, ox: 0, oy: 0, dpr: Math.min(2, window.devicePixelRatio || 1) }, opts.view || {});
+    this.sx = opts.shift || 0;   // computers: the board sits this many stage pixels right of center, beside the card pane. The camera does it, so picks and project() follow
+    // the light board (a player's report R-1267, Dec 5: a phone kept dropping the board's graphics and then refused new ones): after a drop
+    // on a phone the board comes back with no shadows, edge smoothing or extra texture filtering, a fraction of the memory. Phones keep the
+    // usual 1.5x sharpness (1x on a 3x screen read as a blurred field: a player's report, Dec 23, 2026); 1x only if the light board drops too (lite 2)
+    this.still = !!opts.still; this.lite = !!opts.lite; if (this.lite) this.V.dpr = opts.phone && +opts.lite !== 2 ? Math.min(this.V.dpr, 1.5) : 1;
+    const b = cam.board; Object.assign(this, { CW: b.CW, CH: b.CH, G: b.G, MID: b.MID });
+    this.GPAD = 0.16;   // how far the card glow reaches past the card
+    this.DEF_S = 1;
+    const portrait = this.layout && this.layout.metrics;
+    this.PS = portrait ? portrait.pile : opts.phone ? 0.62 : 1;
+    this.SQZ = portrait ? 1 : opts.phone ? 0.87 : 1.025;
+    this.COLX = i => (i - 3) * (this.CW + this.G);
+    this.ROW_M = -(this.MID / 2 + this.CH / 2); this.ROW_S = this.ROW_M - (this.CH + this.G);
+
+    // phones (Zack, 2026-11-25: the phone ran hot): no forced high-power GPU, a smaller shadow map, and frames only when something changes (loop)
+    this.phone = !!opts.phone;
+    // Keep artwork sampling and CSS coordinates intact. Limit the phone
+    // framebuffer only. Large tablets use their existing view. 2x, not 1.5x: the board looked blurry beside the sharp cards and words (R-3254; Zack, 2027-01-01). Lighter boards keep 1.5x
+    if (this.phone && !this.lite && !this.V.fw && this.V.w<600)
+      this.V.dpr=Math.min(this.V.dpr,2);
+    // computers: a solid canvas that keeps its last picture. A see-through canvas drawn only when something changes showed blank strips
+    // across the board in Chrome on some PCs, about once a second, with or without the zoom (a player's Discord report, 2026-12-04;
+    // R-1127, R-1155). Every board draws its own floor over the whole frame, so nothing behind the canvas needs to show through.
+    const solid = !this.phone;
+    // (three.js always asks the browser for a see-through canvas, so the solid one is made here and handed to it; null falls back)
+    const context = solid && !opts.flat ? canvas.getContext('webgl2', { alpha: false, antialias: !this.lite, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: this.lite ? 'default' : 'high-performance' }) : null;
+    this.flat = !!opts.flat;   // the Simple board: no 3D graphics (flat-board.js)
+    const r = this.renderer = opts.flat ? new FlatRenderer(canvas, solid) : new THREE.WebGLRenderer({ canvas, context: context || undefined, antialias: !this.lite, alpha: !solid, preserveDrawingBuffer: solid, powerPreference: this.phone || this.lite ? 'default' : 'high-performance' });   // lite: a try after a miss asks for less (R-2930)
+    if (solid) r.setClearColor(0x05060a, 1);
+    /* computers (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels): the 1920x1080 stage is scaled to the window, so a 2x screen
+     drew 3840x2160 for a board shown at about 2900 pixels wide. Draw at the pixels the board really covers on screen (never above 2x), the
+     same sharpness for ~40% less GPU work on every frame; a window resize re-fits it */
+    if (r.flat) r.again = () => { if (!this.dead) this.wake(); };
+    if (!this.phone && !opts.view && (!this.lite || this.flat && +opts.lite !== 2)) { this.fitDpr = () => { const w = canvas.getBoundingClientRect().width; if (!w) return; const d = Math.max(1, Math.min(this.flat ? 1.5 : 2, w * (window.devicePixelRatio || 1) / this.V.w)); if (Math.abs(d - this.V.dpr) < 0.02) return; this.V.dpr = d; this.renderer.setPixelRatio(d); this.renderer.setSize(this.V.w, this.V.h, false); this.renderer.shadowMap.needsUpdate = true; this.wake(); };
+      this.onResize = () => { clearTimeout(this.rsT); this.rsT = setTimeout(() => { if (!this.dead) this.fitDpr(); }, 150); }; addEventListener('resize', this.onResize); }
+    r.setPixelRatio(this.V.dpr); r.setSize(this.V.w, this.V.h, false);
+    r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = !this.lite; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    this.scene = new THREE.Scene();
+    // the Blender camera: lens over a 36 mm sensor, fitted to the width
+    const hfov = 2 * Math.atan(cam.sensor / 2 / cam.lens), vfov = 2 * Math.atan(Math.tan(hfov / 2) * (this.V.fh || this.V.h) / (this.V.fw || this.V.w));   // fw: the render's own width when the view is wider (upright tablets: the table extends to the sides)
+    this.camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vfov), this.V.w / (this.V.fh || this.V.h), 0.05, 100);
+    const [lx, ly, lz] = cam.loc, [tx, ty, tz] = cam.target;
+    this.camera.position.copy(B(lx, ly, lz)); this.camera.up.set(0, 1, 0); this.camera.lookAt(B(tx, ty, tz)); this.camera.updateMatrixWorld();
+
+    // light that matches the lamp-lit render: warm key from above, soft fill
+    this.scene.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2a20, 1.55));
+    const key = new THREE.DirectionalLight(0xffe2c2, 1.35); key.position.copy(B(0.6, -1.2, 7)); key.target.position.copy(B(0, 0, 0));
+    key.castShadow = true; key.shadow.mapSize.set(this.phone ? 512 : 2048, this.phone ? 512 : 2048); const sc = key.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 14;
+    key.shadow.radius = 5; key.shadow.bias = -0.0008; this.scene.add(key, key.target);
+    // The transparent shadow catcher shares the occupied-zone lights' plane.
+    // Test against solid cards, but never occlude the coplanar light textures.
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = 0.001; ground.receiveShadow = true; this.scene.add(ground);
+
+    this.loader = new THREE.TextureLoader(); this.tex = new Map();
+    // draw on demand: anything that changes the scene marks it dirty (adds, removes, a texture arriving, any table method that isn't a read)
+    this.hot = 0; this.wake = () => { const now = performance.now(); this.dirty=true; this.hot=now; this.act = now; if (this.calm) this.setCalm(false); this.resume(); };
+    /* idle duels draw nothing (a player's report I-1451, Dec 9: a MacBook Air ran hot in duels). The frame loop stops asking for frames
+     when nothing moves and nothing shimmers, and any change wakes it (resume). After a short pause with no change, clicks, keys or touches
+     the duel goes calm: glows and lit zones hold their last picture and the duel screen's looping CSS (dust, lamp, hand glows) pauses
+     where it is (data-lrcalm, css/site.css); the first input picks every one up again from where it stopped */
+    this.act = performance.now(); this.calm = false;
+    this.idleDelay = 2500;
+    this.glowTime = this.glowAt = this.act;
+    this.onInput = () => { this.act = performance.now(); if (this.calm) { this.setCalm(false); this.resume(); } };
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, this.onInput, { passive: true, capture: true });
+    /* a board image the graphics driver dropped or damaged is painted again (players' reports, 2026-12-03, web: dark bands and lines across
+     the board that stayed until something moved): redraw at once when the context comes back, and once a second while idle on computers */
+    // a context the browser never gives back (phones under memory pressure: the field turned all white, a player's report R-1138, 2026-12-04)
+    // asks the game to build a fresh table after 2.5 s
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; setTimeout(() => { if (this.lost && !this.dead) dispatchEvent(new CustomEvent('lr:gllost')); }, 2500); }, false);
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.renderer.shadowMap.needsUpdate = true; this.wake(); this.hot = performance.now() + 1500; }, false);
+    { const sa = this.scene.add.bind(this.scene), sr = this.scene.remove.bind(this.scene); this.scene.add = (...a) => { this.wake(); return sa(...a); }; this.scene.remove = (...a) => { this.wake(); return sr(...a); }; }
+    { const ld = this.loader.load.bind(this.loader); this.loader.load = (u, ok, pr, er) => ld(u, t => { this.wake(); if (ok) ok(t); }, pr, er); }
+    // canvasHidden runs every idle frame: if it woke the table, one lit glow kept it drawing at 60 fps with shadows (2026-11-26 audit)
+    const READS = new Set(['constructor', 'url', 'slot', 'pileTop', 'screenToWorld', 'ndc', 'project', 'cardScreen', 'where', 'has', 'loop', 'step', 'wait', 'bindPointer', 'dispose', 'canvasHidden', 'pose', 'resume', 'setCalm', 'draw']);
+    for (const k of Object.getOwnPropertyNames(Table.prototype)) if (!READS.has(k) && typeof this[k] === 'function') { const f = this[k]; this[k] = function (...a) { this.wake(); return f.apply(this, a); }; }
+    this.cardGeo = cardGeometry(this.CW, 0.008, this.CH);
+    this.pileGeo = cardGeometry(this.CW, 1, this.CH, true);
+    this.edgeMat = new THREE.MeshLambertMaterial({ color: 0x0c0a09 });
+    this.backMat = this.faceMat('back');   // pile tops
+    this.backMats = [this.backMat, this.backMat]; this.sideMats = [null, null]; this.xMats = [null, null]; this.xSide = [null, null];   // xMats: the Extra Deck's own sleeve, null when it wears the Main Deck's (a player's idea, 2026-12-31). sideMats: a sleeve's second picture for a card lying sideways (1.98)
+    this.cards = new Map(); this.matHost = new Map(); this.matLast = new Map();       // u -> {g (pivot group), m (mesh), id, up, def, side}
+    this.piles = new Map();       // 'side:kind' -> {m, n, top}
+    this.zones = [];              // highlight planes
+    this.glows = new Map();       // u -> halo mesh
+    this.pileGlows = new Map();   // 'side:kind' -> halo mesh on a pile with a card you can use
+    this.rings = [];
+    this.fx = [];
+    this.tweens = [];
+    this.ray = new THREE.Raycaster(); this.ptr = new THREE.Vector2();
+    this.onHover = () => {}; this.onClick = () => {}; this.onFrame = () => {};
+    this.buildZones();
+    this.loop = this.loop.bind(this); this.asleep = false; requestAnimationFrame(this.loop);
+    this.lastFrame = performance.now();
+    // The fallback clock keeps tweens advancing when frames stall. Once the
+    // table sleeps, only desktop needs a timer for driver recovery.
+    this.watch = () => {
+      if (this.dead) return;
+      const now = performance.now();
+      if (this.tweens.length && now - this.lastFrame > 250) this.step(now);
+      // a sleeping loop still repaints once a second on computers (graphics drivers that drop the picture, 2026-12-03), and the duel goes calm
+      if (this.asleep && !this.phone && now - (this.lastDraw || 0) >= 999 && !this.canvasHidden()) this.draw(now);
+      if (this.fitDpr && now - (this.fitAt || 0) > 2000 && !this.canvasHidden()) { this.fitAt = now; this.fitDpr(); }   // the canvas may still be hidden when the table is built
+      if (!this.calm && now - this.act > this.idleDelay && now >= this.hot && !this.tweens.length) this.setCalm(true);
+      if (this.asleep && this.calm && !this.sleepClock) {
+        clearInterval(this.tick);
+        this.sleepClock = true;
+        this.tick = this.phone ? null : setInterval(this.watch, 1000);
+      }
+    };
+    this.tick = setInterval(this.watch, 100);
+    if (this.fitDpr) this.fitDpr();
+    this.zoomView(1);
+    this.onVis = () => { if (document.hidden) for (const tw of this.tweens.splice(0)) { tw.fn(1); tw.res(); } }; document.addEventListener('visibilitychange', this.onVis);
+  }
+
+  /* ---------- textures and meshes ---------- */
+  url(id) { if (id === 'back') return 'img/back.webp'; if (typeof id === 'string' && id.startsWith('sleeve:')) return id.slice(7); if (typeof id === 'string' && this.tokenArt[id]) return `img/${this.tokenArt[id][0]}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && self.TOKEN_IMG && self.TOKEN_IMG.has(+id.slice(4))) return `img/tok/${id.slice(4)}.webp`; if (typeof id === 'string' && id.startsWith('tok-') && this.tokenTile) return this.tokenTile(id); return self.tenguFace?.(id) || `img/${id}.webp`; }
+  /* card pictures that never arrive (players' reports of black cards, R-1094, R-1247 and others, mostly phones): a picture used to load
+     once with no retry, and a failed one stayed black for the whole visit, every copy of that card. Now the card shows its back until the
+     picture arrives, a failed load is tried again 3 times (a fresh address each time, past any cached failure), and a picture that still
+     fails is dropped from the cache so the card's next appearance tries again */
+  faceMat(id) {
+    id = scanId(id); // texture cache only, c.id stays format-specific
+    if (this.tex.has(id)) return this.tex.get(id);
+    const ph = id !== 'back' && this.backMat && this.backMat.map;
+    const m = new THREE.MeshLambertMaterial(ph ? { map: ph } : { color: 0x2a211b }); this.tex.set(id, m);
+    m.userData.ready = new Promise(res => { m.userData.done = res; });   // settles when the picture arrives or gives up (flip waits on it)
+    const foil=window.lrPrints && typeof id==='string' && id.startsWith('foil/') ? id.split('/') : null;
+    const url = this.url(foil ? +foil[1] : id), alt = (u, n) => n && !/^(data|blob):/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u;
+    // a load with no answer in 8 seconds gets a fresh one beside it; the first in wins (R-2493, 2026-12-25; the hand's pictures do the same in game.js)
+    // after the quick tries it goes on every 12 seconds while a card on the table wears it (R-2484: cards stayed as card backs until the app was reopened)
+    const worn = () => { let hit = false; this.scene.traverse(o => { if (o.material === m || Array.isArray(o.material) && o.material.includes(m)) hit = true; }); return hit; };
+    const later = n => { m.userData.done(); if (n < 40 && worn()) setTimeout(() => { if (!m.userData.gone && !m.userData.ok) go(n + 1); }, 12000); else if (this.tex.get(id) === m) this.tex.delete(id); };   // given up: the next time the card is drawn it loads again
+    const go = n => { let moved = false; const slow = /^(data|blob):/.test(url) ? 0 : setTimeout(() => { if (moved || m.userData.ok || m.userData.gone) return; moved = true; if (n < 3) go(n + 1); else later(n); }, 8000);
+      this.loader.load(alt(url, n), t => { clearTimeout(slow);
+      if (m.userData.gone || m.userData.ok) { t.dispose(); return; }
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.lite ? 1 : this.renderer.capabilities.getMaxAnisotropy();
+      if (foil) boardFinish(m, +foil[2]);
+      if (!ph) m.color.set(0xffffff); if (m.userData.tile) { m.userData.tile.dispose(); m.userData.tile = null; } m.map = t; m.needsUpdate = true; m.userData.ok = true; this.wake();
+      try { this.renderer.initTexture(t); } catch (e) {}   // sent to the GPU now, so the frame that first shows it doesn't stall mid-flip
+      m.userData.done();
+    }, undefined, () => { clearTimeout(slow); if (moved || m.userData.ok) return; moved = true;
+      if (m.userData.gone) { m.userData.done(); return; }
+      if (n < 3 && !/^(data|blob):/.test(url)) setTimeout(() => go(n + 1), [900, 2500, 6000][n]);
+      else if (/^(data|blob):/.test(url)) { m.userData.done(); if (this.tex.get(id) === m) this.tex.delete(id); } else later(n);
+    }); };
+    /* no picture yet after half a second: the face shows the card's name, as the hand does. It wore the card back until then, so on a slow connection every
+       face-up card, the GY and the banished pile looked face-down (a player's report, 2026-12-28). Guard: tools/test_board_names.mjs */
+    const tile = ph && this.nameTile && !String(id).startsWith('sleeve:') && !/^(data|blob):/.test(url) ? foil ? foil[1] : id : null;
+    if (tile != null) setTimeout(() => { if (m.userData.ok || m.userData.gone || this.dead) return; const u = this.nameTile(tile); if (!u) return;
+      this.loader.load(u, t => { if (m.userData.ok || m.userData.gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; m.userData.tile = m.map = t; m.needsUpdate = true; }); }, 500);
+    go(0); return m;
+  }
+  /* lets go of the card pictures nothing on the table still shows (Zack, 2026-12-05: "leaner and lighter so crashes are limited"): the
+     table lives for the whole visit, and before this every picture it had ever shown stayed in graphics memory, about 1.4 MB a card, so
+     a few duels with different decks held hundreds of MB, which on a phone is the same memory the page runs in. Run when a duel's field
+     is cleared; a card that comes back loads again from the browser's cache. */
+  pruneTex() { const live = new Set(); this.scene.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) live.add(m); });
+    for (const [id, m] of this.tex) if (!live.has(m) && id !== 'back' && !this.backMats.includes(m) && !this.sideMats.includes(m) && !this.xMats.includes(m) && !this.xSide.includes(m)) { m.userData.gone = true; if (m.map && m.map !== (this.backMat && this.backMat.map)) m.map.dispose(); m.dispose(); this.tex.delete(id); } }   // the card back's picture is shared as the stand-in: never let it go
+  /* your sleeve (1.95; Zack, 2026-12-12: picked in Collection > Sleeves, "your card back in duels"): side 0's face-down cards, Deck and
+     Extra Deck show it; the opponent keeps the normal back. url null puts the normal back back. */
+  setSleeve(url, side = 1, sideUrl = null) { const k = side === 1 ? 0 : 1;   // table sides: 1 is you, -1 the opponent
+    this.backMats[k] = !url || url === 'img/back.webp' ? this.backMat : this.faceMat('sleeve:' + url); this.sideMats[k] = sideUrl ? this.faceMat('sleeve:' + sideUrl) : null;
+    for (const c of this.cards.values()) if ((c.oside || c.side) === side) this.dressBack(c);   // by owner (I-1887)
+    for (const p of this.piles.values()) if (p.m.userData.pile.side === side && p.top == null) p.m.material[2] = this.pileBack(p.m.userData.pile);
+  }
+  setExtraSleeve(url, side = 1, sideUrl = null) { const k = side === 1 ? 0 : 1;   // url null: the same as the Main Deck
+    this.xMats[k] = !url ? null : url === 'img/back.webp' ? this.backMat : this.faceMat('sleeve:' + url); this.xSide[k] = url && sideUrl ? this.faceMat('sleeve:' + sideUrl) : null;
+    for (const c of this.cards.values()) if (c.x && (c.oside || c.side) === side) this.dressBack(c);
+    for (const p of this.piles.values()) { const u = p.m.userData.pile; if (u.side === side && u.kind === 'extra' && p.top == null) p.m.material[2] = this.pileBack(u); }
+  }
+  pileBack({ side, kind }) { const k = side === 1 ? 0 : 1; return kind === 'extra' && this.xMats[k] || this.backMats[k]; }
+  // a card's back: its owner's sleeve, or that sleeve's sideways picture while it lies in Defense Position
+  dressBack(c) { const k = (c.oside || c.side) === 1 ? 0 : 1, x = c.x && this.xMats[k], b = x ? c.def && this.xSide[k] || x : c.def && this.sideMats[k] || this.backMats[k]; c.m.material[3] = b; if (c.id == null) c.m.material[2] = b; }
+  makeCard(id, up, side) {
+    const face = id != null ? this.faceMat(id) : (this.backMats ? this.backMats[side === 1 ? 0 : 1] : this.backMat);
+    // BoxGeometry faces: +x, -x, +y (top), -y (bottom), +z, -z
+    const m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face, this.backMats[side === 1 ? 0 : 1]]);
+    m.castShadow = true; m.rotation.z = up ? 0 : Math.PI;
+    const g = new THREE.Group(); g.add(m); this.scene.add(g); return { g, m };
+  }
+  setFace(c, id) { if (id == null || c.id === id) return; c.id = id; c.m.material[2] = this.faceMat(id); }
+
+  /* ---------- where things are ---------- */
+  slot(side, zone, i) {
+    const s = side, C = this.COLX, M = this.ROW_M, S = this.ROW_S;
+    const at = this.layout ? this.layout(zone, i, s) : { m: [C(i + 1), M], st: [C(i + 1), S], fz: [C(0), M], extra: [C(0), S], gy: [C(6), M], deck: [C(6), S], ban: [C(6) + this.CW + this.G + 0.08, M] }[zone];   // Banished a little closer to the GY (Zack, 2026-12-17: less overlap with the card panel); was + 0.2
+    return B(at[0] * s, at[1] * s, 0.006);
+  }
+  pileTop(side, kind) { const p = this.piles.get(side + ':' + kind); const v = this.slot(side, kind); v.y = (p ? p.h : 0) + 0.008; return v; }
+  screenToWorld(x, y, height = 1.2) {
+    this.ndc(x, y); this.ray.setFromCamera(this.ptr, this.camera);
+    const t = (height - this.ray.ray.origin.y) / this.ray.ray.direction.y; return this.ray.ray.origin.clone().add(this.ray.ray.direction.clone().multiplyScalar(t));
+  }
+  ndc(x, y) { const V = this.V; this.ptr.set((x - V.ox) / V.w * 2 - 1, -((y - V.oy) / V.h) * 2 + 1); }
+  project(v) { const p = v.clone().project(this.camera), V = this.V; return { x: V.ox + (p.x + 1) / 2 * V.w, y: V.oy + (1 - p.y) / 2 * V.h }; }
+  setView(o) { const resize = (o.w && o.w !== this.V.w) || (o.h && o.h !== this.V.h); Object.assign(this.V, o, { dpr: this.V.dpr }); if (resize) { this.renderer.setSize(this.V.w, this.V.h, false); this.camera.aspect = this.V.w / (this.V.fh || this.V.h); this.camera.updateProjectionMatrix(); } this.zoomView(this.zv || 1); }   // the same shape, so the camera stays
+  cardScreen(u, edge = 0) { const c = this.cards.get(u); if (!c) return null; const v = c.g.position.clone(); if (edge) v.add(new THREE.Vector3(0, 0, edge * (c.def ? this.CW : this.CH) / 2)); return this.project(v); }
+
+  /* ---------- tweens ---------- */
+  tween(dur, fn, e = ease.out) {
+    dur = dur * this.speed;
+    // a hidden tab gets no animation frames: finish at once so the duel never stalls in the background
+    // a table thrown away (lost graphics, rotation, a board change) finishes too: its loop is gone, so a tween left waiting froze the duel (R-1153)
+    return new Promise(res => { if (dur < 8 || document.hidden || this.dead) { fn(1); res(); return; } this.tweens.push({ t0: performance.now(), dur, fn, e, res }); });
+  }
+  wait(ms) { return this.tween(ms, () => {}); }
+  // moves a card group to a pose along a lifted arc
+  async glide(c, pos, rotY, up, dur = 420, lift = 0.5, o = {}) {
+    const p0 = c.g.position.clone(), r0 = c.g.rotation.y, z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI, s0 = c.g.scale.x, s1 = c.base || 1;
+    let dr = rotY - r0; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI;
+    const peak = o.peak || 0.42;  // where the arc is highest (0..1)
+    await this.tween(dur, k => {
+      const m = o.smooth ? ease.inOut(k) : ease.sine(k);
+      c.g.position.lerpVectors(p0, pos, m);
+      const h = k < peak ? Math.sin(Math.PI / 2 * k / peak) : Math.cos(Math.PI / 2 * (k - peak) / (1 - peak));
+      c.g.position.y += h * lift;
+      c.g.rotation.y = r0 + dr * ease.inOut(Math.min(1, k * (o.smooth ? 1 : 1.15)));
+      { const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }
+      c.m.rotation.z = z0 + (z1 - z0) * ease.inOut(Math.min(1, Math.max(0, (k - 0.1) / 0.7)));
+      if (o.tilt) c.g.rotation.x = Math.sin(Math.PI * k) * o.tilt;
+    }, ease.lin);
+    c.g.position.copy(pos); c.g.rotation.y = rotY; c.m.rotation.z = z1; c.g.rotation.x = 0;
+    if (o.settle !== false) await this.settle(c, o.settle || 0.06);
+  }
+  // a small landing: the card touches down and eases flat (no jump in size)
+  settle(c, amt = 0.06) {
+    const y = c.g.position.y, b = c.base || 1;
+    return this.tween(170, k => { const s = b * (1 + amt * (1 - ease.out(k))); c.g.scale.set(s, 1, s); c.g.position.y = y + 0.03 * (1 - ease.out(k)); }, ease.lin).then(() => { c.g.scale.set(b, 1, b); c.g.position.y = y; });
+  }
+  pose(side, def) { return (side === 1 ? 0 : Math.PI) + (def ? Math.PI / 2 : 0); }
+
+  /* ---------- field cards ---------- */
+  // place or move a field card (zone m/st/fz) for card u; from: a world point to start at when it is new
+  async place(u, side, zone, i, o) {
+    const pos = this.slot(side, zone, i); pos.y = 0.012;
+    let c = this.cards.get(u); const fresh = !c; const def = zone === 'm' && (o.pos === 'def' || (o.pos === 'set' && !o.fdAtk)); const rotY = this.pose(side, def);
+    const face = window.lrPrints?.face?.(u,o.id,o.owner??(side===1?0:1)) ?? o.id;
+    if (!c) {
+      // a face-down card wears its OWNER's sleeve, not its controller's (I-1887, 2026-12-16): o.owner is the game seat (0 you, 1 the opponent)
+      const oside = o.owner === 0 ? 1 : o.owner === 1 ? -1 : side;
+      const made = this.makeCard(face, false, oside); if (o.over) made.m.position.y = o.over * MAT_H; c = { ...made, id: o.id, up: false, def, side, zone, i, oside };
+      this.cards.set(u, c); this.setFace(c, o.id);
+      const from = o.from || pos.clone().add(new THREE.Vector3(0, 0.8, 0));
+      c.g.position.copy(from); c.g.rotation.y = o.fromRotY != null ? o.fromRotY : rotY; c.m.rotation.z = o.fromUp ? 0 : Math.PI;
+      if (o.fromUp == null) c.m.rotation.z = o.up ? 0 : Math.PI;
+    }
+    if (o.id != null && (c.id !== o.id || (o.up && c.faceKey !== face))) {
+      c.id = o.id; c.m.material[2] = this.faceMat(face);
+    }
+    if (o.id != null) c.faceKey = face;
+    if (!c.x && o.id != null && this.extraCard?.(o.id)) { c.x = true; this.dressBack(c); }   // turned face-down later, it still shows the Extra Deck's sleeve, as at a real table
+    { const os = o.owner === 0 ? 1 : o.owner === 1 ? -1 : c.oside || side; if (os !== c.oside) { c.oside = os; this.dressBack(c); } }   // a card that changes sides keeps its owner's back
+    Object.assign(c, { def, side, zone, i, up: !!o.up, base: zone === 'fz' ? this.PS : def ? this.DEF_S : 1 }); if (this.sideMats[0] || this.sideMats[1] || this.xSide[0] || this.xSide[1]) this.dressBack(c);
+
+    if (typeof face==='string' && face.startsWith('foil/')) window.lrPrints?.track?.(this);
+    else window.lrPrints?.material?.(this,c,u,o);
+    const set = !o.up;
+    if (fresh && o.rise) { const y0 = c.g.position.y; c.g.scale.setScalar(this.PS || 1); await this.tween(260, k => { c.g.position.y = y0 + k * 0.5; }, ease.out); }   // up out of its pile first (2026-12-24)
+    await this.glide(c, pos, rotY, !!o.up, o.dur || (set ? 380 : 480), o.lift != null ? o.lift : (set ? 0.3 : 0.6), { peak: set ? 0.4 : 0.45, tilt: set ? 0 : -0.18, settle: set ? 0.03 : 0.06, smooth: true });
+  }
+  // face-down cards meet in one pile over the middle zone, in a random order from bottom to top. i = -1: their zone is unknown until they are placed again
+  async gather(us, side, ms) {
+    const L = us.map(u => this.cards.get(u)).filter(Boolean), mid = this.slot(side, 'm', 2);
+    for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+    const at = k => { const v = mid.clone(); v.y = 0.45 + k * MAT_H; return v; };
+    await Promise.all(L.map((c, k) => { c.i = -1; c.up = false; c.id = null; /* the screen forgets which card this was; your own come back with the board */ return this.glide(c, at(k), this.pose(side, true), false, ms, 0.1, { smooth: true, settle: false }); }));
+    // one more mix while they cover each other, so the order they arrived in says nothing either
+    const Y = L.map(c => c.g.position.y).sort(() => Math.random() - 0.5); L.forEach((c, k) => { c.g.position.y = Y[k]; });
+  }
+  /* Xyz Materials (a player's idea, I-2396, 2026-12-24): the materials slide together onto the Xyz Monster's zone, it lands on top of them,
+     and they stay under it with their edges showing. They ride on the monster's group, so they move, turn and leave with it. */
+  matAt(k, n) { const s = Math.min(0.085, 0.22 / n); return [(n - k) * s * this.CW, k * MAT_H, (n - k) * s * 0.5 * this.CW]; }   // k 0 is the bottom card; they show at the right and the bottom (a player's ask, 2026-12-24)
+  async stackMat(u, side, i, k, n) {
+    const c = this.cards.get(u); if (!c) return; const at = this.matAt(k, n), pos = this.slot(side, 'm', i); pos.y = 0.012 + at[1]; pos.x += at[0] * side; pos.z += at[2] * side;
+    c.def = false; c.base = 1; await this.glide(c, pos, this.pose(side, false), true, 380, 0.25, { smooth: true, settle: 0.02 });
+  }
+  setMats(u, list) {   // list: [{u, id, face}] from the bottom up
+    const c = this.cards.get(u); if (!c) return; const key = list.map(x => x.u + ':' + (x.face ?? x.id)).join(); if ((c.matKey || '') === key) return;
+    for (const m of c.mats || []) c.g.remove(m); c.matKey = key; c.mats = []; c.m.position.y = list.length * MAT_H;
+    for (const [w, h] of this.matHost) if (h === u) this.matHost.delete(w);
+    list.forEach((x, k) => { const old = this.cards.get(x.u); if (old) { this.cards.delete(x.u); this.unglow(x.u); this.scene.remove(old.g); }
+      const face = x.face ?? x.id, m = new THREE.Mesh(this.cardGeo, [this.edgeMat, this.edgeMat, face != null ? this.faceMat(face) : this.backMat, this.backMat]);
+      m.position.set(...this.matAt(k, list.length)); m.castShadow = true; m.userData.mat = x.u; c.g.add(m); c.mats.push(m); this.matHost.set(x.u, u);
+      if (typeof face === 'string' && face.startsWith('foil/')) window.lrPrints?.track?.(this); });
+    if (list.length) this.matLast.set(u, this.slot(c.side, 'm', c.i));
+    this.wake();
+  }
+  // a material leaves from under its monster (or from the spot where the monster just was): where it starts, or null if it isn't one
+  takeMat(w) {
+    const u = this.matHost.get(w); if (u == null) return null; this.matHost.delete(w); const c = this.cards.get(u); if (!c) return this.matLast.get(u)?.clone() || null;
+    const i = (c.mats || []).findIndex(m => m.userData.mat === w); if (i < 0) return c.g.position.clone();
+    const m = c.mats[i], p = m.getWorldPosition(new THREE.Vector3()); c.g.remove(m); c.mats.splice(i, 1); c.matKey = null; return p;
+  }
+  // take a card off the field to a point, then remove it
+  async remove(u, to, o = {}) {
+    const c = this.cards.get(u); if (!c) return; this.cards.delete(u); this.unglow(u);
+    if (to) await this.glide(c, to, o.rotY != null ? o.rotY : c.g.rotation.y, o.up != null ? o.up : c.up, o.dur || 420, 0.45, { settle: false, peak: 0.4 });
+    this.scene.remove(c.g);
+  }
+  // a card that only passes over the table (Deck to hand, hand to GY...)
+  async fly(id, from, to, o = {}) {
+    const c = this.makeCard(id, o.up !== false && id != null, o.side); c.g.position.copy(from); c.g.rotation.y = o.rotY || 0;
+    const card = { ...c, up: o.up !== false && id != null };
+    await this.glide(card, to, o.rotY || 0, o.toUp != null ? o.toUp : card.up, o.dur || 400, o.lift != null ? o.lift : 0.4, { settle: false, peak: 0.45 });
+    this.scene.remove(c.g);
+  }
+  /* flipping face-up (Zack, 2026-12-09: "flipping cards in game has a lag/delay"): a Set card of the computer's never had its picture
+     loaded (its name was hidden), so the face only started loading when the flip swapped it in, halfway through; the card landed showing
+     its back and the face popped in late (about 170 ms late on a 150 ms connection). Now the picture starts loading as the flip starts, and
+     if it still isn't there when the card stands on its edge, the card holds there (at most 300 ms) until it is, so the face shows as it
+     turns over. A picture already loaded changes nothing. */
+  async flip(u, id, up = true, ms = 190) {   // ms: half the turn
+    const c = this.cards.get(u); if (!c) return; const z0 = c.m.rotation.z, z1 = up ? 0 : Math.PI, y0 = c.g.position.y;
+    const face = up && id != null ? (window.lrPrints?.face?.(u,id,c.oside===1?0:1) ?? id) : null;
+    const fm = face != null && c.faceKey !== face ? this.faceMat(face) : null;   // starts the picture loading now
+    const pose = k => { c.m.rotation.z = z0 + (z1 - z0) * ease.inOut(k); if (!c.ride) c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.32; };
+    await this.tween(ms, k => pose(k / 2), ease.lin);
+    if (fm && !fm.userData.ok && fm.userData.ready && !document.hidden && !this.dead) {
+      let held = true; this.tween(300, () => { if (held) pose(0.5); }, ease.lin);   // keeps the card up on its edge while a position turn runs alongside
+      await Promise.race([fm.userData.ready, new Promise(r => setTimeout(r, 300 * this.speed))]); held = false; }
+    if (typeof face==='string' && face.startsWith('foil/')) window.lrPrints?.track?.(this);
+    if (fm) { c.id=id; c.faceKey=face; c.m.material[2]=fm; }
+    await this.tween(ms, k => pose(0.5 + k / 2), ease.lin);
+    c.up = up; if (c.ride) return; c.g.position.y = y0; await this.settle(c, 0.03);
+  }
+  async turnTo(u, def) {
+    const c = this.cards.get(u); if (!c) return; const r0 = c.g.rotation.y, r1 = this.pose(c.side, def);
+    // the size follows the position too: a Defense card lies at DEF_S, so a card turned to Attack grows back to full size
+    // (a player's report, 2026-12-03: Ally of Justice Catastor stayed small in Attack Position after a position change)
+    const s0 = c.g.scale.x, s1 = def ? this.DEF_S : 1; c.base = s1;
+    const y0 = c.g.position.y; await this.tween(320, k => { c.g.rotation.y = r0 + (r1 - r0) * ease.inOut(k); c.g.position.y = y0 + Math.sin(Math.PI * k) * 0.08; const sc = s0 + (s1 - s0) * ease.inOut(k); c.g.scale.set(sc, 1, sc); }, ease.lin); c.g.position.y = y0; c.g.scale.set(s1, 1, s1); c.def = def; if (this.sideMats[0] || this.sideMats[1] || this.xSide[0] || this.xSide[1]) this.dressBack(c);
+  }
+  // where a direct attack aims: straight ahead of the attacker, over the opponent's Spell/Trap row in the same column. It used the
+  // middle of a 1920x1080 screen, so attacks flew diagonally, and on phones (a 390-point stage) far off to the right (R-1140, 2026-12-03)
+  directAt(u) { const c = this.cards.get(u); if (!c) return null; const z = this.slot(-c.side, 'st', 2).z; return new THREE.Vector3(c.g.position.x, 0.3, z); }
+  async lunge(u, to, o = {}) {   // o.strike(ms): called as the strike starts, with its length, so the hit sound and flash land on contact
+    // the attacker turns so its top edge points at the target, then strikes front first (Zack, 2026-11-30: "want the front of the card to
+    // attack the front of whatever card its attacking"); yaw first, then the pitch in the card's own frame
+    const c = this.cards.get(u); if (!c) return; const p0 = c.g.position.clone(), ord = c.g.rotation.order, y0 = c.g.rotation.y; c.g.rotation.order = 'YXZ';
+    const dir = to.clone().sub(p0); dir.y = 0; const back = p0.clone().sub(dir.clone().normalize().multiplyScalar(0.18)); back.y = 0.45;
+    const hit = p0.clone().add(dir.clone().multiplyScalar(0.82)); hit.y = 0.25;
+    let dy = Math.atan2(-dir.x, -dir.z) - y0; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; if (c.def) dy = 0;
+    await this.tween(240, k => { c.g.position.lerpVectors(p0, back, k); c.g.rotation.y = y0 + dy * k; c.g.rotation.x = -0.35 * k; }, ease.out);          // turn and wind up
+    if (o.strike) o.strike(170 * this.speed);
+    await this.tween(170, k => { c.g.position.lerpVectors(back, hit, k); c.g.rotation.x = -0.35 + 0.55 * k; }, ease.in);                                   // strike
+    this.burst(to, 0xffe0b8, 1.1); if (this.board) this.board.hit(to); this.shakeCam(0.06);
+    await this.tween(320, k => { c.g.position.lerpVectors(hit, p0, k); c.g.rotation.x = 0.2 * (1 - k); c.g.rotation.y = y0 + dy * (1 - k); }, ease.quint); // recoil home
+    c.g.position.copy(p0); c.g.rotation.x = 0; c.g.rotation.z = 0; c.g.rotation.y = y0; c.g.rotation.order = ord;
+  }
+  // a card leaving the field without being destroyed: it lifts and fades out where it is (then it is in its pile)
+  // the card leaves the table at once: duel-motion.js draws the rest of its trip
+  lift(u) { const c = this.cards.get(u); if (!c) return; this.cards.delete(u); this.unglow(u); this.scene.remove(c.g); }
+  async vanish(u) {
+    const c = this.cards.get(u); if (!c) return; this.cards.delete(u); this.unglow(u); const p0 = c.g.position.clone(), s0 = c.g.scale.x;
+    const mats = [].concat(c.m.material).map(m => { const o = m.clone(); o.transparent = true; return o; }); c.m.material = mats;
+    await this.tween(200, k => { c.g.position.y = p0.y + k * 0.12; c.g.scale.setScalar(s0 * (1 - 0.15 * k)); for (const m of mats) m.opacity = 1 - k; }, ease.out);
+    mats.forEach(m => m.dispose());
+    this.scene.remove(c.g);
+  }
+  /* banished from the field (Zack, 2026-12-24): a small dark rift opens under the card, the card turns and sinks into it, and it closes */
+  softTex(kind) { const K = this.soft ||= {}; if (K[kind]) return K[kind]; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 126);
+    for (const [at, col] of kind === 'rift' ? [[0, 'rgba(6,3,14,1)'], [.56, 'rgba(14,7,34,.96)'], [.68, 'rgba(110,80,255,.8)'], [.73, 'rgba(200,186,255,.7)'], [.8, 'rgba(110,80,255,.32)'], [1, 'rgba(90,60,220,0)']] : [[0, 'rgba(240,222,190,0)'], [.62, 'rgba(240,222,190,0)'], [.8, 'rgba(240,222,190,.75)'], [1, 'rgba(240,222,190,0)']]) g.addColorStop(at, col);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return K[kind] = t; }
+  disc(kind, pos, size, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: this.softTex(kind), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(pos.x, y, pos.z); this.scene.add(m); return m; }
+  async rift(u) {
+    const c = this.cards.get(u); if (!c) return; this.cards.delete(u); this.unglow(u); const p = c.g.position.clone(), r0 = c.g.rotation.y, s0 = c.g.scale.x, m = this.disc('rift', p, this.CH * 1.55, 0.009);
+    await this.tween(600, k => { const o = k < .3 ? ease.out(k / .3) : k > .78 ? 1 - ease.in((k - .78) / .22) : 1, q = ease.in(Math.min(1, Math.max(0, (k - .14) / .62))), h = Math.sin(Math.PI * Math.min(1, k / .5)) * .12;
+      m.scale.set(Math.max(.001, o), Math.max(.001, o * .86), 1); m.rotation.z = k * 1.2; c.g.position.y = p.y + h * (1 - q) + .004; c.g.rotation.y = r0 + q * 1.5; c.g.scale.setScalar(Math.max(.001, s0 * (1 - q))); }, ease.lin);
+    this.scene.remove(c.g); releaseEffect(this.scene, m);
+  }
+  // a heavy landing: a ring of dust rolls out from under the card, and the table gives a little
+  thud(pos) { const m = this.disc('dust', pos, this.CH * 1.5, 0.007); this.shakeCam(0.05); return this.tween(420, k => { const s = .7 + ease.out(k) * 1.15; m.scale.set(s, s, 1); m.material.opacity = 1 - k; }, ease.lin).then(() => releaseEffect(this.scene, m)); }
+  where(u) { const c = this.cards.get(u); return c ? c.g.position.clone() : null; }
+  has(u) { return this.cards.has(u); }
+  clearField(keep) { if (!keep.size) this.blockZones([]); for (const [u, c] of this.cards) if (!keep.has(u)) { this.scene.remove(c.g); this.cards.delete(u); this.unglow(u); } }
+
+  /* ---------- piles: Deck, Extra, GY, banished ---------- */
+  setPile(side, kind, n, topId) {
+    const k = side + ':' + kind; let p = this.piles.get(k);
+    if (!p) {
+      const m = new THREE.Mesh(this.pileGeo, [this.edgeMat, this.edgeMat, this.pileBack({ side, kind })]);
+      m.scale.x = m.scale.z = this.PS; m.castShadow = true; m.rotation.y = side === 1 ? 0 : Math.PI; m.userData.pile = { side, kind }; this.scene.add(m); p = { m, n: -1, top: undefined, h: 0 }; this.piles.set(k, p);
+    }
+    const h = n ? Math.max(0.006, Math.min(n, 60) * 0.0036) : 0;
+    p.m.visible = n > 0; p.m.scale.y = Math.max(h, 0.0001); const pos = this.slot(side, kind); p.m.position.set(pos.x, h / 2 + 0.002, pos.z); p.h = h;
+    if (typeof topId==='string' && topId.startsWith('foil/')) window.lrPrints?.track?.(this);   // its shine keeps moving on top of the pile
+    if (p.top !== topId) { p.top = topId; p.m.material[2] = topId != null ? this.faceMat(topId) : this.pileBack({ side, kind }); }
+    p.n = n;
+  }
+
+  /* ---------- highlights ---------- */
+  buildZones() {
+    this.GPAD = this.GPAD || 0.16;
+    const geo = new THREE.PlaneGeometry(this.CH + 2 * this.GPAD, this.CH + 2 * this.GPAD);
+    for (const side of [1, -1]) for (const zone of ['m', 'st']) for (let i = 0; i < 5; i++) {
+      const mat = this.glowMat(0x72ffe1, 0.2);
+      mat.uniforms.uHalf.value.x = this.CH / 2;
+      const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.copy(this.slot(side, zone, i)); m.position.y = 0.004;
+      m.userData.zone = { side, zone, i }; m.visible = false; this.scene.add(m); this.zones.push(m);
+    }
+  }
+  lightZones(list) { // [{side, zone, i}]
+    for (const z of this.zones) { const d = z.userData.zone; z.visible = !!list.find(l => l.side === d.side && l.zone === d.zone && l.i === d.i); }
+  }
+  /* zones a card has blocked (Ojama King; a player's idea, 2026-12-25): a dark tile with a red X, flat on the zone, until the engine frees it.
+     It holds still, so it never keeps the loop awake */
+  blockZones(list) { // [{side, zone, i}]
+    const want = new Set(list.map(l => l.side + ':' + l.zone + ':' + l.i)); this.blocks = this.blocks || new Map();
+    for (const [k, m] of this.blocks) if (!want.has(k)) { releaseEffect(this.scene, m); this.blocks.delete(k); this.wake(); }
+    for (const l of list) { const k = l.side + ':' + l.zone + ':' + l.i; if (this.blocks.has(k)) continue;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(this.CH, Math.abs(this.slot(l.side, l.zone, 1).x - this.slot(l.side, l.zone, 0).x) * 0.97), this.CH), new THREE.MeshBasicMaterial({ map: this.blockTex || (this.blockTex = blockTexture()), transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.copy(this.slot(l.side, l.zone, l.i)); m.position.y = 0.0035; this.scene.add(m); this.blocks.set(k, m); this.wake(); }
+  }
+  // the card glow (Zack, 2026-11-24: "soup that up and make it pretty"): a soft bloom around the card, a bright rim on its edge,
+  // and a light that travels around the border; the color fades toward white in the moving highlight. One shader for cards and zones.
+  glowMat(color, fill = 0) {
+    const c = new THREE.Color(color);
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uColor: { value: c }, uHalf: { value: new THREE.Vector2(this.CW / 2, this.CH / 2) }, uPad: { value: this.GPAD }, uFill: { value: fill }, uAmp: { value: 1 } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
         uniform float uTime, uPad, uFill, uAmp; uniform vec3 uColor; uniform vec2 uHalf; varying vec2 vP;
         float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
         void main(){
@@ -125,26 +563,193 @@ varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix *
           vec3 col = mix(uColor, vec3(1.0, 0.97, 0.9), clamp(sweep * rim * 0.9, 0.0, 1.0));
           float a = (bloom * 0.85 * breathe + rim * (0.65 + 0.35 * breathe) + sweep * (rim * 1.2 + bloom * 0.5)) * uAmp + inside;
           gl_FragColor = vec4(col * a, a);
-        }`})}glow(t,s=16742960,e=1){if(!this.cards.get(t))return;if(this.glows.has(t)){const r=this.glows.get(t);r.material.uniforms.uColor.value.setHex(s),r.userData.amp=e;return}const a=new c.Mesh(new c.PlaneGeometry(this.CW+2*this.GPAD,this.CH+2*this.GPAD),this.glowMat(s));a.rotation.x=-Math.PI/2,a.userData.halo=t,a.userData.t0=performance.now(),a.userData.amp=e,this.scene.add(a),this.glows.set(
-t,a)}unglow(t){const s=this.glows.get(t);s&&(b(this.scene,s),this.glows.delete(t))}unglowAll(){for(const t of[...this.glows.keys()])this.unglow(t);for(const t of this.pileGlows.values())b(this.scene,t);this.pileGlows.clear()}glowPile(t,s,e=7667681){const i=t+":"+s;if(this.pileGlows.has(i)){this.pileGlows.get(i).material.uniforms.uColor.value.setHex(e);return}const a=new c.Mesh(new c.PlaneGeometry(
-this.CW+2*this.GPAD,this.CH+2*this.GPAD),this.glowMat(e,.35));a.rotation.x=-Math.PI/2,a.scale.setScalar(this.PS<1?this.PS*1.08:this.PS),a.userData.pileGlow=i,a.userData.t0=performance.now(),a.visible=!1,this.scene.add(a),this.pileGlows.set(i,a)}ringOn(t,s){if(!this.cards.get(t))return;const i=new c.Mesh(new c.PlaneGeometry(this.CW+2*this.GPAD,this.CH+2*this.GPAD),this.glowMat(s));i.rotation.x=-Math.
-PI/2,i.userData.follow=t,i.userData.t0=performance.now(),this.scene.add(i),this.rings.push(i)}ringsOff(){for(const t of this.rings)b(this.scene,t);this.rings=[]}burst(t,s=16751184,e=1){if(document.documentElement?.classList.contains("calmDuel"))return;const i=new c.RingGeometry(.05,.12,48),a=new c.Mesh(i,new c.MeshBasicMaterial({color:s,transparent:!0,opacity:1,blending:c.AdditiveBlending,depthWrite:!1,
-side:c.DoubleSide}));a.rotation.x=-Math.PI/2,a.position.copy(t),a.position.y=.03,this.board||this.scene.add(a);const r=new c.PointLight(s,6*e,3.5);r.position.copy(t).add(new c.Vector3(0,.6,0)),this.scene.add(r),this.tween(520,o=>{const n=1+o*9*e;a.scale.set(n,n,n),a.material.opacity=1-o,r.intensity=6*e*(1-o)}).then(()=>{b(this.scene,a),this.scene.remove(r)})}pillar(t,s=16756848){if(document.documentElement?.
-classList.contains("calmDuel"))return;const e=new c.Mesh(new c.CylinderGeometry(.42,.55,3.2,40,1,!0),new c.MeshBasicMaterial({color:s,transparent:!0,opacity:0,blending:c.AdditiveBlending,depthWrite:!1,side:c.DoubleSide}));e.position.copy(t),e.position.y=1.6,this.scene.add(e),this.tween(900,i=>{e.material.opacity=Math.sin(Math.PI*i)*.45,e.scale.set(1-i*.4,1,1-i*.4)}).then(()=>b(this.scene,e))}async shatter(t){
-const s=this.cards.get(t);if(!s)return;const e=s.g.position.clone();this.burst(e,16734780,.8),await this.tween(260,i=>{s.g.scale.setScalar(1+i*.08),s.g.position.y=e.y+i*.15})}shakeCam(t=.04){if(document.documentElement?.classList.contains("calmDuel"))return Promise.resolve();const s=this.camera.position.clone();this.tween(300,e=>{const i=(1-e)*t;this.camera.position.set(s.x+(Math.random()-.5)*i,s.
-y+(Math.random()-.5)*i,s.z)},p.lin).then(()=>{this.camera.position.copy(s)})}bindPointer(t,s){const e=i=>{const a=s(i);this.ndc(a.x,a.y),this.ray.setFromCamera(this.ptr,this.camera);const r=[...[...this.cards.values()].filter(h=>!h.ghost).map(h=>h.m),...[...this.piles.values()].map(h=>h.m),...this.zones.filter(h=>h.visible)];if(this.prefer&&this.prefer.size){let h=null,d=1/0;const l=.7*Math.abs(this.
-project(new c.Vector3(this.CW,0,0)).x-this.project(new c.Vector3(0,0,0)).x);for(const f of this.prefer){const w=this.cards.get(f);if(!w)continue;const g=this.project(w.g.position),y=Math.hypot(g.x-a.x,g.y-a.y);y<d&&(d=y,h=f)}if(h!=null&&d<=l)return{u:h}}const o=this.ray.intersectObjects(r,!1)[0];if(!o&&this.layout&&this.layout.metrics)for(const{m:h,n:d}of this.piles.values()){if(!d||!h.visible||h.
-userData.pile.kind==="ban")continue;const l=this.project(h.position);if(Math.abs(l.x-a.x)<=18&&Math.abs(l.y-a.y)<=20)return{pile:h.userData.pile}}if(!o)return null;const n=o.object;if(n.userData.zone)return{zone:n.userData.zone};if(n.userData.pile)return{pile:n.userData.pile};for(const[h,d]of this.cards)if(d.m===n)return{u:h};return null};this.pickAt=e,t.addEventListener("pointermove",i=>this.onHover(
-e(i),i)),t.addEventListener("pointerdown",i=>{i.pointerType!=="mouse"&&this.onHover(e(i),i)}),t.addEventListener("click",i=>this.onClick(e(i),i))}step(t){if(this.tweens.length)for(const s of[...this.tweens]){const e=Math.min(1,(t-s.t0)/s.dur);s.fn(s.e(e)),e>=1&&(this.tweens.splice(this.tweens.indexOf(s),1),s.res())}}canvasHidden(){if(document.hidden)return!0;const t=performance.now();if(t-(this.hidAt||
-0)>500){const s=this.renderer.domElement;this.hidAt=t,this.hid=!s.isConnected||s.offsetParent===null}return this.hid}blank(){if(this.flat||this.dead||this.lost||document.hidden||this.renderer.domElement.offsetParent===null)return!1;const t=this.renderer.getContext(),s=this.renderer.domElement;if(t.isContextLost())return!1;this.draw(performance.now());const e=s.height,i=new Uint8Array(e*4);let a=null;
-for(const r of[.3,.5,.7]){t.readPixels(Math.floor(s.width*r),0,1,e,t.RGBA,t.UNSIGNED_BYTE,i),a=a||i.slice(0,4);for(let o=0;o<i.length;o++)if(Math.abs(i[o]-a[o&3])>6)return!1}return!0}dispose(){this.clearFoils?.(),this.dead=!0,clearInterval(this.tick);for(const t of["pointerdown","keydown","wheel","touchstart"])removeEventListener(t,this.onInput,{capture:!0});this.onResize&&removeEventListener("res\
-ize",this.onResize),this.setCalm(!1);for(const t of this.tweens.splice(0)){try{t.fn(1)}catch{}t.res()}document.removeEventListener("visibilitychange",this.onVis),this.renderer.dispose(),this.renderer.forceContextLoss()}zoomView(t=1,s=.43){this.zv=t,t*=this.SQZ;const e=this.V.w,i=this.V.fh||this.V.h,a=this.V.h/i;if(t===1&&!this.sx&&a===1)this.camera.clearViewOffset();else{const r=e/t,o=i/t;this.camera.
-setViewOffset(e,i,(e-r)/2-this.sx/t,s*(i-o),r,o*a)}this.camera.updateMatrixWorld(),this.wake()}resume(){!this.asleep||this.dead||(this.sleepClock&&(clearInterval(this.tick),this.sleepClock=!1,this.tick=setInterval(this.watch,100)),this.asleep=!1,requestAnimationFrame(this.loop))}setCalm(t){if(t===this.calm)return;this.calm=t,t||(this.glowAt=performance.now());const s=t?"#s-duel .fx-amb,#s-duel .hc\
-,#s-duel .dial,#s-duel .ct,#s-duel .banb,#s-duel .ticker":"[data-lrcalm]";for(const e of document.querySelectorAll(s))e.toggleAttribute("data-lrcalm",t)}loop(t){if(this.dead)return;const s=performance.now();this.lastFrame=s,this.tweens.length&&(this.dirty=!0),this.step(s);const e=this.dirty||s<this.hot||this.tweens.length,i=!this.calm&&!this.still&&(this.glows.size||this.pileGlows.size||this.rings.
-length||this.zones.some(a=>a.visible));if(!e&&!i){this.asleep=!0;return}requestAnimationFrame(this.loop),!(!e&&(t+.5<this.nextShimmer||this.canvasHidden()))&&(this.nextShimmer=t+1e3/(this.phone?20:30),this.dirty=!1,this.draw(s,e))}draw(t,s){if(this.lastDraw=t,!this.calm){const o=s?1:Math.max(0,Math.min(1,(this.act+this.idleDelay-t)/400));this.glowTime+=Math.min(64,Math.max(0,t-this.glowAt))*o,this.
-glowAt=t}const e=this.glowTime/1e3;for(const o of this.zones)o.visible&&(o.material.uniforms.uTime.value=e+o.userData.zone.i*.7);for(const[o,n]of this.pileGlows){const h=this.piles.get(o);n.visible=!!(h&&h.n>0),n.visible&&(n.position.set(h.m.position.x,h.h+.006,h.m.position.z),n.material.uniforms.uTime.value=e,n.material.uniforms.uAmp.value=Math.min(1,(t-n.userData.t0)/220)*(this.PS<1?2.6:1.5))}for(const[
-o,n]of this.glows){const h=this.cards.get(o);h&&(n.position.set(h.g.position.x,.005,h.g.position.z),n.rotation.z=h.def?Math.PI/2:0,n.scale.setScalar(h.g.scale.x),n.material.uniforms.uTime.value=e+o%7*.9,n.material.uniforms.uAmp.value=Math.min(1,(t-n.userData.t0)/220)*(n.userData.amp||1))}for(const o of this.rings.length?[...this.rings]:this.rings){const n=this.cards.get(o.userData.follow),h=(t-o.userData.
-t0)/900;if(!n||h>=1){b(this.scene,o),this.rings.splice(this.rings.indexOf(o),1);continue}o.position.set(n.g.position.x,.006,n.g.position.z),o.rotation.z=n.def?Math.PI/2:0,o.scale.setScalar(n.g.scale.x),o.material.uniforms.uTime.value=e,o.material.uniforms.uAmp.value=1.25*(1-h*h)}this.onFrame();let i=this.camera;const a=this.zk||1;if(Math.abs(a-1)>1e-4){const o=this.zcam||(this.zcam=this.camera.clone()),
-n=this.V,h=this.zp.x-n.ox,d=this.zp.y-n.oy;o.copy(this.camera);const l=this.camera.view&&this.camera.view.enabled?this.camera.view:{offsetX:0,offsetY:0,width:n.w,height:n.h},f=1-1/a;o.setViewOffset(n.w,n.fh||n.h,l.offsetX+h*f*l.width/n.w,l.offsetY+d*f*l.height/n.h,l.width/a,l.height/a),o.updateMatrixWorld(),i=o}this.onZoom&&a!==this.zkDrawn&&(this.zkDrawn=a,this.onZoom(a,this.zp));const r=this.renderer.
-shadowMap;if(s&&r.enabled){const o=this.shadowPoses||(this.shadowPoses=new WeakMap);let n=0;const h=this.shadowOrder||(this.shadowOrder=[]);this.scene.traverseVisible(d=>{if(!d.castShadow||!d.isMesh)return;h[n]!==d.id&&(r.needsUpdate=!0),h[n++]=d.id,d.updateWorldMatrix(!0,!1);const l=o.get(d);l?l.equals(d.matrixWorld)||(l.copy(d.matrixWorld),r.needsUpdate=!0):(o.set(d,d.matrixWorld.clone()),r.needsUpdate=
-!0)}),n!==this.shadowCount&&(r.needsUpdate=!0),this.shadowCount=n}this.renderer.render(this.scene,i)}zoom(t,s=1,e=500,i="out"){if(t&&(this.zp={x:t.x,y:t.y}),!this.zp)return Promise.resolve();const a=this.zk||1;return this.tween(e/(this.speed||1),r=>{this.zk=a+(s-a)*r},p[i]||p.out)}}
+        }`,
+    });
+  }
+  glow(u, color = 0xff7a30, amp = 1) {   // amp: how strong; cards you can pick for a cost or effect glow brighter (R-1170, Dec 4)
+    const c = this.cards.get(u); if (!c) return; if (this.glows.has(u)) { const g = this.glows.get(u); g.material.uniforms.uColor.value.setHex(color); g.userData.amp = amp; return; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
+    m.rotation.x = -Math.PI / 2; m.userData.halo = u; m.userData.t0 = performance.now(); m.userData.amp = amp; this.scene.add(m); this.glows.set(u, m);
+  }
+  unglow(u) { const m = this.glows.get(u); if (m) { releaseEffect(this.scene, m); this.glows.delete(u); } }
+  unglowAll() { for (const u of [...this.glows.keys()]) this.unglow(u); for (const m of this.pileGlows.values()) releaseEffect(this.scene, m); this.pileGlows.clear(); }
+  // the card glow around a whole pile, on top of its stack
+  glowPile(side, kind, color = 0x74ffe1) {
+    const k = side + ':' + kind; if (this.pileGlows.has(k)) { this.pileGlows.get(k).material.uniforms.uColor.value.setHex(color); return; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color, 0.35));
+    m.rotation.x = -Math.PI / 2; m.scale.setScalar(this.PS < 1 ? this.PS * 1.08 : this.PS); m.userData.pileGlow = k; m.userData.t0 = performance.now(); m.visible = false; this.scene.add(m); this.pileGlows.set(k, m);
+  }
+  ringOn(u, color) {
+    const c = this.cards.get(u); if (!c) return;
+    // the card's own outline glow in the actor's color (orange you, blue the computer), fading within 0.9 s; it replaced a white torus
+    // ring that read as a stray circle (game-design's duel batch 2a, 2026-12-02)
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(this.CW + 2 * this.GPAD, this.CH + 2 * this.GPAD), this.glowMat(color));
+    m.rotation.x = -Math.PI / 2; m.userData.follow = u; m.userData.t0 = performance.now(); this.scene.add(m); this.rings.push(m);
+  }
+  ringsOff() { for (const m of this.rings) releaseEffect(this.scene, m); this.rings = []; }
+
+  /* ---------- effects ---------- */
+  burst(pos, color = 0xff9a50, size = 1) {
+    if (document.documentElement?.classList.contains('calmDuel')) return;
+    const geo = new THREE.RingGeometry(0.05, 0.12, 48);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.copy(pos); m.position.y = 0.03; if (!this.board) this.scene.add(m);   // a board reacts on its own floor instead of a ring (boards.js)
+    const flash = new THREE.PointLight(color, 6 * size, 3.5); flash.position.copy(pos).add(new THREE.Vector3(0, 0.6, 0)); this.scene.add(flash);
+    this.tween(520, k => { const s = 1 + k * 9 * size; m.scale.set(s, s, s); m.material.opacity = 1 - k; flash.intensity = 6 * size * (1 - k); }).then(() => { releaseEffect(this.scene, m); this.scene.remove(flash); });
+  }
+  pillar(pos, color = 0xffb070) {
+    if (document.documentElement?.classList.contains('calmDuel')) return; // a column of light for big summons
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.copy(pos); m.position.y = 1.6; this.scene.add(m);
+    this.tween(900, k => { m.material.opacity = Math.sin(Math.PI * k) * 0.45; m.scale.set(1 - k * .4, 1, 1 - k * .4); }).then(() => releaseEffect(this.scene, m));
+  }
+  async shatter(u) { // a destroyed card: a flash and it sinks away
+    const c = this.cards.get(u); if (!c) return; const p = c.g.position.clone(); this.burst(p, 0xff5a3c, 0.8);
+    await this.tween(260, k => { c.g.scale.setScalar(1 + k * 0.08); c.g.position.y = p.y + k * 0.15; });
+  }
+  shakeCam(a = 0.04) {
+    if (document.documentElement?.classList.contains('calmDuel')) return Promise.resolve();
+    const base = this.camera.position.clone();
+    this.tween(300, k => { const d = (1 - k) * a; this.camera.position.set(base.x + (Math.random() - .5) * d, base.y + (Math.random() - .5) * d, base.z); }, ease.lin).then(() => { this.camera.position.copy(base); });
+  }
+
+  /* ---------- pointer ---------- */
+  bindPointer(el, toStage) {
+    const pick = e => {
+      const p = toStage(e); this.ndc(p.x, p.y); this.ray.setFromCamera(this.ptr, this.camera);
+      const objs = [...[...this.cards.values()].filter(c => !c.ghost).map(c => c.m), ...[...this.piles.values()].map(p => p.m), ...this.zones.filter(z => z.visible)];
+      // while you pick a target, a tap goes to the pickable card whose middle is nearest the finger (within about a card's width),
+      // so a tap near the edge of a card never lands on its neighbour (Zack, 2026-11-24)
+      if (this.prefer && this.prefer.size) {
+        let best = null, bd = Infinity; const lim = 0.7 * Math.abs(this.project(new THREE.Vector3(this.CW, 0, 0)).x - this.project(new THREE.Vector3(0, 0, 0)).x);
+        for (const u of this.prefer) { const c = this.cards.get(u); if (!c) continue; const q = this.project(c.g.position); const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = u; } }
+        if (best != null && bd <= lim) return { u: best };
+      }
+      const hit = this.ray.intersectObjects(objs, false)[0];
+      if (!hit && this.layout && this.layout.metrics) {
+        // Extend only into empty space. A card or selectable zone always wins.
+        for (const { m, n } of this.piles.values()) {
+          if (!n || !m.visible || m.userData.pile.kind === 'ban') continue;
+          const q = this.project(m.position);
+          if (Math.abs(q.x - p.x) <= 18 && Math.abs(q.y - p.y) <= 20) return { pile: m.userData.pile };
+        }
+      }
+      if (!hit) return null;
+      const o = hit.object; if (o.userData.zone) return { zone: o.userData.zone };
+      if (o.userData.pile) return { pile: o.userData.pile };
+      for (const [u, c] of this.cards) if (c.m === o) return { u };
+      return null;
+    };
+    this.pickAt = pick;   // the game's finger drag asks what's under a point
+    el.addEventListener('pointermove', e => this.onHover(pick(e), e));
+    // a touch has no hover: the finger going down shows the card the same way a mouse over it would (Zack, 2026-11-24: touch)
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') this.onHover(pick(e), e); });
+    el.addEventListener('click', e => this.onClick(pick(e), e));
+  }
+
+  // tweens advance here; a fallback clock calls it too when the browser stops sending frames (a background tab or window)
+  step(now) { if (!this.tweens.length) return; for (const tw of [...this.tweens]) { const k = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(tw.e(k)); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(tw), 1); tw.res(); } } }
+  // offsetParent can force a layout, so the answer is kept for half a second
+  canvasHidden() { if (document.hidden) return true; const now = performance.now(); if (now - (this.hidAt || 0) > 500) { const c = this.renderer.domElement; this.hidAt = now; this.hid = !c.isConnected || c.offsetParent === null; } return this.hid; }
+  // a rebuilt table (rotating a phone, changing the board) frees the old one: no listener keeps it alive, and its GPU memory goes at once
+  // draws now and reads the picture back: true when it's one flat color, so no board was painted (R-2754)
+  blank() {
+    if (this.flat || this.dead || this.lost || document.hidden || this.renderer.domElement.offsetParent === null) return false;
+    const g = this.renderer.getContext(), c = this.renderer.domElement; if (g.isContextLost()) return false;
+    this.draw(performance.now()); const h = c.height, px = new Uint8Array(h * 4); let a = null;
+    for (const x of [0.3, 0.5, 0.7]) { g.readPixels(Math.floor(c.width * x), 0, 1, h, g.RGBA, g.UNSIGNED_BYTE, px); a = a || px.slice(0, 4);
+      for (let i = 0; i < px.length; i++) if (Math.abs(px[i] - a[i & 3]) > 6) return false; }
+    return true; }
+  dispose() { this.clearFoils?.(); this.dead = true; clearInterval(this.tick); for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) removeEventListener(ev, this.onInput, { capture: true }); if (this.onResize) removeEventListener('resize', this.onResize); this.setCalm(false); for (const tw of this.tweens.splice(0)) { try { tw.fn(1); } catch (e) {} tw.res(); } document.removeEventListener('visibilitychange', this.onVis); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  // the Small hand setting (game-design QoL, Dec 4): the view zooms in by z around the height fraction a (the middle band stays put),
+  // so the field cards grow into the room the smaller hand leaves. Picking and projecting use the same camera, so they follow
+  zoomView(z = 1, a = 0.43) {
+    this.zv = z; z *= this.SQZ; const W = this.V.w, H = this.V.fh || this.V.h, more = this.V.h / H;   // more: the canvas runs on below the framed picture (very short phones)
+    if (z === 1 && !this.sx && more === 1) this.camera.clearViewOffset(); else { const w = W / z, h = H / z; this.camera.setViewOffset(W, H, (W - w) / 2 - this.sx / z, a * (H - h), w, h * more); }
+    this.camera.updateMatrixWorld(); this.wake();
+  }
+  // the frame loop sleeps when nothing moves (see wake): this starts it again
+  resume() {
+    if (!this.asleep || this.dead) return;
+    if (this.sleepClock) {
+      clearInterval(this.tick);
+      this.sleepClock = false;
+      this.tick = setInterval(this.watch, 100);
+    }
+    this.asleep = false;
+    requestAnimationFrame(this.loop);
+  }
+  // the target trail (#trail) and the attack arrows (#arrows) are left out on purpose: they keep moving while they are up (Zack, 2026-12-24)
+  setCalm(on) { if (on === this.calm) return; this.calm = on;
+    if (!on) this.glowAt = performance.now();
+    const targets=on ? '#s-duel .fx-amb,#s-duel .hc,#s-duel .dial,#s-duel .ct,#s-duel .banb,#s-duel .ticker' : '[data-lrcalm]';
+    for (const node of document.querySelectorAll(targets)) node.toggleAttribute('data-lrcalm',on); }
+  loop(t) {
+    if (this.dead) return;
+    const now = performance.now(); this.lastFrame = now;
+    if (this.tweens.length) this.dirty=true; // include the final pose when step removes a tween
+    this.step(now);
+    // nothing moving: skip the frame. Glows, rings and lit zones only shimmer, so they draw at 30 fps (20 on phones) without the shadow pass;
+    // once calm they hold still, and with nothing to draw the loop stops asking for frames until something wakes it
+    const busy = this.dirty || now < this.hot || this.tweens.length, ambient = !this.calm && !this.still && (this.glows.size || this.pileGlows.size || this.rings.length || this.zones.some(z => z.visible));
+    if (!busy && !ambient) { this.asleep = true; return; }
+    requestAnimationFrame(this.loop);
+    // (the clock check comes before canvasHidden, whose offsetParent read can force a layout: once per shimmer frame, not every frame)
+    // Use the frame timestamp so small callback delays don't skip a shimmer frame.
+    if (!busy && (t + 0.5 < this.nextShimmer || this.canvasHidden())) return;
+    this.nextShimmer = t + 1000 / (this.phone ? 20 : 30);
+    this.dirty=false;
+    this.draw(now, busy);
+  }
+  draw(now, busy) {
+    this.lastDraw = now;
+    // Ease to rest over the last 400 ms. Desktop recovery redraws must repeat
+    // the exact same glow phase. Gameplay tweens and ring expiry use real time.
+    if (!this.calm) {
+      const rate = busy ? 1 : Math.max(0, Math.min(1, (this.act + this.idleDelay - now) / 400));
+      this.glowTime += Math.min(64, Math.max(0, now - this.glowAt)) * rate;
+      this.glowAt = now;
+    }
+    const T = this.glowTime / 1000; for (const z of this.zones) if (z.visible) z.material.uniforms.uTime.value = T + z.userData.zone.i * 0.7;
+    for (const [k, m] of this.pileGlows) { const p = this.piles.get(k); m.visible = !!(p && p.n > 0); if (!m.visible) continue; m.position.set(p.m.position.x, p.h + 0.006, p.m.position.z); m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (this.PS < 1 ? 2.6 : 1.5); }
+    for (const [u, m] of this.glows) { const c = this.cards.get(u); if (!c) continue; m.position.set(c.g.position.x, 0.005, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x); m.material.uniforms.uTime.value = T + (u % 7) * 0.9; m.material.uniforms.uAmp.value = Math.min(1, (now - m.userData.t0) / 220) * (m.userData.amp || 1); }
+    for (const m of this.rings.length ? [...this.rings] : this.rings) { const c = this.cards.get(m.userData.follow), k = (now - m.userData.t0) / 900;
+      if (!c || k >= 1) { releaseEffect(this.scene, m); this.rings.splice(this.rings.indexOf(m), 1); continue; }
+      m.position.set(c.g.position.x, 0.006, c.g.position.z); m.rotation.z = c.def ? Math.PI / 2 : 0; m.scale.setScalar(c.g.scale.x);
+      m.material.uniforms.uTime.value = T; m.material.uniforms.uAmp.value = 1.25 * (1 - k * k); }
+    this.onFrame();
+    // the Cinematic push (fx.js): a crop of the camera's view, the same picture as scaling the image about that point. Scaling the WebGL
+    // canvas with CSS made Chrome drop parts of the board (black bands, cards gone) whenever the letterbox bars came on (a player's report
+    // R-1155, 2026-12-04, likely R-1127/R-1134 too); the DOM overlays keep their CSS zoom and project() stays unzoomed, so they line up
+    let cam = this.camera; const k = this.zk || 1;
+    if (Math.abs(k - 1) > 1e-4) { const vc = this.zcam || (this.zcam = this.camera.clone()), V = this.V, cx = this.zp.x - V.ox, cy = this.zp.y - V.oy;
+      vc.copy(this.camera); const o = this.camera.view && this.camera.view.enabled ? this.camera.view : { offsetX: 0, offsetY: 0, width: V.w, height: V.h }, r = 1 - 1 / k;   // on top of the view the board already has
+      vc.setViewOffset(V.w, V.fh || V.h, o.offsetX + cx * r * o.width / V.w, o.offsetY + cy * r * o.height / V.h, o.width / k, o.height / k); vc.updateMatrixWorld(); cam = vc; }
+    if (this.onZoom && (k !== this.zkDrawn)) { this.zkDrawn = k; this.onZoom(k, this.zp); }
+    // The lamp is fixed. A phase marker, floor effect or glow can move
+    // without changing the shadow of any card. Compare only visible casters.
+    const map=this.renderer.shadowMap;
+    if (busy && map.enabled) {
+      const poses=this.shadowPoses || (this.shadowPoses=new WeakMap());
+      let count=0;
+      const order=this.shadowOrder || (this.shadowOrder=[]);
+      this.scene.traverseVisible(obj=>{
+        if (!obj.castShadow || !obj.isMesh) return;
+        if(order[count]!==obj.id) map.needsUpdate=true;
+        order[count++]=obj.id;
+        obj.updateWorldMatrix(true,false);
+        const prev=poses.get(obj);
+        if (!prev) { poses.set(obj,obj.matrixWorld.clone()); map.needsUpdate=true; }
+        else if (!prev.equals(obj.matrixWorld)) { prev.copy(obj.matrixWorld); map.needsUpdate=true; }
+      });
+      if (count!==this.shadowCount) map.needsUpdate=true;
+      this.shadowCount=count;
+    }
+    this.renderer.render(this.scene, cam);
+  }
+  // zoom the view to k about stage point pt (null keeps the last point), over ms real milliseconds
+  zoom(pt, k = 1, ms = 500, e = 'out') {
+    if (pt) this.zp = { x: pt.x, y: pt.y }; if (!this.zp) return Promise.resolve(); const k0 = this.zk || 1;
+    return this.tween(ms / (this.speed || 1), t => { this.zk = k0 + (k - k0) * t; }, ease[e] || ease.out);
+  }
+}

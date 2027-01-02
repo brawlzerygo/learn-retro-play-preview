@@ -1,4 +1,26 @@
-import{artBase as d,artPool as p,artTop as w,hasArt as b,rankCount as u,unlocked as k}from"./card-art.js";import{marketRank as m}from"./prints/pool.js?v=1274&b=1798866967";export const isFounder=t=>/(?:^| )fdr(?: |$)/.test(t||"");export function unlockAll(t,n){const f=t.real||t.owned||{},e={...f},o=n instanceof Set?n:new Set(n),a=(r,l)=>{for(let c=0;c<=l;c++){const i=r+"."+c;e[i]=Math.max(3,f[i]||0)}};for(const r of o)
-a(r,m(r));for(const{id:r,scan:l}of p)o.has(r)&&a(l,Math.min(w(l),m(r)));return t.real=f,t.owned=e,t}export function lockAgain(t){return t.real&&(t.owned=t.real,delete t.real),t}export function forget(t,n){const f=e=>t.owned[e]>0;for(const e of t.volumes||[])e.cards=e.cards.map(o=>o&&f(o)?o:null),d(e.art)!==e.art&&!b(t,e.art)&&(e.art=d(e.art));for(const e of Object.keys(t.wear||{}))t.wear[e]&&!u(t,
-e,t.wear[e])&&delete t.wear[e];for(const e of Object.values(t.byDeck||{}))for(const o of Object.keys(e))Array.isArray(e[o])?e[o]=n(t,o,e[o],e[o].length):e[o]&&!u(t,o,e[o])&&delete e[o];for(const e of Object.keys(t.artDefault||{}))k(t,+e,t.artDefault[e])||delete t.artDefault[e];for(const e of Object.values(t.artSlots||{}))for(const o of Object.keys(e))e[o]=e[o].map(a=>a!==null&&k(t,+o,a)?a:null);return delete t.
-fdr,t}
+/* The Founder profile (approved picture 2026-12-22: black and gold; drawing mockups/founder/gold.js). One account carries a mark, the word 'fdr' in its
+   profile's flags on the accounts server. It is set by hand there: no request can set it, and nothing here names the account. The server sends
+   fdr: 1 with that player's public name data. This file is shared by the game and the accounts Worker, so the unlocks come out the same on both. */
+import { artBase, artPool, artTop, hasArt, rankCount, unlocked } from './card-art.js';
+import { marketRank } from './prints/pool.js?v=1277';
+export const isFounder = flags => /(?:^| )fdr(?: |$)/.test(flags || '');
+/* Every card, three copies in every rarity it comes in, and every alternate art. Worked out from the mark and never saved: s.real keeps what the
+   account really has, and only those copies can be traded, traded in or counted (card-rewards.js). */
+export function unlockAll(s, ids) {
+  const real = s.real || s.owned || {}, owned = { ...real }, have = ids instanceof Set ? ids : new Set(ids);
+  const give = (scan, top) => { for (let r = 0; r <= top; r++) { const k = scan + '.' + r; owned[k] = Math.max(3, real[k] || 0); } };
+  for (const id of have) give(id, marketRank(id));
+  for (const { id, scan } of artPool) if (have.has(id)) give(scan, Math.min(artTop(scan), marketRank(id)));
+  s.real = real; s.owned = owned; return s;
+}
+export function lockAgain(s) { if (s.real) { s.owned = s.real; delete s.real; } return s; }
+/* The mark was taken off: whatever was worn or put in a binder without being owned goes back */
+export function forget(s, copyRanks) {
+  const has = k => s.owned[k] > 0;
+  for (const b of s.volumes || []) { b.cards = b.cards.map(k => k && has(k) ? k : null); if (artBase(b.art) !== b.art && !hasArt(s, b.art)) b.art = artBase(b.art); }
+  for (const id of Object.keys(s.wear || {})) if (s.wear[id] && !rankCount(s, id, s.wear[id])) delete s.wear[id];
+  for (const p of Object.values(s.byDeck || {})) for (const id of Object.keys(p)) if (Array.isArray(p[id])) p[id] = copyRanks(s, id, p[id], p[id].length); else if (p[id] && !rankCount(s, id, p[id])) delete p[id];
+  for (const id of Object.keys(s.artDefault || {})) if (!unlocked(s, +id, s.artDefault[id])) delete s.artDefault[id];
+  for (const a of Object.values(s.artSlots || {})) for (const id of Object.keys(a)) a[id] = a[id].map(v => v !== null && unlocked(s, +id, v) ? v : null);
+  delete s.fdr; return s;
+}

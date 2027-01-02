@@ -1,169 +1,1598 @@
-import{isChibi as mn}from"./art-catalog.js";import{artScan as Br,choices as ye,changeArt as Wt,safeScan as yn,bonusOptions as gn,unlocked as hn,artCost as qt,artBase as Ie,artPool as ut,artChance as kn,artTop as xt}from"./card-art.js";import{unlockAll as vn}from"./founder.js?v=1274&b=1798866967";import{artDialog as bn}from"./art-dialog.js?v=1274&b=1798866967";import{rewardsScreen as wn,mergeRewards as Sn}from"./duel-rewards.js?v=1274&b=1798866967";
-import{cardSync as Cn,cardsReason as Tn}from"./card-sync.js?v=1274&b=1798866967";import{marketFilter as Be,finishFilter as Ln,builderFinishes as Mn,finishes as qn}from"./card-controls.js?v=1274&b=1798866967";import{openingView as xn,mixStep as On,mixBar as Dr,bindOpening as An,oddsHTML as Fr,cropSrc as Yt,ticket as Xt}from"./card-opening.js?v=1274&b=1798866967";import{packTrade as Pn,lock as Hr,protectKey as En}from"./pack-trade.js?v=1274&b=1798866967";
-import{giveUp as Nn,own as Vt,ownedCopy as Rn,makeRoom as In,equip as Bn}from"./owned.js?v=1274&b=1798866967";import{buySleeve as Dn,buyBoard as Fn}from"./sleeve-set.js?v=1274&b=1798866967";import{gauntletDrop as Hn,swapStyles as jn,stylesLeft as jr}from"./gauntlet-drops.js?v=1274&b=1798866967";import{myCards as Jn}from"./my-cards.js?v=1274&b=1798866967";import{library as Un,reconcile as Kn,palette as Jr,paleDye as zn}from"./prints/shelf.js?v=1274&b=1798866967";
-import{album as Wn}from"./prints/album.js?v=1274&b=1798866967";import{binderDesk as Yn}from"./binder-desk.js?v=1274&b=1798866967";import{catalog as ze,canonical as Se,maxRank as Ot,marketRank as At,offerRank as We,ranks as B}from"./prints/pool.js?v=1274&b=1798866967";import{tokens as Xn,tokenRep as Vn,tokenFace as _n,tokenRank as Qn,isToken as Ur}from"./prints/token-set.js?v=1274&b=1798866967";import{hand as tt,paint as Zn,finishGrid as _t,track as $n,
-list as Gn}from"./prints/finish.js?v=1274&b=1798866967";import{packsOpened as ea,inDeck as Kr,wornRanks as ta,newRanks as zr,deckBest as Wr,wearPull as ra,legacyCard as Pt,snapshotLegacy as na,exchangeLegacy as aa,maxBulk as sa,unlockCopy as oa,copyRanks as Qt,award as ia,initial as Zt,buy as ca,equip as la,cost as $t,tradeBatch as da,tradeLimit as Yr,tradeBlock as Gt,tradeCopy as ua,tradePulls as fa,protectCard as pa,
-protectCards as ma,keptCopies as er,tradeValue as qe,drawBatch as ya,openPack as ga,countPacks as tr,totalPacks as ft,buyPack as ha,claimMix as ka,boosters as ce,inTheme as pt,syncPackXP as rr,xmasGift as va,xmasOpen as ba}from"./card-rewards.js?v=1274&b=1798866967";const le=["#ecd9bc","#71e3da","#c89afa","#ffca63","#c8efff"];let W;const ge=()=>JSON.parse(localStorage.getItem("lrplay:acct")||"null")?.uid,Z=()=>!!W&&
-!!ge(),de=()=>"lr:cards:2:"+(JSON.parse(localStorage.getItem("lrplay:acct")||"null")?.uid||"guest"),Xr=a=>{if(a?.fdr&&!a.real)try{vn(a,(j||=ze(window.FORMATS,[])).keys())}catch{}return a};let mt=null;const I=()=>Xr(JSON.parse((mt?.key===de()?mt.v:localStorage.getItem(de()))||"null"))||Zt(!0);function wa(a){if(!a.pending)return;if(JSON.stringify(a.pending)===Ye){a.revealStep=6;return}const E=I();(E.
-revealStep??-1)>(a.revealStep??-1)&&JSON.stringify(E.pending)===JSON.stringify(a.pending)&&(a.revealStep=E.revealStep)}const Vr=a=>(a.pending||[]).filter(E=>!E.t).map(E=>E.k).concat(a.pendingArt?.scan&&!a.pendingArt.t?[a.pendingArt.scan+".1"]:[]).filter(Boolean),nr="That was a lot of changes in a short time. Wait a few minutes, then try again.";let _r=null;const Qr="lrplay:xmas26",Zr=()=>{try{localStorage.
-setItem(Qr,"1")}catch{}};let Ye="";const ar=a=>{for(const E of["pendingQuantity","pendingArt","pendingPack","pending","revealStep"])delete a[E]},Xe=a=>{wa(a);const E=de(),M=JSON.stringify(a.real?{...a,owned:a.real,real:void 0}:a);try{localStorage.setItem(E,M),mt=null}catch(b){try{if(!In())throw b;localStorage.setItem(E,M),mt=null}catch(d){if(!ge())throw d;mt={key:E,v:M}}}pr(a.tickets);for(const[b,
-d]of Object.entries(a.gone||{}))Nn(b,d);for(const b of a.sleeves||[])Vt("sleeve",b,"tickets");for(const b of a.boards||[])Vt("board",b,"tickets");for(const b of Object.values(a.gxs||{}))b.title&&Vt("title",b.title,"gauntlet");document.querySelector("#s-coll.on .cxHome")&&dispatchEvent(new Event("lr:collectionChanged"))};function ue(a){Xe(a),Z()&&W({action:"layout",...structuredClone({volumes:a.volumes,
-volume:a.volume||0,byDeck:a.byDeck,artSlots:a.artSlots})}).catch(E=>window.lrCards?.failed(E))}let yt=0,$r="";const Gr=()=>{if(yt&&(clearTimeout(yt),yt=0,$r===de()))try{ue(I())}catch{}};function Sa(a){Xe(a),clearTimeout(yt),$r=de(),yt=setTimeout(Gr,1500)}addEventListener("pagehide",Gr);const sr=a=>JSON.stringify({action:"layout",volumes:a.volumes,volume:a.volume,byDeck:a.byDeck,artSlots:a.artSlots}).
-length;function or(a,E){let M=!1,b=[];try{M=JSON.parse(localStorage.getItem("lrplay:set")||"{}").bestPulls===!0,M&&(b=JSON.parse(localStorage.getItem("lrplay:decks")||"[]"))}catch{}if(!M)return 0;let d=0;for(const c of b)for(const te of E){const G=c?.id&&ra(a,c,te);G&&(a.byDeck??={},(a.byDeck[c.id]??={})[G.id]=G.ranks,d++)}return d}function ir(){const a=JSON.parse(localStorage.getItem("lrplay:acct")||
-"null")?.uid,E=JSON.parse(localStorage.getItem("lrplay:xp")||"{}");return a?E.srvUid===a?E.srv:null:E.total??0}function gt(){const a=I(),E=a.packMilestone;return Z()||(rr(a,ir()),E!==a.packMilestone&&ue(a)),a}let j,cr;const ht=a=>a.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g,""),lr=new Map;function rt(){if(!cr){const a=new Intl.Collator("en",{numeric:!0,sensitivity:"base",ignorePunctuation:!0});
-cr=[...j.values()].sort((E,M)=>a.compare(E.name,M.name)||E.id-M.id)}return cr}const dr='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></svg>',ur=a=>a==null?"…":a<1e5?a.toLocaleString(
-"en-US"):Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}).format(a);function fr(a,E=!1,M=!1){return'<button type="button" class="cardWallet'+(E?" tnchip":"")+'" data-wallet aria-haspopup="dialog" aria-label="'+(a==null?"Cards tickets":a+" Cards tickets")+'. How to earn tickets">'+dr+"<strong>"+ur(a)+(E||M?"":" tickets")+"</strong></button>"}function pr(a){const E=document.querySelector(
-"#four .tnrow [data-wallet]");E&&E.querySelector("strong").textContent!==ur(a)&&(E.outerHTML=fr(a,!0))}function Ca(a,E,M){if(new URLSearchParams(location.search).has("notour")||a.pending)return;const b=E+":intro";try{if(localStorage.getItem(b))return}catch{return}const d=document.createElement("dialog");d.className="cardsWelcome",d.setAttribute("aria-labelledby","welcomeStep");const c=ft(a),te=[["\
-Welcome to Cards",c+" unopened pack"+(c===1?"":"s")+" · "+a.tickets.toLocaleString("en-US")+" tickets","Open your packs to collect rarities. You can still play every legal card without collecting it."],["Earn your next pack","Play duels · Earn XP","Earn tickets from qualifying wins and losses. Every 500 XP lets you choose a pack. Tap your ticket balance for the details."],["Make your deck shine",
-"Your Deck → Choose a card","Select a copy to equip a rarity or unlock one with tickets. Each copy needs its own rarity. Keep your extras or trade them in from My cards."]];let G=0;function De(){const[ae,xe,se]=te[G];d.innerHTML="<small>CARDS &nbsp; "+(G+1)+' / 3</small><h2 id="welcomeStep">'+ae+"</h2><strong>"+xe+"</strong><p>"+se+"</p><footer><button data-skip>"+(G?"Back":"Skip")+"</button><bu\
-tton data-next>"+(G===2?"Explore Cards":"Next")+"</button></footer>",d.querySelector("[data-next]").focus({preventScroll:!0})}function V(){try{localStorage.setItem(b,"1")}catch{}d.close(),d.remove()}d.onclick=ae=>{if(ae.target.closest("[data-next]")){if(++G===te.length)return V()}else if(ae.target.closest("[data-skip]")){if(!G)return V();G--}else return;De()},d.oncancel=ae=>{ae.preventDefault(),V()},
-M.append(d),De(),d.showModal()}function Ta(){if(document.querySelector("#ticketGuide"))return;const a=document.createElement("dialog");a.id="ticketGuide",a.setAttribute("aria-labelledby","ticketTitle");const E=I().tickets;a.innerHTML='<div class="walletTotal">'+dr+E.toLocaleString("en-US")+" tickets</div>"+(I().bound?.tickets?"<p>"+I().bound.tickets+' account-only tickets. Starter-funded purchases\
- and refunds stay on this account.</p><label><input type="checkbox" id="starterFirst" '+(I().bound.first?"checked":"")+"> Spend starter tickets first</label>":"")+'<h2 id="ticketTitle">How to earn tickets</h2><dl><dt>Win on Beginner</dt><dd>+5</dd><dt>Win on Intermediate</dt><dd>+10</dd><dt>Win on Advanced</dt><dd>+15</dd><dt>Win on Tournament or online</dt><dd>+20</dd><dt>First win of the day</dt\
-><dd>+15 extra</dd><dt>Lose after 5 of your turns</dt><dd>+2 to +7</dd></dl><p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p><h3>Trade in cards</h3><p>You keep every copy you pull. To exchange cards for tickets, go to My cards → Trade in cards.</p><dl>'+B.map((M,b)=>"<dt>"+M+"</dt><dd>+"+qe(b)+"</dd>").join("")+"</dl><p>Use these tickets in\
- Packs"+(self.LR_198?", Market or Sleeves":" or Market")+'. Gauntlet runs use Credits, which end with the run.</p><button type="button">Got it</button>',document.body.append(a),a.onchange=async M=>{if(M.target.id==="starterFirst"){M.target.disabled=!0;try{const b=await W({action:"priority",first:M.target.checked});dispatchEvent(new CustomEvent("lr:tradeInventory",{detail:b}))}catch{M.target.checked=
-!M.target.checked,window.lrCards.failed()}finally{M.target.disabled=!1}}},a.onclose=()=>a.remove(),a.onclick=M=>{if(M.target.closest("button"))a.close();else if(M.target===a){const b=a.getBoundingClientRect();(M.clientX<b.left||M.clientX>b.right||M.clientY<b.top||M.clientY>b.bottom)&&a.close()}},a.addEventListener("keydown",M=>M.stopPropagation()),a.showModal(),a.scrollTop=0}const en=new WeakSet;export function install(a){
-for(const r of["print-faces","cards","card-books","card-opening","cards-look","duel-rewards"]){const l=document.createElement("link");l.rel="stylesheet",l.href="css/"+r+".css?v=1274&b=1798866967",document.head.append(l)}let E,M=null,b;const d=wn({G:{...a,closed:()=>{a.reelDone?.(),te()},wear:r=>Bn("sleeve",r),cardName:r=>{try{return j||=ze(window.FORMATS,[]),j.get(r)?.name}catch{}}},ticketIcon:dr,number:ur});function c(r,l){
-const y=ge();M={owner:y,state:l,reward:M&&M.owner===y?Sn(M.reward,r):r},te()}function te(){if(clearTimeout(b),!M||E||d.open())return;if(M.owner!==ge()){M=null;return}if(a.rewardsWait())return b=setTimeout(te,700);const{reward:r,state:l}=M;M=null,!a.earned?.(d.prizes(r,l),()=>d.show(r,l))&&d.show(r,l)}window.addEventListener("lr:show",r=>{["duel","load"].includes(r.detail)&&d.close(),setTimeout(te,
-350)}),a.request&&(W=Cn(a.request,ge,r=>{Xe(r),_r=ge(),r.xmas&&Zr()},c,Xr));let G=!1,De,V;const ae=()=>{try{if(!Z()){pr(gt().tickets),V=null;return}if(V===ge())return;V=ge(),W({action:"sync"}).catch(()=>{V=null})}catch{}};ae(),window.addEventListener("lr:acct",ae);let xe,se,me,he;const pe=(r,l)=>l===0?r.youDeck:l===1&&!r.online&&!r.gx&&!r.mystery&&r.cpuDeck?.key?.startsWith?.("my:")?r.cpuDeck:null;
-function re(r,l,y){const h=window.__lr?.D;if(!h||!l||r==null)return;if(typeof l=="string"){const m=Vn(l);if(!m)return;const w=_n(l,r),N=Xn.get(m)?.codes.length>1?{scan:w,r:0}:void 0;if(h.online||h.replayFoils){const H=(h.online?h.liveFoils:h.replayFoils)?.[r],_=H?.r??H;return Number.isInteger(_)&&_>0&&_<=Ot(m)?{scan:w,r:_}:N}if(!pe(h,y))return N;if(h!==me){me=h;try{he=I()}catch{he=null}}const D=Qn(
-he,m);return D?((h.recordFoils??={})[r]=D,{scan:w,r:D}):N}if(h.online||h.replayFoils){const m=(h.online?h.liveFoils:h.replayFoils)?.[r],w=m?.r??m,N=yn(l,m?.scan,w);return Number.isInteger(w)&&w>0&&w<=Ot(l)?{scan:N,r:w}:N!==l?{scan:N,r:0}:void 0}const f=pe(h,y);if(!f)return;if(h!==xe&&(xe=h,se=[]),!se[y]){const m=new Map;se[y]={slots:m,used:new Map};try{const w=I(),N=qn(w,f),D=new Map;for(const H of[
-...f.main,...f.extra||[]]){const _=Se(H);(N[_]||ye(_))&&(D.has(_)||D.set(_,[]),D.get(_).push(H))}for(const[H,_]of D)m.set(H,Qt(w,H,N[H],_.length).map((ne,kt,Et)=>({r:ne,art:Br(w,+_[kt],f,kt,ne,Et)})));for(const H of new Set((f.extra||[]).map(Se)))m.get(H)?.sort((_,ne)=>ne.r-_.r||(+ne.art!=+H)-(+_.art!=+H))}catch{}}const{slots:L,used:S}=se[y],U=Se(l),F=L.get(U);if(!F)return;!S.has(r)&&F.length&&S.set(
-r,{key:U,...F.shift()});const k=S.get(r);if(k?.key===U){const m=ye(l)?k.art:l;return+m!=+l&&((h.recordFoils??={})[r]={scan:m,r:k.r}),k.r?(+m==+l&&((h.recordFoils??={})[r]=k.r),{scan:m,r:k.r}):m!==l?{scan:m,r:0}:void 0}}const x=r=>{const l="img/"+r.scan+".webp",y=window.lrArt;return"url("+(y?y.watch(l):l)+"),url("+(y?y.under(r.id,l):"img/back.webp")+")"};window.lrPrints={paint:Zn,track:$n,hand(r,l){
-const y=re(l.u,l.id,0);y&&y.scan!==l.id&&(r.style.backgroundImage=x(y)),tt(r,y?.r?y:null)},face(r,l,y){const h=re(r,l,y);return h?.r?"foil/"+h.scan+"/"+h.r:h?.scan??l},list(r,l){const y=[];for(const[h,f,L]of l){const S=re(f.u,f.id,L);S&&S.scan!==f.id&&(h.style.backgroundImage=x(S)),S?.r&&y.push([h,S])}Gn(r,y)},rarity(r,l,y){const h=window.__lr?.D,f=re(r,l,y);return f?{...f,id:l,name:typeof l=="str\
-ing"&&!f.r?"":B[f.r],color:le[f.r]}:!h||(h.online?!h.liveFoils:h.replayFoils||!pe(h,y))||typeof l=="string"?null:{id:l,scan:l,r:0,name:B[0],color:le[0]}},view(r,l){r&&l&&+l.scan!=+l.id&&(r.style.backgroundImage=x(l)),r&&l?.r&&tt(r,l)},pile(r,l){const y=r&&re(r.u,r.id,l);if(y&&!y.r)return y.scan;if(y)return"foil/"+y.scan+"/"+y.r},result(r,l){if(!(Z()||!r||r.replayFoils||en.has(r)||r.practice||l.practice||
-l.gaveUp||!r.gx&&!r.online&&r.rewound||!["win","loss"].includes(l.result))){en.add(r);try{const y=I(),h=new Date().toLocaleDateString("en-US",{timeZone:"America/Chicago"}),f=r.online?l.rid:r.fmt+"/"+r.seed,L=l.result==="win";if(r.gx&&!r.gx.tour&&!L)return;const S=r.gx?.mus?.startsWith("gboss")&&(!r.gx.score||r.gx.score.you===1),U=ia(y,{key:f,day:h,win:L,turns:l.yourTurns,boss:S,level:r.online?"onl\
-ine":l.level||r.level},Math.random,void 0,!!self.LR_198);if(!U)return;U.choices=rr(y,ir()),ue(y),c(U,y)}catch{}}}};const X=document.createElement("section");X.id="s-cards",X.className="screen",X.setAttribute("aria-label","Cards"),X.innerHTML='<div class="menubg"></div>',document.querySelector("#s-coll").after(X),document.addEventListener("click",r=>{r.target.closest?.("[data-wallet]")&&(r.stopPropagation(),
-Ta())},!0),window.addEventListener("storage",r=>{r.key===de()&&pr(I().tickets)}),window.lrCards={friend:r=>import("./friend-binders.js?v=1274&b=1798866967").then(l=>{X.querySelector(".menubg").innerHTML=document.querySelector("#s-coll>.menubg").innerHTML,l.openFriendBinders(a,X,r)}),async tradeInventory(){const r=await W({action:"sync"});return dispatchEvent(new CustomEvent("lr:tradeInventory",{detail:r})),{s:r,
-decks:a.marketDecks()}},baseArt:r=>Ie(+r),allArts:()=>ut.map(r=>({...r,i:ye(r.id).indexOf(r.scan)})),resetTour(){try{localStorage.removeItem(de()+":intro")}catch{}},waitForXP(){const r=E={owner:ge()};function l(){removeEventListener("lr:show",y),E===r&&(E=null,te())}function y(h){["duel","results"].includes(h.detail)||l()}return addEventListener("lr:show",y),l},title(r){const l=r?.querySelector("[\
-data-frk]");if(!l||r.querySelector("[data-wallet]"))return;let y=null;try{y=I().tickets}catch{}l.insertAdjacentHTML("beforebegin",fr(y,!0))},...Mn({read:I,store:ue,toast:a.toast,ownerKey:de,async saveArt(r,l){const y=I();if(JSON.stringify(y)!==l)throw Error("Collection changed");if(Z())return W({action:"art",...r});if(!Wt(y,r))throw Error("Unavailable");return Xe(y),y},name(r){return j||=ze(window.
-FORMATS,[]),j.get(r)?.name},async redeem(r,l){if(JSON.stringify(I())!==l)throw Error("Collection changed");if(Z())return W({action:"unlockCopy",...r});const y=I();if(!oa(y,r.id,r.r,r))throw Error("Unavailable");return ue(y),y}}),deckUps(r,l){try{const y=I();return r.reduce((h,f)=>h+Wr(y,f,l).up,0)}catch{return 0}},dressNew(r,l,y,h,f=1,L=!1){if(!(!r?.id||l==null||l===""))try{const S=I(),U=(S.byDeck??=
-{})[r.id]??={},F=S.artSlots?.["d"+r.id];for(const k of h!=null?[Se(+h)]:new Set([...r.main||[],...r.extra||[],...r.side||[]].map(m=>Se(+m)))){const m=Kr(r,k);if(!m||m>3)continue;if(h==null){U[k]=zr(S,k,[],0,m,l,y);continue}const w=(L?m:Kr({main:r.main,extra:r.extra},k))-f;w<0||(U[k]=zr(S,k,ta(S,r,k,m-f),w,f,l,y),Array.isArray(F?.[k])&&w<F[k].length&&(F[k].splice(w,0,...Array(f).fill(null)),F[k].length=
-Math.min(3,F[k].length)))}sr(S)<=299900&&Sa(S)}catch{}},deckBest(r,l){try{const y=I(),h=de(),f=[];let L=0,S=0;for(const U of r){const{next:F,up:k}=Wr(y,U,l);if(!k)continue;L+=k,S++,y.byDeck??={};const m=y.byDeck[U.id]??={};for(const[w,N]of Object.entries(F))f.push([U.id,w,structuredClone(m[w])]),m[w]=N}return!L||sr(y)>299900?null:(ue(y),{n:L,decks:S,undo(){if(h!==de())return!1;try{const U=I();for(const[
-F,k,m]of f){const w=(U.byDeck??={})[F]??={};m===void 0?delete w[k]:w[k]=Array.isArray(m)?Qt(U,+k,m,m.length):Qt(U,+k,[m],1)[0]}return ue(U),!0}catch{return!1}}})}catch{return null}},async buySleeve(r){if(Z())return await W({action:"sleeve",id:r}),!0;const l=I();return Dn(l,r)?(ue(l),!0):!1},async buyCard(r){return Z()?(await W({action:"pcard",id:r}),!0):!1},pcards(){try{return gt().pcards||[]}catch{
-return[]}},async buyBoard(r){if(Z())return await W({action:"board",id:r}),!0;const l=I();return Fn(l,r)?(ue(l),!0):!1},async gauntlet({duel:r,ev:l,key:y,ctx:h,left:f}){if(!Z()){const L=I(),S=Hn(L,y,h,f,Math.random);return ue(L),S}return r?(await W({action:"sync"}),(await W({action:"gauntlet",duel:r,ev:l})).gx?.[y]||null):null},async tourney({run:r,duels:l,final:y}){return Z()?(await W({action:"syn\
-c"}),(await W({action:"tourney",run:r,duels:l,...y?{final:!0}:{}})).tr?.[r]||null):null},async swapStyles(){const{items:r}=Rn(),l=jr(I(),r);if(!l.length)return null;const y=Object.values(r).filter(L=>L.kind==="title").map(L=>L.id);let h;if(Z())if(h=await W({action:"sync"}),jr(h,r).length)h=await W({action:"styles",have:y});else return null;else h=I(),jn(h,r,Math.random,y),ue(h);const f=Object.fromEntries(
-l.filter(L=>h.gxs?.[L]).map(L=>[L,h.gxs[L]]));return Object.keys(f).length?f:null},xmasReady(r){try{return!ba(Date.now(),r)||I().xmas?!1:Z()?_r===ge()?!0:null:!localStorage.getItem(Qr)}catch{return!1}},async xmas(r){let l;if(Z()){if((await W({action:"sync"})).xmas)return null;l=await W({action:"xmas"})}else{if(l=I(),!va(l,Math.random,Date.now(),r))return null;ue(l),Zr()}const y=l.xmas.card,[h,f]=(y||
-"0.0").split(".").map(Number);return j||=ze(window.FORMATS,[]),{card:y,scan:h,r:f,name:y&&j.get(Ie(h))?.name||""}},gild(r,l){j||=ze(window.FORMATS,[]),l.r&&tt(r,l)},signedIn:Z,guest(){try{const r=JSON.parse(localStorage.getItem("lr:cards:2:guest")||"null"),l=Zt(!0);if(!r)return null;const y=Object.values(r.owned||{}).reduce((L,S)=>L+S,0),h=ft(r)+(r.freeChoices||0),f=(r.sleeves||[]).length+(r.boards||
-[]).length;return y||f||r.tickets!==l.tickets||h!==l.packs?{cards:y,packs:h,tickets:r.tickets||0,more:f}:null}catch{return null}},async moveGuest(){const r=JSON.parse(localStorage.getItem("lr:cards:2:guest")||"null");if(!r||!Z()||(await W({action:"sync"})).guestIn)return!1;const{owned:l,tickets:y,packs:h,boosters:f,freeChoices:L,sleeves:S,boards:U,legacy1981:F,protect:k,volumes:m,xmas:w}=r;return await(D=>W(
-{action:"guest",state:{owned:l,tickets:y,packs:h,boosters:f,freeChoices:L,sleeves:S,boards:U,legacy1981:F,protect:k,xmas:w,volumes:D}}))(JSON.stringify(m||[]).length<2e5?m:[]),!0},peek:I,wallet(){try{const r=gt();return{tickets:r.tickets||0,packs:ft(r)}}catch{return null}},opened(){try{return ea(gt())}catch{return 0}},summary(){try{const r=gt();return[Object.keys(r.owned).length,ft(r)]}catch{return[
-0,0]}},failed(r){if(r?.limited)return a.toast(nr);X.classList.contains("on")&&a.show("coll"),a.toast("Could not save changes. Reopen Cards to sync.")},refresh(r){!Z()||G||X.classList.contains("on")||De===r||(De=r,W({action:"sync"}).catch(()=>{De=null}))},showcase(){let r;try{r=I()}catch{r=Zt(!0)}const l={2:[],3:[],4:[]};let y=0;for(const[k,m]of Object.entries(r.owned)){if(m<=0)continue;y+=m;const[
-w,N]=k.split(".").map(Number);w>0&&l[N]?.length<3&&!l[N].some(D=>Ie(D)===Ie(w))&&l[N].push(w)}const h=new Set,f=[4,3,2].map((k,m)=>{const w=[...l[k],[72989439,74677422,46986414][m],44508094,38033121,77585513].find(N=>!h.has(Ie(N)));return h.add(Ie(w)),{scan:w,r:k}}),L=ce.slice(0,2).map(k=>'<span class="cardsFoil" style="--edge:'+k.col+";background-image:url("+a.esc(new URL(a.artSrc(k.art,!0),document.
-baseURI).href)+')"></span>').join(""),S=r.volumes?.[r.volume]||r.volumes?.[0],U='<span class="cxBook'+(zn(Number(S?.color))?" pale":"")+'" style="--cover:'+(Jr[Number(S?.color)]||Jr[0])+'"><img src="img/t/'+(Number(S?.art)||89631139)+'.webp" alt=""><b>'+a.esc(S?.name||"My collection")+"</b></span>";j||=ze(window.FORMATS,[]);const F=new Set(Object.keys(r.owned).filter(k=>r.owned[k]>0).map(k=>Ie(k.split(
-".")[0]))).size;return{cards:f,count:y,kinds:F,total:j.size,cover:U,wrappers:L,wallet:fr(r.tickets),packs:ft(r),decorate(k){k.querySelectorAll(".cxFan>span").forEach((m,w)=>tt(m,f[w]))}}},async open(r){if(X.querySelector(".menubg").innerHTML=document.querySelector("#s-coll>.menubg").innerHTML,r==="binders"&&(r="directory"),!/^(directory|owned|shop|packs(:\d)?)$/.test(r)||G)return;if(!Z())return tn(
-a,X,r);G=!0;const l=document.querySelector("#s-coll"),y=ge(),h=["cards","trade"].find(L=>document.querySelector("#s-"+L)?.classList.contains("on"))||"coll",f=()=>document.querySelector("#s-"+h)?.classList.contains("on");l.setAttribute("aria-busy","true");try{if(a.ready&&!await a.ready())throw Object.assign(Error("sign-in not loaded"),{signin:!0});await W({action:"sync"}),y===ge()&&f()&&tn(a,X,r)}catch(L){
-if(L?.limited)return a.toast(nr);console.error(L);const S=Tn(L);if(a.crashNote?.({what:"cards did not open",msg:r+": "+S.note},L),y!==ge()||!f())return;if(!(S.refresh&&self.lrStuck&&document.querySelector(".askd")===null))return a.toast(S.say,8e3);self.lrStuck(S.say,{now:!0})}finally{G=!1,l.removeAttribute("aria-busy")}}},window.lrCards.title(document.querySelector("#four .tnrow"))}function tn(a,E,M){
-if(document.querySelector("#lrCards")){if(!E.classList.contains("on"))return;a.show("coll")}j||=ze(window.FORMATS,[]);const{esc:b}=a,d=document.createElement("div");d.id="lrCards",d.setAttribute("aria-label","Cards");let c,te;try{c=I(),te=de()}catch{return a.toast("Allow browser storage to open Cards.")}let G;try{G=ir(),Z()||(na(c),rr(c,G),ue(c))}catch{return a.toast("Could not load pack progress.")}
-const De=ce.map((e,n)=>e.ids?.size??[...j.values()].filter(s=>pt(n,s)).length);let V=!1,ae="all",xe="",se=0,me=0,he=1,pe=!1,re=new Map,x=null,X=!1,r=!1,l=0;const y={query:"",top:0},h=/^packs:(\d)$/.exec(M);h&&(M="packs",!c.pending&&tr(c,+h[1])&&(x=+h[1]));let f=M,L=JSON.stringify(c);const S=a.MOBILE?30:63;let U=null,F="",k=-1,m=null,w=S,N=0,D=!1;const H=()=>E.classList.contains("on")&&te===de();let _=!1;
-async function ne(e,n){if(!Z())return je(n);if(_||!H())return!1;_=!0,d.inert=!0,d.querySelector("output").textContent="Saving…";try{if(JSON.stringify(I())!==L)throw Error();const s=await W(e);return H()?(c=s,L=JSON.stringify(c),Ge(),!0):!1}catch(s){return s?.limited?H()&&setTimeout(()=>{H()&&($(),a.toast(nr))}):await kt(),!1}finally{d.inert=!1,_=!1}}async function kt(){if(H())try{let e=await W({
-action:"sync"});if(e.pending&&JSON.stringify(e.pending)===Ye&&(e=await W({action:"collect"})),!H())return;c=e,L=JSON.stringify(c),Ge(),K=D=r=!1,R=null,oe.reset(),setTimeout(()=>{H()&&($(),a.toast("Connection problem. Your collection was reloaded."))})}catch(e){H()&&window.lrCards.failed(e)}}function Et(e){const n=Ye=JSON.stringify(c.pending);if(!je(u=>{ar(u),u.volumes=c.volumes},!0))return!1;const s=L,
-t=u=>{te!==de()||JSON.stringify(I())!==s||(Xe(u),H()&&L===s&&(Ne.dispose(),c=u,L=JSON.stringify(c),Ge(),(f==="binder"||f==="directory")&&$()))};return(async()=>{for(let u=0;u<6;u++)try{if(u){if(await new Promise(i=>setTimeout(i,500*u)),te!==de())return;const o=await W({action:"sync"},()=>{});if(JSON.stringify(o.pending)!==n)return Ye===n&&(Ye=""),e()}return await W({action:"collect"},t),Ye===n&&(Ye=
-""),e()}catch{}})(),!0}function je(e,n=!1){try{if(!H())return a.show("coll");const s=I();if(JSON.stringify(s)!==L)return a.show("coll"),a.toast("Collection updated. Reopen Cards."),!1;if(e(s)===!1)return!1;n?Xe(s):ue(s),L=JSON.stringify(s);for(const t in c)t in s||delete c[t];return Object.assign(c,s),Ge(),!0}catch{return d.querySelector("output").textContent="Could not save. Free some browser spa\
-ce and retry.",!1}}let ke="all",Ce=null;const ve=()=>K||R||ee||V?"":f==="owned"?"owned":f==="shop"?"market":"",Oe=()=>!a.MOBILE&&!!ve(),Y=Jn({G:a,page:d,esc:b,info:O,look:ve,cards:rt,known:e=>j.has(e),formats:e=>j.get(e)?.formats||{},thumb:(...e)=>be(...e),filed:e=>Qe(e),wears:e=>{const{id:n,r:s,scan:t}=O(e);return c.wear[n]===s&&Se(nt(n,s))===t},get s(){return c},get detail(){return m},set detail(e){
-m=e},get confirm(){return D},set confirm(e){D=e},set scroll(e){N=e},get sort(){return Te},saveSort(e){Te=e,_e()}}),oe=Pn({G:a,page:d,info:O,btn:(...e)=>q(...e),get s(){return c}}),rn=(e,n)=>Ce??e,nt=(e,n)=>Br(c,e,null,null,n),be=(e,n,s=nt(e,n))=>'<span class="lc-face" data-finish="'+n+'" style="--tone:'+le[n]+'"><img loading="lazy" src="img/t/'+s+'.webp" alt=""></span>',Ve=(e,n,s="")=>'<span class\
-="lcMeta"><small style="color:'+le[e]+'">'+n+"</small>"+(s?"<span>"+s+"</span>":"")+"</span>",mr=e=>'<i class="lcPrice">'+Xt+e.toLocaleString("en-US")+"</i>",La=(e,n)=>'<span class="onWeb">'+e+'</span><span class="onPhone">'+n+"</span>",nn='<svg class="lcFind" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',Je=(e,n,s=e)=>'<label class="lcSear\
-ch">'+nn+'<input type="search" enterkeyhint="search" autocomplete="off" placeholder="'+e+'" aria-label="'+s+'" value="'+b(n)+'"></label>',q=(e,n,s="",t=!1,u="")=>'<button type="button" '+(u?'aria-label="'+b(u)+'" ':"")+'data-do="'+e+'" class="'+s+'" '+(t?"disabled":"")+">"+n+"</button>",an=(e,n)=>b(j.get(e).name)+" · "+B[n];function Nt(){if(ce[x]?.archives)return ut;const e=x===0?[]:rt().filter(n=>ye(
-n.id)&&pt(x,n)).map(n=>n.id);return gn(c,e,x)}const Rt=new Map;function It(e=x){Rt.has(e)||Rt.set(e,rt().filter(g=>pt(e,g)).map(g=>g.id));const n=!!ce[e].archives,s=Rt.get(e),t=new Set(s),u=new Set(n?ut.map(g=>g.scan):[]),o=new Set,i=[0,1,2,3,4].map(()=>new Set),p=[s.length,s.length+(n?u.size:0),...[2,3,4].map(g=>n?g===4?0:ut.filter(v=>We(v.id)>=g).length:s.filter(v=>We(v)>=g).length)];for(const g in c.
-owned){if(!(c.owned[g]>0))continue;const{id:v,r:C,scan:T}=O(g),A=u.has(T);if(!A&&!(t.has(v)&&(!n||T===v)))continue;const P=A?"a"+T:v;o.add(P),C<=We(v)&&(!n||(A?C>0&&C<4:C<2))&&i[C].add(P)}return{have:o.size,total:s.length+u.size,ranks:p.map((g,v)=>[v,i[v].size,g]).filter(g=>g[2])}}const we=e=>e.toLocaleString("en-US");function sn(){const{have:e,total:n}=It(),s=ce[x].tokens?" tokens":" cards";return e>=
-n?"You have all "+we(n)+s:"You have "+we(e)+" of "+we(n)+s}function on(){return'<ul class="setRanks">'+It().ranks.map(([e,n,s])=>'<li style="--tone:'+le[e]+'"'+(n>=s?' class="all"':"")+"><span>"+B[e]+"</span><b>"+we(n)+"</b><small>of "+we(s)+"</small></li>").join("")+"</ul>"}function cn(){const e=ce[x],n=b(new URL(Yt(a,e.art,!1),document.baseURI).href),s=(t,u)=>q("group:"+t,u,ae===t?"lcCta":"lcKey");
-return'<section class="packIndex'+(e.archives?" whole":"")+'"><div class="setTop" style="--ink:'+e.col+";--art:url("+n+')"><span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+e.col+";background-image:url("+n+')"></span></span><div><h2 class="setCount">'+sn()+"</h2><p>"+(e.archives?"Four originals (3 Common, 1 Rare) and one alternate (Rare, Epic or Legendary).":e.tokens?
-'<span class="onWeb">All five pulls come from this set.</span> Tokens go up to Legendary.':'<span class="onWeb">All five pulls come from this set.</span> Only marked cards can be Mythic.')+"</p></div>"+on()+'</div><div class="setTools"><div class="lc-filter">'+Je(e.tokens?"Search tokens":"Search cards",xe,"Search pack contents")+"</div>"+(e.archives||e.tokens?"":'<div class="setTabs">'+s("all","Al\
-l cards")+s("mythic","Mythic")+s("art","Bonus art")+"</div>")+'<div class="packPages"></div></div>'+(ae==="art"?'<p class="artInfo">'+(Nt().length?Math.round(kn*100)+"% chance of one extra Rare alternate "+(x===0?"from across all formats":"from this set")+". Only unowned artwork is shown.":"You own all bonus artwork for this pack.")+"</p>":"")+'<div class="lc-grid"></div><div class="packPages bott\
-om"></div></section>'}function yr(){Ee?.();const e=ae==="mythic"?4:0,n=xe.trim().toLowerCase(),s=S,t=ce[x].archives,u=ht(n),o=ae==="art"?[]:rt().filter(C=>pt(x,C)&&(t?ht(C.name).includes(u):C.name.toLowerCase().includes(n))&&(ae!=="mythic"||Ot(C.id)===4));if(t||ae==="art"){for(const{id:C,scan:T}of Nt()){const A=j.get(C).name;ht(A).includes(u)&&o.push({id:C,scan:T,name:A})}o.sort((C,T)=>hr.compare(
-C.name,T.name))}const i=Math.max(1,Math.ceil(o.length/s));se=Math.max(0,Math.min(se,i-1));const p=q("prevCards","Previous","lcKey",!se)+'<b aria-live="polite">Page '+(se+1)+" / "+i+"</b>"+q("nextCards","Next","lcKey",se+1===i),[g,v]=d.querySelectorAll(".packPages");g.innerHTML=p,v.innerHTML=i>1?p.replace(' aria-live="polite"',""):"",d.querySelector(".lc-grid").innerHTML=o.slice(se*s,(se+1)*s).map(
-C=>C.scan?q("bonusPreview:"+C.id+"."+C.scan,be(C.id,1,C.scan)+"<b>"+b(C.name)+"</b>"+Ve(1,"Alt "+ye(C.id).indexOf(C.scan)),"lc-tile"):q("card:"+C.id+"."+e,be(C.id,e,C.id)+"<b>"+b(C.name)+"</b>"+Ve(t?0:4,t?"Original":Ot(C.id)===4?"Mythic":"&nbsp;"),"lc-tile")).join("")||"<p>No matching cards.</p>",Ee=_t(d.querySelector(".lc-grid"),St)}const Bt={goat:"GOAT",pc:"Perfect Circle",edison:"Edison",tengu:"\
-Tengu",redu:"REDU",hat:"HAT"};let at=[],Ue="all",Fe=-1,vt=!1;function ln(){if(Fe===-1)return null;const e=new Set;for(const n of Fe===-2?at:[at[Fe]])for(const s of[n.main,n.extra,n.side])for(const t of s||[])e.add(Se(t));return e}let ee=null;function gr(){({rank:k,search:F,scroll:N,limit:w}=ee),ee=null,f="owned",m=null,D=!1,$()}function Dt(e,n){const s=Math.max(1,Math.ceil(n/S));w=Math.min(w,s*S);
-const t=w/S;for(const u of e.parentElement.querySelectorAll(".listPages"))u.remove();if(s>1){const u=q("prevList","Previous","lcKey",t<=1)+'<b aria-live="polite">Page '+t+" / "+s+"</b>"+q("nextList","Next","lcKey",t===s);e.insertAdjacentHTML("beforebegin",'<div class="packPages listPages">'+u+"</div>"),e.insertAdjacentHTML("afterend",'<div class="packPages listPages bottom">'+u+"</div>")}return w-
-S}function st(){w=S,N=0,Ct(),d.querySelector("main").scrollTop=0}let Te="recent",fe="all",Ae={};try{Ae=JSON.parse(localStorage.getItem("lrplay:cardlist"))||{}}catch{}["recent","rare","common","name","copies"].includes(Ae.sort)&&(Te=Ae.sort);function _e(){Ae.sort=Te;try{localStorage.setItem("lrplay:cardlist",JSON.stringify(Ae))}catch{}}const hr=new Intl.Collator("en",{numeric:!0,sensitivity:"base",
-ignorePunctuation:!0}),bt=(e,n)=>hr.compare(O(e).name,O(n).name)||O(n).r-O(e).r,Ft={name:bt,rare:(e,n)=>O(n).r-O(e).r||bt(e,n),common:(e,n)=>O(e).r-O(n).r||bt(e,n),copies:(e,n)=>c.owned[n]-c.owned[e]||bt(e,n)},Qe=e=>c.volumes.find(n=>n.cards.includes(e));let Ze=30,R=null,K=!1,ot=[],Le=new Map,kr=new Set;const vr=e=>Ae.noDeckCards&&kr.has(O(e).id);function wt(){let e=0,n=0;for(const[s,t]of R)e+=t,n+=
-t*qe(O(s).r);return{count:e,gain:n}}function br(){const{count:e,gain:n}=wt(),s="<span>"+e+(a.MOBILE?"":e===1?" card":" cards")+" · +"+n+" tickets</span>";return q("back",K?"Edit":"Cancel","lcKey")+q(K?"submitTrade":"reviewTrade","<span>"+(K?"Trade in ":"Review ")+s.slice(6),"lcCta",!e)}const wr=e=>{const n=O(e);return n.r?0:Math.min(Le.get(e)||0,(c.real||c.owned)[e]-(n.scan!==n.id||Ur(n.id)?1:0))},
-Ht=e=>er(c,e)>=(c.real||c.owned)[e];function Sr(e){const{id:n,r:s,name:t,scan:u}=O(e),o=R.get(e)||0,i=Le.get(e),p=(c.real||c.owned)[e],v=K&&o===p?"Last copy"+(Qe(e)?" · Removes from "+b(Qe(e).name):""):"";return'<div class="tradeRow'+(o&&!K?" picked":"")+'"><img loading="lazy" alt="" src="img/t/'+u+'.webp" style="--tone:'+le[s]+'"><div><b>'+b(t)+'</b><small><i style="color:'+le[s]+'">'+B[s]+"</i>\
- · "+(K?o+" selected":p+" owned"+(i<p&&!Ht(e)?" · "+(p-i)+(er(c,e)===p-i?" protected":" in use"):""))+'</small><small class="lcPrice">'+Xt+qe(s)+" each</small>"+(v?"<strong>"+v+"</strong>":"")+"</div>"+(!K&&Ht(e)?'<span class="ptRow">'+Hr()+"Protected</span>":K?'<b class="gain">+'+qe(s)*o+"</b>":q("less:"+e,"−","lcKey",!o,"Remove one "+t+" "+B[s])+'<b class="n">'+o+"</b>"+q("plus:"+e,"+","lcKe\
-y",o>=i,"Select one "+t+" "+B[s]))+"</div>"}const $e=e=>'<span class="mc-tk">'+Xt+we(e)+"</span>",jt=e=>R.get(e)===(c.real||c.owned)[e];function Cr(e){const{id:n,r:s,name:t,scan:u}=O(e),o=R.get(e)||0,i=Le.get(e),p=Ht(e),g=jt(e)?"Last copy"+(Qe(e)?", leaves "+b(Qe(e).name):""):"";return'<div class="tradeRow tiT'+(o&&!K?" picked":"")+'" data-k="'+e+'">'+(K?'<div class="mc-ct">'+be(n,s,u):q("pickTrad\
-e:"+e,be(n,s,u),"mc-ct",!i,(o>=i?"Take off ":"Add one ")+t+" "+B[s]))+(p?'<span class="ptB">'+Hr()+"</span>":"")+(K?"</div>":"")+'<b class="tiN">'+b(t)+'</b><span class="mc-m"><span style="--tone:'+le[s]+'">'+B[s]+"</span><i>"+(K?"×"+o:$e(qe(s)))+"</i></span>"+(K?'<span class="tiW">'+g+"</span>":p||!i?'<span class="tiO">'+(p?"Protected":"In use")+"</span>":'<span class="tiQ">'+q("less:"+e,"−","",
-!o,"Remove one "+t+" "+B[s])+'<span><b class="n">'+o+"</b> of "+i+"</span>"+q("plus:"+e,"+","",o>=i,"Select one "+t+" "+B[s])+"</span>")+"</div>"}function Tr(){const{count:e,gain:n}=wt(),s=[...R.keys()].reverse(),t=s.filter(jt).length,u=we(e)+(e===1?" card":" cards"),o='<div class="mc-fx tiSum"><div><small>Cards</small><b>'+we(e)+"</b></div><div><small>You get</small><b>"+$e(n)+"</b></div><div><sm\
-all>Balance after</small><b>"+$e(c.tickets+n)+"</b></div></div>";return K?"<h2>Trade in "+u+'?</h2><p class="tiP">These cards will leave your collection permanently.</p>'+(t?'<p class="tiP tiLast">Last copy of '+we(t)+" card "+(t===1?"version":"versions")+" selected.</p>":"")+'<div class="mc-fx">'+B.map((i,p)=>{const g=s.reduce((v,C)=>v+(O(C).r===p?R.get(C):0),0);return g?'<div><small style="color\
-:'+le[p]+'">'+i+" ×"+we(g)+"</small><b>"+$e(g*qe(p))+"</b></div>":""}).join("")+'</div><span class="tiGap"></span>'+o+'<div class="tradeBar tiBar">'+q("submitTrade","Trade in "+u,"mc-b mc-o lcCta")+q("back","Edit","mc-b")+"</div>":"<h2>Trading in</h2>"+(e?'<div class="tiL">'+s.slice(0,60).map(i=>{const{r:p,name:g,scan:v}=O(i),C=R.get(i);return'<div class="tiR"><img loading="lazy" alt="" src="img/\
-t/'+v+'.webp" style="--tone:'+le[p]+'"><div><b>'+b(g)+'</b><small><i style="color:'+le[p]+'">'+B[p]+"</i> · ×"+C+(jt(i)?" · Last copy":"")+"</small></div>"+$e(C*qe(p))+q("drop:"+i,"×","tiX",!1,"Take off "+g+" "+B[p])+"</div>"}).join("")+(s.length>60?'<p class="tiP">And '+we(s.length-60)+" more.</p>":"")+"</div>":'<p class="tiP">Click a card to add a copy. Each copy pays:</p><div class="mc-fx">'+
-B.map((i,p)=>'<div><small style="color:'+le[p]+'">'+i+"</small><b>"+$e(qe(p))+"</b></div>").join("")+'</div><p class="tiP">Protected cards and copies your decks wear stay safe.</p><span class="tiGap"></span>')+o+'<div class="tradeBar tiBar">'+q("reviewTrade",e?"Review "+u:"Review","mc-b mc-o lcCta",!e)+q("back","Cancel","mc-b")+"</div>"}const Lr=e=>a.MOBILE?Sr(e):Cr(e);function Mr(){if(a.MOBILE)return void(d.
-querySelector(".tradeBar").innerHTML=br());const e=d.querySelector(".mc-pn2"),n=e.querySelector(".tiL")?.scrollTop||0;e.innerHTML=Tr();const s=e.querySelector(".tiL");s&&(s.scrollTop=n)}function qr(){const e=[...R.keys()];if(!a.MOBILE)return'<div class="lc-grid tradeList mc-gd">'+e.slice(0,Ze).map(Cr).join("")+"</div>"+(e.length>Ze?q("moreReview","Show more","mc-b tiMore"):"");const n=e.filter(s=>R.
-get(s)===(c.real||c.owned)[s]).length;return"<h2>Review trade-in</h2>"+(n?'<p class="lastCopies">Last copy of '+n+" card "+(n===1?"version":"versions")+" selected.</p>":"")+"<p>These cards will leave your collection permanently. Your balance will be "+(c.tickets+wt().gain)+' tickets.</p><div class="lc-grid tradeList">'+e.slice(0,Ze).map(Sr).join("")+"</div>"+(e.length>Ze?q("moreReview","Show more",
-"lcKey lc-wide"):"")}function it(){Ee?.();const e=F.trim().toLowerCase(),n=new Map;for(const T of c.volumes)for(const A of T.cards)A&&n.set(A,T.name);function s(T){return fe==="legacy"?Pt(T):fe==="all"?!0:fe==="alt"||fe==="original"?O(T).scan!==O(T).id==(fe==="alt"):fe==="tokens"?Ur(O(T).id):fe==="duplicates"?c.owned[T]>1:fe==="loose"?!n.has(T):fe==="filed"?n.has(T):!!j.get(O(T).id)?.formats[fe]}Object.
-keys(c.owned).some(T=>!j.get(O(T).id))&&window.lrCheckUpdate?.();const t=[...new Set([...c.recent||[],...Object.keys(c.owned)])].filter(T=>(R&&c.real||c.owned)[T]>0&&s(T)&&!(R&&vr(T))&&(k<0||O(T).r===k)&&O(T).name.toLowerCase().includes(e));Ft[Te]&&t.sort(Ft[Te]);const u=d.querySelector(".lc-grid");if(R){ot=t;const T=d.querySelector("[data-do=commons]");T&&(T.disabled=!t.some(A=>wr(A)>0)),u.classList.
-add("tradeList"),a.MOBILE||u.classList.add("mc-gd"),u.innerHTML=t.slice(Dt(u,t.length),w).map(Lr).join("")||"<p>No matching cards.</p>",Mr();return}const o=t.reduce((T,A)=>T+c.owned[A],0);d.querySelector(".pickCount")?.replaceChildren(o+(o===1?" card":" cards"));const i=new Map;for(const T of t){const A=Ie(T.split(".")[0]);i.has(A)||i.set(A,[]),i.get(A).push(T)}u.classList.add("ownedGrid");const p=[],
-g=Dt(u,t.length);let v=0;const C=T=>{(Te==="recent"||Te==="name")&&T.sort((A,P)=>O(P).r-O(A).r||O(A).scan-O(P).scan)};for(const T of i.values()){if(v>w)break;C(T);for(const A of T){if(++v>w)break;if(v<=g)continue;const{id:P,r:J,name:ie,scan:et}=O(A),zt=c.owned[A],pn=ie+", "+B[J]+", "+zt+(zt===1?" copy":" copies")+", "+(n.get(A)||"Unfiled");p.push(q("card:"+A,be(P,J,et)+"<b>"+b(ie)+"</b>"+Ve(J,Pt(A)?
-"Legacy · "+B[J]:B[J],"×"+zt),"lc-tile",!1,pn))}}u.innerHTML=p.join("")||"<p>"+(e||k>=0||fe!=="all"?"No matching cards.":"Open a pack or visit Market to collect cards.")+"</p>",Ee=_t(u,St)}function xr(){Y.show(),fe="all",f="owned",m=null,k=-1,F="",w=S,N=0}const St=new Map,Pe=new Map;let Ee;function Ct(){Ee?.();const e=F.split(/\s+/).map(ht).filter(Boolean),n=ln(),s=k<0?1:k,t=[];for(const o of rt()){
-const i=o.id;if(n&&!n.has(i)||Ue!=="all"&&!o.formats[Ue]||s>At(i)||ke!=="all"&&!ye(i))continue;if(e.length){lr.has(i)||lr.set(i,ht(o.name));const g=lr.get(i);if(!e.every(v=>g.includes(v)))continue}ke==="all"&&s&&(!ee||!(c.owned[i+"."+s]>=3))&&t.push(i);const p=ye(i);if(p)for(let g=1;g<p.length;g++){const v=p[g],C=hn(c,i,v,s);Se(v)===i||s>xt(v)||ee&&c.owned[v+"."+s]>=3||ke==="chibi"&&!mn(v)||ke==="\
-owned"&&!C||ke==="locked"&&C||t.push({id:i,scan:v,i:g,owned:C})}}d.querySelector(".marketCount").textContent=t.length.toLocaleString("en-US")+(t.length===1?" card":" cards")+(ee?" available":ke==="owned"?" owned":" for sale"),ee||(d.querySelector('[data-do="resetMarket"]').hidden=!(ke!=="all"||k>=0||Ue!=="all"||Fe!==-1||F));const u=d.querySelector(".lc-grid");u.innerHTML=t.slice(Dt(u,t.length),w).
-map(o=>{if(ee){const A=o.scan??o,P=o.id??o;return q("card:"+A+"."+s,be(P,s,A)+"<b>"+b(j.get(P).name)+"</b>"+Ve(s,o.scan?"Alt "+o.i:"Original"),"lc-tile")}if(typeof o=="number"){const A=o;return q("card:"+A+"."+s,be(A,s,A)+"<b>"+b(j.get(A).name)+"</b>"+Ve(s,B[s],mr($t(s))),"lc-tile",!1,j.get(A).name+", "+B[s]+", "+$t(s)+" tickets")}const{id:i,scan:p,i:g,owned:v}=o,C=v?"×"+c.owned[p+"."+s]:mr(qt(s)),
-T=s;return q("artCard:"+i+"."+T+"."+p,be(i,T,p)+"<b>"+b(j.get(i).name)+"</b>"+Ve(T,'<span class="rk">'+B[T]+" · </span>Alt "+g,C),"lc-tile altTile",!1,j.get(i).name+", "+B[T]+" alternate art "+g+", "+(v?c.owned[p+"."+s]+" owned":qt(s)+" tickets"))}).join("")||'<p class="lc-wide">No matching cards. Try fewer filters or a shorter name.</p>',Ee=_t(u,St)}const ct=()=>!V&&(f==="owned"||f==="binder");function dn(){
-if(ve())return Y.page();const{id:e,r:n,scan:s}=O(m),t=c.owned[m]||0,u=s!==e,o=c.wear[e]===n&&Se(nt(e,n))===s;if(V&&Ce)return'<div class="lc-focus"><div class="lc-hero" data-foil="'+m+'"><img src="img/'+Ce+'.webp" alt=""></div><div><small>Alternate art · '+ye(e).indexOf(Ce)+"</small><h2>"+b(j.get(e).name)+'</h2><div class="lc-formats">'+B.slice(0,Math.min(4,We(e)+1)).map((A,P)=>q("rank:"+P,A,n===P?
-"sel":"")).join("")+"</div><p>"+B[n]+" · "+qt(n)+" tickets in Market</p><p>"+(ce[x].archives?"Archives guarantees Rare, Epic or Legendary.":"This set awards Rare alternate art as a bonus.")+"</p></div></div>";if(V)return'<div class="lc-focus"><div class="lc-hero" data-foil="'+m+'" style="--tone:'+le[n]+'"><img src="img/'+e+'.webp" alt=""></div><div><h2>'+b(j.get(e).name)+"</h2><p>Possible raritie\
-s in "+ce[x].name+'</p><div class="lc-formats">'+B.map((A,P)=>(u?P<4&&P<=We(e):ce[x]?.archives&&V?P<=1:P<=We(e))?q("rank:"+P,A,n===P?"sel":""):"").join("")+"</div></div></div>";if(ee){const A=O(ee.from),P=J=>b(J.name)+(J.scan===J.id?"":" · Alt "+ye(J.id).indexOf(J.scan));return'<div class="lc-focus"><div class="lc-hero"><img src="img/'+s+'.webp" alt=""></div><div><h2>'+P(O(m))+"</h2><p>"+B[n]+" ·\
- "+t+" owned</p><p>Give up one Legacy "+P(A)+" for this card? This is permanent. No tickets needed.</p>"+(c.bound?.owned[ee.from]?"<p>The new copy stays on this account.</p>":"")+q("confirmLegacy","Confirm exchange","on")+q("back","Choose another","flat")+"</div></div>"}const i=Qe(m),p=f==="owned"&&t>0,g=p?Gt(c,m,a.marketDecks()):"",v=qe(n);if(D==="trade"&&p){const A=t===1?(i?"The pocket in "+b(i.
-name)+" will be empty. ":"")+"This is your last copy.":"Your other copies stay in place.";return'<div class="lc-focus"><div class="lc-hero" data-foil="'+m+'" style="--tone:'+le[n]+'"><img src="img/'+s+'.webp" alt=""></div><div><h2>Trade in one copy?</h2><p>'+an(e,n)+"</p><p>"+t+" owned → "+(t-1)+" remaining</p><p>"+A+" This cannot be undone. Your playable cards stay available.</p><b>"+c.tickets+
-" → "+(c.tickets+v)+" tickets</b>"+q("confirmTrade","Trade in for "+v+" tickets","on")+q("cancel","Cancel")+"</div></div>"}const C=u?qt(n):$t(n),T=C-c.tickets;return'<div class="lc-focus"><div class="lc-hero" data-foil="'+m+'" style="--tone:'+le[n]+'"><img src="img/'+s+'.webp" alt=""></div><div><h2>'+b(j.get(e).name)+"</h2>"+(u?"<small>Alternate art "+ye(e).indexOf(s)+"</small>":"")+(ct()?"":'<d\
-iv class="lc-formats">'+B.map((A,P)=>P<=At(e)&&P<=xt(s)?q("rank:"+P,A,n===P?"sel":""):"").join("")+"</div>")+'<p style="color:'+le[n]+'">'+(ct()?B[n]+" · "+t+" owned · "+b(i?.name||"Unfiled"):n||u?B[n]+" · "+t+" / 3 owned":t?"Common · "+t+" / 3 owned":"Standard card · Free to play")+"</p>"+(!ct()&&!u&&!D&&n!==4&&f!=="shop"&&ye(e)?q("chooseArt","Artwork · "+ye(e).length+" options","artKey"):"")+
-(c.bound?.owned[m]?"<small>Account only ×"+c.bound.owned[m]+"</small>":"")+(D?"<p>Use "+C+" tickets for one "+B[n]+" copy?"+(c.tickets-C<c.bound?.tickets||c.bound?.first&&c.bound.tickets?" Account only. This copy uses starter tickets.":"")+"</p>"+q("buy","Confirm unlock","on")+q("cancel","Cancel","flat"):((n||u)&&t?q("wear",o?"Unequip":"Equip "+B[n],"on"):"")+(p&&c.legacy1981?.[m]>0&&Pt(m)?q("exc\
-hange","Exchange for another "+B[n],"",!!g):"")+(p?q("tradeCopy",g?b(g):"Trade in one · +"+v+" tickets","tradeCopy",!!g):"")+(!p&&n<=At(e)&&(n||u)&&t<3?q("ask",T>0?C+" tickets · "+T+" to go":"Unlock "+(t?"another":"")+" · "+C+" tickets",t||T>0?"":"on",T>0):"")+(t&&f!=="binder"?'<div class="lc-manage"><button data-lib="move">'+(i?"Move to binder":"Add to binder")+"</button>"+(i?'<button data-lib\
-="art">Use as cover</button>':"")+"</div>":"")+(f==="packs"&&(c.real||c.owned)[m]>0?En(c,m):"")+(p&&Pt(m)?"<p>Legacy · Keep your card. Only copies you held before the update can be exchanged.</p>":"<p>Each copy applies to one card in your deck.</p>"))+"</div></div>"}let Ne,Re,lt;const Q=document.createElement("div");Q.className="lc-editor",Q.showModal=()=>{const e=d.querySelector("main");z&&(z.hidden=
-!0,d.querySelector(".lc-inner").inert=!1),e.hidden=!0,Q.open=!0,e.after(Q),Oe()&&(d.querySelector(".mc-pn2").inert=!0),Q.tabIndex=-1,Q.focus({preventScroll:!0})},Q.page=e=>{Q.open||Q.showModal();const n=d.querySelector(".lc-inner"),s=n.querySelector("header");Q.bar=s.innerHTML,Q.classList.add("bdPage"),n.classList.add("editing"),n.append(Q),s.innerHTML=self.lrBar({title:"Collection",sub:e,back:'da\
-ta-do="back"',home:'data-do="home"',key:"tickets"}),self.lrBarSync?.(),Q.focus({preventScroll:!0})},Q.close=()=>{Q.open=!1,Q.remove(),Q.classList.contains("bdPage")&&(Q.classList.remove("bdPage"),d.querySelector(".lc-inner").classList.remove("editing"),d.querySelector(".lc-inner>header").innerHTML=Q.bar,self.lrBarSync?.()),z&&(z.hidden=!1,d.querySelector(".lc-inner").inert=!0,z.querySelector(".lc-\
-close").focus({preventScroll:!0})),d.querySelector("main").hidden=!1,Oe()&&(d.querySelector(".mc-pn2").inert=!1,Y.side())};function O(e){const[n,s]=e.split(".").map(Number),t=Ie(n);return{id:t,r:s,scan:n,name:j.get(t)?.name||"Card",tag:B[s]}}function Ge(){const e=()=>H()&&JSON.stringify(I())===L,n=()=>{try{if(!e())throw Error();return ue(c),L=JSON.stringify(c),!0}catch{return a.show("coll"),a.toast(
-"Could not save. Reopen Cards."),!1}};function s(t){f==="directory"&&(y.top=d.querySelector("main").scrollTop),f=t==="shelf"?"directory":t,m=null,D=!1,$()}Re=Un({state:c,info:O,esc:b,modal:Q,persist:n,current:e,go:s,compact:!0,phone:a.MOBILE,field:Je,filter:Be,thumb:(...t)=>be(...t),arts:{all:()=>[...j.keys()],alt:()=>ut.map(t=>t.scan)},art:(t,u)=>({src:b(new URL(Yt(a,t,u),document.baseURI).href),
-whole:!Yt(a,t,u).includes("assets/art/")}),open:(t,u)=>{lt.reset(u),Ne.locate(t),s("binder")}}),Kn(c),lt=Yn({s:c,page:d,info:O,esc:b,phone:a.MOBILE,field:Je,filter:Be,thumb:(...t)=>be(...t),sorts:Ft,kept:Ae,keep:_e,shelf:Re,persist:n,current:e,full:()=>sr(c)>299900,colors:le}),Ne=Wn({state:c,shelf:Re,info:O,esc:b,current:e,persist:n,phone:a.MOBILE,field:Je,desk:lt,stash:t=>{if(t.children.length){Pe.
-clear();for(const u of t.querySelectorAll(".leaf:not(.turning) .lc-scan[data-card]"))u.querySelector(".studyPrint")&&Pe.set(u.dataset.card,u)}},used:t=>{const{id:u,r:o}=O(t);return c.wear[u]===o&&Se(nt(u,o))===O(t).scan},face:t=>'<span class="lc-scan" data-card="'+t+'"><img draggable="false" src="img/'+O(t).scan+'.webp" alt=""></span>',paint:t=>t.querySelectorAll(".lc-scan").forEach(u=>{const o=u.
-dataset.card,i=Pe.get(o);if(i&&i.querySelector(".studyPrint")){u.replaceWith(i),Pe.delete(o);return}const p=O(o);p.r&&tt(u,p)})}),lt.book=Ne}Ge();function un(){const e=document.createElement("dialog");e.className="packOdds";const n=ce.filter(s=>s.archives||s.tokens);e.innerHTML=Fr(ce[0])+n.map(s=>'<b class="oddsFor">'+s.name+"</b>"+Fr(s)).join("")+'<button type="button" class="lcCta">Got it</butto\
-n>',e.onclick=s=>{(s.target===e||s.target.closest("button"))&&e.close()},e.onclose=()=>e.remove(),d.append(e),e.showModal()}let Ke,Jt,z,dt,Ut,Tt=!1;function Kt(){z||(Ke?.(),Ut=L,z=document.createElement("div"),z.className="lc-inspector",z.setAttribute("role","dialog"),z.setAttribute("aria-modal","true"),z.setAttribute("aria-label","Card details"),d.querySelector(".lc-inner").inert=!0,z.innerHTML='\
-<section class="lc-panel"><header>'+q("back",'<svg viewBox="0 0 24 24"><use href="#i-x"/></svg>',"lc-back lc-close",!1,"Close card")+(a.MOBILE?'<span class="grab" aria-hidden="true"></span>':"")+(f==="packs"&&c.pending?q("again","Done","on"):"")+'</header><div class="lc-body"></div><output role="status"></output></section>',d.prepend(z),a.MOBILE&&a.sheetSwipe(z.firstElementChild,Lt,{pullFromTop:!0}));
-const e=z.querySelector(":focus")?.dataset.do,n=z.querySelector(".lc-body"),s=!!ve();z.classList.toggle("mcI",s),n.classList.toggle("mc",s);const t=n.scrollTop;z.querySelector("output").textContent="",n.innerHTML=dn();const u=z.querySelector(".lc-hero"),[o,i]=m.split(".").map(Number);i&&tt(u,{scan:rn(o,i),r:i}),n.scrollTop=t,([...z.querySelectorAll("button[data-do]")].find(g=>g.dataset.do===e&&!g.
-disabled)||z.querySelector(".lc-close")).focus({preventScroll:!0})}function Lt(){if(Tt||_||!z)return;const e=z,n=()=>{Tt=!1,!(!e.isConnected||e!==z)&&(D=!1,Mt())};if(matchMedia("(prefers-reduced-motion:reduce)").matches||!e.animate)return n();if(Tt=!0,a.MOBILE){const s=e.firstElementChild,t={duration:200,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"};e.animate([{backgroundColor:"transparent",offset:1}],
-t),s.animate([{transform:getComputedStyle(s).transform},{transform:"translateY(100%)"}],t).finished.then(n,n)}else e.animate([{opacity:1},{opacity:0}],{duration:145,fill:"forwards"}).finished.then(n,n)}function $(){if(d.dataset.at=f==="binder"?"directory":f,m&&!Oe())return Kt();if(z){z.remove(),z=null,d.querySelector(".lc-inner").inert=!1;const P=Ut===L&&dt?.button.isConnected&&f===dt.tab,J=dt?.button;
-if(dt=null,P){J.focus({preventScroll:!0});return}}const e=f==="packs"&&!c.pending,n=K?"review":f==="owned"?R?"trade":"owned":f==="directory"?"binders":f==="binder"?"binder":f==="shop"?"market":V?"contents":e?x===null?pe?"choices":"packs":X?"redeem":"sealed":c.pendingQuantity?"multi":(c.revealStep??-1)>=5?"last":"opening",s=Jt&&n!==Jt&&!["opening","last"].includes(n);if(Jt=n,Ee?.(),Ee=null,Ke?.(),Ke=
-null,Y.stop(),Y.shut(),Ne.dispose(),f!=="binder")Pe.clear();else for(const P of Pe.values())P.remove();const t=f==="binder",u=f==="directory";d.dataset.look=n;const o=P=>P.map(J=>'<div class="finishFilter '+J+'"></div>').join("");let i="",p="",g="";const v=ve();if(!v)if(K)p=qr();else if(u)i=Re.bar(),p=Re.html();else if(t)p=Ne.html(!0);else if(f==="owned"){const P="Select all includes last copies m\
-atching your filters. Spares keeps one of each. Commons takes every Common: they are free to play. Protected and equipped stay safe.";i='<div class="lc-filter">'+Je("Search collection",F)+'<div class="lcPick">'+o(["","sortSelect","subsetSelect",...R?["deckSelect"]:[]])+"</div></div>"+(R?'<div class="lcTools">'+q("allTrade","Select all","lcKey")+q("spares",a.MOBILE?"Spares":"Select spares","lcKey")+
-q("commons",a.MOBILE?"Commons":"Select Commons","lcKey")+q("clearTrade","Clear","lcKey")+'<p class="onWeb">Spares keeps one of each. Commons are free to play in any deck, so Select Commons takes them all.</p></div>':'<div class="lcCount"><span class="lcLab pickCount" role="status"></span>'+(Object.keys(c.owned).length?q("bulk","Trade in cards","tradeStart"):"")+"</div>"),p=(R?'<p class="onPhone tr\
-adeNote">'+P+"</p>":"")+'<div class="lc-grid"></div>'}else ee?(i='<div class="legacyBar"><b>Choose a '+B[k]+" to replace "+b(O(ee.from).name)+"</b>"+Je("Search by card name",F)+'<div class="lcCount"><span class="marketCount" role="status"></span>'+q("back","Cancel","lcKey")+"</div></div>",p='<div class="lc-grid"></div>'):V?p=cn():f==="packs"?(p=xn({G:a,s:c,info:O,btn:q,pack:x,lead:U,redeeming:X,checkout:r,
-xp:G,setSizes:De,setProgress:It,choosing:pe,mix:re,quantity:me,buyN:he,eligible:x!==null&&!c.pending?Nt().length:0,keys:P=>oe.bar(P)}),n==="choices"&&a.MOBILE&&(g='<div class="fpBar">'+Dr(q,c,re)+"</div>"),n==="multi"&&(g='<div class="lcDone" data-left="0">'+oe.bar(0)+"</div>")):(i='<div class="lc-filter">'+Je("Search by card name",F,"Search cards")+'<div class="lcPick">'+o(["","formatSelect","art\
-Select","deckSelect"])+'</div></div><div class="lcCount"><span class="lcLab marketCount" role="status"></span>'+q("resetMarket","Clear filters")+"</div>",p='<div class="lc-grid"></div>');R&&a.MOBILE&&(g='<div class="tradeBar" aria-live="polite">'+br()+"</div>");const C=ee?"Legacy exchange":K||R?"Trade in":V?ce[x].name:t?b(Re.active().name):{owned:"My cards",directory:"Binders",packs:"Packs",shop:"\
-Market"}[f],T=K||R?"":V?ce[x].name:t?Re.active().name:"";if(d.classList.toggle("packsPage",f==="packs"&&(n==="packs"||n==="choices"||n==="contents")),d.innerHTML='<div class="lc-inner"><header>'+self.lrBar({...T&&!a.MOBILE?{raw:!0,title:T}:{title:"Collection",sub:K||R?"Trade in":T||C},back:'data-do="back"',home:'data-do="home"',key:"tickets"})+"</header>"+(v?Y.html():R&&!a.MOBILE?'<div class="mc m\
-cS tiS"><div class="mc-pn1">'+(i?'<div class="lcBar">'+i+"</div>":"")+"<main>"+p+'</main></div><aside class="mc-pn2" aria-label="Cards you are trading in">'+Tr()+"</aside></div>":(i?'<div class="lcBar">'+i+"</div>":"")+"<main>"+p+"</main>"+g)+'<output role="status"></output></div>',K){const P=d.querySelector("[data-do=submitTrade]");P.disabled=!0,setTimeout(()=>{P.isConnected&&(P.disabled=!1)},450)}
-if(self.lrCollSide?.(E,K||R||ee||t||Q.open||f==="packs"&&!["packs","choices","contents"].includes(n)?null:f),v)Y.mount(N);else if(f==="owned"&&!K){if(a.MOBILE&&R)for(const ie of d.querySelectorAll(".finishFilter"))ie.dataset.short="";const P=()=>{w=S,N=0,it(),d.querySelector("main").scrollTop=0},J=[Be(d.querySelector(".finishFilter"),"finish","Filter by rarity",[[-1,"All rarities","Rarity"],...B.map(
-(ie,et)=>[et,ie])],k,ie=>{k=ie,_e(),P()}),Be(d.querySelector(".sortSelect"),"sort","Sort cards",[["recent","Recent"],["rare","Rarest first","Rarest"],["common","Common first","Common"],["name","Name A–Z","Name"],["copies","Most copies","Copies"]],Te,ie=>{Te=ie,_e(),P()}),Be(d.querySelector(".subsetSelect"),"subset","Filter collection",[["all","All cards","Cards"],["alt","Alternate art","Alt art"],
-["original","Original art","Original"],["tokens","Tokens"],["duplicates","Duplicates"],["loose","Unfiled"],["filed","In binders"],...Object.entries(Bt)],fe,ie=>{fe=ie,_e(),P()}),...R?[Be(d.querySelector(".deckSelect"),"inDecks","Cards in your decks",[[0,"Include deck cards","With deck cards"],[1,"Leave out deck cards","No deck cards"]],Ae.noDeckCards?1:0,ie=>{Ae.noDeckCards=ie;for(const et of[...R.
-keys()])vr(et)&&R.delete(et);_e(),P()})]:[]];Ke=()=>J.some(ie=>ie()),it(),d.querySelector("main").scrollTop=N}else if(ee)Ct(),d.querySelector("main").scrollTop=N;else if(V)yr();else if(f==="packs")An(d,(c.pending?.[4]||c.pending?.at(-1))?.k);else if(u)Re.mount(y);else if(t)Ne.mount();else if(f==="shop"){a.MOBILE&&(d.querySelector(".deckSelect").dataset.short="");const P=[Ln(d.querySelector(".finis\
-hFilter"),k,J=>{k=J,st()}),Be(d.querySelector(".formatSelect"),"format","Filter by format",[["all","All formats"],...Object.entries(Bt)],Ue,J=>{Ue=J,st()}),Be(d.querySelector(".artSelect"),"art","Filter by artwork",[["all","All artwork"],["alt","Alternate art"],["chibi","Chibi art"],["owned","Owned alt art"],["locked","Art to unlock"]],ke,J=>{ke=J,st()}),Be(d.querySelector(".deckSelect"),"deck","F\
-ilter by saved deck",[[-1,"Filter by deck","Deck"],[-2,"All my decks"],...at.map((J,ie)=>[ie,J.name+" · "+(Bt[J.fmt]||J.fmt)])],Fe,J=>{Fe=J,st()})];Ke=()=>P.some(J=>J()),Ct(),d.querySelector("main").scrollTop=N}(n==="multi"||n==="last")&&oe.mark();const A=d.querySelector("main");u&&(A.scrollTop=y.top),f==="packs"&&(A.scrollTop=n==="packs"||n==="choices"?l:n==="contents"?N:0),s&&!matchMedia("(pref\
-ers-reduced-motion:reduce)").matches&&A.classList.add("skfade")}let Me;function He(){if(!Me)return;clearTimeout(Me.timer),Me=null;const e=d.querySelector('[data-do="pauseReveal"]');e&&(e.dataset.do="all",e.textContent="Reveal all");for(const n of d.querySelectorAll("[data-auto-disabled]"))n.disabled=!1,delete n.dataset.autoDisabled}function Or(){if(!je(e=>{if(!e.pending||(e.revealStep??-1)>=5)return!1;
-e.revealStep=(e.revealStep??-1)+1},!0)){He();return}c.revealStep>=5&&He(),$(),Me&&Ar()}async function Ar(){const e=Me,n=d.querySelector('[data-do="all"]');n&&(n.dataset.do="pauseReveal",n.textContent="Pause reveal");for(const o of d.querySelectorAll('[data-do="next"]'))o.disabled=!0,o.dataset.autoDisabled="";const s=c.revealStep??-1,t=d.querySelector(".rotor,.flip.turned,.spent");if(t&&await Promise.
-allSettled(t.getAnimations().map(o=>o.finished)),Me!==e||!H())return;const u=s>0?560:s===0?180:0;e.timer=setTimeout(()=>{if(!(Me!==e||!H())){if(document.hidden){He();return}Or()}},u)}function Pr(){document.hidden&&He()}document.addEventListener("visibilitychange",Pr);function Mt(){if(!(_||document.querySelector("#ticketGuide[open]"))&&(He(),!(Y.shut()||Ke?.()||ve()&&Y.leave()))){if(Q.open)return Q.
-oncancel();if(!(f==="binder"&&!m&&lt.back())){if(K)K=!1;else if(R)R=null,Le.clear(),ot=[];else{if(oe.on)return oe.stop();if(D)D=!1;else if(m&&!Oe()){if(f==="packs"&&c.pending&&c.revealStep!==6&&!je(e=>(e.revealStep=6,!0),!0))return;m=null,Ce=null}else{if(ee)return gr();if(V)V=!1,vt&&(x=null),vt=!1;else if(me)me=0;else if(r)r=!1;else if(f==="packs"&&x!==null&&!c.pending)x=null;else if(pe)pe=!1,l=0;else if(f===
-"binder"&&M!=="binder")f="directory";else{if(f===M)return self.lrBack("coll");f=M,N=0,w=S,F="",k=-1,fe="all",m=null}}}$()}}}d.oninput=e=>{if(ve()&&e.target.matches(".mc input"))return Y.find(e.target.value);if(V){xe=e.target.value,se=0,yr();return}e.target.matches(".lc-filter input,.legacyBar input")&&(F=e.target.value,f==="owned"?(w=S,N=0,it(),d.querySelector("main").scrollTop=0):st())},d.onclick=
-async e=>{if(_||Tt)return;if(e.target===z)return Lt();if(Y.sheet&&e.target===Y.sheet)return Y.shut();const n=e.target.closest("[data-lib]");if(n&&H()){Re.handle(n,m);return}const s=e.target.closest("[data-do],[data-tb=packs]");if(!s||!H())return;let[t,u]=(s.dataset.do||"packs").split(":");if(!s.dataset.do&&f==="packs"&&c.pending&&(c.pendingQuantity||(c.revealStep??-1)>=5)&&(t="again"),!(oe.fresh&&
-s.closest(".lcActs,.lcDone"))){if(a.S.play("click"),t==="pickPulls"&&c.pending)return oe.start();if(oe.on){if(t==="pullsOff")return oe.stop();if(t==="pullSpares")return oe.spares();if(t==="pull")return oe.tap(+u);if(t==="card")return}if(t==="tradePulls"){const o=oe.picks(),i=oe.gain(),p=a.marketDecks(),g=d.querySelector("main").scrollTop;if(!oe.on||!o.length||!await ne({action:"tradePulls",picks:o},
-v=>fa(v,o,p)))return;oe.reset(o.length+(o.length===1?" card":" cards")+" traded in · +"+i+" tickets"),$(),d.querySelector("main").scrollTop=g;return}if(t==="protectPicked"){const{keys:o,on:i}=Y.picked();if(!o.length||!await ne({action:"protectMany",keys:o,on:i},p=>ma(p,o,i)))return;d.querySelector("output").textContent="",Y.leave(o.length+(o.length===1?" card":" cards")+(i?" protected":" unprotec\
-ted")),Y.side();return}if(t==="protect"||t==="keep"){const o=m,i=(c.real||c.owned)[o]||0,p=t==="keep"||!c.protect?.[o],g=p?t==="keep"?Math.min(er(c,o),i)+(u==="less"?-1:1):i:void 0;if(f!=="owned"&&f!=="packs"||!o||!await ne({action:"protect",k:o,on:p,n:g},v=>pa(v,o,p,g)))return;d.querySelector("output").textContent="",Y.locked(o),f==="packs"&&oe.mark(),Oe()?Y.side():Kt(),(t==="keep"&&d.querySelector(
-'[data-do="keep:'+u+'"]:enabled')||d.querySelector(".ptLock"))?.focus({preventScroll:!0});return}if(t==="all"){!Me&&c.pending&&(Me={},Ar());return}if(t==="pauseReveal"){He();return}if(!(t==="next"&&Me)){if(He(),(ve()&&!m||Oe())&&(N=d.querySelector("main")?.scrollTop||0),t==="mc"){const o=Y.act(u);o==="market"&&(f="shop",N=0),o&&$();return}if(t==="home")return a.show("title");if(t==="back")return s.
-classList.contains("lc-close")?Lt():Mt();if(["card","view","artCard","bonusPreview"].includes(t)&&(dt={button:s,tab:f}),["packs","shop","binder"].includes(t)&&(f=t,m=null,w=S,k=-1,F="",N=0),(t==="shop"||t==="resetMarket")&&(ke="all",t==="shop"&&(at=a.marketDecks().sort((o,i)=>Number(i.favorite)-Number(o.favorite)||o.name.localeCompare(i.name))),Fe=k=-1,Ue="all",F="",N=0,w=S),t==="odds")return un();
-if(t==="lead"){U=+u,$(),d.querySelector(".pkMine [aria-pressed=true]")?.focus({preventScroll:!0});return}if(t==="prevList"||t==="nextList"){w=Math.max(S,w+(t==="nextList"?S:-S)),N=0,f==="owned"?it():Ct(),d.querySelector("main").scrollTop=0;return}if(t==="exchange"&&m&&f==="owned"){ee={from:m,rank:k,search:F,limit:w,scroll:d.querySelector("main").scrollTop},k=O(m).r,m=null,f="shop",ke=Ue="all",Fe=-1,
-F="",N=0,w=S,$();return}if(t==="confirmLegacy"&&ee&&m){const{from:o}=ee,{scan:i,name:p}=O(m);if(!await ne({action:"legacy",from:o,scan:i},g=>aa(g,o,i,a.marketDecks())))return;gr(),a.toast("Received "+p);return}if(t==="owned"&&xr(),t==="bulk"){const o=a.marketDecks();fe=Y.subset(),k=Y.rank(),F=Y.query(),m=null,w=S,R=new Map,kr=new Set(o.flatMap(i=>[...i.main||[],...i.extra||[],...i.side||[]].map(Se))),
-Le=new Map(Object.keys(c.owned).map(i=>[i,Yr(c,i,o)])),N=0}if(R&&["plus","less","pickTrade","drop","allTrade","spares","commons","clearTrade"].includes(t)){if(t==="clearTrade")R.clear();else if(t==="commons")for(const o of ot){const i=wr(o);i>0&&R.set(o,i)}else if(t==="spares"||t==="allTrade")for(const o of ot){const i=t==="allTrade"?Le.get(o):Math.min(Le.get(o),(c.real||c.owned)[o]-1);i>0?R.set(o,
-i):R.delete(o)}else{const o=R.get(u)||0,i=t==="drop"||t==="pickTrade"&&o>=Le.get(u)?0:o+(t==="less"?-1:1);if(i<0||i>Le.get(u))return;i?R.set(u,i):R.delete(u);const p=s.closest(".tradeRow")||d.querySelector('.tradeRow[data-k="'+u+'"]'),g=s.closest(".tradeRow")&&s.dataset.do;p&&(p.outerHTML=Lr(u)),Mr(),g&&d.querySelector('[data-do="'+g+'"]')?.focus({preventScroll:!0});return}it();return}if(t==="more\
-Review"&&K){Ze+=30;const o=d.querySelector("main"),i=o.scrollTop;o.innerHTML=qr(),o.scrollTop=i;return}if(t==="reviewTrade"&&R?.size&&(Ze=30,N=d.querySelector("main").scrollTop,K=!0),t==="submitTrade"&&K&&R?.size){const{gain:o}=wt(),i=a.marketDecks();if([...R].some(([p,g])=>g>Yr(c,p,i))||!await ne({action:"trade",items:[...R]},p=>da(p,R,i))){const p=d.querySelector("output");p&&!p.textContent&&(p.
-textContent="Selection unavailable. Cancel and reselect cards.");return}K=!1,R=null,ot=[],Le.clear(),N=0,$(),d.querySelector("output").textContent="Trade complete · +"+o+" tickets";return}if(t==="view"&&f==="binder"){Pe.clear();for(const o of d.querySelectorAll(".spread .lc-scan[data-card]"))Pe.set(o.dataset.card,o)}if(t==="bonusPreview"&&V){const[o,i]=u.split(".").map(Number);Ce=i,m=o+".1"}if(t===
-"artCard"&&f==="shop"){const[o,i,p]=u.split(".").map(Number);if(i>xt(p)||!ye(o)?.includes(p)||p===o)return;N=d.querySelector("main").scrollTop,Ce=null,m=p+"."+i}if((t==="card"||t==="view")&&(Ce=null,N=d.querySelector("main").scrollTop,m=ve()?Y.pick(u):u,ve()&&(D=!1)),t==="rank"){if(ct()||+u>(V?We:At)(O(m).id)||+u>xt(Ce||O(m).scan))return;m=m.split(".")[0]+"."+u,D=!1}if(t==="tradeCopy"&&f==="owned"&&
-m&&!Gt(c,m,a.marketDecks())&&(D="trade"),t==="confirmTrade"&&D==="trade"&&m&&f==="owned"){const o=qe(O(m).r);if(Gt(c,m,a.marketDecks())||!await ne({action:"trade",items:[[m,1]]},i=>ua(i,m,a.marketDecks())))return;m=null,D=!1,$(),d.querySelector("output").textContent="One copy traded in · +"+o+" tickets";return}if(t==="chooseArt"&&m&&!ct()){const[o,i]=m.split(".").map(Number);bn({s:c,id:o,r:i,scan:o,
-title:j.get(o).name,async save(p){if(!H()||!await ne({action:"art",...p},g=>Wt(g,p)))throw Error();Pe.clear(),$()}});return}if(t==="ask"&&(D=!0),t==="cancel"&&(D=!1),t==="buy"||t==="wear"){const{id:o,r:i,scan:p}=O(m);if(t==="buy"&&D!==!0)return;if(p!==o&&(t==="buy"||c.wear[o]!==i||nt(o,i)!==p)){const g={id:o,r:i,scan:p,purchase:t==="buy"};if(!await ne({action:"art",...g},v=>Wt(v,g)))return}else if(!await ne(
-{action:t,id:o,r:i},g=>t==="buy"?ca(g,o,i):la(g,o,i)))return;if(f==="binder"&&Ne.locate(m),D=!1,t==="wear"&&ve())return d.querySelector("output").textContent="",Oe()?Y.side():(Ut=L,Kt());Oe()&&(N=d.querySelector("main").scrollTop)}if((t==="contents"||t==="setList")&&(vt=t==="setList",vt&&(l=d.querySelector("main").scrollTop,x=Number(u)),V=!0,ae="all",xe="",se=N=0),t==="group"&&(ae=u,se=N=0),(t==="\
-prevCards"||t==="nextCards")&&(se+=t==="nextCards"?1:-1,N=0),t==="packs"&&(l=0),t==="freePacks"&&c.freeChoices>0&&(pe=!0,re=new Map,l=0),t==="mixMore"||t==="mixLess"||t==="mixClear"){if(!pe||x!==null)return;const o=+u,i=[...re.values()].reduce((v,C)=>v+C,0),p=re.get(o)||0;if(t==="mixClear")re.clear();else{if(!ce[o]||(t==="mixMore"?i>=c.freeChoices:!p))return;t==="mixMore"||p>1?re.set(o,p+(t==="mix\
-More"?1:-1)):re.delete(o)}const g=document.activeElement?.dataset?.do;for(const v of d.querySelectorAll(".pkTile[data-set]"))v.classList.toggle("has",re.has(+v.dataset.set)),v.querySelector(".fpStep").innerHTML=On(q,c,re,+v.dataset.set);d.querySelector(".fpBar").innerHTML=Dr(q,c,re),g&&[...d.querySelectorAll("[data-do]")].find(v=>v.dataset.do===g&&!v.disabled)?.focus({preventScroll:!0});return}if(t===
-"claimMix"){const o=[...re],i=o.reduce((p,g)=>p+g[1],0);if(!pe||!i||!await ne({action:"claim",picks:o},p=>ka(p,o)))return;U=o[0][0],re=new Map,pe=c.freeChoices>0,l=0,$(),d.querySelector("output").textContent=i+(i>1?" packs":" pack")+" added."+(pe?" "+c.freeChoices+" free left.":"");return}if(t==="feature"&&X&&!r&&ce[+u]){if(x===+u)return;x=+u,he=1,$(),d.querySelector(".boosterRail [aria-pressed=tr\
-ue]")?.focus({preventScroll:!0});return}if((t==="choosePack"||t==="redeemPack")&&(l=d.querySelector("main").scrollTop,x=Number(u),X=t==="redeemPack",r=!1,he=1),t==="buyN"&&X&&!r){const o=+u>he,i=e.target?.closest?.(".buyMax");he=Math.max(1,Math.min(+u,Math.floor(c.tickets/ce[x].price))),$();const p=[...d.querySelectorAll(".buyCount button")];(i?null:[p[o?1:0]].find(g=>g&&!g.disabled)||p[o?0:1])?.focus(
-{preventScroll:!0});return}if(t==="checkout"&&X&&(r=!0),t==="cancelPack"&&(r=!1),t==="purchasePack"){const o=he;if(pe||!X||!r||!await ne({action:"pack",index:x,...o>1?{quantity:o}:{}},i=>ha(i,x,o)))return;U=x,r=X=!1,x=null,l=0,$(),d.querySelector("output").textContent=(o>1?o+" packs added":"Added")+" to your unopened packs.",he=1;return}if(t==="quantity"&&!X&&x!==null&&!c.pending&&(me=Number(u)),t===
-"openAll"&&!c.pending&&(x=+u,X=r=!1,me=Math.min(tr(c,x),sa)),t==="openBatch"||t==="openAll"){if(me<2||X||x===null||c.pending)return;if(!await ne({action:"openBatch",index:x,quantity:me},o=>ya(o,rt().filter(i=>pt(x,i)).map(i=>i.id),Math.random,x,me))){t==="openAll"&&(me=0,x=null);return}U=x,me=0}if(t==="open"){if(X||x===null||!await ne({action:"open",index:x},o=>{if(!ga(o,[...j.keys()],Math.random,
-x,j))return!1;o.revealStep=-1}))return;a.S.play("pack")}if(t==="next")return Or();if(t==="finish"&&c.pending&&je(o=>(o.revealStep=6,!0),!0),t==="collect"||t==="again"||t==="another"){const o=c.pendingPack??0,i=Vr(c),p=()=>{if(te!==de())return;const g=I(),v=JSON.stringify(g)===L,C=or(g,i);C&&(H()&&v&&!_?je(T=>{or(T,i)}):ue(g),a.toast(C+(C===1?" better pull":" better pulls")+" put in your decks."))};
-if(Z()){if(!Et(p))return}else{if(!je(g=>{ar(g),g.volumes=c.volumes}))return;p()}m=Ce=null,D=!1,x=null,l=0,U=o,X=r=!1,oe.reset(),t==="collect"&&xr(),t==="another"&&tr(c,o)&&(l=0,x=o)}if(Oe()&&["card","rank","ask","cancel","tradeCopy"].includes(t))return Y.side();$()}}};function Er(e){if(!document.querySelector(".rankShield")){if(z&&!Q.open&&!document.querySelector("dialog[open],#layer .dlg")){if(e.
-key==="Escape"){e.preventDefault(),e.stopPropagation(),Lt();return}if(e.key==="Tab"){const n=[...z.querySelectorAll("button:enabled")],s=n[0],t=n[n.length-1];(e.shiftKey?document.activeElement===s:document.activeElement===t)&&(e.preventDefault(),(e.shiftKey?t:s).focus())}}e.key==="Escape"&&!document.querySelector(".cardsWelcome[open]")&&!document.querySelector("#ticketGuide[open]")&&!e.defaultPrevented&&
-!document.querySelector("dialog[open],#layer .dlg")&&(e.preventDefault(),e.stopPropagation(),Mt())}}function Nr(e){!H()||L===JSON.stringify(e.detail)||(c=e.detail,L=JSON.stringify(c),Ge(),f=M,m=null,$())}addEventListener("lr:tradeInventory",Nr);function Rr(){E.classList.contains("on")&&!H()&&a.show("coll")}function fn(){if(!(_||te!==de()))try{const e=I();if(!e.pending||!e.pendingQuantity&&(e.revealStep??
--1)<5)return;const n=Vr(e),s=()=>{const t=I();te===de()&&or(t,n)&&ue(t)};if(Z())return void W({action:"collect"}).then(s).catch(()=>{});ar(e),Xe(e),s()}catch{}}function Ir(e){e.detail!=="cards"&&(removeEventListener("lr:tradeInventory",Nr),removeEventListener("lr:acct",Rr),removeEventListener("lr:show",Ir),removeEventListener("keydown",Er,!0),He(),fn(),document.removeEventListener("visibilitychang\
-e",Pr),delete window.lrCards.back,delete window.lrCards.at,Ee?.(),Y.stop(),Y.clear(),St.clear(),Ke?.(),Ne.dispose(),d.remove())}window.lrCards.back=Mt,window.lrCards.at=()=>["owned","directory","packs","shop"].includes(f)?f:M==="binder"?"directory":M,addEventListener("lr:acct",Rr),addEventListener("lr:show",Ir),addEventListener("keydown",Er,!0),M==="shop"&&(at=a.marketDecks().sort((e,n)=>Number(n.
-favorite)-Number(e.favorite)||e.name.localeCompare(n.name))),E.append(d),$(),a.show("cards"),Ca(c,te,d)}
+import {isChibi} from './art-catalog.js'
+import {artScan,choices,changeArt,safeScan,bonusOptions,unlocked,artCost,artBase,artPool,artChance,artTop} from './card-art.js'
+import {unlockAll} from './founder.js?v=1277';
+import {artDialog} from './art-dialog.js?v=1277'
+import {rewardsScreen,mergeRewards} from './duel-rewards.js?v=1277';
+import {cardSync,cardsReason} from './card-sync.js?v=1277';
+import {marketFilter,finishFilter,builderFinishes,finishes} from './card-controls.js?v=1277';
+import {openingView,mixStep,mixBar,bindOpening,oddsHTML,cropSrc,next,ticket} from './card-opening.js?v=1277';
+import {packTrade,lock,protectKey} from './pack-trade.js?v=1277';
+import {giveUp,own,ownedCopy,makeRoom,equip as wearSleeve} from './owned.js?v=1277';
+import {buySleeve,buyBoard} from './sleeve-set.js?v=1277';
+import {gauntletDrop,swapStyles,stylesLeft} from './gauntlet-drops.js?v=1277';
+import {myCards} from './my-cards.js?v=1277';
+import {library,reconcile,palette,paleDye} from './prints/shelf.js?v=1277';
+import {album} from './prints/album.js?v=1277';
+import {binderDesk} from './binder-desk.js?v=1277';
+import {catalog,canonical,maxRank,marketRank,offerRank,ranks} from './prints/pool.js?v=1277';
+import {tokens,tokenRep,tokenFace,tokenRank,isToken} from './prints/token-set.js?v=1277';
+import {hand,paint,finishGrid,track,list} from './prints/finish.js?v=1277';
+import {packsOpened,inDeck,wornRanks,newRanks,deckBest,wearPull,legacyCard,snapshotLegacy,exchangeLegacy,maxBulk,unlockCopy,copyRanks,award,initial,buy,equip,cost,tradeBatch,tradeLimit,tradeBlock,tradeCopy,tradePulls,protectCard,protectCards,keptCopies,tradeValue,drawBatch,openPack,countPacks,totalPacks,buyPack,claimMix,boosters,inTheme,syncPackXP,xmasGift,xmasOpen} from './card-rewards.js?v=1277';
+
+const colors=['#ecd9bc','#71e3da','#c89afa','#ffca63','#c8efff'];
+let sync;
+const uid=()=>JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
+const online=()=>!!sync&&!!uid();
+const ownerKey=()=> 'lr:cards:2:'+ (JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid||'guest');
+// The Founder's unlocked cards are worked out on every read and never saved (js/founder.js)
+const opened=s=>{if(s?.fdr&&!s.real)try{unlockAll(s,(pool ||= catalog(window.FORMATS,[])).keys())}catch{}return s};
+let kept=null;   // the account's cards when this browser has no room to save them: used until the page closes
+const read=()=>opened(JSON.parse((kept?.key===ownerKey()?kept.v:localStorage.getItem(ownerKey()))||'null'))||initial(true);   // everyone starts with 500 tickets and 3 packs, guests and new accounts too (Zack, 2026-12-20)
+// The server never hears how far a pack's reveal got, so its copy always says "just opened". Keep this device's place in the same pack
+// (a player's report, 2026-12-22: the same pack opened again and again).
+function keepPlace(s){
+  if(!s.pending)return;
+  if(JSON.stringify(s.pending)===putAway){s.revealStep=6;return}   // already put away here: never a sealed pack again
+  const had=read();
+  if((had.revealStep??-1)>(s.revealStep??-1)&&JSON.stringify(had.pending)===JSON.stringify(s.pending))s.revealStep=had.revealStep;
+}
+const pulledOf=o=>(o.pending||[]).filter(x=>!x.t).map(x=>x.k).concat(o.pendingArt?.scan&&!o.pendingArt.t?[o.pendingArt.scan+'.1']:[]).filter(Boolean);
+const BUSY='That was a lot of changes in a short time. Wait a few minutes, then try again.';   // the accounts server's limit (R-2725)
+let heard=null;   // the account whose cards the server has sent since the page opened
+const GIFT='lrplay:xmas26',giftOpened=()=>{try{localStorage.setItem(GIFT,'1')}catch{}};
+let putAway='';   // the pulls of the last pack put away on this device
+const endPack=o=>{for(const k of ['pendingQuantity','pendingArt','pendingPack','pending','revealStep'])delete o[k]};
+const cache=s=>{
+  keepPlace(s);
+  const key=ownerKey(),v=JSON.stringify(s.real?{...s,owned:s.real,real:undefined}:s);
+  // no room: the server has the account's cards, so a full browser never stops a transfer, a pack or a trade (a player's Discord report, 2026-12-28)
+  try{localStorage.setItem(key,v);kept=null}catch(e){try{if(!makeRoom())throw e;localStorage.setItem(key,v);kept=null}catch(x){if(!uid())throw x;kept={key,v}}}
+  updateTickets(s.tickets);
+  for(const [id,at] of Object.entries(s.gone||{}))giveUp(id,at);   // traded away, here or on another device
+  for(const id of s.sleeves||[])own('sleeve',id,'tickets');   // bought on any device
+  for(const id of s.boards||[])own('board',id,'tickets');
+  for(const x of Object.values(s.gxs||{}))if(x.title)own('title',x.title,'gauntlet');   // given for a badge style (js/gauntlet-drops.js swapStyles)
+  if(document.querySelector('#s-coll.on .cxHome'))dispatchEvent(new Event('lr:collectionChanged'));
+};
+function store(s){
+  cache(s);
+  if(online())sync({action:'layout',...structuredClone({volumes:s.volumes,volume:s.volume||0,byDeck:s.byDeck,artSlots:s.artSlots})})
+    .catch(e=>window.lrCards?.failed(e));
+}
+// several quick changes (cards going into a deck one after another) are sent as one
+let late=0,lateFor='';
+const flushLate=()=>{if(!late)return;clearTimeout(late);late=0;if(lateFor===ownerKey())try{store(read())}catch{}};
+function storeSoon(s){cache(s);clearTimeout(late);lateFor=ownerKey();late=setTimeout(flushLate,1500)}
+addEventListener('pagehide',flushLate);
+const layoutSize=s=>JSON.stringify({action:'layout',volumes:s.volumes,volume:s.volume,byDeck:s.byDeck,artSlots:s.artSlots}).length;
+/* Deck look > Use better pulls right away (off by default): what a pack gave goes into every saved deck that runs the card and wears less */
+function wearPulls(s,keys){
+  let on=false,decks=[];
+  try{on=JSON.parse(localStorage.getItem('lrplay:set')||'{}').bestPulls===true;if(on)decks=JSON.parse(localStorage.getItem('lrplay:decks')||'[]')}catch{}
+  if(!on)return 0;
+  let n=0;
+  for(const d of decks)for(const k of keys){
+    const got=d?.id&&wearPull(s,d,k);if(!got)continue;
+    s.byDeck??={};(s.byDeck[d.id]??={})[got.id]=got.ranks;n++;
+  }
+  return n;
+}
+// Ranks stores guest XP and the last confirmed account XP separately.
+function playerXP(){
+  const uid=JSON.parse(localStorage.getItem('lrplay:acct')||'null')?.uid;
+  const data=JSON.parse(localStorage.getItem('lrplay:xp')||'{}');
+  return uid?(data.srvUid===uid?data.srv:null):data.total??0;
+}
+function syncedInventory(){
+  const s=read(),before=s.packMilestone;
+  if(online())return s;
+  syncPackXP(s,playerXP());
+  if(before!==s.packMilestone)store(s);
+  return s;
+}
+let pool,alphabetical;
+const marketName=text=>text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g,'');
+const marketNames=new Map();
+function cardIndex(){
+  if(!alphabetical){
+    const names=new Intl.Collator('en',{numeric:true,sensitivity:'base',ignorePunctuation:true});
+    alphabetical=[...pool.values()].sort((a,b)=>names.compare(a.name,b.name)||a.id-b.id);
+  }
+  return alphabetical;
+}
+const ticketIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2m0 4v2m0 4v2"/></svg>';
+const ticketNumber=n=>n==null?'…':n<100000?n.toLocaleString('en-US'):Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n);
+function ticketChip(n,home=false,bare=false){
+  return '<button type="button" class="cardWallet'+(home?' tnchip':'')+'" data-wallet aria-haspopup="dialog" aria-label="'+(n==null?'Cards tickets':n+' Cards tickets')+'. How to earn tickets">'+ticketIcon+'<strong>'+ticketNumber(n)+(home||bare?'':' tickets')+'</strong></button>';
+}
+function updateTickets(n){
+  const el=document.querySelector('#four .tnrow [data-wallet]');
+  if(el&&el.querySelector('strong').textContent!==ticketNumber(n))el.outerHTML=ticketChip(n,true);
+}
+// First visit per account on this device. Display current inventory, never
+// grant currency from a tour or assume the player qualifies for a launch gift.
+function welcomeCards(s,key,page){
+  if(new URLSearchParams(location.search).has('notour')||s.pending)return;
+  const seen=key+':intro';
+  try{if(localStorage.getItem(seen))return}catch{return}
+  const guide=document.createElement('dialog');
+  guide.className='cardsWelcome';
+  guide.setAttribute('aria-labelledby','welcomeStep');
+  const count=totalPacks(s);
+  const steps=[
+    ['Welcome to Cards',count+' unopened pack'+(count===1?'':'s')+' · '+s.tickets.toLocaleString('en-US')+' tickets','Open your packs to collect rarities. You can still play every legal card without collecting it.'],
+    ['Earn your next pack','Play duels · Earn XP','Earn tickets from qualifying wins and losses. Every 500 XP lets you choose a pack. Tap your ticket balance for the details.'],
+    ['Make your deck shine','Your Deck → Choose a card','Select a copy to equip a rarity or unlock one with tickets. Each copy needs its own rarity. Keep your extras or trade them in from My cards.']
+  ];
+  let step=0;
+  function drawStep(){
+    const [title,total,body]=steps[step];
+    guide.innerHTML='<small>CARDS &nbsp; '+(step+1)+' / 3</small><h2 id="welcomeStep">'+title+'</h2><strong>'+total+'</strong><p>'+body+'</p><footer><button data-skip>'+ (step?'Back':'Skip')+'</button><button data-next>'+(step===2?'Explore Cards':'Next')+'</button></footer>';
+    guide.querySelector('[data-next]').focus({preventScroll:true});
+  }
+  function done(){
+    try{localStorage.setItem(seen,'1')}catch{}
+    guide.close();guide.remove();
+  }
+  guide.onclick=e=>{
+    if(e.target.closest('[data-next]')){if(++step===steps.length)return done()}
+    else if(e.target.closest('[data-skip]')){if(!step)return done();step--}
+    else return;
+    drawStep();
+  };
+  guide.oncancel=e=>{e.preventDefault();done()};
+  page.append(guide);drawStep();guide.showModal();
+}
+function ticketHelp(){
+  if(document.querySelector('#ticketGuide'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='ticketGuide';
+  dialog.setAttribute('aria-labelledby','ticketTitle');
+  const balance=read().tickets;
+  dialog.innerHTML='<div class="walletTotal">'+ticketIcon+balance.toLocaleString('en-US')+' tickets</div>'+
+    (read().bound?.tickets?'<p>'+read().bound.tickets+' account-only tickets. Starter-funded purchases and refunds stay on this account.</p><label><input type="checkbox" id="starterFirst" '+(read().bound.first?'checked':'')+'> Spend starter tickets first</label>':'')+
+    '<h2 id="ticketTitle">How to earn tickets</h2>'+
+    '<dl><dt>Win on Beginner</dt><dd>+5</dd><dt>Win on Intermediate</dt><dd>+10</dd><dt>Win on Advanced</dt><dd>+15</dd><dt>Win on Tournament or online</dt><dd>+20</dd><dt>First win of the day</dt><dd>+15 extra</dd><dt>Lose after 5 of your turns</dt><dd>+2 to +7</dd></dl>'+
+    '<p>For signed-in players, only duels that earn XP count. Practice and giving up don’t earn tickets.</p>'+
+    '<h3>Trade in cards</h3><p>You keep every copy you pull. To exchange cards for tickets, go to My cards → Trade in cards.</p>'+
+    '<dl>'+ranks.map((rank,i)=>'<dt>'+rank+'</dt><dd>+'+tradeValue(i)+'</dd>').join('')+'</dl>'+
+    '<p>Use these tickets in Packs'+(self.LR_198?', Market or Sleeves':' or Market')+'. Gauntlet runs use Credits, which end with the run.</p><button type="button">Got it</button>';
+  document.body.append(dialog);
+  dialog.onchange=async e=>{
+    if(e.target.id!=='starterFirst')return;
+    e.target.disabled=true;
+    try{
+      const s=await sync({action:'priority',first:e.target.checked});
+      dispatchEvent(new CustomEvent('lr:tradeInventory',{detail:s}));
+    }catch{e.target.checked=!e.target.checked;window.lrCards.failed()}
+    finally{e.target.disabled=false}
+  };
+  dialog.onclose=()=>dialog.remove();
+  dialog.onclick=e=>{
+    if(e.target.closest('button'))dialog.close();
+    else if(e.target===dialog){
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    }
+  };
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.showModal();dialog.scrollTop=0;
+}
+const played=new WeakSet();
+export function install(G){
+  for(const f of ['print-faces','cards','card-books','card-opening','cards-look','duel-rewards']){
+    const link=document.createElement('link');
+    link.rel='stylesheet';link.href='css/'+f+'.css?v=1277';document.head.append(link);
+  }
+  // Inventory settles immediately. The rewards screen waits for the XP card, the end of a match, and any other pop-up,
+  // then stays until the player closes it (Zack, 2026-12-21).
+  let pendingXP,waiting=null,retry;
+  const rewards=rewardsScreen({G:{...G,closed:()=>{G.reelDone?.();pump()},wear:id=>wearSleeve('sleeve',id),cardName:id=>{try{pool ||= catalog(window.FORMATS,[]);return pool.get(id)?.name}catch{}}},ticketIcon,number:ticketNumber});
+  function notify(reward,state){
+    const owner=uid();
+    waiting={owner,state,reward:waiting&&waiting.owner===owner?mergeRewards(waiting.reward,reward):reward};
+    pump();
+  }
+  function pump(){
+    clearTimeout(retry);
+    if(!waiting||pendingXP||rewards.open())return;
+    if(waiting.owner!==uid()){waiting=null;return}
+    if(G.rewardsWait())return retry=setTimeout(pump,700);
+    const {reward,state}=waiting;waiting=null;
+    if(G.earned?.(rewards.prizes(reward,state),()=>rewards.show(reward,state)))return;   // the post-duel screen shows them
+    rewards.show(reward,state);
+  }
+  window.addEventListener('lr:show',e=>{
+    if(['duel','load'].includes(e.detail))rewards.close();
+    setTimeout(pump,350);
+  });
+  if(G.request)sync=cardSync(G.request,uid,s=>{cache(s);heard=uid();if(s.xmas)giftOpened()},notify,opened);
+  let opening=false,lastXP,lastOwner;
+  const baseline=()=>{
+    try{
+      if(!online()){updateTickets(syncedInventory().tickets);lastOwner=null;return}
+      if(lastOwner===uid())return;
+      lastOwner=uid();
+      sync({action:'sync'}).catch(()=>{lastOwner=null});
+    }catch{}
+  };
+  baseline();
+  window.addEventListener('lr:acct',baseline);
+  // Cosmetics follow the card instance. Only one copy per earned finish.
+  let last,seats,tokDuel,tokCards;
+  // Whose look a card wears: your own deck's, and the computer's when it plays one of your decks (a player's idea, 2026-12-26).
+  // A mystery deck stays plain: rarities would tell you it is one of yours.
+  const deckOf=(d,owner)=>owner===0?d.youDeck:owner===1&&!d.online&&!d.gx&&!d.mystery&&d.cpuDeck?.key?.startsWith?.('my:')?d.cpuDeck:null;
+  function copy(u,id,owner){
+    const d=window.__lr?.D;
+    if(!d||!id||u==null)return;
+    if(typeof id==='string'){
+      // A token is in no deck: it wears the rarity its player uses for that name. Online the room says which.
+      const rep=tokenRep(id);if(!rep)return;
+      // Common Sheep Tokens come in the card's four colors too, on both sides (players' ideas I-1773 and I-2469, 2026-12-30). Every other token has one picture.
+      const scan=tokenFace(id,u),plain=tokens.get(rep)?.codes.length>1?{scan,r:0}:undefined;
+      if(d.online||d.replayFoils){const v=(d.online?d.liveFoils:d.replayFoils)?.[u],r=v?.r??v;return Number.isInteger(r)&&r>0&&r<=maxRank(rep)?{scan,r}:plain}
+      if(!deckOf(d,owner))return plain;
+      if(d!==tokDuel){tokDuel=d;try{tokCards=read()}catch{tokCards=null}}
+      const r=tokenRank(tokCards,rep);if(!r)return plain;
+      (d.recordFoils??={})[u]=r;
+      return {scan,r};
+    }
+    if(d.online || d.replayFoils){
+      const value=(d.online ? d.liveFoils : d.replayFoils)?.[u];
+      const r=value?.r??value,scan=safeScan(id,value?.scan,r);
+      return Number.isInteger(r)&&r>0&&r<=maxRank(id) ? {scan,r} : scan!==id?{scan,r:0}:undefined;
+    }
+    const deck=deckOf(d,owner);
+    if(!deck)return;
+    if(d!==last){last=d;seats=[]}
+    if(!seats[owner]){
+      const slots=new Map();
+      seats[owner]={slots,used:new Map()};
+      try{
+        const s=read(),prefs=finishes(s,deck),counts=new Map();
+        for(const scan of [...deck.main,...deck.extra||[]]){
+          const id=canonical(scan);
+          if(prefs[id]||choices(id)){
+            if(!counts.has(id))counts.set(id,[]);
+            counts.get(id).push(scan);
+          }
+        }
+        for(const [id,ids] of counts)slots.set(id,copyRanks(s,id,prefs[id],ids.length).map((r,i,all)=>({r,art:artScan(s,+ids[i],deck,i,r,all)})));
+        // you choose which copy leaves the Extra Deck, so the rarest one goes first, then an alternate artwork (a player's report, 2026-12-24)
+        for(const id of new Set((deck.extra||[]).map(canonical)))slots.get(id)?.sort((a,b)=>b.r-a.r||(+b.art!==+id)-(+a.art!==+id));
+      }catch{}
+    }
+    const {slots,used}=seats[owner];
+    const key=canonical(id),slot=slots.get(key);
+    if(!slot)return;
+    // Reserve even a Common slot so redrawing that instance cannot take another foil.
+    if(!used.has(u)&&slot.length)used.set(u,{key,...slot.shift()});
+    const assigned=used.get(u);
+    if(assigned?.key===key){
+      const scan=choices(id)?assigned.art:id;
+      if(+scan!==+id)(d.recordFoils??={})[u]={scan,r:assigned.r};
+      if(!assigned.r)return scan!==id?{scan,r:0}:undefined;
+      if(+scan===+id)(d.recordFoils??={})[u]=assigned.r;
+      return {scan,r:assigned.r};
+    }
+  }
+  // a copy with its own artwork: tried again like every card picture, its name under it until it arrives (js/game.js artWatch)
+  const scanBg=p=>{const u='img/'+p.scan+'.webp',a=window.lrArt;return 'url('+(a?a.watch(u):u)+'),url('+(a?a.under(p.id,u):'img/back.webp')+')'};
+  window.lrPrints={
+    paint,track,
+    hand(el,c){
+      const p=copy(c.u,c.id,0);
+      if(p&&p.scan!==c.id)el.style.backgroundImage=scanBg(p);
+      hand(el,p?.r?p:null)
+    },
+    face(u,id,owner){
+      const item=copy(u,id,owner);
+      return item?.r?'foil/'+item.scan+'/'+item.r:item?.scan??id;
+    },
+    // the opened Graveyard and banished list; cards: [element, card, whose pile]
+    list(root,cards){
+      const items=[];
+      for(const [el,c,owner] of cards){
+        const p=copy(c.u,c.id,owner);
+        if(p&&p.scan!==c.id)el.style.backgroundImage=scanBg(p);
+        if(p?.r)items.push([el,p]);
+      }
+      list(root,items);
+    },
+    // the card view in a duel (a player's ask, 2026-12-24): this copy's rarity, or null when it has none to show (the computer's own decks, tokens)
+    rarity(u,id,owner){
+      const d=window.__lr?.D,p=copy(u,id,owner);
+      if(p)return {...p,id,name:typeof id==='string'&&!p.r?'':ranks[p.r],color:colors[p.r]};   // a Common token shows its color and names no rarity
+      if(!d||(d.online?!d.liveFoils:d.replayFoils||!deckOf(d,owner)))return null;   // a replay names only the finishes it saved
+      if(typeof id==='string')return null;   // a Common token has nothing to name
+      return {id,scan:id,r:0,name:ranks[0],color:colors[0]};
+    },
+    view(el,p){
+      if(el&&p&&+p.scan!==+p.id)el.style.backgroundImage=scanBg(p);
+      if(el&&p?.r)hand(el,p);
+    },
+    pile(c,owner){
+      const item=c&&copy(c.u,c.id,owner);
+      if(item&&!item.r)return item.scan;
+      if(item)return 'foil/'+item.scan+'/'+item.r;
+    },
+
+    result(d,facts){
+      if(online()||!d||d.replayFoils||played.has(d)||d.practice||facts.practice||facts.gaveUp||(!d.gx&&!d.online&&d.rewound)||!['win','loss'].includes(facts.result))return;
+      played.add(d);
+      try{
+        const s=read(),day=new Date().toLocaleDateString('en-US',{timeZone:'America/Chicago'});
+        const key=d.online?facts.rid:d.fmt+'/'+d.seed;
+        const win=facts.result==='win';
+        if(d.gx&&!d.gx.tour&&!win)return;
+        const boss=d.gx?.mus?.startsWith('gboss')&&(!d.gx.score||d.gx.score.you===1);
+        const got=award(s,{key,day,win,turns:facts.yourTurns,boss,level:d.online?'online':(facts.level||d.level)},Math.random,undefined,!!self.LR_198);
+        if(!got)return;
+        got.choices=syncPackXP(s,playerXP());
+        store(s);
+        notify(got,s);
+      }catch{ /* A storage error must never interrupt the result screen. */ }
+    }
+  };
+  const screen=document.createElement('section');
+  screen.id='s-cards';
+  screen.className='screen';
+  screen.setAttribute('aria-label','Cards');
+  screen.innerHTML='<div class="menubg"></div>';
+  document.querySelector('#s-coll').after(screen);
+  document.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-wallet]'))return;
+    e.stopPropagation();ticketHelp();
+  },true);
+  window.addEventListener('storage',e=>{if(e.key===ownerKey())updateTickets(read().tickets)});
+  window.lrCards={
+    friend:o=>import('./friend-binders.js?v=1277').then(m=>{screen.querySelector('.menubg').innerHTML=document.querySelector('#s-coll>.menubg').innerHTML;m.openFriendBinders(G,screen,o)}),   // a friend's binders, read only
+    async tradeInventory(){
+      const s=await sync({action:'sync'});
+      dispatchEvent(new CustomEvent('lr:tradeInventory',{detail:s}));
+      return {s,decks:G.marketDecks()};
+    },
+    // every alternate artwork, for profile pictures: [{ id, scan, i }], i is its number in My cards ("Alt 2")
+    baseArt:v=>artBase(+v),
+    allArts:()=>artPool.map(a=>({...a,i:choices(a.id).indexOf(a.scan)})),
+    resetTour(){try{localStorage.removeItem(ownerKey()+':intro')}catch{}},
+    waitForXP(){
+      const gate=pendingXP={owner:uid()};
+      function finish(){
+        removeEventListener('lr:show',leave);
+        if(pendingXP!==gate)return;
+        pendingXP=null;
+        pump();
+      }
+      function leave(e){
+        if(!['duel','results'].includes(e.detail))finish();
+      }
+      addEventListener('lr:show',leave);
+      return finish;
+    },
+    title(row){
+      const friends=row?.querySelector('[data-frk]');
+      if(!friends||row.querySelector('[data-wallet]'))return;
+      let n=null;
+      try{n=read().tickets}catch{}
+      friends.insertAdjacentHTML('beforebegin',ticketChip(n,true));
+    },
+    ...builderFinishes({read,store,toast:G.toast,ownerKey,
+      async saveArt(body,expected){
+        const state=read();
+        if(JSON.stringify(state)!==expected)throw Error('Collection changed');
+        if(online())return sync({action:'art',...body});
+        if(!changeArt(state,body))throw Error('Unavailable');
+        cache(state);return state;
+      },
+      name(id){pool ||= catalog(window.FORMATS,[]);return pool.get(id)?.name},
+      async redeem(body,expected){
+        if(JSON.stringify(read())!==expected)throw Error('Collection changed');
+        if(online())return sync({action:'unlockCopy',...body});
+        const s=read();
+        if(!unlockCopy(s,body.id,body.r,body))throw Error('Unavailable');
+        store(s);return s;
+      }
+    }),
+    // Deck look: how many copies could go up, and putting them on. undo() puts back only what this changed.
+    deckUps(decks,noAlt){try{const s=read();return decks.reduce((n,d)=>n+deckBest(s,d,noAlt).up,0)}catch{return 0}},
+    /* the rarity new cards go in with. card: the one just added, n copies, to the Side Deck or not; left out: every card in the deck is new (an import) */
+    dressNew(d,want,noAlt,card,n=1,side=false){
+      if(!d?.id||want==null||want==='')return;
+      try{
+        const s=read(),prefs=(s.byDeck??={})[d.id]??={},arts=s.artSlots?.['d'+d.id];
+        for(const id of card!=null?[canonical(+card)]:new Set([...d.main||[],...d.extra||[],...d.side||[]].map(x=>canonical(+x)))){
+          const total=inDeck(d,id);if(!total||total>3)continue;
+          if(card==null){prefs[id]=newRanks(s,id,[],0,total,want,noAlt);continue}
+          const at=(side?total:inDeck({main:d.main,extra:d.extra},id))-n;if(at<0)continue;
+          prefs[id]=newRanks(s,id,wornRanks(s,d,id,total-n),at,n,want,noAlt);
+          if(Array.isArray(arts?.[id])&&at<arts[id].length){arts[id].splice(at,0,...Array(n).fill(null));arts[id].length=Math.min(3,arts[id].length)}
+        }
+        if(layoutSize(s)<=299900)storeSoon(s);
+      }catch{}
+    },
+    deckBest(decks,noAlt){
+      try{
+        const s=read(),owner=ownerKey(),was=[];let n=0,count=0;
+        for(const d of decks){
+          const {next,up}=deckBest(s,d,noAlt);if(!up)continue;
+          n+=up;count++;s.byDeck??={};const prefs=s.byDeck[d.id]??={};
+          for(const [id,ranks] of Object.entries(next)){was.push([d.id,id,structuredClone(prefs[id])]);prefs[id]=ranks}
+        }
+        if(!n||layoutSize(s)>299900)return null;
+        store(s);
+        return {n,decks:count,undo(){
+          if(owner!==ownerKey())return false;
+          try{
+            const s=read();
+            for(const [deck,id,old] of was){
+              const prefs=(s.byDeck??={})[deck]??={};
+              if(old===undefined)delete prefs[id];
+              else prefs[id]=Array.isArray(old)?copyRanks(s,+id,old,old.length):copyRanks(s,+id,[old],1)[0];
+            }
+            store(s);return true;
+          }catch{return false}
+        }};
+      }catch{return null}
+    },
+    // Buy a sleeve with tickets (1.98). Signed in, the server checks the price and takes the tickets.
+    async buySleeve(id){
+      if(online()){await sync({action:'sleeve',id});return true}
+      const s=read();
+      if(!buySleeve(s,id))return false;
+      store(s);return true;
+    },
+    // a player card design. Only with an account: your card is on your profile
+    async buyCard(id){if(!online())return false;await sync({action:'pcard',id});return true},
+    pcards(){try{return syncedInventory().pcards||[]}catch{return []}},
+    async buyBoard(id){
+      if(online()){await sync({action:'board',id});return true}
+      const s=read();
+      if(!buyBoard(s,id))return false;
+      store(s);return true;
+    },
+    /* a Gauntlet boss's sleeve, board or pack (js/gauntlet-drops.js). Signed in, the server rolls it from the saved duel; ask: {duel, stop, ev, key, ctx, left} */
+    async gauntlet({duel,ev,key,ctx,left}){
+      if(!online()){
+        const s=read(),got=gauntletDrop(s,key,ctx,left,Math.random);
+        store(s);return got;
+      }
+      if(!duel)return null;
+      await sync({action:'sync'});
+      return (await sync({action:'gauntlet',duel,ev})).gx?.[key]||null;
+    },
+    /* the prize for a won tournament (js/tournament-prize.js): only the server gives it, so it needs an account. ask: {run, duels: the saved duels that won it} */
+    async tourney({run,duels,final}){
+      if(!online())return null;
+      await sync({action:'sync'});
+      return (await sync({action:'tourney',run,duels,...(final?{final:true}:{})})).tr?.[run]||null;
+    },
+    /* badge styles won before they stopped dropping, swapped for titles and packs. Returns the new ones, {style: {title} or {pack}}, or null */
+    async swapStyles(){
+      const {items}=ownedCopy(),left=stylesLeft(read(),items);if(!left.length)return null;
+      const have=Object.values(items).filter(x=>x.kind==='title').map(x=>x.id);
+      let s;
+      if(online()){s=await sync({action:'sync'});if(stylesLeft(s,items).length)s=await sync({action:'styles',have});else return null}   // done on another device
+      else{s=read();swapStyles(s,items,Math.random,have);store(s)}
+      const got=Object.fromEntries(left.filter(id=>s.gxs?.[id]).map(id=>[id,s.gxs[id]]));
+      return Object.keys(got).length?got:null;
+    },
+    /* the Christmas gift (js/card-rewards.js XMAS). ready: still to open; open: {card} or null when another device got there first */
+    // null: not known yet. An account is asked first, so an opened gift never comes back on a new device, a slow connection or a full browser; signed out,
+    // a browser where it was already opened doesn't offer it again (Zack, 2026-12-30). Guard: tools/test_xmas_once.mjs
+    xmasReady(early){try{if(!xmasOpen(Date.now(),early)||read().xmas)return false;if(online())return heard===uid()?true:null;return !localStorage.getItem(GIFT)}catch{return false}},
+    async xmas(early){
+      let s;
+      if(online()){
+        if((await sync({action:'sync'})).xmas)return null;
+        s=await sync({action:'xmas'});
+      }else{s=read();if(!xmasGift(s,Math.random,Date.now(),early))return null;store(s);giftOpened()}
+      const card=s.xmas.card,[scan,r]=(card||'0.0').split('.').map(Number);
+      pool ||= catalog(window.FORMATS,[]);
+      return {card,scan,r,name:card?pool.get(artBase(scan))?.name||'':''};
+    },
+    gild(el,c){pool ||= catalog(window.FORMATS,[]);if(c.r)hand(el,c)},   // the rarity's shine on a card picture
+    signedIn:online,
+    // What this browser earned signed out, and moving it to the account (once per account; the server marks it account-only).
+    guest(){
+      try{
+        const s=JSON.parse(localStorage.getItem('lr:cards:2:guest')||'null'),gift=initial(true);if(!s)return null;
+        const n=Object.values(s.owned||{}).reduce((a,b)=>a+b,0),packs=totalPacks(s)+(s.freeChoices||0),more=(s.sleeves||[]).length+(s.boards||[]).length;
+        return n||more||s.tickets!==gift.tickets||packs!==gift.packs?{cards:n,packs,tickets:s.tickets||0,more}:null;   // an untouched gift is nothing to move
+      }catch{return null}
+    },
+    async moveGuest(){
+      const g=JSON.parse(localStorage.getItem('lr:cards:2:guest')||'null');if(!g||!online())return false;
+      if((await sync({action:'sync'})).guestIn)return false;
+      const {owned,tickets,packs,boosters,freeChoices,sleeves,boards,legacy1981,protect,volumes,xmas}=g;
+      const send=v=>sync({action:'guest',state:{owned,tickets,packs,boosters,freeChoices,sleeves,boards,legacy1981,protect,xmas,volumes:v}});
+      await send(JSON.stringify(volumes||[]).length<200000?volumes:[]);
+      return true;
+    },
+    peek:read,   // the last saved collection, no request (the trade screen's three cards)
+    wallet(){try{const s=syncedInventory();return {tickets:s.tickets||0,packs:totalPacks(s)}}catch{return null}},
+    opened(){try{return packsOpened(syncedInventory())}catch{return 0}},
+    summary(){try{const s=syncedInventory();return [Object.keys(s.owned).length,totalPacks(s)]}catch{return [0,0]}},
+    failed(e){if(e?.limited)return G.toast(BUSY);if(screen.classList.contains('on'))G.show('coll');G.toast('Could not save changes. Reopen Cards to sync.')},
+    refresh(total){
+      if(!online()||opening||screen.classList.contains('on')||lastXP===total)return;
+      lastXP=total;
+      sync({action:'sync'}).catch(()=>{lastXP=null});
+    },
+    showcase(){
+      let s;
+      try{s=read()}catch{s=initial(true)}
+      // Decorative samples fill missing tiers without touching the player's inventory.
+      const tiers={2:[],3:[],4:[]};
+      let count=0;
+      for(const [k,n] of Object.entries(s.owned)){
+        if(n<=0)continue;
+        count+=n;
+        const [scan,r]=k.split('.').map(Number);
+        if(scan>0&&tiers[r]?.length<3&&!tiers[r].some(id=>artBase(id)===artBase(scan)))tiers[r].push(scan);
+      }
+      const used=new Set();
+      const cards=[4,3,2].map((r,i)=>{
+        const scan=[...tiers[r],[72989439,74677422,46986414][i],44508094,38033121,77585513]
+          .find(id=>!used.has(artBase(id)));
+        used.add(artBase(scan));
+        return {scan,r};
+      });
+      const wrappers=boosters.slice(0,2).map(b=>'<span class="cardsFoil" style="--edge:'+b.col+';background-image:url('+G.esc(new URL(G.artSrc(b.art,true),document.baseURI).href)+')"></span>').join('');
+      const v=s.volumes?.[s.volume]||s.volumes?.[0];
+      const cover='<span class="cxBook'+(paleDye(Number(v?.color))?' pale':'')+'" style="--cover:'+(palette[Number(v?.color)]||palette[0])+'"><img src="img/t/'+(Number(v?.art)||89631139)+'.webp" alt=""><b>'+G.esc(v?.name||'My collection')+'</b></span>';
+      pool ||= catalog(window.FORMATS,[]);
+      const kinds=new Set(Object.keys(s.owned).filter(k=>s.owned[k]>0).map(k=>artBase(k.split('.')[0]))).size;
+      return {cards,count,kinds,total:pool.size,cover,wrappers,wallet:ticketChip(s.tickets),packs:totalPacks(s),
+        decorate(root){root.querySelectorAll('.cxFan>span').forEach((el,i)=>hand(el,cards[i]))}
+      };
+    },
+    async open(entry){
+      screen.querySelector('.menubg').innerHTML=document.querySelector('#s-coll>.menubg').innerHTML;   // today's monsters, as on every menu
+      if(entry==='binders')entry='directory';
+      if(!/^(directory|owned|shop|packs(:\d)?)$/.test(entry))return;   // packs:3 opens on that unopened pack; with no part named, the Collection screen is the way in
+      if(opening)return;
+      if(!online())return open(G,screen,entry);
+      opening=true;
+      const coll=document.querySelector('#s-coll'),user=uid(),from=['cards','trade'].find(k=>document.querySelector('#s-'+k)?.classList.contains('on'))||'coll',here=()=>document.querySelector('#s-'+from)?.classList.contains('on');
+      coll.setAttribute('aria-busy','true');
+      try{
+        if(G.ready&&!await G.ready())throw Object.assign(Error('sign-in not loaded'),{signin:true});   // a slow sign-in is waited for
+        await sync({action:'sync'});
+        if(user===uid()&&here())open(G,screen,entry);
+      }catch(e){
+        if(e?.limited)return G.toast(BUSY);
+        console.error(e);
+        const r=cardsReason(e);
+        G.crashNote?.({what:'cards did not open',msg:entry+': '+r.note},e);
+        if(user!==uid()||!here())return;   // they moved on
+        if(!(r.refresh&&self.lrStuck&&document.querySelector('.askd')===null))return G.toast(r.say,8000);
+        self.lrStuck(r.say,{now:true});
+      }
+      finally{opening=false;coll.removeAttribute('aria-busy')}
+    }
+  };
+  window.lrCards.title(document.querySelector('#four .tnrow'));
+}
+function open(G,screen,entry){
+  if(document.querySelector('#lrCards')){if(!screen.classList.contains('on'))return;G.show('coll')}   // from the menu beside another of these pages: that one is put away first
+  pool ||= catalog(window.FORMATS,[]);
+  const {esc}=G,page=document.createElement('div');
+  page.id='lrCards';page.setAttribute('aria-label','Cards');
+  let s,key;
+  try{s=read();key=ownerKey()}catch{return G.toast('Allow browser storage to open Cards.')}
+  let xp;
+  try{xp=playerXP();if(!online()){snapshotLegacy(s);syncPackXP(s,xp);store(s)}}catch{return G.toast('Could not load pack progress.')}
+  const setSizes=boosters.map((b,i)=>b.ids?.size??[...pool.values()].filter(c=>inTheme(i,c)).length);
+  let contents=false,group='all',query='',offset=0;
+  let quantity=0,buyN=1,choosing=false,mix=new Map(),pack=null,redeeming=false,checkout=false,packScroll=0;
+  const directory={query:'',top:0};
+  const picked=/^packs:(\d)$/.exec(entry);
+  if(picked){entry='packs';if(!s.pending&&countPacks(s,+picked[1]))pack=+picked[1]}
+  let tab=entry, snapshot=JSON.stringify(s);
+  const PAGE=G.MOBILE?30:63;   // whole rows: 3 across on phones; 9 on computers, 7 in Trade in
+  let lead=null,search='',rank=-1,detail=null,limit=PAGE,scroll=0,confirm=false;
+  const active=()=>screen.classList.contains('on')&&key===ownerKey();
+  let saving=false;
+  async function transact(command,fn){
+    if(!online())return commit(fn);
+    if(saving||!active())return false;
+    saving=true;
+    page.inert=true;
+    page.querySelector('output').textContent='Saving…';
+    try{
+      if(JSON.stringify(read())!==snapshot)throw Error();
+      const fresh=await sync(command);
+      if(!active())return false;
+      s=fresh;snapshot=JSON.stringify(s);
+      setupBooks();return true;
+    }catch(e){
+      if(e?.limited){if(active())setTimeout(()=>{if(active()){draw();G.toast(BUSY)}})}   // the server turned it away and changed nothing: stay here, say why
+      else await recover();
+      return false;
+    }finally{page.inert=false;saving=false}
+  }
+  // One dropped request used to throw the player out to Collection (a player's report, 2026-12-24). Load the saved collection again and stay
+  // here. The server counts every change once, so what did go through shows, and what didn't can be pressed again.
+  async function recover(){
+    if(!active())return;
+    try{
+      let fresh=await sync({action:'sync'});
+      if(fresh.pending&&JSON.stringify(fresh.pending)===putAway)fresh=await sync({action:'collect'});
+      if(!active())return;
+      s=fresh;snapshot=JSON.stringify(s);setupBooks();
+      review=confirm=checkout=false;batch=null;PT.reset();
+      setTimeout(()=>{if(active()){draw();G.toast('Connection problem. Your collection was reloaded.')}});
+    }catch(e){if(active())window.lrCards.failed(e)}
+  }
+  // Putting an opened pack away changes nothing but what is on screen, so it never waits for the server.
+  function collect(done){
+    const was=putAway=JSON.stringify(s.pending);
+    if(!commit(o=>{endPack(o);o.volumes=s.volumes},true))return false;
+    const mark=snapshot;
+    const keep=state=>{
+      if(key!==ownerKey()||JSON.stringify(read())!==mark)return;   // changed since: the next answer brings it up to date
+      cache(state);
+      // The server's copy is a new one: the binders are set up again on it. Until 2026-12-25 they stayed on the old copy, so a player who
+      // never saved a binder had none here, and My cards and Trade in stopped with no cards on screen (R-2510)
+      if(active()&&snapshot===mark){book.dispose();s=state;snapshot=JSON.stringify(s);setupBooks();if(tab==='binder'||tab==='directory')draw()}
+    };
+    (async()=>{
+      for(let i=0;i<6;i++){
+        try{
+          if(i){
+            await new Promise(done=>setTimeout(done,500*i));
+            if(key!==ownerKey())return;
+            const now=await sync({action:'sync'},()=>{});
+            if(JSON.stringify(now.pending)!==was){if(putAway===was)putAway='';return done()}   // it had landed, only the answer was lost
+          }
+          await sync({action:'collect'},keep);
+          if(putAway===was)putAway='';   // confirmed: the next pack may hold the same five
+          return done();
+        }catch{}
+      }
+    })();
+    return true;
+  }
+  function commit(fn,local=false){
+    try{
+      if(!active())return G.show('coll');
+      const fresh=read();
+      if(JSON.stringify(fresh)!==snapshot){G.show('coll');G.toast('Collection updated. Reopen Cards.');return false}
+      if(fn(fresh)===false)return false;
+      if(local)cache(fresh);else store(fresh);snapshot=JSON.stringify(fresh);
+      for(const k in s)if(!(k in fresh))delete s[k];
+      Object.assign(s,fresh);
+      setupBooks();
+      return true;
+    }catch{page.querySelector('output').textContent='Could not save. Free some browser space and retry.';return false}
+  }
+  let artwork='all',selectedArt=null;
+  // My cards and Market draw their own screens (js/my-cards.js); picking for a binder, trading in and Legacy exchange keep the lists below
+  const mcLook=()=>review||batch||exchange||contents?'':tab==='owned'?'owned':tab==='shop'?'market':'';
+  const mcWeb=()=>!G.MOBILE&&!!mcLook();
+  const MC=myCards({G,page,esc,info,look:mcLook,cards:cardIndex,known:id=>pool.has(id),formats:id=>pool.get(id)?.formats||{},
+    thumb:(...a)=>thumb(...a),filed:k=>filed(k),wears:k=>{const {id,r,scan}=info(k);return s.wear[id]===r&&canonical(scanFor(id,r))===scan},
+    get s(){return s},get detail(){return detail},set detail(v){detail=v},get confirm(){return confirm},set confirm(v){confirm=v},set scroll(v){scroll=v},
+    get sort(){return sort},saveSort(v){sort=v;keepList()}});
+  const PT=packTrade({G,page,info,btn:(...a)=>btn(...a),get s(){return s}});
+  const detailFace=(id,r)=>selectedArt??id;
+  const scanFor=(id,r)=>artScan(s,id,null,null,r);
+  const thumb=(id,r,face=scanFor(id,r))=>'<span class="lc-face" data-finish="'+r+'" style="--tone:'+colors[r]+'"><img loading="lazy" src="img/t/'+face+'.webp" alt=""></span>';
+  const meta=(r,text,right='')=>'<span class="lcMeta"><small style="color:'+colors[r]+'">'+text+'</small>'+(right?'<span>'+right+'</span>':'')+'</span>';
+  const price=n=>'<i class="lcPrice">'+ticket+n.toLocaleString('en-US')+'</i>';
+  const duo=(web,phone)=>'<span class="onWeb">'+web+'</span><span class="onPhone">'+phone+'</span>';
+  const magnify='<svg class="lcFind" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+  const field=(hint,value,aria=hint)=>'<label class="lcSearch">'+magnify+'<input type="search" enterkeyhint="search" autocomplete="off" placeholder="'+hint+'" aria-label="'+aria+'" value="'+esc(value)+'"></label>';
+  const btn=(a,t,cls='',disabled=false,aria='')=>'<button type="button" '+(aria?'aria-label="'+esc(aria)+'" ':'')+'data-do="'+a+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+t+'</button>';
+  const label=(id,r)=>esc(pool.get(id).name)+' · '+ranks[r];
+  function packArt(){
+    if(boosters[pack]?.archives)return artPool;
+    const candidates=pack===0?[]:cardIndex().filter(c=>choices(c.id)&&inTheme(pack,c)).map(c=>c.id);
+    return bonusOptions(s,candidates,pack);
+  }
+  // How much of a pack's set you own (a player's idea, 2026-12-22): cards you have at any rarity, then at each rarity.
+  // Alternate Archives counts its originals (Common, Rare) and its alternate arts (Rare, Epic, Legendary), as its packs give them.
+  const setCards=new Map();
+  function setProgress(i=pack){
+    if(!setCards.has(i))setCards.set(i,cardIndex().filter(c=>inTheme(i,c)).map(c=>c.id));
+    const whole=!!boosters[i].archives,cards=setCards.get(i),ids=new Set(cards);
+    const arts=new Set(whole?artPool.map(a=>a.scan):[]),have=new Set(),at=[0,1,2,3,4].map(()=>new Set());
+    const of=[cards.length,cards.length+(whole?arts.size:0),...[2,3,4].map(r=>whole
+      ?r===4?0:artPool.filter(a=>offerRank(a.id)>=r).length
+      :cards.filter(id=>offerRank(id)>=r).length)];
+    for(const k in s.owned){
+      if(!(s.owned[k]>0))continue;
+      const {id,r,scan}=info(k),alt=arts.has(scan);
+      if(!alt&&!(ids.has(id)&&(!whole||scan===id)))continue;
+      const key=alt?'a'+scan:id;have.add(key);
+      if(r<=offerRank(id)&&(!whole||(alt?r>0&&r<4:r<2)))at[r].add(key);
+    }
+    return {have:have.size,total:cards.length+arts.size,ranks:of.map((n,r)=>[r,at[r].size,n]).filter(x=>x[2])};
+  }
+  const num=n=>n.toLocaleString('en-US');
+  function setHave(){const {have,total}=setProgress();const what=boosters[pack].tokens?' tokens':' cards';return have>=total?'You have all '+num(total)+what:'You have '+num(have)+' of '+num(total)+what}
+  function setRanks(){return '<ul class="setRanks">'+setProgress().ranks.map(([r,n,of])=>'<li style="--tone:'+colors[r]+'"'+(n>=of?' class="all"':'')+'><span>'+ranks[r]+'</span><b>'+num(n)+'</b><small>of '+num(of)+'</small></li>').join('')+'</ul>'}
+  function contentsView(){
+    const b=boosters[pack],src=esc(new URL(cropSrc(G,b.art,false),document.baseURI).href);
+    const filter=(id,title)=>btn('group:'+id,title,group===id?'lcCta':'lcKey');
+    return '<section class="packIndex'+(b.archives?' whole':'')+'"><div class="setTop" style="--ink:'+b.col+';--art:url('+src+')"><span class="pkFoil"><span class="cardsFoil" aria-hidden="true" style="--edge:'+b.col+';background-image:url('+src+')"></span></span><div><h2 class="setCount">'+setHave()+'</h2><p>'+
+      (b.archives?'Four originals (3 Common, 1 Rare) and one alternate (Rare, Epic or Legendary).':b.tokens?'<span class="onWeb">All five pulls come from this set.</span> Tokens go up to Legendary.':'<span class="onWeb">All five pulls come from this set.</span> Only marked cards can be Mythic.')+'</p></div>'+setRanks()+'</div><div class="setTools"><div class="lc-filter">'+field(b.tokens?'Search tokens':'Search cards',query,'Search pack contents')+'</div>'+(b.archives||b.tokens?'':'<div class="setTabs">'+filter('all','All cards')+filter('mythic','Mythic')+filter('art','Bonus art')+'</div>')+'<div class="packPages"></div></div>'+
+      (group==='art'?'<p class="artInfo">'+(packArt().length?Math.round(artChance*100)+'% chance of one extra Rare alternate '+(pack===0?'from across all formats':'from this set')+'. Only unowned artwork is shown.':'You own all bonus artwork for this pack.')+'</p>':'')+'<div class="lc-grid"></div><div class="packPages bottom"></div></section>';
+  }
+  function contentsGrid(){
+    releaseGrid?.();
+    const finish=group==='mythic'?4:0;
+    const term=query.trim().toLowerCase(),size=PAGE;
+    const archives=boosters[pack].archives;
+    const normalized=marketName(term);
+    const rows=group==='art'?[]:cardIndex().filter(c=>inTheme(pack,c)&&
+      (archives?marketName(c.name).includes(normalized):c.name.toLowerCase().includes(term))&&
+      (group!=='mythic'||maxRank(c.id)===4));
+    if(archives||group==='art'){
+      for(const {id,scan} of packArt()){
+        const name=pool.get(id).name;
+        if(marketName(name).includes(normalized))rows.push({id,scan,name});
+      }
+      // Stable sort keeps the original and numbered alternates together.
+      rows.sort((a,b)=>alpha.compare(a.name,b.name));
+    }
+    const pages=Math.max(1,Math.ceil(rows.length/size));
+    offset=Math.max(0,Math.min(offset,pages-1));
+    const pager=btn('prevCards','Previous','lcKey',!offset)+'<b aria-live="polite">Page '+(offset+1)+' / '+pages+'</b>'+btn('nextCards','Next','lcKey',offset+1===pages);
+    const [top,bottom]=page.querySelectorAll('.packPages');
+    top.innerHTML=pager;
+    bottom.innerHTML=pages>1?pager.replace(' aria-live="polite"',''):'';
+    page.querySelector('.lc-grid').innerHTML=rows.slice(offset*size,(offset+1)*size).map(c=>
+      c.scan?btn('bonusPreview:'+c.id+'.'+c.scan,thumb(c.id,1,c.scan)+'<b>'+esc(c.name)+'</b>'+meta(1,'Alt '+choices(c.id).indexOf(c.scan)),'lc-tile'):
+      btn('card:'+c.id+'.'+finish,thumb(c.id,finish,c.id)+'<b>'+esc(c.name)+'</b>'+meta(archives?0:4,archives?'Original':maxRank(c.id)===4?'Mythic':'&nbsp;'),'lc-tile')
+    ).join('')||'<p>No matching cards.</p>';
+    releaseGrid=finishGrid(page.querySelector('.lc-grid'),retained);
+  }
+  const formats={goat:'GOAT',pc:'Perfect Circle',edison:'Edison',tengu:'Tengu',redu:'REDU',hat:'HAT'};
+  let decks=[],format='all',deck=-1,fromTile=false;
+  function deckCards(){
+    if(deck===-1)return null;
+    const ids=new Set();
+    for(const d of deck===-2?decks:[decks[deck]]){
+      for(const zone of [d.main,d.extra,d.side])for(const id of zone||[])ids.add(canonical(id));
+    }
+    return ids;
+  }
+  let exchange=null;
+  function returnCollection(){
+    ({rank,search,scroll,limit}=exchange);
+    exchange=null;tab='owned';detail=null;confirm=false;draw();
+  }
+  function pageStart(el,count){
+    const pages=Math.max(1,Math.ceil(count/PAGE));
+    limit=Math.min(limit,pages*PAGE);
+    const current=limit/PAGE;
+    for(const old of el.parentElement.querySelectorAll('.listPages'))old.remove();
+    if(pages>1){
+      const controls=btn('prevList','Previous','lcKey',current<=1)+'<b aria-live="polite">Page '+current+' / '+pages+'</b>'+btn('nextList','Next','lcKey',current===pages);
+      el.insertAdjacentHTML('beforebegin','<div class="packPages listPages">'+controls+'</div>');
+      el.insertAdjacentHTML('afterend','<div class="packPages listPages bottom">'+controls+'</div>');
+    }
+    return limit-PAGE;
+  }
+  function refreshMarket(){
+    limit=PAGE;scroll=0;grid();page.querySelector('main').scrollTop=0;
+  }
+  let sort='recent',subset='all';
+  // The list keeps its sort from last time; the binder's own cards (js/binder-desk.js) keep theirs here too.
+  let kept={};
+  try{kept=JSON.parse(localStorage.getItem('lrplay:cardlist'))||{}}catch{}
+  if(['recent','rare','common','name','copies'].includes(kept.sort))sort=kept.sort;
+  function keepList(){
+    kept.sort=sort;
+    try{localStorage.setItem('lrplay:cardlist',JSON.stringify(kept))}catch{}
+  }
+  const alpha=new Intl.Collator('en',{numeric:true,sensitivity:'base',ignorePunctuation:true});
+  const byName=(a,b)=>alpha.compare(info(a).name,info(b).name)||info(b).r-info(a).r;
+  const sorts={name:byName,rare:(a,b)=>info(b).r-info(a).r||byName(a,b),
+    common:(a,b)=>info(a).r-info(b).r||byName(a,b),copies:(a,b)=>s.owned[b]-s.owned[a]||byName(a,b)};
+  const filed=k=>s.volumes.find(v=>v.cards.includes(k));
+  let reviewLimit=30,batch=null,review=false,matches=[],limits=new Map();
+  // Trade in can leave out every card in the player's saved decks (a player's idea, I-2401, 2026-12-24)
+  let inDecks=new Set();
+  const deckCard=k=>kept.noDeckCards&&inDecks.has(info(k).id);
+  function summary(){
+    let count=0,gain=0;
+    for(const [k,n] of batch){count+=n;gain+=n*tradeValue(info(k).r)}
+    return {count,gain};
+  }
+  function batchBar(){
+    const {count,gain}=summary();
+    const text='<span>'+count+(G.MOBILE?'':count===1?' card':' cards')+' · +'+gain+' tickets</span>';
+    return btn('back',review?'Edit':'Cancel','lcKey')+btn(review?'submitTrade':'reviewTrade','<span>'+(review?'Trade in ':'Review ')+text.slice(6),'lcCta',!count);
+  }
+  // Commons to trade in at once: last copies too, any deck can play a Common without owning it. Alternate artwork and Tokens keep one, their look
+  // comes with the copy (a player's idea, Discord #suggestions, 2026-12-29)
+  const commonsOf=k=>{const c=info(k);return c.r?0:Math.min(limits.get(k)||0,(s.real||s.owned)[k]-(c.scan!==c.id||isToken(c.id)?1:0))};
+  const allSafe=k=>keptCopies(s,k)>=(s.real||s.owned)[k];   // every copy is protected
+  function tradeRow(k){
+    const {id,r,name,scan:face}=info(k),n=batch.get(k)||0,max=limits.get(k),have=(s.real||s.owned)[k],last=n===have;
+    const warn=review&&last?'Last copy'+(filed(k)?' · Removes from '+esc(filed(k).name):''):'';
+    return '<div class="tradeRow'+(n&&!review?' picked':'')+'"><img loading="lazy" alt="" src="img/t/'+face+'.webp" style="--tone:'+colors[r]+'"><div><b>'+esc(name)+'</b><small><i style="color:'+colors[r]+'">'+ranks[r]+'</i> · '+(review?n+' selected':have+' owned'+(max<have&&!allSafe(k)?' · '+(have-max)+(keptCopies(s,k)===have-max?' protected':' in use'):''))+'</small><small class="lcPrice">'+ticket+tradeValue(r)+' each</small>'+
+      (warn?'<strong>'+warn+'</strong>':'')+'</div>'+
+      (!review&&allSafe(k)?'<span class="ptRow">'+lock()+'Protected</span>':review?'<b class="gain">+'+tradeValue(r)*n+'</b>':btn('less:'+k,'−','lcKey',!n,'Remove one '+name+' '+ranks[r])+'<b class="n">'+n+'</b>'+btn('plus:'+k,'+','lcKey',n>=max,'Select one '+name+' '+ranks[r]))+'</div>';
+  }
+  // Trade in on a computer has My cards' two panels: the cards on the left, what you picked on the right (Zack, 2026-12-24)
+  const pay=n=>'<span class="mc-tk">'+ticket+num(n)+'</span>',lastOf=k=>batch.get(k)===(s.real||s.owned)[k];
+  function tradeTile(k){
+    const {id,r,name,scan:face}=info(k),n=batch.get(k)||0,max=limits.get(k),safe=allSafe(k);
+    const warn=lastOf(k)?'Last copy'+(filed(k)?', leaves '+esc(filed(k).name):''):'';
+    return '<div class="tradeRow tiT'+(n&&!review?' picked':'')+'" data-k="'+k+'">'+(review?'<div class="mc-ct">'+thumb(id,r,face):btn('pickTrade:'+k,thumb(id,r,face),'mc-ct',!max,(n>=max?'Take off ':'Add one ')+name+' '+ranks[r]))+
+      (safe?'<span class="ptB">'+lock()+'</span>':'')+(review?'</div>':'')+
+      '<b class="tiN">'+esc(name)+'</b><span class="mc-m"><span style="--tone:'+colors[r]+'">'+ranks[r]+'</span><i>'+(review?'×'+n:pay(tradeValue(r)))+'</i></span>'+
+      (review?'<span class="tiW">'+warn+'</span>':safe||!max?'<span class="tiO">'+(safe?'Protected':'In use')+'</span>':
+        '<span class="tiQ">'+btn('less:'+k,'−','',!n,'Remove one '+name+' '+ranks[r])+'<span><b class="n">'+n+'</b> of '+max+'</span>'+btn('plus:'+k,'+','',n>=max,'Select one '+name+' '+ranks[r])+'</span>')+'</div>';
+  }
+  function basket(){
+    const {count,gain}=summary(),keys=[...batch.keys()].reverse(),last=keys.filter(lastOf).length,cards=num(count)+(count===1?' card':' cards');
+    const sum='<div class="mc-fx tiSum"><div><small>Cards</small><b>'+num(count)+'</b></div><div><small>You get</small><b>'+pay(gain)+'</b></div><div><small>Balance after</small><b>'+pay(s.tickets+gain)+'</b></div></div>';
+    if(review)return '<h2>Trade in '+cards+'?</h2><p class="tiP">These cards will leave your collection permanently.</p>'+(last?'<p class="tiP tiLast">Last copy of '+num(last)+' card '+(last===1?'version':'versions')+' selected.</p>':'')+
+      '<div class="mc-fx">'+ranks.map((t,i)=>{const n=keys.reduce((n,k)=>n+(info(k).r===i?batch.get(k):0),0);return n?'<div><small style="color:'+colors[i]+'">'+t+' ×'+num(n)+'</small><b>'+pay(n*tradeValue(i))+'</b></div>':''}).join('')+'</div><span class="tiGap"></span>'+
+      sum+'<div class="tradeBar tiBar">'+btn('submitTrade','Trade in '+cards,'mc-b mc-o lcCta')+btn('back','Edit','mc-b')+'</div>';
+    return '<h2>Trading in</h2>'+(count?'<div class="tiL">'+keys.slice(0,60).map(k=>{const {r,name,scan:face}=info(k),n=batch.get(k);
+      return '<div class="tiR"><img loading="lazy" alt="" src="img/t/'+face+'.webp" style="--tone:'+colors[r]+'"><div><b>'+esc(name)+'</b><small><i style="color:'+colors[r]+'">'+ranks[r]+'</i> · ×'+n+(lastOf(k)?' · Last copy':'')+'</small></div>'+pay(n*tradeValue(r))+btn('drop:'+k,'×','tiX',false,'Take off '+name+' '+ranks[r])+'</div>'}).join('')+(keys.length>60?'<p class="tiP">And '+num(keys.length-60)+' more.</p>':'')+'</div>':
+      '<p class="tiP">Click a card to add a copy. Each copy pays:</p><div class="mc-fx">'+ranks.map((t,i)=>'<div><small style="color:'+colors[i]+'">'+t+'</small><b>'+pay(tradeValue(i))+'</b></div>').join('')+'</div><p class="tiP">Protected cards and copies your decks wear stay safe.</p><span class="tiGap"></span>')+
+      sum+'<div class="tradeBar tiBar">'+btn('reviewTrade',count?'Review '+cards:'Review','mc-b mc-o lcCta',!count)+btn('back','Cancel','mc-b')+'</div>';
+  }
+  const tradeCard=k=>G.MOBILE?tradeRow(k):tradeTile(k);
+  function tradeFoot(){
+    if(G.MOBILE)return void(page.querySelector('.tradeBar').innerHTML=batchBar());
+    const el=page.querySelector('.mc-pn2'),top=el.querySelector('.tiL')?.scrollTop||0;
+    el.innerHTML=basket();const list=el.querySelector('.tiL');if(list)list.scrollTop=top;
+  }
+  function reviewView(){
+    const selected=[...batch.keys()];
+    if(!G.MOBILE)return '<div class="lc-grid tradeList mc-gd">'+selected.slice(0,reviewLimit).map(tradeTile).join('')+'</div>'+(selected.length>reviewLimit?btn('moreReview','Show more','mc-b tiMore'):'');
+    const last=selected.filter(k=>batch.get(k)===(s.real||s.owned)[k]).length;
+    return '<h2>Review trade-in</h2>'+(last?'<p class="lastCopies">Last copy of '+last+' card '+(last===1?'version':'versions')+' selected.</p>':'')+'<p>These cards will leave your collection permanently. Your balance will be '+(s.tickets+summary().gain)+' tickets.</p><div class="lc-grid tradeList">'+selected.slice(0,reviewLimit).map(tradeRow).join('')+'</div>'+(selected.length>reviewLimit?btn('moreReview','Show more','lcKey lc-wide'):'');
+  }
+  function inventory(){
+    releaseGrid?.();
+    const term=search.trim().toLowerCase();
+    const stored=new Map();
+    for(const v of s.volumes)for(const k of v.cards)if(k)stored.set(k,v.name);
+    function include(k){
+      if(subset==='legacy')return legacyCard(k);
+      if(subset==='all')return true;
+      if(subset==='alt'||subset==='original')return (info(k).scan!==info(k).id)===(subset==='alt');
+      if(subset==='tokens')return isToken(info(k).id);
+      if(subset==='duplicates')return s.owned[k]>1;
+      if(subset==='loose')return !stored.has(k);
+      if(subset==='filed')return stored.has(k);
+      return !!pool.get(info(k).id)?.formats[subset];
+    }
+    // a card this version doesn't know came from a newer version: look for the update now (a player's report, 2026-12-20)
+    if(Object.keys(s.owned).some(k=>!pool.get(info(k).id)))window.lrCheckUpdate?.();
+    const keys=[...new Set([...(s.recent||[]),...Object.keys(s.owned)])].filter(k=>(batch&&s.real||s.owned)[k]>0&&include(k)&&!(batch&&deckCard(k))&&
+      (rank<0||info(k).r===rank)&&info(k).name.toLowerCase().includes(term));
+    if(sorts[sort])keys.sort(sorts[sort]);
+    const el=page.querySelector('.lc-grid');
+    if(batch){
+      matches=keys;
+      const cm=page.querySelector('[data-do=commons]');if(cm)cm.disabled=!keys.some(k=>commonsOf(k)>0);
+      el.classList.add('tradeList');
+      if(!G.MOBILE)el.classList.add('mc-gd');
+      el.innerHTML=keys.slice(pageStart(el,keys.length),limit).map(tradeCard).join('')||'<p>No matching cards.</p>';
+      tradeFoot();
+      return;
+    }
+    const copies=keys.reduce((n,k)=>n+s.owned[k],0);
+    page.querySelector('.pickCount')?.replaceChildren(copies+(copies===1?' card':' cards'));
+    // The first matching version sets the group's position in the selected
+    // sort. Expand only the visible copies, even for very large inventories.
+    const groups=new Map();
+    for(const k of keys){
+      const id=artBase(k.split('.')[0]);
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(k);
+    }
+    el.classList.add('ownedGrid');
+    const tiles=[];
+    const start=pageStart(el,keys.length);
+    let count=0;
+    const arrange=versions=>{if(sort==='recent'||sort==='name')versions.sort((a,b)=>info(b).r-info(a).r||info(a).scan-info(b).scan)};
+    for(const versions of groups.values()){
+      if(count>limit)break
+      arrange(versions);
+      for(const k of versions){
+        if(++count>limit)break;
+        if(count<=start)continue;
+        const {id,r,name,scan}=info(k),n=s.owned[k];
+        const title=name+', '+ranks[r]+', '+n+(n===1?' copy':' copies')+', '+(stored.get(k)||'Unfiled');
+        tiles.push(btn('card:'+k,thumb(id,r,scan)+'<b>'+esc(name)+'</b>'+meta(r,legacyCard(k)?'Legacy · '+ranks[r]:ranks[r],'×'+n),'lc-tile',false,title));
+      }
+    }
+    el.innerHTML=tiles.join('')||'<p>'+(term||rank>=0||subset!=='all'?'No matching cards.':'Open a pack or visit Market to collect cards.')+'</p>';
+
+    releaseGrid=finishGrid(el,retained);
+  }
+  function browseOwned(){
+    MC.show();
+    subset='all';tab='owned';detail=null;rank=-1;search='';limit=PAGE;scroll=0;
+  }
+  const retained=new Map(),pockets=new Map();
+  let releaseGrid;
+  function grid(){
+    releaseGrid?.();
+    const terms=search.split(/\s+/).map(marketName).filter(Boolean);
+    const ids=deckCards(),r=rank<0?1:rank;
+    const rows=[];
+    for(const c of cardIndex()){
+      const id=c.id;
+      if(ids&&!ids.has(id)||format!=='all'&&!c.formats[format]||r>marketRank(id)||artwork!=='all'&&!choices(id))continue;
+      if(terms.length){
+        if(!marketNames.has(id))marketNames.set(id,marketName(c.name));
+        const name=marketNames.get(id);
+        if(!terms.every(word=>name.includes(word)))continue;
+      }
+      if(artwork==='all'&&r&&(!exchange||!(s.owned[id+'.'+r]>=3)))rows.push(id);
+      const group=choices(id);
+      if(!group)continue;
+      for(let i=1;i<group.length;i++){
+        const scan=group[i],owned=unlocked(s,id,scan,r);
+        if(canonical(scan)===id||r>artTop(scan)||exchange&&s.owned[scan+'.'+r]>=3)continue;
+        if(artwork==='chibi'&&!isChibi(scan))continue;
+        if(artwork==='owned'&&!owned||artwork==='locked'&&owned)continue;
+        rows.push({id,scan,i,owned});
+      }
+    }
+    page.querySelector('.marketCount').textContent=rows.length.toLocaleString('en-US')+(rows.length===1?' card':' cards')+(exchange?' available':artwork==='owned'?' owned':' for sale');
+    if(!exchange)page.querySelector('[data-do="resetMarket"]').hidden=!(artwork!=='all'||rank>=0||format!=='all'||deck!==-1||search);
+    const el=page.querySelector('.lc-grid');
+    el.innerHTML=rows.slice(pageStart(el,rows.length),limit).map(row=>{
+      if(exchange){
+        const scan=row.scan??row,id=row.id??row;
+        return btn('card:'+scan+'.'+r,thumb(id,r,scan)+'<b>'+esc(pool.get(id).name)+'</b>'+meta(r,row.scan?'Alt '+row.i:'Original'),'lc-tile');
+      }
+      if(typeof row==='number'){
+        const id=row;
+        return btn('card:'+id+'.'+r,thumb(id,r,id)+'<b>'+esc(pool.get(id).name)+'</b>'+meta(r,ranks[r],price(cost(r))),'lc-tile',false,pool.get(id).name+', '+ranks[r]+', '+cost(r)+' tickets');
+      }
+      const {id,scan,i,owned}=row;
+      const state=owned?'×'+s.owned[scan+'.'+r]:price(artCost(r));
+      const preview=r;
+      return btn('artCard:'+id+'.'+preview+'.'+scan,thumb(id,preview,scan)+'<b>'+esc(pool.get(id).name)+'</b>'+meta(preview,'<span class="rk">'+ranks[preview]+' · </span>Alt '+i,state),'lc-tile altTile',false,pool.get(id).name+', '+ranks[preview]+' alternate art '+i+', '+(owned?s.owned[scan+'.'+r]+' owned':artCost(r)+' tickets'));
+    }).join('')||'<p class="lc-wide">No matching cards. Try fewer filters or a shorter name.</p>';
+
+    releaseGrid=finishGrid(el,retained);
+  }
+  const inspectingOwned=()=>!contents&&(tab==='owned'||tab==='binder');
+  function cardView(){
+    if(mcLook())return MC.page();
+    const {id,r,scan:face}=info(detail),n=s.owned[detail]||0,alt=face!==id,equipped=s.wear[id]===r&&canonical(scanFor(id,r))===face;
+    if(contents&&selectedArt)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'"><img src="img/'+selectedArt+'.webp" alt=""></div><div><small>Alternate art · '+choices(id).indexOf(selectedArt)+'</small><h2>'+esc(pool.get(id).name)+'</h2><div class="lc-formats">'+ranks.slice(0,Math.min(4,offerRank(id)+1)).map((name,i)=>btn('rank:'+i,name,r===i?'sel':'')).join('')+'</div><p>'+ranks[r]+' · '+artCost(r)+' tickets in Market</p><p>'+(boosters[pack].archives?'Archives guarantees Rare, Epic or Legendary.':'This set awards Rare alternate art as a bonus.')+'</p></div></div>';
+    if(contents)return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+id+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2><p>Possible rarities in '+boosters[pack].name+'</p><div class="lc-formats">'+ranks.map((name,i)=>(alt?i<4&&i<=offerRank(id):boosters[pack]?.archives&&contents?i<=1:i<=offerRank(id))?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div></div></div>';
+    if(exchange){
+      const old=info(exchange.from);
+      const label=(c)=>esc(c.name)+(c.scan===c.id?'':' · Alt '+choices(c.id).indexOf(c.scan));
+      return '<div class="lc-focus"><div class="lc-hero"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+label(info(detail))+'</h2><p>'+ranks[r]+' · '+n+' owned</p><p>Give up one Legacy '+label(old)+' for this card? This is permanent. No tickets needed.</p>'+
+        (s.bound?.owned[exchange.from]?'<p>The new copy stays on this account.</p>':'')+
+        btn('confirmLegacy','Confirm exchange','on')+btn('back','Choose another','flat')+'</div></div>';
+    }
+    const source=filed(detail);
+    const trading=tab==='owned'&&n>0;
+    const block=trading?tradeBlock(s,detail,G.marketDecks()):'';
+    const payout=tradeValue(r);
+    if(confirm==='trade'&&trading){
+      const warning=n===1?(source?'The pocket in '+esc(source.name)+' will be empty. ':'')+'This is your last copy.':'Your other copies stay in place.';
+      return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>Trade in one copy?</h2><p>'+label(id,r)+'</p><p>'+n+' owned → '+(n-1)+' remaining</p><p>'+warning+' This cannot be undone. Your playable cards stay available.</p><b>'+s.tickets+' → '+(s.tickets+payout)+' tickets</b>'+btn('confirmTrade','Trade in for '+payout+' tickets','on')+btn('cancel','Cancel')+'</div></div>';
+    }
+    const unit=alt?artCost(r):cost(r),short=unit-s.tickets;
+    return '<div class="lc-focus"><div class="lc-hero" data-foil="'+detail+'" style="--tone:'+colors[r]+'"><img src="img/'+face+'.webp" alt=""></div><div><h2>'+esc(pool.get(id).name)+'</h2>'+(alt?'<small>Alternate art '+choices(id).indexOf(face)+'</small>':'')+(inspectingOwned()?'':'<div class="lc-formats">'+ranks.map((name,i)=>i<=marketRank(id)&&i<=artTop(face)?btn('rank:'+i,name,r===i?'sel':''):'').join('')+'</div>')+'<p style="color:'+colors[r]+'">'+(inspectingOwned()?ranks[r]+' · '+n+' owned · '+esc(source?.name||'Unfiled'):r||alt?ranks[r]+' · '+n+' / 3 owned':n?'Common · '+n+' / 3 owned':'Standard card · Free to play')+'</p>'+
+      (!inspectingOwned()&&!alt&&!confirm&&r!==4&&tab!=='shop'&&choices(id)?btn('chooseArt','Artwork · '+choices(id).length+' options','artKey'):'')+
+      (s.bound?.owned[detail]?'<small>Account only ×'+s.bound.owned[detail]+'</small>':'')+
+      (confirm?'<p>Use '+unit+' tickets for one '+ranks[r]+' copy?'+((s.tickets-unit<s.bound?.tickets||s.bound?.first&&s.bound.tickets)?' Account only. This copy uses starter tickets.':'')+'</p>'+btn('buy','Confirm unlock','on')+btn('cancel','Cancel','flat'):
+      ((r||alt)&&n?btn('wear',equipped?'Unequip':'Equip '+ranks[r],'on'):'')+
+      (trading&&s.legacy1981?.[detail]>0&&legacyCard(detail)?btn('exchange','Exchange for another '+ranks[r],'',!!block):'')+
+      (trading?btn('tradeCopy',block?esc(block):'Trade in one · +'+payout+' tickets','tradeCopy',!!block):'')+
+      (!trading&&r<=marketRank(id)&&(r||alt)&&n<3?btn('ask',short>0?unit+' tickets · '+short+' to go':'Unlock '+(n?'another':'')+' · '+unit+' tickets',n||short>0?'':'on',short>0):'')+
+      (n&&tab!=='binder'?'<div class="lc-manage"><button data-lib="move">'+(source?'Move to binder':'Add to binder')+'</button>'+(source?'<button data-lib="art">Use as cover</button>':'')+'</div>':'')+
+      (tab==='packs'&&(s.real||s.owned)[detail]>0?protectKey(s,detail):'')+   // right after opening a pack (a player's idea, I-2596, 2026-12-26)
+      ((trading&&legacyCard(detail))?'<p>Legacy · Keep your card. Only copies you held before the update can be exchanged.</p>':'<p>Each copy applies to one card in your deck.</p>'))+'</div></div>';
+  }
+  let book,shelf,desk;
+  const editor=document.createElement('div');
+  editor.className='lc-editor';
+  editor.showModal=()=>{
+    const main=page.querySelector('main');
+    if(inspector){inspector.hidden=true;page.querySelector('.lc-inner').inert=false}
+    main.hidden=true;editor.open=true;main.after(editor);
+    if(mcWeb())page.querySelector('.mc-pn2').inert=true;
+    editor.tabIndex=-1;editor.focus({preventScroll:true});
+  };
+  // Edit binder is a page of its own: it takes the whole screen under the top bar
+  editor.page=title=>{
+    if(!editor.open)editor.showModal();
+    const inner=page.querySelector('.lc-inner'),header=inner.querySelector('header');
+    editor.bar=header.innerHTML;editor.classList.add('bdPage');inner.classList.add('editing');inner.append(editor);
+    header.innerHTML=self.lrBar({title:'Collection',sub:title,back:'data-do="back"',home:'data-do="home"',key:'tickets'});self.lrBarSync?.();
+    editor.focus({preventScroll:true});
+  };
+  editor.close=()=>{
+    editor.open=false;editor.remove();
+    if(editor.classList.contains('bdPage')){
+      editor.classList.remove('bdPage');page.querySelector('.lc-inner').classList.remove('editing');
+      page.querySelector('.lc-inner>header').innerHTML=editor.bar;self.lrBarSync?.();
+    }
+    if(inspector){inspector.hidden=false;page.querySelector('.lc-inner').inert=true;inspector.querySelector('.lc-close').focus({preventScroll:true})}
+    page.querySelector('main').hidden=false;
+    if(mcWeb()){page.querySelector('.mc-pn2').inert=false;MC.side()}
+  };
+  function info(k){
+    const [scan,r]=k.split('.').map(Number),id=artBase(scan);
+    return {id,r,scan,name:pool.get(id)?.name||'Card',tag:ranks[r]};
+  }
+  function setupBooks(){
+    const current=()=>active()&&JSON.stringify(read())===snapshot;
+    const persist=()=>{
+      try{
+        if(!current())throw Error();
+        store(s);snapshot=JSON.stringify(s);return true;
+      }catch{G.show('coll');G.toast('Could not save. Reopen Cards.');return false}
+    };
+    function go(t){
+      if(tab==='directory')directory.top=page.querySelector('main').scrollTop;
+      tab=t==='shelf'?'directory':t;
+      detail=null;confirm=false;draw()
+    }
+    shelf=library({state:s,info,esc,modal:editor,persist,current,go,compact:true,phone:G.MOBILE,field,filter:marketFilter,thumb:(...a)=>thumb(...a),
+      arts:{all:()=>[...pool.keys()],alt:()=>artPool.map(a=>a.scan)},
+      art:(id,small)=>({src:esc(new URL(cropSrc(G,id,small),document.baseURI).href),whole:!cropSrc(G,id,small).includes('assets/art/')}),
+      open:(k,fill)=>{desk.reset(fill);book.locate(k);go('binder')}});
+    reconcile(s);
+    desk=binderDesk({s,page,info,esc,phone:G.MOBILE,field,filter:marketFilter,thumb:(...a)=>thumb(...a),sorts,kept,keep:keepList,shelf,persist,current,full:()=>layoutSize(s)>299900,colors});
+    book=album({state:s,shelf,info,esc,current,persist,phone:G.MOBILE,field,desk,
+      stash:root=>{if(!root.children.length)return;pockets.clear();for(const el of root.querySelectorAll('.leaf:not(.turning) .lc-scan[data-card]'))if(el.querySelector('.studyPrint'))pockets.set(el.dataset.card,el)},
+      used:k=>{const {id,r}=info(k);return s.wear[id]===r&&canonical(scanFor(id,r))===info(k).scan},
+      face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
+      paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{
+        const k=el.dataset.card,prior=pockets.get(k);
+        if(prior&&prior.querySelector('.studyPrint')){el.replaceWith(prior);pockets.delete(k);return}
+        const c=info(k);if(c.r)hand(el,c)
+      })});
+    desk.book=book;
+  }
+  setupBooks();
+  function showOdds(){
+    const box=document.createElement('dialog');
+    box.className='packOdds';
+    const others=boosters.filter(b=>b.archives||b.tokens);
+    box.innerHTML=oddsHTML(boosters[0])+others.map(b=>'<b class="oddsFor">'+b.name+'</b>'+oddsHTML(b)).join('')+'<button type="button" class="lcCta">Got it</button>';
+    box.onclick=e=>{if(e.target===box||e.target.closest('button'))box.close()};
+    box.onclose=()=>box.remove();
+    page.append(box);box.showModal();
+  }
+
+  let closeFilter;
+  let lastRoute;
+  let inspector,origin,openedState,closing=false;
+  function inspect(){
+    if(!inspector){
+      closeFilter?.();
+      openedState=snapshot;
+      inspector=document.createElement('div');
+      inspector.className='lc-inspector';
+      inspector.setAttribute('role','dialog');
+      inspector.setAttribute('aria-modal','true');
+      inspector.setAttribute('aria-label','Card details');
+      page.querySelector('.lc-inner').inert=true;
+      inspector.innerHTML='<section class="lc-panel"><header>'+
+        btn('back','<svg viewBox="0 0 24 24"><use href="#i-x"/></svg>','lc-back lc-close',false,'Close card')+
+        (G.MOBILE?'<span class="grab" aria-hidden="true"></span>':'')+
+        (tab==='packs'&&s.pending?btn('again','Done','on'):'')+
+        '</header><div class="lc-body"></div><output role="status"></output></section>';
+      page.prepend(inspector);
+      if(G.MOBILE)G.sheetSwipe(inspector.firstElementChild,dismiss,{pullFromTop:true});
+    }
+    const prev=inspector.querySelector(':focus')?.dataset.do;
+    const body=inspector.querySelector('.lc-body'),mc=!!mcLook();
+    inspector.classList.toggle('mcI',mc);body.classList.toggle('mc',mc);
+    const top=body.scrollTop;
+    inspector.querySelector('output').textContent='';
+    body.innerHTML=cardView();
+    const el=inspector.querySelector('.lc-hero');
+    const [scan,r]=detail.split('.').map(Number);
+    if(r)hand(el,{scan:detailFace(scan,r),r});
+    body.scrollTop=top;
+    const keep=[...inspector.querySelectorAll('button[data-do]')].find(b=>b.dataset.do===prev&&!b.disabled);
+    (keep||inspector.querySelector('.lc-close')).focus({preventScroll:true});
+  }
+  function dismiss(){
+    if(closing||saving||!inspector)return;
+    const current=inspector;
+    const finish=()=>{
+      closing=false;
+      if(!current.isConnected||current!==inspector)return;
+      confirm=false;back();
+    };
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches||!current.animate)return finish();
+    closing=true;
+    if(G.MOBILE){
+      const panel=current.firstElementChild;
+      const timing={duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+      current.animate([{backgroundColor:'transparent',offset:1}],timing);
+      panel.animate([{transform:getComputedStyle(panel).transform},{transform:'translateY(100%)'}],timing).finished.then(finish,finish);
+    }else current.animate([{opacity:1},{opacity:0}],{duration:145,fill:'forwards'}).finished.then(finish,finish);
+  }
+  function draw(){
+    page.dataset.at=tab==='binder'?'directory':tab;   // where a refresh opens Cards again (game.js keepScreen)
+    if(detail&&!mcWeb())return inspect();
+    if(inspector){
+      inspector.remove();inspector=null;
+      page.querySelector('.lc-inner').inert=false;
+      const same=openedState===snapshot&&origin?.button.isConnected&&tab===origin.tab;
+      const trigger=origin?.button;
+      origin=null;
+      if(same){trigger.focus({preventScroll:true});return}
+    }
+    const resting=tab==='packs'&&!s.pending;
+    const look=review?'review':tab==='owned'?(batch?'trade':'owned'):tab==='directory'?'binders':tab==='binder'?'binder':tab==='shop'?'market':
+      contents?'contents':resting?(pack===null?(choosing?'choices':'packs'):redeeming?'redeem':'sealed'):s.pendingQuantity?'multi':(s.revealStep??-1)>=5?'last':'opening';
+    const fade=lastRoute&&look!==lastRoute&&!['opening','last'].includes(look);
+    lastRoute=look;
+    releaseGrid?.();releaseGrid=null;
+    closeFilter?.();closeFilter=null;
+    MC.stop();MC.shut();
+    book.dispose();
+    if(tab!=='binder')pockets.clear();
+    else for(const scan of pockets.values())scan.remove();
+    const reading=tab==='binder',browsing=tab==='directory';
+    page.dataset.look=look;
+    const filters=cls=>cls.map(c=>'<div class="finishFilter '+c+'"></div>').join('');
+    let bar='',view='',foot='';
+    const mc=mcLook();
+    if(mc);
+    else if(review)view=reviewView();
+    else if(browsing){bar=shelf.bar();view=shelf.html()}
+    else if(reading)view=book.html(true);
+    else if(tab==='owned'){
+      const saving='Select all includes last copies matching your filters. Spares keeps one of each. Commons takes every Common: they are free to play. Protected and equipped stay safe.';
+      bar='<div class="lc-filter">'+field('Search collection',search)+'<div class="lcPick">'+filters(['','sortSelect','subsetSelect',...batch?['deckSelect']:[]])+'</div></div>'+
+        (batch?'<div class="lcTools">'+btn('allTrade','Select all','lcKey')+btn('spares',G.MOBILE?'Spares':'Select spares','lcKey')+btn('commons',G.MOBILE?'Commons':'Select Commons','lcKey')+btn('clearTrade','Clear','lcKey')+'<p class="onWeb">Spares keeps one of each. Commons are free to play in any deck, so Select Commons takes them all.</p></div>':
+        '<div class="lcCount"><span class="lcLab pickCount" role="status"></span>'+(Object.keys(s.owned).length?btn('bulk','Trade in cards','tradeStart'):'')+'</div>');
+      view=(batch?'<p class="onPhone tradeNote">'+saving+'</p>':'')+'<div class="lc-grid"></div>';
+    }else if(exchange){
+      bar='<div class="legacyBar"><b>Choose a '+ranks[rank]+' to replace '+esc(info(exchange.from).name)+'</b>'+field('Search by card name',search)+'<div class="lcCount"><span class="marketCount" role="status"></span>'+btn('back','Cancel','lcKey')+'</div></div>';
+      view='<div class="lc-grid"></div>';
+    }else if(contents)view=contentsView();
+    else if(tab==='packs'){
+      view=openingView({G,s,info,btn,pack,lead,redeeming,checkout,xp,setSizes,setProgress,choosing,mix,quantity,buyN,eligible:pack!==null&&!s.pending?packArt().length:0,keys:left=>PT.bar(left)});
+      if(look==='choices'&&G.MOBILE)foot='<div class="fpBar">'+mixBar(btn,s,mix)+'</div>';
+      if(look==='multi')foot='<div class="lcDone" data-left="0">'+PT.bar(0)+'</div>';
+    }else{
+      bar='<div class="lc-filter">'+field('Search by card name',search,'Search cards')+'<div class="lcPick">'+filters(['','formatSelect','artSelect','deckSelect'])+'</div></div><div class="lcCount"><span class="lcLab marketCount" role="status"></span>'+btn('resetMarket','Clear filters')+'</div>';
+      view='<div class="lc-grid"></div>';
+    }
+    if(batch&&G.MOBILE)foot='<div class="tradeBar" aria-live="polite">'+batchBar()+'</div>';
+    const title=exchange?'Legacy exchange':review||batch?'Trade in':contents?boosters[pack].name:reading?esc(shelf.active().name):
+      {owned:'My cards',directory:'Binders',packs:'Packs',shop:'Market'}[tab];
+    // every tab says Collection (Zack, 2027-01-01). An opened binder or set list keeps its own name: on computers in the title, as no menu is beside it, on phones under it
+    const inside=review||batch?'':contents?boosters[pack].name:reading?shelf.active().name:'';
+    page.classList.toggle('packsPage',tab==='packs'&&(look==='packs'||look==='choices'||look==='contents'));   // its list shows a scroll bar on computers
+    page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({...inside&&!G.MOBILE?{raw:true,title:inside}:{title:'Collection',sub:review||batch?'Trade in':inside||title},back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
+      (mc?MC.html():batch&&!G.MOBILE?'<div class="mc mcS tiS"><div class="mc-pn1">'+(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main></div><aside class="mc-pn2" aria-label="Cards you are trading in">'+basket()+'</aside></div>':(bar?'<div class="lcBar">'+bar+'</div>':'')+'<main>'+view+'</main>'+foot)+'<output role="status"></output></div>';
+    // Review and submit share a position. A second tap must not spend the selection.
+    if(review){
+      const submit=page.querySelector('[data-do=submitTrade]');
+      submit.disabled=true;
+      setTimeout(()=>{if(submit.isConnected)submit.disabled=false},450);
+    }
+    self.lrCollSide?.(screen,review||batch||exchange||reading||editor.open||tab==='packs'&&!['packs','choices','contents'].includes(look)?null:tab);   // computers: Collection's menu beside the page
+    if(mc)MC.mount(scroll);
+    else if(tab==='owned'&&!review){
+      if(G.MOBILE&&batch)for(const el of page.querySelectorAll('.finishFilter'))el.dataset.short='';
+      const reset=()=>{limit=PAGE;scroll=0;inventory();page.querySelector('main').scrollTop=0};
+      const close=[
+        marketFilter(page.querySelector('.finishFilter'),'finish','Filter by rarity',[[-1,'All rarities','Rarity'],...ranks.map((r,i)=>[i,r])],rank,v=>{rank=v;keepList();reset()}),
+        marketFilter(page.querySelector('.sortSelect'),'sort','Sort cards',[['recent','Recent'],['rare','Rarest first','Rarest'],['common','Common first','Common'],['name','Name A–Z','Name'],['copies','Most copies','Copies']],sort,v=>{sort=v;keepList();reset()}),
+        marketFilter(page.querySelector('.subsetSelect'),'subset','Filter collection',[['all','All cards','Cards'],['alt','Alternate art','Alt art'],['original','Original art','Original'],['tokens','Tokens'],['duplicates','Duplicates'],['loose','Unfiled'],['filed','In binders'],...Object.entries(formats)],subset,v=>{subset=v;keepList();reset()}),
+        ...batch?[marketFilter(page.querySelector('.deckSelect'),'inDecks','Cards in your decks',[[0,'Include deck cards','With deck cards'],[1,'Leave out deck cards','No deck cards']],kept.noDeckCards?1:0,v=>{kept.noDeckCards=v;for(const k of [...batch.keys()])if(deckCard(k))batch.delete(k);keepList();reset()})]:[]
+      ];
+      closeFilter=()=>close.some(fn=>fn());
+      inventory();page.querySelector('main').scrollTop=scroll;
+    }else if(exchange){grid();page.querySelector('main').scrollTop=scroll}
+    else if(contents)contentsGrid();else if(tab==='packs')bindOpening(page,(s.pending?.[4]||s.pending?.at(-1))?.k);else if(browsing)shelf.mount(directory);else if(reading)book.mount();else if(tab==='shop'){
+      if(G.MOBILE)page.querySelector('.deckSelect').dataset.short='';
+      const closes=[
+        finishFilter(page.querySelector('.finishFilter'),rank,v=>{rank=v;refreshMarket()}),
+        marketFilter(page.querySelector('.formatSelect'),'format','Filter by format',[['all','All formats'],...Object.entries(formats)],format,v=>{format=v;refreshMarket()}),
+        marketFilter(page.querySelector('.artSelect'),'art','Filter by artwork',[['all','All artwork'],['alt','Alternate art'],['chibi','Chibi art'],['owned','Owned alt art'],['locked','Art to unlock']],artwork,v=>{artwork=v;refreshMarket()}),
+        marketFilter(page.querySelector('.deckSelect'),'deck','Filter by saved deck',[[-1,'Filter by deck','Deck'],[-2,'All my decks'],...decks.map((d,i)=>[i,d.name+' · '+(formats[d.fmt]||d.fmt)])],deck,v=>{deck=v;refreshMarket()})
+      ];
+      closeFilter=()=>closes.some(close=>close());
+      grid();page.querySelector('main').scrollTop=scroll}
+    if(look==='multi'||look==='last')PT.mark();
+    const main=page.querySelector('main');
+    if(browsing)main.scrollTop=directory.top;
+    if(tab==='packs')main.scrollTop=(look==='packs'||look==='choices')?packScroll:look==='contents'?scroll:0;
+    if(fade&&!matchMedia('(prefers-reduced-motion:reduce)').matches)main.classList.add('skfade');
+  }
+  // Keep playback transient. The persisted cursor is also used for manual opens.
+  let playback;
+  function stopPlayback(){
+    if(!playback)return;
+    clearTimeout(playback.timer);
+    playback=null;
+    const button=page.querySelector('[data-do="pauseReveal"]');
+    if(button){button.dataset.do='all';button.textContent='Reveal all'}
+    for(const el of page.querySelectorAll('[data-auto-disabled]')){el.disabled=false;delete el.dataset.autoDisabled}
+  }
+  function advance(){
+    if(!commit(o=>{
+      if(!o.pending||(o.revealStep??-1)>=5)return false;
+      o.revealStep=(o.revealStep??-1)+1;
+    },true)){stopPlayback();return}
+    if(s.revealStep>=5)stopPlayback();
+    draw();
+    if(playback)queueNext();
+  }
+  async function queueNext(){
+    const run=playback;
+    const button=page.querySelector('[data-do="all"]');
+    if(button){button.dataset.do='pauseReveal';button.textContent='Pause reveal'}
+    for(const el of page.querySelectorAll('[data-do="next"]')){
+      el.disabled=true;el.dataset.autoDisabled='';
+    }
+    const step=s.revealStep??-1;
+    const target=page.querySelector('.rotor,.flip.turned,.spent');
+    // Only wait for the flip itself. The shine inside the card runs forever.
+    if(target)await Promise.allSettled(target.getAnimations().map(a=>a.finished));
+    if(playback!==run||!active())return;
+    const hold=step>0?560:step===0?180:0;
+    run.timer=setTimeout(()=>{
+      if(playback!==run||!active())return;
+      if(document.hidden){stopPlayback();return}
+      advance();
+    },hold);
+  }
+  function onHidden(){if(document.hidden)stopPlayback()}
+  document.addEventListener('visibilitychange',onHidden);
+  function back(){
+    if(saving||document.querySelector('#ticketGuide[open]'))return;
+    stopPlayback();
+    if(MC.shut()||closeFilter?.()||mcLook()&&MC.leave())return;
+    if(editor.open)return editor.oncancel();
+    if(tab==='binder'&&!detail&&desk.back())return;
+    if(review)review=false;
+    else if(batch){batch=null;limits.clear();matches=[]}
+    else if(PT.on)return PT.stop();
+    else if(confirm)confirm=false;
+    else if(detail&&!mcWeb()){
+      if(tab==='packs'&&s.pending&&s.revealStep!==6){
+        if(!commit(o=>{o.revealStep=6;return true},true))return;
+      }
+      detail=null;selectedArt=null
+    }
+    else if(exchange)return returnCollection();
+    else if(contents){contents=false;if(fromTile)pack=null;fromTile=false}
+    else if(quantity)quantity=0;
+    else if(checkout)checkout=false;
+    else if(tab==='packs'&&pack!==null&&!s.pending)pack=null;
+    else if(choosing){choosing=false;packScroll=0}
+    else if(tab==='binder'&&entry!=='binder')tab='directory';
+    else if(tab===entry)return self.lrBack('coll');
+    else{tab=entry;scroll=0;limit=PAGE;search='';rank=-1;subset='all';detail=null}
+    draw()
+  }
+  page.oninput=e=>{if(mcLook()&&e.target.matches('.mc input'))return MC.find(e.target.value);if(contents){query=e.target.value;offset=0;contentsGrid();return}if(e.target.matches('.lc-filter input,.legacyBar input')){search=e.target.value;if(tab==='owned'){limit=PAGE;scroll=0;inventory();page.querySelector('main').scrollTop=0}else refreshMarket()}};
+
+  page.onclick=async e=>{
+    if(saving||closing)return;
+    if(e.target===inspector)return dismiss();
+    if(MC.sheet&&e.target===MC.sheet)return MC.shut();
+    const lib=e.target.closest('[data-lib]');
+    if(lib&&active()){shelf.handle(lib,detail);return}
+    const b=e.target.closest('[data-do],[data-tb=packs]');if(!b||!active())return;   // the bar's Packs key opens this screen's own Packs
+    let [a,v]=(b.dataset.do||'packs').split(':');
+    if(!b.dataset.do&&tab==='packs'&&s.pending&&(s.pendingQuantity||(s.revealStep??-1)>=5))a='again';   // on the results it puts the pack away, like Back to packs
+    if(PT.fresh&&b.closest('.lcActs,.lcDone'))return;
+    G.S.play('click');
+    if(a==='pickPulls'&&s.pending)return PT.start();
+    if(PT.on){
+      if(a==='pullsOff')return PT.stop();
+      if(a==='pullSpares')return PT.spares();
+      if(a==='pull')return PT.tap(+v);
+      if(a==='card')return;   // the large card of a single pack: its small one is the one to pick
+    }
+    if(a==='tradePulls'){
+      const picks=PT.picks(),gain=PT.gain(),saved=G.marketDecks(),top=page.querySelector('main').scrollTop;
+      if(!PT.on||!picks.length||!await transact({action:'tradePulls',picks},o=>tradePulls(o,picks,saved)))return;
+      PT.reset(picks.length+(picks.length===1?' card':' cards')+' traded in · +'+gain+' tickets');
+      draw();page.querySelector('main').scrollTop=top;return;
+    }
+    if(a==='protectPicked'){   // several cards at once, from My cards
+      const {keys,on}=MC.picked();if(!keys.length||!await transact({action:'protectMany',keys,on},o=>protectCards(o,keys,on)))return;
+      page.querySelector('output').textContent='';MC.leave(keys.length+(keys.length===1?' card':' cards')+(on?' protected':' unprotected'));MC.side();return;
+    }
+    if(a==='protect'||a==='keep'){
+      const k=detail,have=(s.real||s.owned)[k]||0,on=a==='keep'||!s.protect?.[k];
+      const n=!on?undefined:a==='keep'?Math.min(keptCopies(s,k),have)+(v==='less'?-1:1):have;   // the copies you have now
+      if(tab!=='owned'&&tab!=='packs'||!k||!await transact({action:'protect',k,on,n},o=>protectCard(o,k,on,n)))return;
+      page.querySelector('output').textContent='';
+      MC.locked(k);if(tab==='packs')PT.mark();
+      if(mcWeb())MC.side();else inspect();
+      (a==='keep'&&page.querySelector('[data-do="keep:'+v+'"]:enabled')||page.querySelector('.ptLock'))?.focus({preventScroll:true});return;
+    }
+    if(a==='all'){
+      if(!playback&&s.pending){playback={};queueNext()}
+      return;
+    }
+    if(a==='pauseReveal'){stopPlayback();return}
+    if(a==='next'&&playback)return;
+    stopPlayback();
+    if(mcLook()&&!detail||mcWeb())scroll=page.querySelector('main')?.scrollTop||0;
+    if(a==='mc'){const to=MC.act(v);if(to==='market'){tab='shop';scroll=0}if(to)draw();return}
+    if(a==='home')return G.show('title');
+    if(a==='back')return b.classList.contains('lc-close')?dismiss():back();
+    if(['card','view','artCard','bonusPreview'].includes(a))origin={button:b,tab};
+    if(['packs','shop','binder'].includes(a)){tab=a;detail=null;limit=PAGE;rank=-1;search='';scroll=0}
+    if(a==='shop'||a==='resetMarket'){
+      artwork='all';
+      if(a==='shop')decks=G.marketDecks().sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name));
+      deck=rank=-1;format='all';search='';scroll=0;limit=PAGE;
+    }
+
+    if(a==='odds')return showOdds();
+    if(a==='lead'){lead=+v;draw();page.querySelector('.pkMine [aria-pressed=true]')?.focus({preventScroll:true});return}
+    if(a==='prevList'||a==='nextList'){
+      limit=Math.max(PAGE,limit+(a==='nextList'?PAGE:-PAGE));
+      scroll=0;tab==='owned'?inventory():grid();page.querySelector('main').scrollTop=0;
+      return;
+    }
+    if(a==='exchange'&&detail&&tab==='owned'){
+      exchange={from:detail,rank,search,limit,scroll:page.querySelector('main').scrollTop};
+      rank=info(detail).r;detail=null;tab='shop';artwork=format='all';deck=-1;search='';scroll=0;limit=PAGE;
+      draw();return;
+    }
+    if(a==='confirmLegacy'&&exchange&&detail){
+      const {from}=exchange,{scan,name}=info(detail);
+      if(!await transact({action:'legacy',from,scan},o=>exchangeLegacy(o,from,scan,G.marketDecks())))return;
+      returnCollection();G.toast('Received '+name);return;
+    }
+    if(a==='owned')browseOwned();
+    if(a==='bulk'){
+      const saved=G.marketDecks();
+      subset=MC.subset();rank=MC.rank();search=MC.query();detail=null;limit=PAGE;
+      batch=new Map();inDecks=new Set(saved.flatMap(d=>[...d.main||[],...d.extra||[],...d.side||[]].map(canonical)));
+      limits=new Map(Object.keys(s.owned).map(k=>[k,tradeLimit(s,k,saved)]));
+      scroll=0;
+    }
+    if(batch&&['plus','less','pickTrade','drop','allTrade','spares','commons','clearTrade'].includes(a)){
+      if(a==='clearTrade')batch.clear();
+      else if(a==='commons'){for(const k of matches){const n=commonsOf(k);if(n>0)batch.set(k,n)}}
+      else if(a==='spares'||a==='allTrade'){
+        for(const k of matches){
+          const n=a==='allTrade'?limits.get(k):Math.min(limits.get(k),(s.real||s.owned)[k]-1);
+          if(n>0)batch.set(k,n);else batch.delete(k);
+        }
+      }else{
+        const had=batch.get(v)||0,n=a==='drop'||a==='pickTrade'&&had>=limits.get(v)?0:had+(a==='less'?-1:1);
+        if(n<0||n>limits.get(v))return;
+        if(n)batch.set(v,n);else batch.delete(v);
+        const row=b.closest('.tradeRow')||page.querySelector('.tradeRow[data-k="'+v+'"]'),at=b.closest('.tradeRow')&&b.dataset.do;
+        if(row)row.outerHTML=tradeCard(v);
+        tradeFoot();
+        if(at)page.querySelector('[data-do="'+at+'"]')?.focus({preventScroll:true});
+        return;
+      }
+      inventory();return;
+    }
+    if(a==='moreReview'&&review){reviewLimit+=30;const main=page.querySelector('main'),top=main.scrollTop;main.innerHTML=reviewView();main.scrollTop=top;return}
+    if(a==='reviewTrade'&&batch?.size){reviewLimit=30;scroll=page.querySelector('main').scrollTop;review=true}
+    if(a==='submitTrade'&&review&&batch?.size){
+      const {gain}=summary();
+      const saved=G.marketDecks();
+      if([...batch].some(([k,n])=>n>tradeLimit(s,k,saved))||!await transact({action:'trade',items:[...batch]},o=>tradeBatch(o,batch,saved))){
+        const out=page.querySelector('output');
+        if(out&&!out.textContent)out.textContent='Selection unavailable. Cancel and reselect cards.';
+        return;
+      }
+      review=false;batch=null;matches=[];limits.clear();scroll=0;draw();
+      page.querySelector('output').textContent='Trade complete · +'+gain+' tickets';return;
+    }
+    if(a==='view'&&tab==='binder'){
+      pockets.clear();
+      for(const scan of page.querySelectorAll('.spread .lc-scan[data-card]'))pockets.set(scan.dataset.card,scan);
+    }
+    if(a==='bonusPreview'&&contents){
+      const [id,scan]=v.split('.').map(Number);
+      selectedArt=scan;detail=id+'.1';
+    }
+    if(a==='artCard'&&tab==='shop'){
+      const [id,r,scan]=v.split('.').map(Number);
+      if(r>artTop(scan)||!choices(id)?.includes(scan)||scan===id)return;
+      scroll=page.querySelector('main').scrollTop;
+      selectedArt=null;detail=scan+'.'+r;
+    }
+    if(a==='card'||a==='view'){selectedArt=null;scroll=page.querySelector('main').scrollTop;detail=mcLook()?MC.pick(v):v;if(mcLook())confirm=false}
+    if(a==='rank'){if(inspectingOwned()||+v>(contents?offerRank:marketRank)(info(detail).id)||+v>artTop(selectedArt||info(detail).scan))return;detail=detail.split('.')[0]+'.'+v;confirm=false}
+    if(a==='tradeCopy'&&tab==='owned'&&detail&&!tradeBlock(s,detail,G.marketDecks()))confirm='trade';
+    if(a==='confirmTrade'&&confirm==='trade'&&detail&&tab==='owned'){
+      const gain=tradeValue(info(detail).r);
+      if(tradeBlock(s,detail,G.marketDecks())||!await transact({action:'trade',items:[[detail,1]]},o=>tradeCopy(o,detail,G.marketDecks())))return;
+      detail=null;confirm=false;draw();
+      page.querySelector('output').textContent='One copy traded in · +'+gain+' tickets';return;
+    }
+    if(a==='chooseArt'&&detail&&!inspectingOwned()){
+      const [id,r]=detail.split('.').map(Number);
+      artDialog({s,id,r,scan:id,title:pool.get(id).name,async save(body){
+        if(!active()||!await transact({action:'art',...body},o=>changeArt(o,body)))throw Error();
+        pockets.clear();draw();
+      }});
+      return;
+    }
+    if(a==='ask')confirm=true;
+    if(a==='cancel')confirm=false;
+    if(a==='buy'||a==='wear'){
+      const {id,r,scan}=info(detail);
+      if(a==='buy'&&confirm!==true)return;
+      if(scan!==id&&(a==='buy'||s.wear[id]!==r||scanFor(id,r)!==scan)){
+        const body={id,r,scan,purchase:a==='buy'};
+        if(!await transact({action:'art',...body},o=>changeArt(o,body)))return;
+      }else if(!await transact({action:a,id,r},o=>a==='buy'?buy(o,id,r):equip(o,id,r)))return;
+      if(tab==='binder')book.locate(detail);
+      confirm=false;
+      // The save takes a moment and the list can be scrolled meanwhile: it was put back where it stood when the key was pressed, and every
+      // card on it was drawn again (a player's report, 2026-12-27). Putting a card in your decks changes only its own page.
+      if(a==='wear'&&mcLook()){page.querySelector('output').textContent='';if(mcWeb())return MC.side();openedState=snapshot;return inspect()}
+      if(mcWeb())scroll=page.querySelector('main').scrollTop;
+    }
+    if(a==='contents'||a==='setList'){
+      fromTile=a==='setList';
+      if(fromTile){packScroll=page.querySelector('main').scrollTop;pack=Number(v)}
+      contents=true;group='all';query='';offset=scroll=0}
+    if(a==='group'){group=v;offset=scroll=0}
+    if(a==='prevCards'||a==='nextCards'){offset+=a==='nextCards'?1:-1;scroll=0}
+    if(a==='packs')packScroll=0;
+    if(a==='freePacks'&&s.freeChoices>0){choosing=true;mix=new Map();packScroll=0}
+    if(a==='mixMore'||a==='mixLess'||a==='mixClear'){
+      if(!choosing||pack!==null)return;
+      const i=+v,used=[...mix.values()].reduce((x,y)=>x+y,0),n=mix.get(i)||0;
+      if(a==='mixClear')mix.clear();
+      else if(!boosters[i]||(a==='mixMore'?used>=s.freeChoices:!n))return;
+      else if(a==='mixMore'||n>1)mix.set(i,n+(a==='mixMore'?1:-1));
+      else mix.delete(i);
+      // only the counts and the bar change, so the pictures stay put
+      const had=document.activeElement?.dataset?.do;
+      for(const tile of page.querySelectorAll('.pkTile[data-set]')){tile.classList.toggle('has',mix.has(+tile.dataset.set));tile.querySelector('.fpStep').innerHTML=mixStep(btn,s,mix,+tile.dataset.set)}
+      page.querySelector('.fpBar').innerHTML=mixBar(btn,s,mix);
+      if(had)[...page.querySelectorAll('[data-do]')].find(x=>x.dataset.do===had&&!x.disabled)?.focus({preventScroll:true});
+      return;
+    }
+    if(a==='claimMix'){
+      const picks=[...mix],n=picks.reduce((x,p)=>x+p[1],0);
+      if(!choosing||!n||!await transact({action:'claim',picks},o=>claimMix(o,picks)))return;
+      lead=picks[0][0];mix=new Map();
+      choosing=s.freeChoices>0;
+      packScroll=0;
+      draw();page.querySelector('output').textContent=n+(n>1?' packs':' pack')+' added.'+(choosing?' '+s.freeChoices+' free left.':'');return;
+    }
+    if(a==='feature'&&redeeming&&!checkout&&boosters[+v]){
+      if(pack===+v)return;
+      pack=+v;buyN=1;draw();
+      page.querySelector('.boosterRail [aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    }
+    if(a==='choosePack'||a==='redeemPack'){
+      packScroll=page.querySelector('main').scrollTop;
+      pack=Number(v);redeeming=a==='redeemPack';checkout=false;buyN=1;
+    }
+    if(a==='buyN'&&redeeming&&!checkout){
+      const up=+v>buyN,max=e.target?.closest?.('.buyMax');
+      buyN=Math.max(1,Math.min(+v,Math.floor(s.tickets/boosters[pack].price)));draw();
+      const keys=[...page.querySelectorAll('.buyCount button')];(max?null:[keys[up?1:0]].find(k=>k&&!k.disabled)||keys[up?0:1])?.focus({preventScroll:true});
+      return;
+    }
+    if(a==='checkout'&&redeeming)checkout=true;
+    if(a==='cancelPack')checkout=false;
+    if(a==='purchasePack'){
+      const n=buyN;
+      if(choosing||!redeeming||!checkout||!await transact({action:'pack',index:pack,...(n>1?{quantity:n}:{})},o=>buyPack(o,pack,n)))return;
+      lead=pack;   // the pack just added is the one shown first
+      checkout=redeeming=false;pack=null;packScroll=0;
+      draw();page.querySelector('output').textContent=(n>1?n+' packs added':'Added')+' to your unopened packs.';buyN=1;return;
+    }
+    if(a==='quantity'&&!redeeming&&pack!==null&&!s.pending){
+      quantity=Number(v);
+    }
+    if(a==='openAll'&&!s.pending){pack=+v;redeeming=checkout=false;quantity=Math.min(countPacks(s,pack),maxBulk)}
+    if(a==='openBatch'||a==='openAll'){
+      if(quantity<2||redeeming||pack===null||s.pending)return;
+      if(!await transact({action:'openBatch',index:pack,quantity},o=>
+        drawBatch(o,cardIndex().filter(c=>inTheme(pack,c)).map(c=>c.id),Math.random,pack,quantity))){if(a==='openAll'){quantity=0;pack=null}return}
+      lead=pack;
+      quantity=0;
+    }
+    if(a==='open'){
+      if(redeeming||pack===null)return;
+      if(!await transact({action:'open',index:pack},o=>{
+        if(!openPack(o,[...pool.keys()],Math.random,pack,pool))return false;
+        o.revealStep=-1;
+      }))return;
+      G.S.play('pack');
+    }
+    if(a==='next')return advance();
+    if(a==='finish'){if(s.pending)commit(o=>{o.revealStep=6;return true},true)}
+    if(a==='collect'||a==='again'||a==='another'){
+      const opened=s.pendingPack??0,pulled=pulledOf(s);
+      const wear=()=>{
+        if(key!==ownerKey())return;
+        const o=read(),same=JSON.stringify(o)===snapshot,n=wearPulls(o,pulled);
+        if(!n)return;
+        if(active()&&same&&!saving)commit(o=>{wearPulls(o,pulled)});else store(o);
+        G.toast(n+(n===1?' better pull':' better pulls')+' put in your decks.');
+      };
+      if(online()){if(!collect(wear))return}
+      else{if(!commit(o=>{endPack(o);o.volumes=s.volumes}))return;wear()}
+      detail=selectedArt=null;confirm=false;pack=null;packScroll=0;
+      lead=opened;redeeming=checkout=false;PT.reset();
+      if(a==='collect')browseOwned();
+      if(a==='another'&&countPacks(s,opened)){packScroll=0;pack=opened}
+    }
+    // computers: the card's page is beside the list, so only it changes
+    if(mcWeb()&&['card','rank','ask','cancel','tradeCopy'].includes(a))return MC.side();
+    draw();
+  };
+  function escape(e){
+    if(document.querySelector('.rankShield'))return;   // an open drop-down takes Esc first
+    if(inspector&&!editor.open&&!document.querySelector('dialog[open],#layer .dlg')){
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss();return}
+      if(e.key==='Tab'){
+        const buttons=[...inspector.querySelectorAll('button:enabled')];
+        const first=buttons[0],last=buttons[buttons.length-1];
+        if(e.shiftKey?document.activeElement===first:document.activeElement===last){
+          e.preventDefault();(e.shiftKey?last:first).focus();
+        }
+      }
+    }
+    if(e.key==='Escape'&&!document.querySelector('.cardsWelcome[open]')&&!document.querySelector('#ticketGuide[open]')&&!e.defaultPrevented&&!document.querySelector('dialog[open],#layer .dlg')){
+      e.preventDefault();e.stopPropagation();back();
+    }
+  }
+  function traded(e){
+    if(!active()||snapshot===JSON.stringify(e.detail))return;
+    s=e.detail;snapshot=JSON.stringify(s);setupBooks();tab=entry;detail=null;draw();
+  }
+  addEventListener('lr:tradeInventory',traded);
+  function account(){if(screen.classList.contains('on')&&!active())G.show('coll')}   // only while it shows: Settings repaints the account as it opens, which pulled Collection back in front
+  // Leaving with every card already shown puts the pack away, the same as Back to packs. If this can't be saved, keepPlace still
+  // brings the player back to the last card instead of a sealed pack.
+  function donePack(){
+    if(saving||key!==ownerKey())return;
+    try{
+      const o=read();
+      if(!o.pending||!o.pendingQuantity&&(o.revealStep??-1)<5)return;
+      const pulled=pulledOf(o),wear=()=>{const o=read();if(key===ownerKey()&&wearPulls(o,pulled))store(o)};
+      if(online())return void sync({action:'collect'}).then(wear).catch(()=>{});
+      endPack(o);cache(o);wear();
+    }catch{}
+  }
+  function leave(e){
+    if(e.detail==='cards')return;
+    removeEventListener('lr:tradeInventory',traded);
+    removeEventListener('lr:acct',account);
+    removeEventListener('lr:show',leave);
+    removeEventListener('keydown',escape,true);
+    stopPlayback();
+    donePack();
+    document.removeEventListener('visibilitychange',onHidden);
+    delete window.lrCards.back;delete window.lrCards.at;
+    releaseGrid?.();MC.stop();MC.clear();retained.clear();closeFilter?.();book.dispose();page.remove();
+  }
+  window.lrCards.back=back;window.lrCards.at=()=>['owned','directory','packs','shop'].includes(tab)?tab:entry==='binder'?'directory':entry;
+  addEventListener('lr:acct',account);
+  addEventListener('lr:show',leave);
+  addEventListener('keydown',escape,true);
+  if(entry==='shop')decks=G.marketDecks().sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name));
+  screen.append(page);
+  draw();
+  G.show('cards');
+  welcomeCards(s,key,page);
+}

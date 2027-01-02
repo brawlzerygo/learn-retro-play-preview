@@ -1,10 +1,72 @@
-import{library as M,reconcile as x}from"./prints/shelf.js?v=1274&b=1798866967";import{album as O}from"./prints/album.js?v=1274&b=1798866967";import{catalog as A,ranks as I}from"./prints/pool.js?v=1274&b=1798866967";import{artBase as T,choices as F}from"./card-art.js";import{marketFilter as N}from"./card-controls.js?v=1274&b=1798866967";import{hand as k}from"./prints/finish.js?v=1274&b=1798866967";import{cropSrc as E}from"./card-opening.js?v=1274&b=1798866967";let L;export function openFriendBinders(o,B,{
-name:u,volumes:S,owned:q}){if(document.querySelector("#lrCards"))return;L||=A(window.FORMATS,[]);const{esc:i}=o,r=document.createElement("div"),R=new Map,p={query:"",top:0},h=u+(/s$/i.test(u)?"’":"’s")+" ";r.id="lrCards",r.className="fbBinders",r.setAttribute("aria-label",h+"binders");const l=e=>{const[t,a]=e.split(".").map(Number),s=T(t);return{id:s,r:a,scan:t,name:L.get(s)?.name||"Card",tag:I[a]+
-(t===s?"":" · Alt "+F(s)?.indexOf(t))}},w=(e,t,a=e)=>'<label class="lcSearch"><svg class="lcFind" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" enterkeyhint="search" autocomplete="off" placeholder="'+e+'" aria-label="'+a+'" value="'+i(t)+'"></label>',c={volumes:S,owned:q,volume:0};let n=!1;const d=M({state:c,info:l,esc:i,
-persist:()=>!0,current:()=>!0,go(){},open(){},compact:!0,phone:o.MOBILE,field:w,filter:N,friend:u,art:(e,t)=>({src:i(new URL(E(o,e,t),document.baseURI).href),whole:!E(o,e,t).includes("assets/art/")})});x(c);const m=O({state:c,shelf:d,info:l,esc:i,phone:o.MOBILE,field:w,view:{side:u,attr:e=>'data-do="read:'+e+'" aria-label="'+i(l(e).name)+", "+l(e).tag+'"',tag:e=>c.owned[e]>1?"<em>×"+c.owned[e]+"<\
-/em>":""},face:e=>'<span class="lc-scan" data-card="'+e+'"><img draggable="false" src="img/'+l(e).scan+'.webp" alt=""></span>',paint:e=>e.querySelectorAll(".lc-scan").forEach(t=>{const a=l(t.dataset.card);a.r&&k(t,a)})});function f(){m.dispose(),r.dataset.look=n?"binder":"binders",r.innerHTML='<div class="lc-inner"><header>'+self.lrBar({raw:n,plain:!0,title:n?d.active().name:o.MOBILE?"Binders":h+"\
-binders",back:'data-do="back"',home:'data-do="home"',key:"tickets"})+"</header>"+(n?"":'<div class="lcBar">'+d.bar()+"</div>")+"<main>"+(n?m.html(!0):d.html())+"</main></div>",n?m.mount():(d.mount(p),r.querySelector("main").scrollTop=p.top)}function C(e){const t=l(e),a=document.createElement("dialog");a.className="packOdds fbCard",a.setAttribute("aria-label",t.name),a.innerHTML='<span class="lc-sc\
-an" data-card="'+e+'"><img src="img/'+t.scan+'.webp" alt=""></span><b>'+i(t.name)+"</b><small>"+t.tag+(c.owned[e]>1?" ×"+c.owned[e]:"")+'</small><button type="button" class="lcCta">Close</button>',a.onclick=s=>{(s.target===a||s.target.closest("button"))&&a.close()},a.onclose=()=>a.remove(),r.append(a),a.showModal(),t.r&&k(a.querySelector(".lc-scan"),t)}function b(){const e=r.querySelector("dialog\
-[open]");if(e)return e.close();if(n)return n=!1,f();self.lrBack("friends")}r.onclick=e=>{const t=e.target.closest("[data-do],[data-lib]");if(!t||!r.contains(t))return;if(t.dataset.lib==="open")return p.top=r.querySelector("main").scrollTop,c.volume=+t.dataset.i,m.locate(null),n=!0,f();const[a,...s]=(t.dataset.do||"").split(":");a==="read"?C(s.join(":")):a==="back"?b():a==="home"&&o.show("title")};
-function v(e){e.key!=="Escape"||e.defaultPrevented||document.querySelector("dialog[open],#layer .dlg")||(e.preventDefault(),e.stopPropagation(),b())}function g(e){e?.detail!=="cards"&&(removeEventListener("lr:show",g),removeEventListener("lr:acct",y),removeEventListener("keydown",v,!0),delete window.lrCards.back,m.dispose(),r.remove())}const y=()=>{o.signedIn?.()||o.show("friends")};window.lrCards.
-back=b,addEventListener("lr:show",g),addEventListener("lr:acct",y),addEventListener("keydown",v,!0),B.append(r),f(),o.show("cards")}
+// A friend's binders, to look at and not change (a player's idea, I-2465, 2026-12-24). The same shelf and book as Cards, on the Cards screen.
+import {library,reconcile} from './prints/shelf.js?v=1277';
+import {album} from './prints/album.js?v=1277';
+import {catalog,ranks} from './prints/pool.js?v=1277';
+import {artBase,choices} from './card-art.js';
+import {marketFilter} from './card-controls.js?v=1277';
+import {hand} from './prints/finish.js?v=1277';
+import {cropSrc} from './card-opening.js?v=1277';
+let pool;
+export function openFriendBinders(G,screen,{name,volumes,owned}){
+  if(document.querySelector('#lrCards'))return;
+  pool ||= catalog(window.FORMATS,[]);
+  const {esc}=G,page=document.createElement('div'),pockets=new Map(),list={query:'',top:0};
+  const whose=name+(/s$/i.test(name)?'’':'’s')+' ';
+  page.id='lrCards';page.className='fbBinders';page.setAttribute('aria-label',whose+'binders');
+  const info=k=>{
+    const [scan,r]=k.split('.').map(Number),id=artBase(scan);
+    return {id,r,scan,name:pool.get(id)?.name||'Card',tag:ranks[r]+(scan===id?'':' · Alt '+choices(id)?.indexOf(scan))};
+  };
+  const field=(hint,value,aria=hint)=>'<label class="lcSearch"><svg class="lcFind" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" enterkeyhint="search" autocomplete="off" placeholder="'+hint+'" aria-label="'+aria+'" value="'+esc(value)+'"></label>';
+  const s={volumes,owned,volume:0};let reading=false;
+  const shelf=library({state:s,info,esc,persist:()=>true,current:()=>true,go(){},open(){},compact:true,phone:G.MOBILE,field,filter:marketFilter,friend:name,
+    art:(id,small)=>({src:esc(new URL(cropSrc(G,id,small),document.baseURI).href),whole:!cropSrc(G,id,small).includes('assets/art/')})});
+  reconcile(s);
+  const book=album({state:s,shelf,info,esc,phone:G.MOBILE,field,
+    view:{side:name,attr:k=>'data-do="read:'+k+'" aria-label="'+esc(info(k).name)+', '+info(k).tag+'"',tag:k=>s.owned[k]>1?'<em>×'+s.owned[k]+'</em>':''},
+    face:k=>'<span class="lc-scan" data-card="'+k+'"><img draggable="false" src="img/'+info(k).scan+'.webp" alt=""></span>',
+    paint:root=>root.querySelectorAll('.lc-scan').forEach(el=>{const c=info(el.dataset.card);if(c.r)hand(el,c)})});
+  function draw(){
+    book.dispose();
+    page.dataset.look=reading?'binder':'binders';
+    page.innerHTML='<div class="lc-inner"><header>'+self.lrBar({raw:reading,plain:true,title:reading?shelf.active().name:G.MOBILE?'Binders':whose+'binders',back:'data-do="back"',home:'data-do="home"',key:'tickets'})+'</header>'+
+      (reading?'':'<div class="lcBar">'+shelf.bar()+'</div>')+'<main>'+(reading?book.html(true):shelf.html())+'</main></div>';
+    if(reading)book.mount();
+    else{shelf.mount(list);page.querySelector('main').scrollTop=list.top}
+  }
+  function read(k){
+    const c=info(k),box=document.createElement('dialog');
+    box.className='packOdds fbCard';box.setAttribute('aria-label',c.name);
+    box.innerHTML='<span class="lc-scan" data-card="'+k+'"><img src="img/'+c.scan+'.webp" alt=""></span><b>'+esc(c.name)+'</b><small>'+c.tag+(s.owned[k]>1?' ×'+s.owned[k]:'')+'</small><button type="button" class="lcCta">Close</button>';
+    box.onclick=e=>{if(e.target===box||e.target.closest('button'))box.close()};
+    box.onclose=()=>box.remove();
+    page.append(box);box.showModal();
+    if(c.r)hand(box.querySelector('.lc-scan'),c);
+  }
+  function back(){
+    const box=page.querySelector('dialog[open]');if(box)return box.close();
+    if(reading){reading=false;return draw()}
+    self.lrBack('friends');
+  }
+  page.onclick=e=>{
+    const b=e.target.closest('[data-do],[data-lib]');if(!b||!page.contains(b))return;
+    if(b.dataset.lib==='open'){list.top=page.querySelector('main').scrollTop;s.volume=+b.dataset.i;book.locate(null);reading=true;return draw()}
+    const [a,...k]=(b.dataset.do||'').split(':');
+    if(a==='read')read(k.join(':'));
+    else if(a==='back')back();
+    else if(a==='home')G.show('title');
+  };
+  function escape(e){
+    if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open],#layer .dlg'))return;
+    e.preventDefault();e.stopPropagation();back();
+  }
+  function leave(e){
+    if(e?.detail==='cards')return;
+    removeEventListener('lr:show',leave);removeEventListener('lr:acct',account);removeEventListener('keydown',escape,true);
+    delete window.lrCards.back;book.dispose();page.remove();
+  }
+  const account=()=>{if(!G.signedIn?.())G.show('friends')};
+  window.lrCards.back=back;
+  addEventListener('lr:show',leave);addEventListener('lr:acct',account);addEventListener('keydown',escape,true);
+  screen.append(page);draw();G.show('cards');
+}

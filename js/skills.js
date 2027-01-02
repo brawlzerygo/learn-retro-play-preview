@@ -1,5 +1,29 @@
-import{skillLevel as p,skillTotal as k,SKILLS as f}from"./xp.js?v=1274&b=1798866967";import{SKILL_IDS as d,SKILL_TITLES as g,skillArt as c,skillHas as i}from"./skill-rewards.js?v=1274&b=1798866967";import{own as m,earned as x}from"./owned.js?v=1274&b=1798866967";const a="lrplay:skills",o=f.map(()=>0);let e={uid:()=>"",guest:()=>null};const r=()=>{try{const t=JSON.parse(localStorage.getItem(a));return t&&t.uid===(e.uid()||"guest")?t:null}catch{
-return null}},S=()=>{const t=r();return t&&Array.isArray(t.x)?t.x:null};export const skillXp=()=>{const t=(e.uid()?S():e.guest())||o;return o.map((s,l)=>+t[l]||0)},skillLevels=()=>skillXp().map(t=>p(t).level),skillsTotal=()=>k(skillXp());export function skillsFrom(t){const s=e.uid();if(!(!s||!Array.isArray(t)||t.length!==o.length)){try{localStorage.setItem(a,JSON.stringify({uid:s,x:t,last:r()?.last}))}catch{}
-changed()}}export const skillsClaimed=t=>{t&&t.sk&&(setLast(t.sk.got),skillsFrom(t.sk.was.map((s,l)=>s+t.sk.got[l])))},lastDuel=()=>{const t=r()?.last;return t&&Array.isArray(t.got)&&t.got.length===o.length?t:null};export function setLast(t){u({got:t,at:Date.now()})}export const seenLast=()=>{const t=lastDuel();t&&!t.seen&&u({...t,seen:1})};function u(t){const s=e.uid()||"guest";try{localStorage.setItem(
-a,JSON.stringify({uid:s,x:r()?.x,last:t}))}catch{}}export function changed(){const t=skillLevels();for(const s of["sleeve","board"])for(const l of c(s)){const n="sk_"+l;i(t,s,n)&&!x(s,n)&&m(s,n,"skill")}dispatchEvent(new CustomEvent("lr:skills"))}export const skillTitles=()=>{const t=skillLevels();return Object.keys(g).filter(s=>i(t,"title",s))},skillCards=()=>{const t=skillLevels();return c("card").
-map(s=>"sk_"+s).filter(s=>i(t,"card",s))};export function initSkills(t){e={...e,...t},changed()}self.lrSkills={xp:skillXp,levels:skillLevels,total:skillsTotal,ids:d};
+/* A player's nine skills in the game (Zack, 2026-12-31): the XP as the account last sent it, or a guest's own, and what the levels unlock.
+   Counting is in js/xp.js (skillGain), the reward list in js/skill-rewards.js. */
+import { skillLevel, skillTotal, SKILLS } from './xp.js?v=1277';
+import { SKILL_IDS, SKILL_TITLES, skillArt, skillHas } from './skill-rewards.js?v=1277';
+import { own, earned } from './owned.js?v=1277';
+const KEY = 'lrplay:skills', NONE = SKILLS.map(() => 0);
+let G = { uid: () => '', guest: () => null };
+const rec = () => { try { const o = JSON.parse(localStorage.getItem(KEY)); return o && o.uid === (G.uid() || 'guest') ? o : null; } catch (e) { return null; } };
+const kept = () => { const o = rec(); return o && Array.isArray(o.x) ? o.x : null; };
+export const skillXp = () => { const x = (G.uid() ? kept() : G.guest()) || NONE; return NONE.map((_, i) => +x[i] || 0); };
+export const skillLevels = () => skillXp().map(x => skillLevel(x).level);
+export const skillsTotal = () => skillTotal(skillXp());
+/* the account's numbers: from Ranks, a counted duel or an online result */
+export function skillsFrom(x) { const u = G.uid(); if (!u || !Array.isArray(x) || x.length !== NONE.length) return;
+  try { localStorage.setItem(KEY, JSON.stringify({ uid: u, x, last: rec()?.last })); } catch (e) {} changed(); }
+export const skillsClaimed = c => { if (c && c.sk) { setLast(c.sk.got); skillsFrom(c.sk.was.map((v, i) => v + c.sk.got[i])); } };
+// what the last duel gave each skill (Skills page, and once on Home): the account's beside its XP, a guest's under its own name
+export const lastDuel = () => { const l = rec()?.last; return l && Array.isArray(l.got) && l.got.length === NONE.length ? l : null; };
+export function setLast(got) { put({ got, at: Date.now() }); }
+export const seenLast = () => { const l = lastDuel(); if (l && !l.seen) put({ ...l, seen: 1 }); };
+function put(last) { const u = G.uid() || 'guest'; try { localStorage.setItem(KEY, JSON.stringify({ uid: u, x: rec()?.x, last })); } catch (e) {} }
+/* sleeves and boards are given here; coins and deck boxes by js/coin-box.js, which reads the levels; titles and player cards are read from the level */
+export function changed() { const lv = skillLevels();
+  for (const kind of ['sleeve', 'board']) for (const k of skillArt(kind)) { const id = 'sk_' + k; if (skillHas(lv, kind, id) && !earned(kind, id)) own(kind, id, 'skill'); }
+  dispatchEvent(new CustomEvent('lr:skills')); }
+export const skillTitles = () => { const lv = skillLevels(); return Object.keys(SKILL_TITLES).filter(id => skillHas(lv, 'title', id)); };
+export const skillCards = () => { const lv = skillLevels(); return skillArt('card').map(k => 'sk_' + k).filter(id => skillHas(lv, 'card', id)); };
+export function initSkills(g) { G = { ...G, ...g }; changed(); }
+self.lrSkills = { xp: skillXp, levels: skillLevels, total: skillsTotal, ids: SKILL_IDS };
