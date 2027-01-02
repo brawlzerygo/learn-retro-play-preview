@@ -3029,10 +3029,12 @@ E.why = function (g, p, u, opts = {}) {
       return R;
     }
     /* a card that Special Summons N monsters of one kind from your Deck (Rescue Cat: 2 Level 3 or lower Beasts) with too few left there: say so,
-       not 'unclear' (a player's report, R-2198, 2026-12-21). Guard in tests/why.mjs. */
+       not 'unclear' (a player's report, R-2198, 2026-12-21). Cards say "Reptile-Type" and the data says Reptile (R-3330, 2027-01-01: it always
+       counted 0), and "Gemini" isn't a Type, so it isn't counted here. Guard in tests/why.mjs. */
+    const RACES = /^(?:Aqua|Beast|Beast-Warrior|Dinosaur|Dragon|Fairy|Fiend|Fish|Insect|Machine|Plant|Psychic|Pyro|Reptile|Rock|Sea Serpent|Spellcaster|Thunder|Warrior|Winged Beast|Wyrm|Zombie)$/;
     { const dm = txt.match(/Special Summon (\d+) Level (\d+) or lower ([A-Z][a-z]+(?:-[A-Z][a-z]+)?)(?:-Type)? monsters? from your Deck/i);
-      if (dm) { const need = +dm[1], lv = +dm[2], race = dm[3], have = (P.deck || []).filter(x => { const r = D(x) || {}; return r.r === race && r.lv > 0 && r.lv <= lv; }).length;
-        if (have < need) { add('deck_fit', null, { need, have, lv, race }); return R; } } }
+      if (dm) { const need = +dm[1], lv = +dm[2], race = dm[3].replace(/-Type$/i, ''), have = (P.deck || []).filter(x => { const r = D(x) || {}; return r.r === race && r.lv > 0 && r.lv <= lv; }).length;
+        if (have < need && RACES.test(race)) { add('deck_fit', null, { need, have, lv, race }); return R; } } }
     /* "destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up X monsters you control" (Fortune Lady Wind),
        the turn it was Summoned: with fewer on their side it can't activate (a player's report, R-2194, 2026-12-21). Guard in tests/why.mjs. */
     { const em = txt.match(/destroy a number of Spell or Trap Cards your opponent controls equal to the number of face-up "([^"]+)" monsters you control/i);

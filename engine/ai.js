@@ -1223,11 +1223,11 @@ function candidates(g, pr) {
       return d.k !== 'spell' || d.sub === 'Quick-Play' || (big && !canAct.has(o.u)); });
   }
   /* a Spell or Trap whose only effect is an ATK change for this turn (Rush Recklessly, Shrink, Reinforcements, Mask of Weakness...) is not
-   used when no battle is left in the turn for it to matter: any End Phase, my own Main Phase 2, or the opponent's turn outside its Battle
+   used when no battle is left in the turn for it to matter: my own turn 1 (AI197), any End Phase, my own Main Phase 2, or the opponent's turn outside its Battle
    Phase (players' reports 2026-11-30 and R-1114, 2026-12-04: Rush Recklessly in the player's Draw Phase). evaluate()'s end-of-turn boost
    rule reads c.mods, which the YGOPro engine never fills, so the check is made here, from the card's own text. Guard AI26. */
   if (pr.type === 'respond' || pr.type === 'idle') {
-    const noBattle = g.phase === 'end' || (g.tp === pr.p && g.phase === 'main2') || (g.tp !== pr.p && g.phase !== 'battle');
+    const noBattle = g.phase === 'end' || (g.tp === pr.p && !canBattle(g)) || (g.tp === pr.p && g.phase === 'main2') || (g.tp !== pr.p && g.phase !== 'battle');
     if (noBattle) opts = opts.filter(o => !(/^a:/.test(o.key) && tempBoostOnly(findCard(g, o.u))));
   }
   /* a card whose effect was negated earlier this turn is not activated again this turn: under a lasting negation (Light-Imprisoning
@@ -1332,7 +1332,7 @@ AI.noAttackTrap = noAttackTrap;
 function limiterCard(c) { if (!c || (c.zone !== 'st' && c.zone !== 'hand')) return false; const d = E().data(c); if (!d || d.k !== 'spell') return false;
   const t = (d.tx || ''); return /double the ATK of all Machine/i.test(t) && /End Phase[^.]*destroy/i.test(t); }
 function limiterLethal(g, me) { // my turn, their field empty: my Machines that can still attack fall short now and reach lethal doubled
-  if (g.tp !== me || (g.phase !== 'main1' && g.phase !== 'battle')) return false; const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
+  if (g.tp !== me || (g.phase !== 'main1' && g.phase !== 'battle') || !canBattle(g) || attackLocked(g, me)) return false; const op = 1 - me, done = g.atkd && g.atkd.t === g.turnNo ? g.atkd.u : [];
   if (g.p[op].m.some(Boolean)) return false; const A = c => E().atk(g, c) || 0;
   const ready = g.p[me].m.filter(c => c && c.pos === 'atk' && !done.includes(c.u));
   const mach = ready.filter(c => /Machine/i.test(E().data(c).r || '')), rest = ready.filter(c => !mach.includes(c));
@@ -1343,6 +1343,7 @@ function limiterUseful(g, me) {
   const mine = g.p[me].m.filter(mach); if (!mine.length) return false;
   const need = t => !t ? -1 : t.pos === 'atk' ? A(t) : t.pos === 'def' ? E().def(g, t) || 0 : 1500;
   if (g.tp === me) {
+    if (!canBattle(g) || attackLocked(g, me)) return false; // turn 1 has no Battle Phase (a player's report R-3331, 2027-01-01). Guard AI197
     const theirs = g.p[op].m.filter(Boolean);
     if (!theirs.length) return limiterLethal(g, me);
     return mine.some(m => theirs.some(t => { const n = need(t); return A(m) <= n && 2 * A(m) > n; }));
